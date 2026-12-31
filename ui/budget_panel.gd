@@ -951,7 +951,7 @@ func _refresh_land() -> void:
 		c.queue_free()
 	var w: SimWorld = _sim_world
 	var km: float = w.terrain.tile_size / 1000.0
-	_land_box.add_child(_wrapped("Your map is %.0f x %.0f km. You can buy a strip 1 km deep along one side, up to 4 km. Roads, power lines and pipes that reach that edge carry on to the new one. Buying can't be undone." % [w.width * km, w.height * km], UiTheme.MUTED))
+	_land_box.add_child(_wrapped("Your map is %.0f x %.0f km. You can buy a strip 1 km deep along one side, up to %s. Roads, power lines and pipes that reach that edge carry on to the new one. Buying can't be undone." % [w.width * km, w.height * km, "6 km" if w.wide.land_from_region and w.wide.region_land_version == RegionLand.NATURAL_VERSION else "4 km"], UiTheme.MUTED))
 	var region: RegionMap = RegionMap.load_or_create(w.wide.region_seed) if w.wide.land_from_region else null
 	for info: Dictionary in MapGrowth.sides_summary(w, region):
 		var side: String = str(info["side"])

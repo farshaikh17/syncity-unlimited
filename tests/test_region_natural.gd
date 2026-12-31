@@ -14,8 +14,17 @@ static func run(assert_fn: Callable) -> void:
 		var natural: RegionNatural = RegionNatural.of(seed_value)
 		var missed: int = 0
 		for i: int in range(natural.plots.size()):
-			missed += 0 if natural._served(i, "road") and natural._served(i, "rail") else 1
-		assert_fn.call(missed == 0, "Random region %d: a highway and a railway run through every land (%d without)" % [seed_value, missed])
+			missed += 0 if _can_reach(natural, i) else 1
+		assert_fn.call(missed == 0, "Random region %d: every land can reach a highway and a railway (%d cannot)" % [seed_value, missed])
+		var loose: int = 0
+		for r: Dictionary in natural.routes:
+			var pts: PackedVector2Array = r["pts"]
+			for end: Vector2 in [pts[0], pts[pts.size() - 1]]:
+				if minf(minf(end.x, end.y), minf(RegionNatural.TILES - end.x, RegionNatural.TILES - end.y)) < 8.0:
+					continue
+				if not natural.routes.any(func(o: Dictionary) -> bool: return not is_same(o, r) and o["kind"] == r["kind"] and Array(o["pts"]).any(func(q: Vector2) -> bool: return q.distance_to(end) < 10.0)):
+					loose += 1
+		assert_fn.call(loose == 0 and natural.routes.size() <= 6, "Random region %d: a few lines, none stopping inside the map (%d lines, %d loose ends)" % [seed_value, natural.routes.size(), loose])
 	assert_fn.call(coasts.size() == 3, "Random region: the sea can lie west, south or east")
 	var region: RegionMap = RegionMap.new()
 	region.generate_natural(1)
@@ -86,3 +95,28 @@ static func run(assert_fn: Callable) -> void:
 				unlaid += 0 if grown.road_graph.has_road(t) else 1
 	assert_fn.call(unlaid == 0, "Random region: the highway carries on as the map draws it (%d missing)" % unlaid)
 	assert_fn.call(not streets.is_empty() and CityStart.has_highway_connection(grown), "Random region: streets stay joined to the highway after buying land")
+
+
+## True when the land has a line of both kinds running through it, or its limits meet one after buying as far as allowed.
+static func _can_reach(natural: RegionNatural, plot: int) -> bool:
+	var got: Dictionary = {}
+	for kind: String in ["road", "rail"]:
+		if natural._served(plot, kind):
+			got[kind] = true
+	var rect: Rect2i = natural.plots[plot]["rect"]
+	for corner: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+		if got.size() == 2:
+			return true
+		var area: Rect2i = Rect2i(rect.position * 128, rect.size * 128)
+		area = area.grow_side(SIDE_LEFT if corner.x < 0 else SIDE_RIGHT, maxi(0, MapGrowth.MAX_TILES_NATURAL - area.size.x))
+		area = area.grow_side(SIDE_TOP if corner.y < 0 else SIDE_BOTTOM, maxi(0, MapGrowth.MAX_TILES_NATURAL - area.size.y))
+		area = area.intersection(Rect2i(0, 0, RegionNatural.TILES, RegionNatural.TILES))
+		var mask: PackedByteArray = natural.outside_mask(plot, area.size.x, area.size.y, area)
+		for route: Dictionary in natural.routes:
+			for p: Vector2 in route["pts"]:
+				var t: Vector2i = Vector2i(p) - area.position
+				for d: Vector2i in [Vector2i(-3, 0), Vector2i(3, 0), Vector2i(0, -3), Vector2i(0, 3)]:
+					var q: Vector2i = t + d
+					if q.x >= 0 and q.y >= 0 and q.x < area.size.x and q.y < area.size.y and mask[q.y * area.size.x + q.x] == 0:
+						got[route["kind"]] = true
+	return got.size() == 2

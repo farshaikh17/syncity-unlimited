@@ -59,6 +59,7 @@ func _go() -> void:
 			await process_frame
 		vp.get_texture().get_image().save_png("%s/region_%s.png" % [out, shot])
 		print("saved ", shot)
+	CrashLog.end() # so the next picture run does not show the "did not close properly" note
 	quit()
 
 

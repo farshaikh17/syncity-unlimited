@@ -6,6 +6,7 @@ extends RefCounted
 const SIDES: Array[String] = ["north", "east", "south", "west"]
 const STRIP: int = RegionLand.CELL_TILES
 const MAX_TILES: int = 512
+const MAX_TILES_NATURAL: int = 768 # on the random region a land may have further to go to reach its highway and railway
 const PRICE_PER_TILE: int = 3
 ## A shaped city land is only sold a side that adds at least this many tiles inside its limits.
 const MIN_FREE: int = 600
@@ -66,8 +67,9 @@ static func why_not(world: SimWorld, side: String, region: RegionMap) -> String:
 	if not SIDES.has(side):
 		return "There is no such side"
 	var size: Vector2i = new_size(world, side)
-	if maxi(size.x, size.y) > MAX_TILES:
-		return "A city can be 4 km wide at most"
+	var widest: int = MAX_TILES_NATURAL if _natural(world) != null else MAX_TILES
+	if maxi(size.x, size.y) > widest:
+		return "A city can be %d km wide at most" % (widest / 128)
 	if region != null and world.wide.land_from_region:
 		var taken: String = region.why_not_grow(world.wide.plot_id, side)
 		if taken != "":
