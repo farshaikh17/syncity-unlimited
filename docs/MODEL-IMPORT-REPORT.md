@@ -2,177 +2,61 @@
 
 Written by `tools/model_import/import_models.py`. Nothing here was judged by looks: Safar decides that.
 
-## Added and connected (149)
-- `brick_kilns_v2_tunnel`: industry, density 1, wealth 1
-- `car_factory_v2_ev_hub`: industry, density 3, wealth 3
-- `cement_plant_v2_kiln`: industry, density 3, wealth 1
-- `chemical_plant_v2_refining`: industry, density 3, wealth 2
-- `cold_storage_v2_cryovault`: industry, density 2, wealth 2
-- `electronics_factory_v2_wafer`: industry, density 2, wealth 3
-- `farm_banana_grove_v2`: industry, density 1, wealth 1
-- `farm_coconut_grove_v2`: industry, density 1, wealth 1
-- `farm_equipment_yard`: industry, density 1, wealth 1
-- `farm_equipment_yard_v2`: industry, density 1, wealth 1
-- `farm_fish_farm`: industry, density 1, wealth 1
-- `farm_fish_v2`: industry, density 1, wealth 1
-- `farm_flower_farm`: industry, density 1, wealth [2, 3]
-- `farm_flower_v2`: industry, density 1, wealth 2
-- `farm_goat_sheep_farm`: industry, density 1, wealth 1
-- `farm_goat_sheep_v2`: industry, density 1, wealth 1
-- `farm_mustard_v2`: industry, density 1, wealth 1
-- `farm_poultry_v2`: industry, density 1, wealth 1
-- `farm_tea_garden_v2`: industry, density 1, wealth 2
-- `food_processing_v2_oilmill`: industry, density 1, wealth 2
-- `furniture_workshops_v2_joinery`: industry, density 1, wealth 2
-- `l2_15_luxury_flats_champagne_twins`: homes, density 2, wealth 3
-- `l2_15_luxury_flats_emerald_terraces`: homes, density 2, wealth 3
-- `l2_15_luxury_flats_pearl_crescent`: homes, density 2, wealth 3
-- `l2_21_electronics_curved_hub`: shops, density 1, wealth 2
-- `l2_21_electronics_rotunda_store`: shops, density 1, wealth 2
-- `l2_21_electronics_wave_showroom`: shops, density 1, wealth 2
-- `l2_22_pharmacy_botanical_dome`: shops, density 1, wealth 2
-- `l2_22_pharmacy_corner_rotunda`: shops, density 1, wealth 2
-- `l2_22_pharmacy_modern_wave`: shops, density 1, wealth 2
-- `l2_23_rest_bistro_rotunda`: shops, density 1, wealth 2
-- `l2_23_rest_patio_dome`: shops, density 1, wealth 2
-- `l2_23_rest_terrace_wave`: shops, density 1, wealth 2
-- `l2_24_food_bamboo_canopy`: shops, density 1, wealth 1
-- `l2_24_food_chaat_rotunda`: shops, density 1, wealth 1
-- `l2_24_food_curved_arcade`: shops, density 1, wealth 1
-- `l2_25_cafe_rotunda_roastery`: shops, density 1, wealth 2
-- `l2_26_hotel_curved_boutique`: shops, density 2, wealth 3
-- `l2_27_guest_house_veranda`: shops, density 1, wealth 2
-- `l2_28_petrol_station_curved_canopy`: shops, density 1, wealth 1
-- `l2_29_car_showroom_rotunda`: shops, density 2, wealth 3
-- `l2_30_supermarket_curved_market`: shops, density 2, wealth 2
-- `logistics_depots_v2_crossdock`: industry, density 2, wealth 2
-- `mid_rise_apartments_v3_redo`: homes, density 2, wealth [1, 2]
-- `recycling_yards_v2_ecosort`: industry, density 1, wealth 2
-- `shipyard_v2_drydock`: industry, density 3, wealth 2
-- `steel_works_v2_structural`: industry, density 3, wealth 1
-- `textile_mills_v2_weaving`: industry, density 2, wealth 1
-- `v15_nightlife_beach_club_deck`: shops, density 2, wealth [2, 3]
-- `v15_nightlife_karaoke_tower`: shops, density 2, wealth [2, 3]
-- `v15_nightlife_speakeasy_club`: shops, density 2, wealth [2, 3]
-- `v15_nightlife_vinyl_lounge`: shops, density 2, wealth [2, 3]
-- `w12_farm_barn`: industry, density 1, wealth [1, 2]
-- `w12_farm_house`: industry, density 1, wealth [1, 2]
-- `w12_farm_sheds`: industry, density 1, wealth [1, 2]
-- `w12_farm_silo`: industry, density 1, wealth [1, 2]
-- `w13_dairy_farm`: industry, density 1, wealth [1, 2]
-- `w13_orchard_farm`: industry, density 1, wealth [1, 2]
-- `w13_vineyard_farm`: industry, density 1, wealth [1, 2]
-- `b6_buddhist_temple`: service on the "rewards" menu, 4 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `b6_cathedral`: service on the "rewards" menu, 4 x 5 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `b6_church`: service on the "rewards" menu, 3 x 3 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `b6_gurdwara`: service on the "rewards" menu, 3 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `b6_hindu_temple`: service on the "rewards" menu, 3 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `b6_jain_temple`: service on the "rewards" menu, 3 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `b6_meditation_garden`: service on the "parks" menu, 3 x 3 tiles, cost 2020, upkeep 79 (like the Plaza)
-- `b6_mosque`: service on the "rewards" menu, 4 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `b6_synagogue`: service on the "rewards" menu, 3 x 3 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `l4_10_civic_community_hall`: service on the "rewards" menu, 4 x 3 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `l4_11_civic_old_age_home`: service on the "services" menu, 5 x 4 tiles, cost 26670, upkeep 890 (like the Care Home)
-- `l4_12_civic_day_care`: service on the "services" menu, 4 x 3 tiles, cost 18000, upkeep 450 (like the Day Centre)
-- `l4_13_civic_orphanage`: service on the "services" menu, 4 x 4 tiles, cost 18000, upkeep 450 (like the Day Centre)
-- `l4_14_civic_animal_shelter_vet`: service on the "services" menu, 4 x 3 tiles, cost 18000, upkeep 450 (like the Day Centre)
-- `l4_15_civic_fire_watch_tower`: service on the "services" menu, 3 x 3 tiles, cost 2700, upkeep 180 (like the Fire Station)
-- `l4_1_town_hall_small`: service on the "rewards" menu, 4 x 3 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `l4_2_civic_courthouse`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `l4_3_city_jail`: service on the "services" menu, 5 x 4 tiles, cost 3600, upkeep 240 (like the Police Station)
-- `l4_4_civic_library`: service on the "schools" menu, 5 x 4 tiles, cost 7800, upkeep 330 (like the Library)
-- `l4_5_civic_museum`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `l4_6_civic_art_gallery`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `l4_7_civic_post_office`: service on the "rewards" menu, 4 x 3 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `l4_8_civic_convention_centre`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `l4_9_civic_stock_exchange`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc100_broadcast_hub`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc101_extreme_sports_arena`: service on the "parks" menu, 5 x 4 tiles, cost 3560, upkeep 130 (like the Sports Field)
-- `sc102_offshore_data_vault`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc103_geothermal_experimental_rig`: utility building on the "power" menu, 5 x 4 tiles, cost 100000, upkeep 1560 (like the Geothermal Plant)
-- `sc104_automated_logistics_megaport`: service on the "special" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Trade Depot)
-- `sc105_deep_water_salvage_yard`: service on the "special" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Trade Depot)
-- `sc58_maritime_heritage_museum`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `sc59_maritime_museum`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `sc61_harbour_arch_monument`: service on the "rewards" menu, 5 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc62_golden_lantern_pagoda`: service on the "rewards" menu, 4 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc63_performing_arts_conservatory`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `sc64_ev_supercharging_hub`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc67_civic_aquarium`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `sc68_planetarium_observatory`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `sc69_maritime_heritage_museum`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `sc71_golden_lantern_pagoda`: service on the "rewards" menu, 4 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc73_robotics_assembly_hall`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc74_japanese_zen_garden`: service on the "parks" menu, 5 x 4 tiles, cost 2700, upkeep 100 (like the Plaza)
-- `sc76_meridian_clock_obelisk`: service on the "rewards" menu, 4 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc77_emergency_operations_center`: service on the "services" menu, 5 x 4 tiles, cost 13330, upkeep 710 (like the Large Fire Station)
-- `sc78_culinary_arts_market_hall`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `sc79_culinary_market_hall`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `sc80_ev_supercharging_hub`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc81_film_festival_palace`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `sc82_drone_parcel_hub`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc84_pharmaceutical_biotech_lab`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc86_data_center_campus`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc87_fire_training_academy`: service on the "services" menu, 6 x 4 tiles, cost 3600, upkeep 240 (like the Fire Station)
-- `sc90_vocational_trade_school`: service on the "schools" menu, 5 x 4 tiles, cost 13330, upkeep 760 (like the High School)
-- `sc92_starlight_radio_tower`: service on the "rewards" menu, 4 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc93_olympic_rowing_basin`: service on the "parks" menu, 5 x 4 tiles, cost 3560, upkeep 130 (like the Sports Field)
-- `sc94_canyon_stone_aqueduct`: service on the "rewards" menu, 6 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc95_international_peace_pavilion`: service on the "parks" menu, 5 x 5 tiles, cost 2700, upkeep 100 (like the Plaza)
-- `sc96_harbourfront_triumphal_gate`: service on the "rewards" menu, 5 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc97_breeze_catcher_sculpture`: service on the "rewards" menu, 5 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc98_carbon_capture_plant`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc99_bullion_reserve`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `utility_coal_mine`: utility building on the "mines" menu, 4 x 3 tiles, cost 9000, upkeep 270 (like the Coal Mine)
-- `utility_coal_mine_v2`: utility building on the "mines" menu, 4 x 3 tiles, cost 9000, upkeep 270 (like the Coal Mine)
-- `utility_desalination_plant`: utility building on the "water" menu, 4 x 3 tiles, cost 18670, upkeep 430 (like the Water Works)
-- `utility_garbage_incinerator`: utility building on the "power" menu, 4 x 3 tiles, cost 21330, upkeep 560 (like the Waste-to-Energy Plant)
-- `utility_geothermal_plant`: utility building on the "power" menu, 4 x 3 tiles, cost 60000, upkeep 930 (like the Geothermal Plant)
-- `utility_iron_mine`: utility building on the "mines" menu, 4 x 3 tiles, cost 5330, upkeep 150 (like the Ore Mine)
-- `utility_nuclear_station`: utility building on the "power" menu, 4 x 3 tiles, cost 36000, upkeep 900 (like the Nuclear Power Plant)
-- `utility_oil_well_pumps`: utility building on the "mines" menu, 4 x 3 tiles, cost 15000, upkeep 420 (like the Oil Well)
-- `utility_quarry`: utility building on the "mines" menu, 4 x 3 tiles, cost 5330, upkeep 150 (like the Ore Mine)
-- `utility_recycling_centre`: service on the "services" menu, 4 x 3 tiles, cost 9330, upkeep 350 (like the Recycling Centre)
-- `utility_refinery`: utility building on the "industry" menu, 4 x 3 tiles, cost 21330, upkeep 510 (like the Fuel Refinery)
-- `utility_solar_park`: utility building on the "power" menu, 4 x 3 tiles, cost 14000, upkeep 120 (like the Solar Farm)
-- `utility_tidal_power`: utility building on the "power" menu, 4 x 3 tiles, cost 60000, upkeep 930 (like the Geothermal Plant)
-- `utility_water_tower`: utility building on the "water" menu, 3 x 3 tiles, cost 4500, upkeep 120 (like the Water Tower)
-- `utility_water_treatment_plant`: utility building on the "water" menu, 4 x 3 tiles, cost 12000, upkeep 350 (like the Water Treatment Plant)
-- `utility_wind_farm`: utility building on the "power" menu, 4 x 3 tiles, cost 3600, upkeep 90 (like the Wind Turbine)
-- `x14_police_cell_block_patrol_garage`: service on the "services" menu, 4 x 3 tiles, cost 3600, upkeep 240 (like the Police Station)
-- `x22_sc72_solar_innovation_spire`: utility building on the "power" menu, 5 x 5 tiles, cost 29170, upkeep 250 (like the Solar Farm)
-- `x2_coal_power_station_redo`: utility building on the "power" menu, 5 x 4 tiles, cost 12000, upkeep 360 (like the Coal Power Plant)
-- `x2_gas_power_station_redo`: utility building on the "power" menu, 5 x 4 tiles, cost 24000, upkeep 660 (like the Gas Power Plant)
-- `x2_nuclear_power_station_redo`: utility building on the "power" menu, 5 x 5 tiles, cost 36000, upkeep 900 (like the Nuclear Power Plant)
-- `x2_oil_power_station_redo`: utility building on the "power" menu, 5 x 4 tiles, cost 21000, upkeep 900 (like the Oil Power Plant)
-- `x6_solar_power_station`: utility building on the "power" menu, 6 x 5 tiles, cost 35000, upkeep 300 (like the Solar Farm)
-- `x8_geodesic_biodome_civic`: service on the "future" menu, 4 x 4 tiles, cost 28440, upkeep 750 (like the Museum)
-- `x8_orbital_ring_campus`: service on the "future" menu, 4 x 4 tiles, cost 28440, upkeep 750 (like the Museum)
-- `x8_sail_wave_cultural`: service on the "future" menu, 4 x 3 tiles, cost 21330, upkeep 560 (like the Museum)
-- `x8_sweeping_arch_transit`: service on the "future" menu, 4 x 3 tiles, cost 21330, upkeep 560 (like the Museum)
-- `x8_tiered_lotus_arcology`: service on the "future" menu, 4 x 4 tiles, cost 28440, upkeep 750 (like the Museum)
-- `x8_twisting_helix_tower`: service on the "future" menu, 3 x 3 tiles, cost 16000, upkeep 420 (like the Museum)
+## Added and connected (36)
+- `farm_mango_orchard_v2`: industry, density 1, wealth 1
+- `farm_vegetable_greenhouses_v2`: industry, density 1, wealth 1
+- `l4_10b_civic_community_hall_v2`: service on the "rewards" menu, 4 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
+- `l4_11b_civic_old_age_home_v2`: service on the "services" menu, 5 x 4 tiles, cost 26670, upkeep 890 (like the Care Home)
+- `l4_12b_civic_day_care_v2`: service on the "services" menu, 4 x 4 tiles, cost 18000, upkeep 450 (like the Day Centre)
+- `l4_13b_civic_orphanage_v2`: service on the "services" menu, 5 x 4 tiles, cost 18000, upkeep 450 (like the Day Centre)
+- `l4_14b_civic_animal_shelter_vet_v2`: service on the "services" menu, 5 x 4 tiles, cost 18000, upkeep 450 (like the Day Centre)
+- `l4_15b_civic_fire_watch_tower_v2`: service on the "services" menu, 4 x 4 tiles, cost 3600, upkeep 240 (like the Fire Station)
+- `l4_18_civic_police_headquarters`: service on the "services" menu, 5 x 4 tiles, cost 3600, upkeep 240 (like the Police Station)
+- `l4_19_civic_fire_headquarters`: service on the "services" menu, 5 x 4 tiles, cost 3600, upkeep 240 (like the Fire Station)
+- `l4_20_civic_large_hospital`: service on the "services" menu, 6 x 5 tiles, cost 36000, upkeep 1860 (like the Hospital)
+- `l4_24_park_small_pocket_park_sample`: service on the "rewards" menu, 3 x 2 tiles, cost 12000, upkeep 270 (like the Clock Tower)
+- `l4_44_wonder_observation_tower`: service on the "rewards" menu, 5 x 5 tiles, cost 12000, upkeep 270 (like the Clock Tower)
+- `l4_45_wonder_grand_clock_bell_tower`: service on the "rewards" menu, 4 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
+- `l4_46_wonder_great_arch`: service on the "rewards" menu, 5 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
+- `l4_47_wonder_giant_statue`: service on the "rewards" menu, 5 x 5 tiles, cost 12000, upkeep 270 (like the Clock Tower)
+- `l4_49_wonder_opera_house`: service on the "rewards" menu, 6 x 5 tiles, cost 12000, upkeep 270 (like the Clock Tower)
+- `l4_50_wonder_national_stadium`: service on the "rewards" menu, 7 x 6 tiles, cost 12000, upkeep 270 (like the Clock Tower)
+- `l4_51_wonder_grand_library`: service on the "rewards" menu, 6 x 5 tiles, cost 12000, upkeep 270 (like the Clock Tower)
+- `l4_52_wonder_glass_dome_garden`: service on the "parks" menu, 5 x 5 tiles, cost 2700, upkeep 100 (like the Plaza)
+- `l4_53_wonder_lighthouse`: service on the "rewards" menu, 4 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
+- `l4_8b_civic_convention_centre_v2`: service on the "rewards" menu, 6 x 5 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
+- `l4_9b_civic_stock_exchange_v2`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
+- `sc53_desalination_plant`: utility building on the "water" menu, 5 x 4 tiles, cost 31110, upkeep 710 (like the Water Works)
+- `sc54_civic_amphitheater`: service on the "rewards" menu, 5 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
+- `utility_geothermal_plant_v2`: utility building on the "power" menu, 4 x 3 tiles, cost 60000, upkeep 930 (like the Geothermal Plant)
+- `utility_iron_mine_v2`: utility building on the "special" menu, 4 x 3 tiles, cost 5330, upkeep 150 (like the Ore Mine)
+- `utility_nuclear_station_v2`: utility building on the "power" menu, 4 x 3 tiles, cost 36000, upkeep 900 (like the Nuclear Power Plant)
+- `utility_oil_well_v2`: utility building on the "special" menu, 4 x 3 tiles, cost 15000, upkeep 420 (like the Oil Well)
+- `utility_quarry_v2`: utility building on the "special" menu, 4 x 3 tiles, cost 5330, upkeep 150 (like the Ore Mine)
+- `utility_refinery_v2`: utility building on the "industry" menu, 4 x 3 tiles, cost 21330, upkeep 510 (like the Fuel Refinery)
+- `utility_solar_park_v2`: utility building on the "power" menu, 4 x 3 tiles, cost 14000, upkeep 120 (like the Solar Farm)
+- `utility_tidal_power_v2`: utility building on the "power" menu, 4 x 3 tiles, cost 60000, upkeep 930 (like the Geothermal Plant)
+- `utility_water_pumping_station_v2`: utility building on the "water" menu, 4 x 3 tiles, cost 10500, upkeep 270 (like the Water Pump)
+- `utility_water_tower_v2`: utility building on the "water" menu, 4 x 3 tiles, cost 4500, upkeep 120 (like the Water Tower)
+- `utility_wind_farm_v2`: utility building on the "power" menu, 4 x 3 tiles, cost 3600, upkeep 90 (like the Wind Turbine)
 
-## Added as files only (16)
-- `l5_20_rail_bridge_steel_arch`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_20_rail_bridge_stone_viaduct`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_20_rail_bridge_truss_span`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_21_tunnel_concrete_arch`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_21_tunnel_stone_masonry`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_21_tunnel_twin_bore`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_22_rail_tunnel_modern_concrete`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_22_rail_tunnel_stone_arch`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_22_rail_tunnel_twin_bore`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_24_truss_bridge_cantilever_orange`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_24_truss_bridge_parker_green`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_24_truss_bridge_pratt_slate`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_26_footbridge_curved_arch`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `x15_shipping_container_kit`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `x19_harbour_quay_gantry_crane`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `x20_lift_bridge_redo`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+## Added as files only (1)
+- `construction_bridge_v2_sample`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
 
-## Left out (25)
+## Left out (43)
+- `construction_civic_building_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_factory_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_midrise_block_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_office_tower_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_small_home_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `damaged_home_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
 - `freight_port_cranes_kit`: it is a kit of pieces for another feature, not a building to place
+- `l4_16_civic_disaster_shelter`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `l4_17_civic_ambulance_depot`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l4_21_civic_medical_college`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `l4_22_civic_science_centre`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `l4_23_civic_planetarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `l4_48_wonder_grand_railway_terminus`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `l5_14_bus_depot_ev_charging`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
 - `l5_14_bus_depot_heritage_garage`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
 - `l5_14_bus_depot_vaulted_hub`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
@@ -182,14 +66,20 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `l5_28_airport_terminal_wing`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
 - `l5_29_runway_arch_hangar`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
 - `l5_30_helipad_curved_pad`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `sc53_planetarium_observatory`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc54_grand_civic_aquarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc55_grand_civic_aquarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc56_science_planetarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `sc60_gondola_terminal`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
 - `sc70_cable_car_gondola_terminal`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
 - `softball_ground_v1`: someone connects it by hand on another branch
 - `utility_garbage_dump`: not approved yet: being redone (30 Dec evening)
 - `utility_substation`: the game has no substation building, so there is nothing to connect it to
+- `utility_substation_v2`: the game has no substation building, so there is nothing to connect it to
 - `utility_water_pumping_station`: not approved yet: being redone (30 Dec evening)
 - `x10_mansion_heritage_chateau`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
 - `x10_mansion_rotunda_palazzo`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
+- `x10_mansion_rotunda_palazzo_fix`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
 - `x10_mansion_wave_modern`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
 - `x11_tower_bronze_stepped_redo`: not approved yet: slim high-wealth towers: textures not enough (rejected 29 Dec evening)
 - `x11_tower_curved_sail_redo`: not approved yet: slim high-wealth towers: textures not enough (rejected 29 Dec evening)
@@ -197,4 +87,3 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `x21_suspension_bridge_redo`: not approved yet: suspension bridges look childish (L5-23, rejected 29 Dec evening)
 - `x6_hydro_dam`: the game has no hydro-power building yet (dams are a separate feature), so there is nothing to connect it to
 - `x9_lotus_observatory`: not approved yet: does not look like a lotus observatory (SC-85, rejected 29 Dec evening)
-
