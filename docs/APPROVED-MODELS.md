@@ -830,3 +830,16 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: g_h32_006 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
 - APPROVE: g_h32_007 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
 - APPROVE: g_h32_009 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
+
+## Pending verdicts synced from Drive (2026-12-31)
+
+- APPROVE: g_h32_008 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
+- APPROVE: g_h32_010 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
+- APPROVE: g_h33_006 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":3}
+- APPROVE: g_h33_007 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":3}
+- APPROVE: g_h33_008 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":3}
+- APPROVE: g_h33_009 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":3}
+- APPROVE: g_h33_010 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":3}
+- APPROVE: g_s11_006 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: g_s11_007 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: g_s11_008 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1,"kinds":["offices"]}
