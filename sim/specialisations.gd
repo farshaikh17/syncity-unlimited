@@ -67,6 +67,11 @@ func pull() -> Dictionary:
 	return out
 
 
+## The last month's chain numbers ("linked" says whether the city can trade at all).
+func supply_chains() -> Dictionary:
+	return chain
+
+
 ## Runs the chains for one month and returns the money earned, after paying for promotion.
 func step_month(world: SimWorld) -> int:
 	var c: Dictionary = cfg()
@@ -84,6 +89,7 @@ func step_month(world: SimWorld) -> int:
 	if linked and not world.transit.lines_next_door(world).is_empty():
 		ships += 250.0
 	chain["room"] = ships
+	chain["linked"] = linked
 
 	# Technology first: machines are worth most, so they get the first lorries.
 	var minds: float = float(jobs.get("high_tech", 0)) * float(c["chips_per_job"]) + sv.sum_bonus("research") * 0.5

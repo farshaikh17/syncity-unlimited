@@ -105,7 +105,10 @@ static func hub_kind(world: SimWorld, tile: Vector2i) -> String:
 		var s: Dictionary = s_v as Dictionary
 		var def_id: String = str(s.get("def_id", ""))
 		var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
-		if at == tile:
+		var o: Vector2i = s["origin"] as Vector2i
+		var sz: Vector2i = s["size"] as Vector2i
+		var beside: bool = tile.x >= o.x - 1 and tile.x <= o.x + sz.x and tile.y >= o.y - 1 and tile.y <= o.y + sz.y
+		if at == tile or (beside and at.x < 0):
 			if def_id == "airport":
 				return "airport"
 			elif def_id in ["seaport", "sc104_automated_logistics_megaport", "sc105_deep_water_salvage_yard"]:
@@ -188,6 +191,10 @@ static func monthly_report(world: SimWorld) -> Dictionary:
 
 	return {
 		"total_goods": total_goods,
+		"moved_total": total_goods,
+		"goods_port": port_loads * 25.0,
+		"goods_airport": airport_loads * 25.0,
+		"goods_station": station_loads * 25.0,
 		"total_income": total_income,
 		"port_income": port_income,
 		"airport_income": airport_income,
