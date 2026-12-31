@@ -923,3 +923,22 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: in_home_* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
 - APPROVE: in_shop_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
 - APPROVE: in_civic_* | folder: services | catalogue: none
+
+## Pending verdicts synced from Drive (2026-12-31)
+
+- APPROVE: g_s33_008 | folder: shops | catalogue: {"type":"shops","density":3,"wealth":3}
+- APPROVE: g_s33_009 | folder: shops | catalogue: {"type":"shops","density":3,"wealth":3,"kinds":["offices"]}
+- APPROVE: g_i33_010 | folder: industry | catalogue: {"type":"industry","density":3,"wealth":3}
+- APPROVE: g_s11_011 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: g_s11_013 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: g_s11_014 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: g_i11_011 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_012 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_013 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_014 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_015 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_s12_011 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: g_s12_012 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2,"kinds":["offices"]}
+- APPROVE: g_s12_013 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: g_s12_014 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: g_s12_015 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2,"kinds":["offices"]}
