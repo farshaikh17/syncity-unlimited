@@ -44,4 +44,22 @@ My choices (written down because Sakshi is away):
 - Cutting the street, or the road it joins, takes away the plots beyond the cut (and their buildings), the same as cutting a road. Saved plots keep `walk_front`; the street map is worked out again on load. Old saves and old footpaths behave as before (a footpath beside a road changes no plot).
 Code: sim/walk_paths.gd (refresh_front, is_street), sim/lot_subdivider.gd, sim/sim_world.gd, sim/utilities.gd, sim/services.gd, sim/desirability.gd, sim/land_value.gd, sim/save_load.gd. Hint text updated in ui/toolbar.gd and game/query.gd.
 👀 LOOK AT THIS: docs/pictures-final/pedestrian-street_close.jpg and pedestrian-street_far.jpg (a footpath from a road, homes on one side, shops with a car park on the other). Not done: the vehicle-station rule is by category, not by looking at which buildings send vehicles.
-## Part D: final tests, 20-year plays, Windows game folder. NOT STARTED
+## Part D: final tests, 20-year plays, sample cities, Windows game folder. DONE except what is listed under "Not done"
+
+**Full test suite (all 429 test files, 6 chunks, after Part B and C):** everything passes except one check.
+- Found and fixed 3 real failures (no test touched): the Freight Rail Station build card had no picture (now uses the train picture), and the four new grown cities were named `sample_*` which made `test_oc_v3_802_sample_cities_load` ask for a feature list for each. They are now `assets/showcase/grown_*.city`.
+- Still failing: `test_performance`, "50k pop benchmark: the slowest whole day stays under 90 ms" (110 to 120 ms here). It also fails on the old claude/final on this slow machine, so it looks like machine speed, but I could not run it on a fast machine, so this is not proven. The tree may be about 15% slower than before (unproven either way).
+- The other tests were run in the same full run; the re-run of the 7 affected tests passed.
+
+**20-year plays (`YEARS=20 tools/long_play.gd`, 4 cities):** 0 problems, no crash, money fine (tens of millions in 3 cities, $2.4M in the fourth). Total 86,187 people. Slowest simulated day 421.6 ms at 29k people (month end). Growth levels off at about 18,000 to 20,000 people in two cities over the last years. Not fixed: that plateau and the slow month-end day.
+
+**New sample cities (old three kept):** `assets/showcase/grown_*.city`, registered in `SaveFiles.SAMPLE_CITIES`: Town (Eldermark, 15,766), Large Town (Kesar Nagar, 18,184), City (Crystal Reach, 19,266), Big City (Union Harbor, 32,971). Made by `tools/save_grown_samples.gd` from the year-20 saves; money set to at most $2,000,000.
+- oc/sample-cities does not exist on GitHub, so I used the existing three samples (Small, Medium, Large) and the four new ones.
+
+**Windows game:** `export_presets.cfg` now has `embed_pck=false`, so the export is `Syncity.exe` (104 MB) plus `Syncity.pck`. GitHub does not let this session create Releases (HTTP 403), so the game is published as a download from the workflow "Windows build" (artifact Syncity-Windows). Steps for Sakshi: `docs/PLAY-IT.md`. Never opened on real Windows.
+
+**Not done / not measured:**
+- Intel UHD 30 fps: not measured (no such machine here).
+- Memory: not reduced (video memory about 2,478 MB, mostly lossless textures).
+- Water pumping station and garbage dump: kept OUT (question to the owner is still open).
+- claude/playtest: see the last line below.
