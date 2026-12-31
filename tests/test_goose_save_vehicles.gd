@@ -10,8 +10,8 @@ static func run(assert_fn: Callable) -> void:
 	world.funds = 1_000_000
 	world.command_bus.place_road(Vector2i(2, 10), Vector2i(20, 10), "road")
 
-	# One transit line per approved vehicle type.
-	var modes: Array[String] = ["bus", "tram", "metro", "train", "highspeed", "ferry"]
+	# Test multiple transit line types that can be built on land
+	var modes: Array[String] = ["bus", "tram", "metro", "train", "highspeed"]
 	var line_stops: Array[Dictionary] = []
 
 	for i in range(modes.size()):
