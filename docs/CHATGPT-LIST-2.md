@@ -2,7 +2,7 @@
 
 **Read `docs/RULEBOOK.md` first, every run.**
 
-**A new look is coming (31 December).** New fonts, buttons, panels and pop-ups are being designed. Until Safar approves its picture, prepare the single shared theme file (L7) but do not restyle. This wins over any styling instruction further down.
+**The new look is approved (31 December): it is your first job.** See "FIRST: the premium look" below and `docs/UI-PREMIUM.md`. This wins over any styling instruction further down.
 
 **One chat (31 December).** You are the Style B chat, running every 1.5 hours, and the only ChatGPT schedule. The land and maps jobs from `docs/CHATGPT-LIST-4.md` are now in this list. Work on branch `gpt/style-b` with one draft pull request (618).
 
@@ -30,6 +30,7 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 - Safar: no levels and no unlocking anywhere. Everything can be built from the start.
 
 ## Order
+0. The premium look (the FIRST section below).
 1. Unfinished menu and screen jobs (Part 1).
 2. Remove every level and unlock gate (Part 2).
 3. Testing and fixing (Part 3).
@@ -37,10 +38,17 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 
 **Not yours:** the region map and main menu (pull request 731, branch `claude/project-thread-pzx4kn`), and every `ag/` branch with its conflicts and failing tests (Sakshi's Claude). Speed is Sakshi's Claude's too. Living city jobs 15 to 24 are Antigravity's again (`docs/ANTIGRAVITY-LIST-A.md`, branches `ag2/`). The model checker is Gemini's.
 
+## FIRST: the premium look (Safar approved it, 31 December)
+Follow `docs/UI-PREMIUM.md` exactly. Both of Gemini's looks are approved: dark mode and light mode, switchable in Settings and remembered. What matters most to Safar is the feel in the running game: spacing, buttons and layout that look premium, not the colours alone.
+1. One shared theme file with both modes (this is L7).
+2. **Sample first:** restyle only the main menu, the playing screen with one build menu open, and one pop-up, in both modes. Put real screenshots from the running game at 1920x1080 and 1366x768 in the chat with 👀 LOOK AT THIS, and wait for Safar's yes before restyling the rest. Meanwhile go on with your other jobs.
+3. Then every other screen, one by one: even spacing, aligned rows, clear normal, pointed-at, pressed and off button states, nothing clipped or crowded, and few steps to reach each tool.
+The approved side menu layout and the X4B icons stay. The region map's code stays as it is; only its panels get the look.
+
 ## Part 1: unfinished menu and screen jobs
 
 ### FIRST: build the side menu (Safar approved it, 29 December)
-Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down and Space Grotesk; no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
+Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down (fonts: `docs/UI-PREMIUM.md`); no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
 
 **Icons (Safar, 29 December): Gemini's first side menu icons (`x4_side_menu_3d_icons`) are rejected. Do not put them in the game.** The later X4B set is approved (see below); use that one.
 
@@ -53,7 +61,7 @@ You are the only owner of menus, screens and panels. Work as a professional UI d
 - Screenshots for Safar must be sharp and full size (1920x1080 or larger, no blur), and each must say in one line what the screen does.
 
 ### Then: screens
-The mock-up pictures of fonts, spacing and sizes are made by Gemini. Do not make your own. Restyle only after Safar approves them on the board. Known facts: the screens are stretched from a 1280x720 layout, so at 1920x1080 everything is 1.5 times big, and the size setting only goes up (`_apply_ui_scale` in `scripts/main.gd`, `max_ui_scale` in `sim/game_settings.gd`). Small must be possible.
+The approved design is `docs/UI-PREMIUM.md`; do not make your own. Known facts: the screens are stretched from a 1280x720 layout, so at 1920x1080 everything is 1.5 times big, and the size setting only goes up (`_apply_ui_scale` in `scripts/main.gd`, `max_ui_scale` in `sim/game_settings.gd`). Small must be possible.
 From `docs/PLAYTEST-2.md`, items 9, 11, 12, 14 to 21, 24 and 25 are yours.
 N1. Build-menu icons made from the real 3D models, so each button shows what will be built.
 N2. Hide every unfinished feature and building from the player until it works.
@@ -67,7 +75,7 @@ The pictures are in `docs/mockups-approved/`: city-screen (playing screen), tool
 2. Playing screen as in city-screen, with one change: no power and water bars. Put a drop-down there showing demand (homes, shops, industry) and what people want.
 3. Tool tray and building pop-up as in tool-tray-and-popup.
 4. Settings with Small, Medium and Big sizes as in settings-sizes.
-Font approved on 29 December: Space Grotesk (open licence; add the font file and its licence to the repository), kept easy to swap. The demand drop-down is approved too: build it as in `docs/mockups-approved/demand-dropdown.jpg`. A services side list was rejected: every tool menu must work the same way, and a new menu design is coming from Gemini, so do not invent one. Do not restyle the money warning, "why is this not growing" or policies pop-ups yet; new mock-ups are coming.
+The fonts are now those in `docs/UI-PREMIUM.md` (they replace Space Grotesk). The demand drop-down is approved too: build it as in `docs/mockups-approved/demand-dropdown.jpg`. A services side list was rejected: every tool menu must work the same way. The money warning, "why is this not growing" and policies pop-ups take the new look too.
 
 ### Moved from list 3 (29 December; that chat is paused, you own these now)
 Order: S4, S3, S2, then 9, 10, 11. Check `claude/final` first: much of today's work is there and not yet in `main`.
