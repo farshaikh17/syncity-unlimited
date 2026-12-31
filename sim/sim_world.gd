@@ -428,6 +428,14 @@ func get_service_upkeep() -> int:
 	return services.total_upkeep()
 
 
+func is_economy_sane() -> bool:
+	return budget.is_sane(self)
+
+
+func get_economy_summary() -> Dictionary:
+	return budget.economy_summary(self)
+
+
 ## Returns true when this day's work comes in DAY_PARTS slices, false when it is done in one.
 func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	var offset: int = ticks_per_month - day_in_month

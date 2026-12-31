@@ -224,10 +224,11 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		if ok:
 			b["fail_months"] = 0
 			# A home with spare rooms can take newcomers even when there is no empty lot to develop.
-			if cat == Zones.Category.RESIDENTIAL and not fed_up and free_jobs > 0.0 and world.demand_model.raw_r > 0.0:
+			if cat == Zones.Category.RESIDENTIAL and not fed_up and world.demand_model.raw_r > 0.0 and (free_jobs > 0.0 or int(b.get("residents", 0)) == 0):
 				var room: int = int(b.get("resident_capacity", b["residents"])) - int(b["residents"])
 				var tier: int = int(b.get("tier", 1))
-				var arrivals: int = world.policies.stamp_arrivals(tier, mini(room, floori(free_jobs)))
+				var job_limit: int = maxi(1, floori(free_jobs)) if int(b.get("residents", 0)) == 0 else floori(free_jobs)
+				var arrivals: int = world.policies.stamp_arrivals(tier, mini(room, job_limit))
 				if arrivals > 0 and float(b.get("unemployed_ratio", 0.0)) <= 0.5:
 					var workers_before: int = world.aging.workers_at(b, world.tuning)
 					world.aging.add_newcomers(bid, arrivals)
