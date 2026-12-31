@@ -11,6 +11,9 @@ const MAT_GLASS: float = 0.65
 const MAT_GLASS_TINTED: float = 0.69
 ## While on, round shapes get few sides and trees become one simple crown: used for the far-away copies of models.
 static var rough: bool = false
+## While set (only inside YardView's drawing), add_mini_tree adds no geometry: it notes [base, height, seed] here,
+## and the caller stands a real tree model there instead.
+static var tree_sink: Variant = null
 static var glass_kind: float = 0.65
 static var glass_tint: Color = Color(0, 0, 0, 0) ## alpha 0 = no override
 const MAT_LAWN: float = 0.80
@@ -227,6 +230,9 @@ static func add_mini_car(st: SurfaceTool, base: Vector3, col: Color, seed_f: flo
 
 
 static func add_mini_tree(st: SurfaceTool, base: Vector3, h: float, col: Color, seed_f: float) -> void:
+	if tree_sink != null:
+		(tree_sink as Array).append([base, h, seed_f])
+		return
 	if rough:
 		add_gem(st, base + Vector3(0.0, h * 0.62, 0.0), h * 0.28, h * 0.27, col, MAT_LAWN, seed_f)
 		return
