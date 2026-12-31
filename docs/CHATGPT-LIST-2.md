@@ -34,9 +34,8 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 2. Remove every level and unlock gate (Part 2).
 3. Testing and fixing (Part 3).
 4. The rest of the land jobs (Part 4).
-5. Living city jobs 15 to 24 (Part 5).
 
-**Not yours:** the region map and main menu (pull request 731, branch `claude/project-thread-pzx4kn`), and every `ag/` branch with its conflicts and failing tests (Sakshi's Claude). Speed is Sakshi's Claude's too.
+**Not yours:** the region map and main menu (pull request 731, branch `claude/project-thread-pzx4kn`), and every `ag/` branch with its conflicts and failing tests (Sakshi's Claude). Speed is Sakshi's Claude's too. Living city jobs 15 to 24 are Antigravity's again (`docs/ANTIGRAVITY-LIST-A.md`, branches `ag2/`). The model checker is Gemini's.
 
 ## Part 1: unfinished menu and screen jobs
 
@@ -99,10 +98,10 @@ L12. Call rubbish "garbage" everywhere the player can read it, and put coal and 
 L13. Notifications list: every warning can be clicked to move the camera to the place; no repeat spam.
 L14. First-city tutorial logic: short steps that tick themselves off, can be skipped and replayed.
 L15. Statistics history for graphs: population, money, happiness, jobs, pollution, traffic, saved with the city.
-L17. Now job 17 in Part 5; if you already pushed work on it, finish it there.
+L17. Money in depth is Antigravity's job 17; do not do it.
 L21. Bus, tram, train and metro line editing: add, move and delete stops; show riders and earnings; price slider per transport type.
 L22. Traffic controls logic: signals, turning lanes and signs chosen by the game, changeable by the player at a junction.
-L23. District names the player can change. Achievements and rewards are job 23 in Part 5.
+L23. District names the player can change. Achievements and rewards are Antigravity's job 23.
 L24. Photo mode: hide all panels, free camera, save a picture.
 L25. Loading screen with real progress, and no freeze when opening menus or starting a city.
 L26. Wire every approved screen's buttons to real actions; list any button that does nothing.
@@ -127,7 +126,6 @@ T3. Settings changes and first load never freeze the game: measure and fix the l
 T4. Hundreds of models in one city: find and fix errors and missing files. Do not lower looks. (Frame rate belongs to Sakshi's Claude.)
 T5. Random input test: every tool used on every kind of tile without errors.
 T6. Every button and menu item that does nothing: list them and fix those that are not menu design. Do this with L26, once.
-T7. Model checker: start from `tools/check_models.gd`. Every model has near, mid and far files, sits on the ground, faces the road, has textures and a sensible size; write a report.
 T8. Undo and redo for every tool, with tests.
 T9. Keyboard, mouse and camera faults: stuck keys, clicks passing through panels, camera going under ground.
 T10. Sound faults: missing, doubled or looping sounds; volume settings obeyed.
@@ -146,22 +144,6 @@ Checked in the code of `claude/final` and pull request 731 on 31 December (read,
 8. Region play. Built: buying and selling power and water and sending garbage away. **Left:** commuters between cities.
 
 Done, do not redo: 3 (shaping land and planting forest is free before the city is founded) and 9 (buying land and extra road and rail exits; pull request 731 does it on the random maps).
-
-## Part 5: living city jobs 15 to 24
-Antigravity is out of limit; nobody else does these now. Job details are in `docs/ANTIGRAVITY-LIST-A.md`. Jobs 1 to 14 already have pull requests: do not redo them. Every `ag/` branch, its conflicts and its failing tests belong to Sakshi's Claude: do not touch them.
-
-**List A jobs 15 to 24**, on your branch `gpt/style-b`, one or more commits each. Check first what already exists, including pull requests 635 (services and road response, for 19) and 666 (density, for 16), both already in `claude/final`. Jobs 17 and 23 now include L17 and L23 of Part 1; if you already pushed those, build on them.
-15. Freight: stations, port and airport move goods and earn money.
-16. City grows by itself into towers where land value, demand and transport allow; decline and abandonment where they do not.
-17. Money in depth: income by zone and wealth, loans, bonds, bankruptcy and recovery.
-18. Electricity, water and sewage networks with capacity, shortages and pollution that spreads and can be fixed.
-19. Fire, police and health response by real road travel, and what happens when they are too slow.
-20. Education and its effect on jobs, wealth and industry type.
-21. Tourism: landmarks, airport and cruise port bring visitors and money.
-22. Time and events: seasons, weekends, rush hours and city events that change traffic and demand.
-23. City achievements and rewards that are recorded and saved. They unlock nothing.
-24. A short report each game month: what changed, why, and what to do, as data the screens can show.
-Build the working logic first; screens use the current plain look until the new one is approved.
 
 ## When everything above is done
 Take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule. Never end a run with nothing to do: test your own finished jobs again, fix what fails, and write what you checked.

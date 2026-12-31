@@ -12,10 +12,10 @@ A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", 
 ## Who owns what
 | Who | Owns | Job list |
 |---|---|---|
-| ChatGPT (one chat, Style B, every 1.5 hours) | menus, screens, unlock removal, testing and fixing, land, living city | docs/CHATGPT-LIST-2.md |
-| Antigravity online | nothing: its lists moved on 31 December | none |
+| ChatGPT (one chat, Style B, every 1.5 hours) | menus, screens, unlock removal, testing and fixing, land | docs/CHATGPT-LIST-2.md |
+| Antigravity online | from 1 January: living city jobs 15 to 24, from claude/final, branches ag2/ (the old ag/ branches are not its own) | docs/ANTIGRAVITY-LIST-A.md |
 | OpenCode | nothing: stopped; its finished work moved to Sakshi's Claude | none |
-| Gemini, three scheduled chats | every look: models, textures, icons | Drive "SYNCITY QUEUE 11" and "SYNCITY LIST" documents |
+| Gemini, three scheduled chats | every look: models, textures, icons; also the model checker (start from tools/check_models.gd: every model has near, mid and far files, sits on the ground, faces the road, has textures and a sensible size; write a report) | Drive "SYNCITY QUEUE 11" and "SYNCITY LIST" documents |
 | Sakshi's Claude | the model importer, combining into claude/final, every ag/ branch, the finished OpenCode work, then speed and its older jobs | docs/SAKSHI-LIST.md |
 | Claude, pull request 731 | region map and main menu | its thread |
 
