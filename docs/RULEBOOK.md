@@ -15,10 +15,10 @@ A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", 
 | ChatGPT 1 | menus, screens, panels, testing and fixing | docs/CHATGPT-LIST-2.md |
 | ChatGPT Land and Maps | terrain, maps, living city, trade, growth | docs/CHATGPT-LIST-4.md |
 | Antigravity online | nothing: its lists moved on 31 December | none |
-| OpenCode | building preview, undo, putting approved buildings in (laptop) | its prompt |
-| Antigravity on the laptop | putting approved vehicles in | its prompt |
-| Gemini, three scheduled chats | every look: models, textures, icons | Drive "SYNCITY QUEUE 9" and "SYNCITY LIST" documents |
-| Sakshi's Claude | combining finished branches, then speed; region map and main menu rebuild | its prompt, then docs/SAKSHI-LIST.md for speed |
+| OpenCode | building preview and undo (laptop); no model importing | its prompt |
+| Gemini, three scheduled chats | every look: models, textures, icons | Drive "SYNCITY QUEUE 11" and "SYNCITY LIST" documents |
+| Sakshi's Claude | combining into claude/final, every ag/ branch, then speed, then its older jobs | docs/SAKSHI-LIST.md |
+| Claude, pull request 731 | region map and main menu | its thread |
 
 ## Look and quality
 - What is approved and rejected: docs/APPROVED-MODELS.md. Follow the approved work; do not invent a new style.
