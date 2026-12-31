@@ -422,6 +422,15 @@ func _mark_position_dirty(pos: Vector3) -> void:
 			_dirty_chunks[Vector2i(q.x / cs, q.y / cs)] = true
 
 
+## Where scaffolding stands now.
+func construction_origins() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for bid: int in _construction_end_day:
+		if sim_world.buildings.has(bid):
+			out.append((sim_world.buildings[bid] as Dictionary)["origin"] as Vector2i)
+	return out
+
+
 ## The cheat menu: every building still under scaffolding is finished at once.
 func finish_construction() -> void:
 	if _construction_end_day.is_empty():
