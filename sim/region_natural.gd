@@ -138,14 +138,10 @@ func _grid() -> AStarGrid2D:
 
 func _base_weight(cx: int, cy: int) -> float:
 	var p: Vector2 = Vector2(cx + 0.5, cy + 0.5) * STEP
-	var w: float = 1.0 + 7.0 * smoothstep(-0.15, 0.45, _bend.get_noise_2d(p.x, p.y))
+	var w: float = 1.0 + 2.0 * smoothstep(-0.15, 0.45, _bend.get_noise_2d(p.x, p.y))
 	if shore_distance(p.x, p.y) < 40.0:
 		w += 60.0
 	w += 30.0 * _mountain(p.x, p.y)
-	for r: Rect2 in _rects:
-		if r.grow(20.0).has_point(p):
-			w += 80.0
-			break
 	return w
 
 
@@ -177,7 +173,7 @@ func _find_past(grid: AStarGrid2D, a: Vector2, past: PackedVector2Array, b: Vect
 	for leg: Vector2 in legs:
 		for c: Vector2i in grid.get_id_path(cells.back(), _cell_of(leg)).slice(1):
 			var seen: int = cells.find(c)
-			if seen >= 0:
+			if seen >= 0 and cells.size() - seen < 4:
 				cells = cells.slice(0, seen + 1) # no running out and back
 			else:
 				cells.append(c)
@@ -196,8 +192,9 @@ func _find_past(grid: AStarGrid2D, a: Vector2, past: PackedVector2Array, b: Vect
 	return _resample(_chaikin(pts, 4), float(FINE))
 
 
-## Where each main route has to pass so that every land has a highway and a railway close enough to grow out to: a spot
-## just outside one side of the land, on the route of that kind that runs nearest to it, in the order they come.
+## Where each main route has to pass so that every land has a highway and a railway running through it: a spot just inside
+## one side of the land, on the route of that kind that runs nearest to it, in the order they come. The railway takes
+## another side than the highway, and nothing stops in open country: the main lines run from one map edge to another.
 func _stops(plan: Array) -> Array[PackedVector2Array]:
 	var picked: Array[Array] = []
 	for _n: int in range(plan.size()):
@@ -220,21 +217,26 @@ func _stops(plan: Array) -> Array[PackedVector2Array]:
 					near = p
 			# The side of the land that faces the route, or the nearest other side that is dry and clear. Highways and
 			# railways keep to slightly different places so that they do not lie on top of each other.
-			var off: float = 44.0 if kind == "road" else 68.0
+			var off: float = -28.0 if kind == "road" else -40.0
 			var slide: float = -0.18 if kind == "road" else 0.18
 			var spots: Array[Vector2] = [
 				Vector2(rect.position.x - off, rect.get_center().y + rect.size.y * slide), Vector2(rect.end.x + off, rect.get_center().y + rect.size.y * slide),
 				Vector2(rect.get_center().x + rect.size.x * slide, rect.position.y - off), Vector2(rect.get_center().x + rect.size.x * slide, rect.end.y + off)]
 			spots.sort_custom(func(u: Vector2, v: Vector2) -> bool: return u.distance_squared_to(near) < v.distance_squared_to(near))
 			for spot: Vector2 in spots:
-				var side: Vector2 = Vector2(float(spot.x > rect.end.x) - float(spot.x < rect.position.x), float(spot.y > rect.end.y) - float(spot.y < rect.position.y))
+				var from: Vector2 = spot - rect.get_center()
+				var side: Vector2 = Vector2(signf(from.x), 0.0) if absf(from.x) / rect.size.x > absf(from.y) / rect.size.y else Vector2(0.0, signf(from.y))
 				if kind == "rail" and highway_side.get(i, Vector2.ZERO) == side:
 					continue
 				if shore_distance(spot.x, spot.y) < 24.0 or spot.x < 24.0 or spot.y < 24.0 or spot.x > TILES - 24.0 or spot.y > TILES - 24.0:
 					continue
 				if lakes.any(func(l: Vector3) -> bool: return spot.distance_to(Vector2(l.x, l.y)) < l.z + 20.0):
 					continue
-				picked[best].append(spot)
+				# Two places along that side, so the line runs through the land instead of going in and coming back.
+				var lie: Vector2 = side.orthogonal()
+				var reach: float = minf(rect.size.x, rect.size.y) * 0.3
+				picked[best].append(spot - lie * reach)
+				picked[best].append(spot + lie * reach)
 				if kind == "road":
 					highway_side[i] = side
 				break
@@ -242,9 +244,92 @@ func _stops(plan: Array) -> Array[PackedVector2Array]:
 	for n: int in range(plan.size()):
 		var a: Vector2 = plan[n][1]
 		var along: Vector2 = (plan[n][2] as Vector2) - a
-		picked[n].sort_custom(func(u: Vector2, v: Vector2) -> bool: return (u - a).dot(along) < (v - a).dot(along))
-		out.append(PackedVector2Array(picked[n]))
+			# Keep each pair together, whichever way round the route meets it.
+		var pairs: Array[Array] = []
+		for k: int in range(0, picked[n].size(), 2):
+			var u: Vector2 = picked[n][k]
+			var v: Vector2 = picked[n][k + 1]
+			pairs.append([u, v] if (u - a).dot(along) <= (v - a).dot(along) else [v, u])
+		pairs.sort_custom(func(x: Array, y: Array) -> bool: return ((x[0] + x[1]) * 0.5 - a).dot(along) < ((y[0] + y[1]) * 0.5 - a).dot(along))
+		var line: PackedVector2Array = PackedVector2Array()
+		for pair: Array in pairs:
+			line.append(pair[0])
+			line.append(pair[1])
+		out.append(line)
 	return out
+
+
+## A land that a main line passes by gets a side line: it leaves the main line, runs along one side of the land and
+## joins the main line again further on.
+func _serve_missed_lands(grid: AStarGrid2D) -> void:
+	var taken: Dictionary = {} # land -> the side its highway side line runs along
+	for kind: String in ["road", "rail"]:
+		for i: int in range(plots.size()):
+			if _served(i, kind):
+				continue
+			var rect: Rect2 = _rects[i]
+			var line: PackedVector2Array = PackedVector2Array()
+			var at: int = 0
+			var best: float = INF
+			for r: Dictionary in routes:
+				if str(r["kind"]) != kind:
+					continue
+				var pts: PackedVector2Array = r["pts"]
+				for k: int in range(pts.size()):
+					var d: float = pts[k].distance_squared_to(rect.get_center())
+					if d < best:
+						best = d
+						line = pts
+						at = k
+			if line.is_empty():
+				continue
+			var from: Vector2 = line[maxi(0, at - 60)]
+			var to: Vector2 = line[mini(line.size() - 1, at + 60)]
+			var inset: float = 28.0 if kind == "road" else 40.0
+			var mid: Vector2 = rect.get_center()
+			var spots: Array[Vector2] = [Vector2(rect.position.x + inset, mid.y), Vector2(rect.end.x - inset, mid.y), Vector2(mid.x, rect.position.y + inset), Vector2(mid.x, rect.end.y - inset)]
+			spots.sort_custom(func(u: Vector2, v: Vector2) -> bool: return u.distance_squared_to(line[at]) < v.distance_squared_to(line[at]))
+			for n: int in range(spots.size()):
+				if kind == "rail" and taken.get(i, -1) == _side_of(rect, spots[n]):
+					continue
+				if shore_distance(spots[n].x, spots[n].y) < 24.0:
+					continue
+				var lie: Vector2 = (spots[n] - mid).orthogonal().normalized()
+				var reach: float = minf(rect.size.x, rect.size.y) * 0.3
+				var u: Vector2 = spots[n] - lie * reach
+				var v: Vector2 = spots[n] + lie * reach
+				if (u - from).dot(to - from) > (v - from).dot(to - from):
+					var swap: Vector2 = u
+					u = v
+					v = swap
+				var branch: PackedVector2Array = _find_past(grid, from, PackedVector2Array([u, v]), to)
+				if branch.is_empty():
+					continue
+				routes.append({"kind": kind, "pts": branch, "plot": -1})
+				if _served(i, kind):
+					_crowd(grid, branch, 8.0)
+					if kind == "road":
+						taken[i] = _side_of(rect, spots[n])
+					break
+				routes.pop_back()
+
+
+func _side_of(rect: Rect2, spot: Vector2) -> int:
+	var d: Array[float] = [spot.x - rect.position.x, rect.end.x - spot.x, spot.y - rect.position.y, rect.end.y - spot.y]
+	return d.find(d.min())
+
+
+## True when a line of this kind runs a fair way inside the land.
+func _served(plot: int, kind: String) -> bool:
+	var poly: PackedVector2Array = plots[plot]["poly"] as PackedVector2Array
+	var inside: int = 0
+	for r: Dictionary in routes:
+		if str(r["kind"]) != kind:
+			continue
+		for p: Vector2 in r["pts"] as PackedVector2Array:
+			if _rects[plot].has_point(p) and Geometry2D.is_point_in_polygon(p, poly):
+				inside += 1
+	return inside * FINE >= 48
 
 
 static func _chaikin(pts: PackedVector2Array, times: int) -> PackedVector2Array:
@@ -421,39 +506,7 @@ func _make_routes(rng: RandomNumberGenerator) -> void:
 			continue
 		routes.append({"kind": str(entry[0]), "pts": pts, "plot": -1})
 		_crowd(grid, pts, 14.0)
-	# Every city land gets its own highway and railway exit, ending inside it.
-	for i: int in range(plots.size()):
-		var rect: Rect2 = _rects[i]
-		for kind: String in ["road", "rail"]:
-			var start: Vector2 = rect.get_center() + (Vector2(-14.0, -10.0) if kind == "road" else Vector2(18.0, 16.0))
-			var best: Vector2 = Vector2.ZERO
-			var best_d: float = INF
-			for r: Dictionary in routes:
-				if str(r["kind"]) != kind or int(r["plot"]) >= 0:
-					continue
-				for p: Vector2 in r["pts"] as PackedVector2Array:
-					var d: float = p.distance_squared_to(start)
-					if d < best_d:
-						best_d = d
-						best = p
-			if best_d == INF:
-				continue
-			var own: Dictionary = {}
-			var cells: Rect2i = Rect2i(_cell_of(rect.position - Vector2(STEP * 2, STEP * 2)), Vector2i.ZERO).expand(_cell_of(rect.end + Vector2(STEP * 2, STEP * 2)))
-			for y: int in range(cells.position.y, cells.end.y):
-				for x: int in range(cells.position.x, cells.end.x):
-					var n: Vector2i = Vector2i(x, y)
-					var w: float = grid.get_point_weight_scale(n)
-					if w >= 80.0:
-						own[n] = w
-						grid.set_point_weight_scale(n, w - 78.0)
-			var spur: PackedVector2Array = _find(grid, start, best)
-			for n: Vector2i in own:
-				grid.set_point_weight_scale(n, float(own[n]))
-			if spur.is_empty():
-				continue
-			routes.append({"kind": kind, "pts": spur, "plot": i})
-			_crowd(grid, spur, 6.0)
+	_serve_missed_lands(grid)
 	for r: Dictionary in routes:
 		for p: Vector2 in r["pts"] as PackedVector2Array:
 			_stamp(_road_d, p, 0.0, 40.0)
@@ -530,16 +583,23 @@ func height(gx: int, gy: int) -> float:
 	if road < 34.0:
 		h = lerpf(h, clampf(h, 0.9, 2.6), 1.0 - smoothstep(8.0, 34.0, road))
 	var river: float = _sample(_river_d, x, y)
-	if river <= 0.0:
+	if river <= -5.0:
 		return -1.6 - minf(2.4, -river * 0.3)
+	var across: float = river
+	river = maxf(river, 0.0)
 	if river < 34.0:
 		h = minf(h, lerpf(0.35, h, smoothstep(0.0, 34.0, river)) if h < 6.0 else lerpf(0.35, h, smoothstep(2.0, 34.0, river)))
 	for lake: Vector3 in lakes:
 		var d: float = Vector2(x - lake.x, y - lake.y).length() - lake.z - n * 20.0
-		if d <= 0.0:
+		if d <= -5.0:
 			return -2.5
 		if d < 30.0:
-			h = minf(h, lerpf(0.35, h, smoothstep(0.0, 30.0, d)))
+			h = minf(h, lerpf(0.35, h, smoothstep(0.0, 30.0, maxf(d, 0.0))))
+		# The bed slopes down evenly, so the water's edge is a smooth line and not steps from corner to corner.
+		if d < 4.0:
+			h = lerpf(-2.5, h, smoothstep(-5.0, 4.0, d))
+	if across < 4.0:
+		h = lerpf(-1.9, h, smoothstep(-5.0, 4.0, across))
 	return h
 
 

@@ -10,6 +10,12 @@ static func run(assert_fn: Callable) -> void:
 		for p: Dictionary in natural.plots:
 			sizes[(p["rect"] as Rect2i).size] = true
 		assert_fn.call(natural.plots.size() == 9 and sizes.size() >= 4, "Random region %d: nine lands of several sizes" % seed_value)
+	for seed_value: int in [1, 2, 3, 11]:
+		var natural: RegionNatural = RegionNatural.of(seed_value)
+		var missed: int = 0
+		for i: int in range(natural.plots.size()):
+			missed += 0 if natural._served(i, "road") and natural._served(i, "rail") else 1
+		assert_fn.call(missed == 0, "Random region %d: a highway and a railway run through every land (%d without)" % [seed_value, missed])
 	assert_fn.call(coasts.size() == 3, "Random region: the sea can lie west, south or east")
 	var region: RegionMap = RegionMap.new()
 	region.generate_natural(1)
