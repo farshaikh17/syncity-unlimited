@@ -102,7 +102,7 @@ static func _test_fit(assert_fn: Callable) -> void:
 
 
 static func _test_distance(assert_fn: Callable) -> void:
-	assert_fn.call(OwnerBuildingTable.tier_for_distance(5.0) == "near" and OwnerBuildingTable.tier_for_distance(80.0) == "mid" and OwnerBuildingTable.tier_for_distance(400.0) == "far", "Near, mid and far by distance")
+	assert_fn.call(OwnerBuildingTable.tier_for_distance(5.0) == "near" and OwnerBuildingTable.tier_for_distance(80.0) == "mid" and OwnerBuildingTable.tier_for_distance(600.0) == "far", "Near, mid and far by distance")
 	var order: Dictionary = {"near": 0, "mid": 1, "far": 2}
 	var last: int = 0
 	var monotone: bool = true
@@ -111,7 +111,7 @@ static func _test_distance(assert_fn: Callable) -> void:
 		monotone = monotone and t >= last
 		last = t
 	assert_fn.call(monotone, "Detail never goes up with distance")
-	assert_fn.call(OwnerBuildingTable.tier_for_distance(30.0, 0.5) == "mid" and OwnerBuildingTable.tier_for_distance(70.0, 0.5) == "far", "Low quality switches to less detail sooner")
+	assert_fn.call(OwnerBuildingTable.tier_for_distance(30.0, 0.5) == "mid" and OwnerBuildingTable.tier_for_distance(250.0, 0.5) == "far" and OwnerBuildingTable.tier_for_distance(250.0) == "mid", "Low quality switches to less detail sooner")
 
 
 static func _test_models(assert_fn: Callable) -> void:
