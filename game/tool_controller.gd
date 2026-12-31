@@ -556,18 +556,30 @@ func _describe_bus_lane() -> String:
 
 
 func _describe_flyover() -> String:
-	if not tool_state.is_dragging and Flyovers.level_at(sim_world.road_graph, tool_state.hovered_tile, 0) == 0 and Flyovers.level_at(sim_world.road_graph, tool_state.hovered_tile, 1) == 0:
+	var rg: RoadGraph = sim_world.road_graph
+	var th: Vector2i = tool_state.hovered_tile
+	if not tool_state.is_dragging and Flyovers.level_at(rg, th, 0) == 0 and Flyovers.level_at(rg, th, 1) == 0:
+		if not rg.has_road(th) or rg.get_level(th) != RoadGraph.LEVEL_GROUND:
+			_preview_ok = false
+			return "Start on an existing ground road"
+		if rg.is_junction(th):
+			_preview_ok = false
+			return "Start away from a junction so the ramp has a clear straight stretch"
 		_preview_ok = true
 		return "Drag along a road, over its junctions. Bends are fine"
-	var plan: Dictionary = Flyovers.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile)
+	var plan: Dictionary = Flyovers.plan(rg, _bus_lane_start(), th)
 	_preview_ok = str(plan["problem"]).is_empty()
 	if not _preview_ok:
 		return str(plan["problem"])
+	var cost: int = int(plan["cost"])
+	if bool(plan["add"]) and sim_world.funds < cost:
+		_preview_ok = false
+		return "Not enough money (need %s, have %s)" % [UiTheme.money(cost), UiTheme.money(sim_world.funds)]
 	if bool(plan["ramp"]):
-		return "Slip ramp  ·  %s  ·  cars join and leave here. Drag to take the flyover down" % UiTheme.money(int(plan["cost"])) if bool(plan["add"]) else "Takes this ramp down"
+		return "Slip ramp  ·  %s  ·  cars join and leave here. Drag to take the flyover down" % UiTheme.money(cost) if bool(plan["add"]) else "Takes this ramp down"
 	if not bool(plan["add"]):
 		return "Takes this flyover down"
-	return "%s  ·  %s  ·  straight traffic goes over the junctions" % ["High flyover" if int(plan["level"]) == 2 else "Flyover", UiTheme.money(int(plan["cost"]))]
+	return "%s  ·  %s  ·  straight traffic goes over the junctions" % ["High flyover" if int(plan["level"]) == 2 else "Flyover", UiTheme.money(cost)]
 
 
 func _describe_path() -> String:
