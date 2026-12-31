@@ -105,8 +105,8 @@ static func _poor_area(w: SimWorld, at_tile: Vector2i, cat: int, reason: String)
 		action = "Improve police coverage."
 	elif text.begins_with("Traffic"):
 		action = "Improve road connections or provide public transport to reduce traffic."
-	elif text.begins_with("Rubbish"):
-		action = "Add rubbish collection or recycling capacity."
+	elif text.begins_with("Garbage"):
+		action = "Add garbage collection or recycling capacity."
 	return _answer("desirability", reason, action)
 
 

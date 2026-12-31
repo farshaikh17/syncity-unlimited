@@ -46,7 +46,7 @@ static func model_folder(building_id: String) -> String:
 		return "street_buildings"
 	if building_id.begins_with("suburban_house"):
 		return "houses"
-	for prefix: String in ["rowhouse_", "apartment_", "villa_", "cheap_home_"]:
+	for prefix: String in ["rowhouse_", "apartment_", "villa_", "cheap_home_", "construction_small_home", "damaged_home_"]:
 		if building_id.begins_with(prefix):
 			return "homes"
 	if building_id.begins_with("park_"):

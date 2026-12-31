@@ -121,6 +121,17 @@ func get_tractor_positions() -> Array[Vector3]:
 	return out
 
 
+func get_farms_count() -> int:
+	return _farms.size()
+
+
+func get_farm_crop(index: int) -> String:
+	if index < 0 or index >= _farms.size():
+		return CropSeasons.DEFAULT_CROP
+	return str(_farms[index].get("crop", CropSeasons.DEFAULT_CROP))
+
+
+
 func rebuild() -> void:
 	if sim_world == null:
 		set_process(false)
@@ -134,12 +145,8 @@ func rebuild() -> void:
 	var base_colors: PackedColorArray = PackedColorArray()
 	var crop_xforms: Array[Transform3D] = []
 	var crop_colors: PackedColorArray = PackedColorArray()
-
 	var ts: float = sim_world.terrain.tile_size
-	var stage_base_col: Color = _base_color_for_stage(_current_stage)
-	var stage_crop_col: Color = _crop_color_for_stage(_current_stage)
-	var crop_h: float = _crop_height_for_stage(_current_stage)
-
+	var cl: String = LivingFarms.climate_for_world(sim_world)
 	var prev_by_id: Dictionary = {}
 	for st: Dictionary in _tractor_states:
 		prev_by_id[str(st["id"])] = st
@@ -149,6 +156,12 @@ func rebuild() -> void:
 		var orig: Vector2i = f["origin"] as Vector2i
 		var sz: Vector2i = f["size"] as Vector2i
 		var fid: String = str(f["id"])
+		var crop: String = str(f.get("crop", CropSeasons.DEFAULT_CROP))
+		var crop_st: Dictionary = CropSeasons.get_state(crop, sim_world.month_count, cl)
+		var farm_stage: int = LivingFarms.stage_for_crop(crop, sim_world.month_count, cl)
+		var stage_base_col: Color = _base_color_for_stage(farm_stage)
+		var stage_crop_col: Color = crop_st.get("color", _crop_color_for_stage(farm_stage)) as Color
+		var crop_h: float = float(crop_st.get("height", _crop_height_for_stage(farm_stage)))
 		var min_y: float = INF
 		var max_y: float = -INF
 		for dy: int in range(sz.y):

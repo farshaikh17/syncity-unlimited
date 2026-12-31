@@ -69,11 +69,26 @@ static func corner_locked(world: SimWorld, cx: int, cy: int) -> bool:
 
 
 ## What a brush stroke would cost, for the hint next to the mouse.
-static func estimate_cost(world: SimWorld, tool_id: int, tiles: Array[Vector2i]) -> int:
-	if not is_founded(world):
+static func estimate_cost(world: SimWorld, tool_id: int, tiles: Array[Vector2i], strength: float = 1.0) -> int:
+	if tool_id < 0 or tool_id >= TOOL_IDS.size() or not is_founded(world):
 		return 0
+	if (tool_id == Tool.RIVER or tool_id == Tool.LAKE) and not tiles.is_empty() \
+			and tiles.all(func(t: Vector2i) -> bool: return world.terrain.is_water_tile(t.x, t.y)):
+		return 0  # already dug: nothing to pay for
+	if tool_id != Tool.SLOPE and tool_id != Tool.FOREST:
+		return int(_brush_plan(world, tool_id, tiles, strength)["cost"])
 	var per: int = int((rules(world)["cost_per_tile"] as Dictionary).get(TOOL_IDS[tool_id], 5))
 	return per * tiles.size()
+
+
+## Shared quote for terrain editing and the existing cost hint.
+static func _brush_plan(world: SimWorld, tool_id: int, tiles: Array[Vector2i], strength: float = 1.0) -> Dictionary:
+	var cfg: Dictionary = rules(world)
+	return TerrainBrushPlan.make(world.terrain, TOOL_IDS[tool_id], tiles, strength,
+		int((cfg["cost_per_tile"] as Dictionary).get(TOOL_IDS[tool_id], 5)),
+		not is_founded(world), func(x: int, y: int) -> bool: return corner_locked(world, x, y),
+		float(cfg["raise_step"]), float(cfg["river_depth"] if tool_id == Tool.RIVER else cfg["lake_depth"]),
+		MIN_HEIGHT, MAX_HEIGHT)
 
 
 ## Tiles of a round brush, clipped to the map.
@@ -90,7 +105,7 @@ static func brush_tiles(world: SimWorld, center: Vector2i, radius: int) -> Array
 
 
 ## Applies one brush stroke. `from_tile` is the other end for river and slope. Returns {ok, reason, cost, rect}.
-static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int = 3, from_tile: Vector2i = Vector2i(-1, -1)) -> Dictionary:
+static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int = 3, from_tile: Vector2i = Vector2i(-1, -1), strength: float = 1.0) -> Dictionary:
 	world.finish_day()
 	var result: Dictionary = {"ok": false, "reason": "", "cost": 0, "rect": Rect2i()}
 	if tool_id < 0 or tool_id >= TOOL_IDS.size():
@@ -106,7 +121,13 @@ static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int =
 		tiles = _line_tiles(world, from_tile, center, radius if tool_id == Tool.SLOPE else int(rules(world)["river_width"]))
 	else:
 		tiles = brush_tiles(world, center, radius)
-	var cost: int = estimate_cost(world, tool_id, tiles)
+	var plan: Dictionary = {}
+	var cost: int = 0
+	if tool_id == Tool.SLOPE:
+		cost = estimate_cost(world, tool_id, tiles)
+	else:
+		plan = _brush_plan(world, tool_id, tiles, strength)
+		cost = int(plan["cost"])
 	if cost > world.funds:
 		result["reason"] = "Not enough funds (need $%d, have $%d)" % [cost, world.funds]
 		return result
@@ -116,23 +137,18 @@ static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int =
 	var water_a: Vector2 = Vector2(from_tile if dragged else center) + Vector2(0.5, 0.5)
 	var water_b: Vector2 = Vector2(center) + Vector2(0.5, 0.5)
 	var edge: float = 1.5 + float(int(rules(world)["river_width"]) / 2 if dragged else clampi(radius, 0, int(rules(world)["max_radius"])))
-	match tool_id:
-		Tool.RAISE:
-			_shift(world, tiles, float(rules(world)["raise_step"]), changed)
-		Tool.LOWER:
-			_shift(world, tiles, -float(rules(world)["raise_step"]), changed)
-		Tool.LEVEL:
-			_level(world, tiles, changed)
-		Tool.SMOOTH:
-			_smooth(world, tiles, changed)
-		Tool.SLOPE:
-			_slope(world, center, from_tile, tiles, changed)
-		Tool.RIVER:
-			_carve(world, water_a, water_b, edge, float(rules(world)["river_depth"]), changed)
-		Tool.LAKE:
-			_carve(world, water_a, water_b, edge, float(rules(world)["lake_depth"]), changed)
+	if tool_id == Tool.SLOPE:
+		_slope(world, center, from_tile, tiles, changed)
+	elif tool_id == Tool.RIVER:
+		_carve(world, water_a, water_b, edge, float(rules(world)["river_depth"]), changed)
+	elif tool_id == Tool.LAKE:
+		_carve(world, water_a, water_b, edge, float(rules(world)["lake_depth"]), changed)
+	elif TerrainBrushPlan.apply(world.terrain, plan, func(x: int, y: int) -> bool: return corner_locked(world, x, y)):
+		changed = plan["after"]
 	if changed.is_empty():
-		result["reason"] = "Nothing changed. Built-up land can't be reshaped"
+		result["reason"] = str(plan.get("reason", ""))
+		if str(result["reason"]).is_empty():
+			result["reason"] = "Nothing changed. Built-up land can't be reshaped"
 		return result
 	var rect: Rect2i = commit_change(world, changed)
 	world.funds -= cost

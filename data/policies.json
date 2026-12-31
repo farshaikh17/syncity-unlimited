@@ -264,7 +264,7 @@
   "group": "Environment",
   "cost_per_1000": 35,
   "population": 150,
-  "text": "Separates food scraps and yard trimmings from regular rubbish for municipal composting.",
+  "text": "Separates food scraps and yard trimmings from regular garbage for municipal composting.",
   "effects": {
    "garbage": -0.22,
    "pollution": -0.08,

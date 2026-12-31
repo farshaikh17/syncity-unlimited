@@ -9,7 +9,8 @@ const FILE_MAGIC: String = "SYNCITY2"
 const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
 	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp", "response",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
-	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates"]
+	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates",
+	"layer", "_area", "_roads", "_keys", "_here", "_gate", "_shop", "_factory"]
 const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_layer", "coverage_health_layer", "coverage_education_layer",
 	"park_layer", "traffic_layer", "water_bonus_layer", "_poll_coarse", "_lv_coarse"]
 
@@ -40,6 +41,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"water": world.utilities.water_layer.to_bytes(),
 		"utilities_grid": world.utilities.tile_to_utility.to_byte_array(),
 		"services_grid": world.services.tile_to_service.to_byte_array(),
+		"waterfront": world.waterfront.layer.to_bytes() if world.waterfront != null and world.waterfront.layer != null else PackedByteArray(),
 	}
 
 	var taxes: Dictionary = {}
@@ -154,6 +156,11 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 		world.services.tile_to_service = s_bytes.to_int32_array()
 	world.services.service_buildings = _restore_items(data.get("service_buildings", {}) as Dictionary)
 	world.services.set_next_id(int(data.get("next_service_id", 1)))
+
+	if layers.has("waterfront") and world.waterfront != null and world.waterfront.layer != null:
+		var wf_bytes: PackedByteArray = _bytes(layers.get("waterfront"))
+		if not wf_bytes.is_empty():
+			world.waterfront.layer.from_bytes(wf_bytes)
 
 	var taxes: Dictionary = data.get("taxes", {}) as Dictionary
 	for cat_str: Variant in taxes.keys():
@@ -332,8 +339,12 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
 		"heritage": world.heritage.to_dict(),
+		"waterfront": _dump_object(world.waterfront) if world.waterfront != null else {},
+		"goods": _dump_object(world.goods) if world.goods != null else {},
+		"parking": _dump_object(world.parking) if world.parking != null else {},
 		"ages": world.aging.ages.duplicate(true),
 		"age_deaths_last": world.aging.deaths_last,
+		"hospital_growth": world.hospital_growth.to_dict(),
 	}
 
 
@@ -351,6 +362,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.demand_model, runtime.get("demand", {}) as Dictionary)
 	_restore_object(world.budget, runtime.get("budget", {}) as Dictionary)
 	_restore_object(world.policies, runtime.get("policies", {}) as Dictionary)
+	world.policies.after_load()
 	_restore_object(world.neighbours, runtime.get("neighbours", {}) as Dictionary)
 	world.deposits.from_dict(runtime.get("deposits", {}) as Dictionary)
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
@@ -368,6 +380,19 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
 	world.cheats.used = world.cheats.has_used()
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
+	if world.waterfront != null:
+		_restore_object(world.waterfront, runtime.get("waterfront", {}) as Dictionary)
+		if world.waterfront.layer != null and not runtime.has("waterfront"):
+			world.waterfront.upkeep_per_month = 0
+			for y in range(world.height):
+				for x in range(world.width):
+					var k: int = int(world.waterfront.layer.get_value(x, y))
+					if k != WaterfrontSystem.NONE and WaterfrontSystem.UPKEEP.has(k):
+						world.waterfront.upkeep_per_month += int(WaterfrontSystem.UPKEEP[k])
+	if world.goods != null:
+		_restore_object(world.goods, runtime.get("goods", {}) as Dictionary)
+	if world.parking != null:
+		_restore_object(world.parking, runtime.get("parking", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	world.aging.deaths_last = int(runtime.get("age_deaths_last", 0))
 	if not world.road_graph.extras.is_empty():
@@ -380,6 +405,10 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	world.road_graph.set_lights_mult(world.policies.factor("junction_capacity"))
 	if not (runtime.get("neighbours", {}) as Dictionary).has("roads_out"):
 		world.neighbours.refresh_connections(world)
+	if runtime.has("hospital_growth"):
+		world.hospital_growth = HospitalGrowthSystem.from_dict(runtime["hospital_growth"] as Dictionary, world)
+	else:
+		world.hospital_growth.restore_from_services(world.services, world)
 	# Old saves don't have hot_ground data: compute it from terrain without changing terrain.
 	world.compute_hot_ground()
 

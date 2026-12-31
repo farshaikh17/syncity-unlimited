@@ -36,3 +36,14 @@ static func run(assert_fn: Callable) -> void:
 	profiles = [big, big]
 	report = ParkRecreation.report(profiles, homes, rates)
 	assert_fn.call(report["West"]["children"]["served"] == 20.0 and report["West"]["children"]["shortfall"] == 0.0, "Overlapping parks cannot over-serve demand")
+
+	# West can use both parks, East can only reach the first. Reserving space for
+	# East before sharing the remaining capacity avoids a false shortage.
+	var flexible: Dictionary = {"tiles": Rect2i(10, 10, 1, 1), "reach": 3, "capacity": {"children": 20.0, "adults": 0.0, "elderly": 0.0}}
+	var local: Dictionary = {"tiles": Rect2i(10, 10, 1, 1), "reach": 0, "capacity": {"children": 20.0, "adults": 0.0, "elderly": 0.0}}
+	profiles = [flexible, local]
+	report = ParkRecreation.report(profiles, homes, rates)
+	assert_fn.call(report["East"]["children"]["served"] == 20.0, "Single-park households get available places instead of false shortage")
+	assert_fn.call(report["West"]["children"]["served"] == 20.0, "Households with alternatives still get places")
+	profiles.reverse()
+	assert_fn.call(ParkRecreation.report(profiles, homes, rates) == report, "Park input order does not change district report")

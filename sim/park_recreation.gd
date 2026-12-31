@@ -35,8 +35,8 @@ static func reaches(park_profile: Dictionary, tile: Vector2i) -> bool:
 
 ## homes [{tile: Vector2i, district: String, mix: Dictionary}].
 ## rates are places per person, matching the existing aging tuning.
-## A park distributes its limited capacity proportionally across reachable homes;
-## overlapping parks cannot serve more than a household's total demand.
+## A park first serves homes without another usable park, then proportionally
+## shares remaining places. Overlaps cannot exceed a household's total demand.
 static func report(profiles: Array[Dictionary], homes: Array[Dictionary], rates: Dictionary) -> Dictionary:
 	var requested: Array[Dictionary] = []
 	var received: Array[Dictionary] = []
@@ -49,20 +49,42 @@ static func report(profiles: Array[Dictionary], homes: Array[Dictionary], rates:
 			served[group] = 0.0
 		requested.append(demand)
 		received.append(served)
+	# Count usable alternatives per age group. Reserve a park's places first
+	# for households that cannot use any other park, before sharing the rest.
+	var alternatives: Array[Dictionary] = []
+	var catchments: Array[Array] = []
+	for _home: Dictionary in homes:
+		alternatives.append({"children": 0, "adults": 0, "elderly": 0})
 	for p: Dictionary in profiles:
 		var nearby: Array[int] = []
-		var totals: Dictionary = {"children": 0.0, "adults": 0.0, "elderly": 0.0}
 		for i: int in range(homes.size()):
 			if reaches(p, homes[i]["tile"]):
 				nearby.append(i)
 				for group: String in GROUPS:
-					totals[group] += float(requested[i][group])
-		for i: int in nearby:
-			for group: String in GROUPS:
-				var share: float = 0.0
-				if float(totals[group]) > 0.0:
-					share = minf(1.0, float(p["capacity"][group]) / float(totals[group]))
-				received[i][group] += float(requested[i][group]) * share
+					if float(p["capacity"][group]) > 0.0:
+						alternatives[i][group] += 1
+		catchments.append(nearby)
+	for park_index: int in range(profiles.size()):
+		var p: Dictionary = profiles[park_index]
+		var nearby: Array = catchments[park_index]
+		for group: String in GROUPS:
+			var remaining: float = maxf(0.0, float(p["capacity"][group]))
+			if remaining <= 0.0:
+				continue
+			# Two passes preserve proportional sharing among households with
+			# equally limited access; park order does not affect the result.
+			for exclusive: bool in [true, false]:
+				var total: float = 0.0
+				for i: int in nearby:
+					if (int(alternatives[i][group]) == 1) == exclusive:
+						total += float(requested[i][group])
+				if total <= 0.0:
+					continue
+				var share: float = minf(1.0, remaining / total)
+				for i: int in nearby:
+					if (int(alternatives[i][group]) == 1) == exclusive:
+						received[i][group] += float(requested[i][group]) * share
+				remaining = maxf(0.0, remaining - total * share)
 	for i: int in range(homes.size()):
 		var district: String = str(homes[i].get("district", ""))
 		if not districts.has(district):
@@ -79,3 +101,4 @@ static func report(profiles: Array[Dictionary], homes: Array[Dictionary], rates:
 			var row: Dictionary = district[group]
 			row["shortfall"] = 1.0 - float(row["served"]) / float(row["demand"]) if float(row["demand"]) > 0.0 else 0.0
 	return districts
+

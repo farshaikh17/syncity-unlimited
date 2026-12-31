@@ -14,6 +14,9 @@ var toll: Dictionary = {} # Vector2i tile -> "booth" or "auto", see Tolls
 var toll_price: int = 2 # dollars, the same on every tolled road
 var lanes: Dictionary = {} # Vector2i junction -> [lanes of arm 0..3, bits of the arms it had]; see LaneControl
 var lane_fit: Dictionary = {} # Vector2i junction -> how much more it passes with those lanes. Worked out, so undo leaves it alone
+var auto_lanes: Dictionary = {} # Vector2i junction -> [lanes of arm 0..3, bits of the arms it had]; auto-set by the game
+var signal_plans: Dictionary = {} # Vector2i junction -> Dictionary plan from SignalTiming
+var signal_efficiency: Dictionary = {} # Vector2i junction -> float efficiency multiplier (1.0 .. 1.30)
 var turned_away: Dictionary = {} # Vector2i junction -> cars a day that made a turn the player has forbidden, counted when it was forbidden
 var rail: Dictionary = {} # Vector2i tile -> true on a road with a railway down the middle. Worked out from the train lines
 var middle: Dictionary = {} # Vector2i tile -> what the middle of a reshaped road is used for, see RoadReshape.USES
@@ -42,6 +45,9 @@ func erase_tile(t: Vector2i) -> void:
 	side.erase(t)
 	furniture.erase(t)
 	lanes.erase(t)
+	auto_lanes.erase(t)
+	signal_plans.erase(t)
+	signal_efficiency.erase(t)
 	lane_fit.erase(t)
 	turned_away.erase(t)
 	line.erase(t)
@@ -49,7 +55,7 @@ func erase_tile(t: Vector2i) -> void:
 
 
 func is_empty() -> bool:
-	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and rail.is_empty() and middle.is_empty() and toll.is_empty() and flyover.is_empty() and footbridge.is_empty() and side.is_empty() and furniture.is_empty() and lanes.is_empty() and line.is_empty() and bridge_style.is_empty() and centers.is_empty() and historic.is_empty()
+	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and rail.is_empty() and middle.is_empty() and toll.is_empty() and flyover.is_empty() and footbridge.is_empty() and side.is_empty() and furniture.is_empty() and lanes.is_empty() and auto_lanes.is_empty() and signal_plans.is_empty() and line.is_empty() and bridge_style.is_empty() and centers.is_empty() and historic.is_empty()
 
 
 ## Whether a tile lies on the island of a roundabout.
@@ -126,6 +132,9 @@ func copy() -> RoadExtras:
 	out.toll = toll.duplicate()
 	out.toll_price = toll_price
 	out.lanes = lanes.duplicate()
+	out.auto_lanes = auto_lanes.duplicate()
+	out.signal_plans = signal_plans.duplicate(true)
+	out.signal_efficiency = signal_efficiency.duplicate()
 	out.rail = rail.duplicate()
 	out.middle = middle.duplicate()
 	out.flyover = flyover.duplicate()

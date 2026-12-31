@@ -1110,3 +1110,141 @@ func _slice_tiles(pts: Array[Vector2i], a: int, b: int) -> Array[Vector2i]:
 ## True while a count is being worked out over several days.
 func counting() -> bool:
 	return _slice_active or _prep_stage > 0
+
+
+## Recalculates edge_volumes and node_volumes directly from trip_paths.
+func update_volumes_from_paths(rg: RoadGraph) -> void:
+	if trip_paths.is_empty():
+		return
+	edge_volumes.clear()
+	for path_dict: Dictionary in trip_paths:
+		if str(path_dict.get("status", "")) == "stranded":
+			continue
+		var tiles: Array = path_dict.get("tiles", []) as Array
+		var trips: float = float(path_dict.get("trips", 0))
+		if trips <= 0.0 or tiles.size() < 2:
+			continue
+		var path_eids: Dictionary = {}
+		for k: int in range(tiles.size() - 1):
+			var a: Vector2i = tiles[k] as Vector2i
+			var b: Vector2i = tiles[k + 1] as Vector2i
+			var eid: int = rg.get_edge_for_tile(a)
+			if eid < 0:
+				eid = rg.get_edge_for_tile(b)
+			if eid < 0:
+				for eid_v: Variant in (rg.adjacency.get(a, []) as Array):
+					var ends: Dictionary = rg.edges[int(eid_v)]
+					if (ends["tiles"] as Array).size() == 2 and ((ends["from"] as Vector2i) == b or (ends["to"] as Vector2i) == b):
+						eid = int(eid_v)
+						break
+			if eid >= 0 and eid < rg.edges.size():
+				path_eids[eid] = true
+		for eid_var: Variant in path_eids.keys():
+			var eid: int = int(eid_var)
+			edge_volumes[eid] = float(edge_volumes.get(eid, 0.0)) + trips
+	recount_junctions(rg)
+
+
+## Live reroutes active traffic paths when a road is cut, updating trip paths, volumes, and auto-tuning junctions immediately.
+func live_reroute_cut_roads(world: SimWorld, cut_tiles: Array[Vector2i]) -> Dictionary:
+	var rg: RoadGraph = world.road_graph
+	if trip_paths.is_empty():
+		return {
+			"unaffected": 0,
+			"rerouted": 0,
+			"turned_around": 0,
+			"stranded": 0,
+		}
+	var cut_set: Dictionary = {}
+	for t: Vector2i in cut_tiles:
+		cut_set[t] = true
+	var rerouted_count: int = 0
+	var turned_around: int = 0
+	var stranded_count: int = 0
+	var unaffected: int = 0
+	
+	for i: int in range(trip_paths.size()):
+		var entry: Dictionary = trip_paths[i]
+		var tiles: Array = entry.get("tiles", []) as Array
+		if tiles.is_empty():
+			continue
+		var hit_idx: int = -1
+		for k: int in range(tiles.size()):
+			if cut_set.has(tiles[k] as Vector2i):
+				hit_idx = k
+				break
+		if hit_idx < 0:
+			unaffected += 1
+			continue
+		
+		var goal: Vector2i = tiles[tiles.size() - 1] as Vector2i
+		var start: Vector2i = tiles[0] as Vector2i
+		var resume_from: Vector2i = (tiles[hit_idx - 1] as Vector2i) if hit_idx > 0 else start
+		
+		if cut_set.has(resume_from):
+			resume_from = Vector2i(-1, -1)
+			for d: Vector2i in RoadGraph.DIRS:
+				var cand: Vector2i = start + d
+				if rg.has_road(cand) and not cut_set.has(cand):
+					resume_from = cand
+					break
+		
+		var detour_found: bool = false
+		if resume_from != Vector2i(-1, -1) and rg.has_road(resume_from) and rg.has_road(goal) and not cut_set.has(resume_from) and not cut_set.has(goal):
+			var res: Dictionary = rg.find_shortest_path(resume_from, goal)
+			if bool(res.get("reachable", false)):
+				var detour_tiles: Array = res.get("tiles", []) as Array
+				var hits_cut: bool = false
+				for dt: Variant in detour_tiles:
+					if cut_set.has(dt as Vector2i):
+						hits_cut = true
+						break
+				if not hits_cut and not detour_tiles.is_empty():
+					var prefix: Array = tiles.slice(0, hit_idx) if hit_idx > 0 else []
+					if not prefix.is_empty() and not detour_tiles.is_empty() and prefix[prefix.size() - 1] == detour_tiles[0]:
+						prefix = prefix.slice(0, prefix.size() - 1)
+					var new_path: Array[Vector2i] = []
+					for pt: Variant in prefix:
+						new_path.append(pt as Vector2i)
+					for pt: Variant in detour_tiles:
+						new_path.append(pt as Vector2i)
+					entry["tiles"] = new_path
+					entry["status"] = "rerouted"
+					rerouted_count += 1
+					detour_found = true
+		
+		if not detour_found:
+			if resume_from != Vector2i(-1, -1) and rg.has_road(resume_from) and rg.has_road(start) and not cut_set.has(resume_from) and not cut_set.has(start):
+				var uturn_res: Dictionary = rg.find_shortest_path(resume_from, start)
+				if bool(uturn_res.get("reachable", false)):
+					var ut_tiles: Array[Vector2i] = []
+					var u_hits_cut: bool = false
+					for pt: Variant in uturn_res.get("tiles", []) as Array:
+						if cut_set.has(pt as Vector2i):
+							u_hits_cut = true
+							break
+						ut_tiles.append(pt as Vector2i)
+					if not u_hits_cut and not ut_tiles.is_empty():
+						entry["tiles"] = ut_tiles
+						entry["status"] = "u_turn"
+						turned_around += 1
+					else:
+						entry["status"] = "stranded"
+						stranded_count += 1
+				else:
+					entry["status"] = "stranded"
+					stranded_count += 1
+			else:
+				entry["status"] = "stranded"
+				stranded_count += 1
+				
+	update_volumes_from_paths(rg)
+	LaneControl.auto_optimize_all(world)
+	SignalTiming.auto_tune_all(world)
+	
+	return {
+		"unaffected": unaffected,
+		"rerouted": rerouted_count,
+		"turned_around": turned_around,
+		"stranded": stranded_count,
+	}

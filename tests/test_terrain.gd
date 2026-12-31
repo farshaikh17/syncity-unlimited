@@ -10,6 +10,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_water_and_far_views(assert_fn)
 	_test_land_types(assert_fn)
 	_test_mumbai(assert_fn)
+	_test_deep_water_brush(assert_fn)
 
 
 static func _test_tile_world_roundtrip(assert_fn: Callable) -> void:
@@ -124,3 +125,23 @@ static func _test_mumbai(assert_fn: Callable) -> void:
 	land.fill(terrain, Vector2i.ZERO)
 	# The Arabian Sea in the west, Sanjay Gandhi National Park's hills in the north, the built-up south.
 	assert_fn.call(terrain.is_water_tile(20, 500) and terrain.get_tile_height(300, 150) > 20.0 and not terrain.is_water_tile(140, 780), "Mumbai has its sea, hills and south city where they belong")
+
+
+static func _test_deep_water_brush(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(11, 128, 128)
+	world.terrain.heights.fill(60.0)
+	var center: Vector2i = Vector2i(64, 64)
+	var result: Dictionary = TerrainTools.apply(world, TerrainTools.Tool.LAKE, center, 1)
+	assert_fn.call(bool(result["ok"]) and world.terrain.is_water_tile(center.x, center.y), "Live lake tool cuts high land below sea level")
+	var before: PackedByteArray = world.terrain.to_bytes()
+	var funds: int = world.funds
+	var repeat: Dictionary = TerrainTools.apply(world, TerrainTools.Tool.LAKE, center, 1)
+	assert_fn.call(not bool(repeat["ok"]) and world.terrain.to_bytes() == before and world.funds == funds, "Repeated lake stroke leaves terrain and funds unchanged")
+
+	world.wide.founded = true
+	var tiles: Array[Vector2i] = TerrainTools.brush_tiles(world, center, 1)
+	assert_fn.call(TerrainTools.estimate_cost(world, TerrainTools.Tool.LAKE, tiles) == 0, "Already excavated lake quotes zero even after founding")
+	world.terrain.heights.fill(60.0)
+	var quote: int = TerrainTools.estimate_cost(world, TerrainTools.Tool.LAKE, tiles)
+	var paid: Dictionary = TerrainTools.apply(world, TerrainTools.Tool.LAKE, center, 1)
+	assert_fn.call(quote > 0 and bool(paid["ok"]) and int(paid["cost"]) == quote, "Paid lake stroke matches cost quote")

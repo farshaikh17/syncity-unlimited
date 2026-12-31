@@ -1,7 +1,6 @@
 class_name PolicyMaker
 extends RefCounted
-## Checks and prices a city rule the player makes.
-## Not used by the game yet.
+## Checks, prices, and creates custom city rules the player makes.
 
 const MAX_EFFECTS: int = 4
 const MIN_NAME_LEN: int = 3
@@ -223,3 +222,71 @@ static func city_monthly_cost(active_policies: Array, population: int) -> int:
 	if total_rate <= EPSILON:
 		return 0
 	return maxi(MIN_GOOD_PRICE, int(ceil(total_rate * (float(pop) / 1000.0) - EPSILON)))
+
+
+static func create(name: String, effects: Dictionary, text: String = "", group: String = "Custom") -> Dictionary:
+	var err: String = check({"name": name, "effects": effects})
+	if not err.is_empty():
+		return {"ok": false, "error": err}
+
+	var clean_name: String = name.strip_edges()
+	var slug: String = "custom_" + clean_name.to_lower().replace(" ", "_")
+	var filtered_slug: String = ""
+	for i: int in range(slug.length()):
+		var c: String = slug.substr(i, 1)
+		if (c >= "a" and c <= "z") or (c >= "0" and c <= "9") or c == "_":
+			filtered_slug += c
+	if filtered_slug.is_empty() or filtered_slug == "custom_":
+		filtered_slug = "custom_policy"
+
+	var desc: String = text.strip_edges()
+	if desc.is_empty():
+		desc = format_effects_summary(effects)
+
+	var def: Dictionary = {
+		"id": filtered_slug,
+		"name": clean_name,
+		"group": group if not group.strip_edges().is_empty() else "Custom",
+		"cost_per_1000": price_per_1000(effects),
+		"population": 0,
+		"text": desc,
+		"effects": effects.duplicate(true),
+		"is_custom": true,
+	}
+	return {"ok": true, "def": def}
+
+
+static func format_effects_summary(effects: Dictionary) -> String:
+	if effects == null or effects.is_empty():
+		return "No effects."
+	var parts: Array[String] = []
+	var keys: Array[String] = _sorted_keys(effects)
+	for k: String in keys:
+		var v: float = float(effects[k])
+		var name_label: String = k.replace("_", " ").capitalize()
+		if POSITIVE_IS_GOOD.has(k):
+			if k.begins_with("demand_"):
+				var cat: String = "Residential" if k == "demand_r" else ("Commercial" if k == "demand_c" else "Industrial")
+				parts.append(("%+.0f%% %s Demand" if absf(v * 100.0 - roundf(v * 100.0)) < 0.01 else "%+.1f%% %s Demand") % [v * 100.0, cat])
+			else:
+				parts.append("%+.1f %s" % [v, name_label])
+		elif NEGATIVE_IS_GOOD.has(k):
+			parts.append(("%+.0f%% %s" if absf(v * 100.0 - roundf(v * 100.0)) < 0.01 else "%+.1f%% %s") % [v * 100.0, name_label])
+	return ", ".join(parts) + "."
+
+
+static func get_known_effects() -> Array[String]:
+	var out: Array[String] = []
+	out.append_array(_sorted_keys(NEGATIVE_IS_GOOD))
+	out.append_array(_sorted_keys(POSITIVE_IS_GOOD))
+	out.sort()
+	return out
+
+
+static func get_effect_spec(key: String) -> Dictionary:
+	var spec: Dictionary = _get_spec(key)
+	if spec.is_empty():
+		return {}
+	var out: Dictionary = spec.duplicate(true)
+	out["is_negative_good"] = NEGATIVE_IS_GOOD.has(key)
+	return out

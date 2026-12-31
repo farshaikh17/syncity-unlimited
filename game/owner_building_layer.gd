@@ -99,11 +99,34 @@ func commit() -> void:
 func _make_slot(id: String, pack: Dictionary) -> Dictionary:
 	var slot: Dictionary = {"id": id, "pack": pack, "parts": []}
 	slot["far"] = _make_mmi("OwnerFar_" + id, pack["far"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	slot["shadow"] = _make_mmi("OwnerShadow_" + id, pack["far"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	slot["shadow"] = _make_mmi("OwnerShadow_" + id, _shadow_mesh(pack), GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	slot["mid"] = _make_mmi("OwnerMid_" + id, pack["mid"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	slot["near"] = _make_mmi("OwnerNear_" + id, pack["near"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	(slot["shadow"] as MultiMeshInstance3D).visibility_range_end = SHADOW_RANGE_END
 	return slot
+
+
+## The shadow only needs the outline, not the materials: every surface of the far box joined into one, so each model costs one
+## shadow draw instead of three or four. Made once per model and kept in its pack.
+func _shadow_mesh(pack: Dictionary) -> Mesh:
+	if pack.has("shadow"):
+		return pack["shadow"] as Mesh
+	var far: Mesh = pack["far"] as Mesh
+	var st: SurfaceTool = SurfaceTool.new()
+	for surface: int in range(far.get_surface_count()):
+		var mat: Material = far.surface_get_material(surface)
+		# Leaf cards and other cut-outs keep their own surface so the shadow keeps their shape.
+		if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			pack["shadow"] = far
+			return far
+		st.append_from(far, surface, Transform3D.IDENTITY)
+	var joined: ArrayMesh = st.commit()
+	if joined.get_surface_count() != 1:
+		pack["shadow"] = far
+		return far
+	joined.surface_set_material(0, null)
+	pack["shadow"] = joined
+	return joined
 
 
 func _make_mmi(n: String, mesh: Mesh, shadows: int) -> MultiMeshInstance3D:
