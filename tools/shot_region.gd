@@ -44,6 +44,26 @@ func _go() -> void:
 				screen.debug_select_plot(ids[2])
 				screen.debug_mode("select")
 				screen.debug_hover_plot(ids[2])
+			"tunnel", "tunnel_near":
+				# The mouth facing most nearly south, so that the camera looks into it.
+				var natural: RegionNatural = RegionNatural.of(host.region.seed_value)
+				var at: Vector2 = Vector2(896, 896)
+				var into: Vector2 = Vector2(0, -1)
+				var best: float = -2.0
+				for r: Dictionary in natural.routes:
+					var pts: PackedVector2Array = r["pts"]
+					for t: Vector2i in r["tunnels"] as Array[Vector2i]:
+						for end: Vector2i in [Vector2i(t.x, t.x + 3), Vector2i(t.y, t.y - 3)]:
+							if end.x < 12 or end.x > pts.size() - 13:
+								continue
+							var d: Vector2 = (pts[end.y] - pts[end.x]).normalized()
+							var score: float = -d.y + (0.4 if r["kind"] == "road" else 0.0)
+							if score > best:
+								best = score
+								into = d
+								at = pts[end.x]
+				var yaw: float = rad_to_deg(atan2(-into.x, -into.y)) + 25.0
+				screen.debug_camera(Vector3(at.x, 4.0, at.y), 110.0 if shot == "tunnel_near" else 320.0, yaw, 30.0 if shot == "tunnel_near" else 42.0)
 			"city":
 				var cid: int = _first_free(host.region)
 				MainMenu.new_city_plot = cid

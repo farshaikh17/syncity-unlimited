@@ -11,6 +11,8 @@ const CELLS: int = RegionLayout.CELLS
 const STEP: int = 16
 const ROUTE_N: int = TILES / STEP
 const FINE: int = 4
+## A line goes into a tunnel where the ground stands higher than this, in metres.
+const BORE_AT: float = 10.0
 const FINE_N: int = TILES / FINE + 1
 const FAR: float = 999.0
 
@@ -370,6 +372,75 @@ func _make_routes(rng: RandomNumberGenerator) -> void:
 				break
 	for r: Dictionary in routes:
 		r["pts"] = _square_crossings(r["pts"] as PackedVector2Array)
+		r["tunnels"] = _tunnels_of(r["pts"] as PackedVector2Array) # measured before any ground is cut
+	_cut_beds()
+
+
+## The stretches of a line that run through a mountain, as (first point, last point). Short rises are not among them: they
+## are cut through.
+func _tunnels_of(pts: PackedVector2Array) -> Array[Vector2i]:
+	var runs: Array[Vector2i] = []
+	for i: int in range(pts.size()):
+		if height(int(pts[i].x), int(pts[i].y)) <= BORE_AT:
+			continue
+		if not runs.is_empty() and i - runs.back().y < 12:
+			runs[runs.size() - 1].y = i
+		else:
+			runs.append(Vector2i(i, i))
+	var out: Array[Vector2i] = []
+	for run: Vector2i in runs:
+		if run.y - run.x >= 8:
+			out.append(run)
+	return out
+
+
+## Levels the ground along every line, except over its tunnels. Ground beyond a tunnel mouth is left standing, so the mouth
+## has a hillside to open into.
+func _cut_beds() -> void:
+	for r: Dictionary in routes:
+		var pts: PackedVector2Array = r["pts"]
+		var tunnels: Array[Vector2i] = r["tunnels"]
+		for i: int in range(pts.size()):
+			var mouth: Vector2 = Vector2.INF
+			var into: Vector2 = Vector2.ZERO
+			var inside: bool = false
+			for t: Vector2i in tunnels:
+				if i > t.x and i < t.y:
+					inside = true
+				if t.x > 0 and i <= t.x and i > t.x - 12:
+					mouth = pts[t.x]
+					into = (pts[mini(t.x + 3, pts.size() - 1)] - pts[t.x]).normalized()
+				elif t.y < pts.size() - 1 and i >= t.y and i < t.y + 12:
+					mouth = pts[t.y]
+					into = (pts[maxi(t.y - 3, 0)] - pts[t.y]).normalized()
+			if not inside:
+				_stamp_bed(pts[i], mouth, into)
+
+
+func _stamp_bed(p: Vector2, mouth: Vector2, into: Vector2) -> void:
+	var r: int = int(ceil(40.0 / FINE))
+	var cx: int = roundi(p.x / FINE)
+	var cy: int = roundi(p.y / FINE)
+	for y: int in range(maxi(0, cy - r), mini(FINE_N - 1, cy + r) + 1):
+		for x: int in range(maxi(0, cx - r), mini(FINE_N - 1, cx + r) + 1):
+			var cell: Vector2 = Vector2(x * FINE, y * FINE)
+			if mouth != Vector2.INF and (cell - mouth).dot(into) > 6.0:
+				continue
+			var at: int = y * FINE_N + x
+			_road_d[at] = minf(_road_d[at], cell.distance_to(p))
+
+
+## True where a line of this kind runs inside a tunnel at this spot.
+func bore_at(kind: String, p: Vector2) -> bool:
+	for r: Dictionary in routes:
+		if str(r["kind"]) != kind:
+			continue
+		var pts: PackedVector2Array = r["pts"]
+		for t: Vector2i in r["tunnels"] as Array[Vector2i]:
+			for i: int in range(t.x, t.y):
+				if Geometry2D.get_closest_point_to_segment(p, pts[i], pts[i + 1]).distance_squared_to(p) < 2.25:
+					return true
+	return false
 
 
 ## A curve from one dry edge to the one opposite, the way the coast runs, bending through a few lands.
@@ -462,8 +533,11 @@ func _score(pts: PackedVector2Array, kind: String, served: Dictionary) -> float:
 	var crossings: int = 0
 	var wet: bool = false
 	var beside: int = 0
+	var high: int = 0
 	for i: int in range(pts.size()):
 		var p: Vector2 = pts[i]
+		if i % 4 == 0 and height(int(p.x), int(p.y)) > BORE_AT:
+			high += 1 # a mountain: better gone round than tunnelled
 		if shore_distance(p.x, p.y) < 30.0 or lakes.any(func(l: Vector3) -> bool: return p.distance_to(Vector2(l.x, l.y)) < l.z + 16.0):
 			return -INF
 		var water: bool = _sample(_river_d, p.x, p.y) < 6.0
@@ -481,7 +555,7 @@ func _score(pts: PackedVector2Array, kind: String, served: Dictionary) -> float:
 	for i: int in range(plots.size()):
 		if not served.has(i) and _inside(i, pts) >= 48:
 			gain += 1
-	return 100.0 * gain - 9.0 * crossings - 1.5 * bend - 0.4 * beside - 0.02 * pts.size()
+	return 100.0 * gain - 9.0 * crossings - 1.5 * bend - 0.4 * beside - 1.0 * high - 0.02 * pts.size()
 
 
 ## True when a line of this kind runs a fair way inside the land.
@@ -503,10 +577,6 @@ func _inside(plot: int, pts: PackedVector2Array) -> int:
 			n += 1
 	return n * FINE
 
-
-	for r: Dictionary in routes:
-		for p: Vector2 in r["pts"] as PackedVector2Array:
-			_stamp(_road_d, p, 0.0, 40.0)
 
 
 # ---------------------------------------------------------------------------------------------------------------- land

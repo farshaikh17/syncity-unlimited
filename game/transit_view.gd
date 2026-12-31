@@ -2,6 +2,7 @@ class_name TransitView
 extends Node3D
 ## Draws public transport in the city: the route of each line, its stops with people waiting, and the vehicles that run along it.
 
+const TunnelPortal := preload("res://game/tunnel_portal.gd")
 const ROUTE_LIFT_M: float = 0.55
 const TRAIN_LIFT_M: float = 0.45
 const MAX_VISIBLE_VEHICLES: int = 8
@@ -13,6 +14,7 @@ const RAIL_CLIMB_TILES: int = 4
 const RAISED_M: float = 6.0
 
 var sim_world: SimWorld
+var _portals: Array[Node] = []
 ## Says whether the player is working on transit. The coloured route lines show only then; rails and track always.
 var routes_wanted: Callable
 var _route_mi: MeshInstance3D
@@ -190,6 +192,7 @@ func _rebuild() -> void:
 		_track_mi.material_override = _shared_mat
 	else:
 		_track_mi.mesh = null
+	_add_portals()
 	if any_stop:
 		stop_st.generate_normals()
 		_stops_mi.mesh = stop_st.commit()
@@ -253,12 +256,73 @@ func _train_heights(path: Array) -> PackedFloat32Array:
 		if sim_world.terrain.is_water_tile(t.x, t.y):
 			y = sim_world.terrain.sea_level + RAIL_BRIDGE_M
 		out.append(y)
+	_level_bores(path, out)
 	var climb: float = RAIL_BRIDGE_M / float(RAIL_CLIMB_TILES)
 	for i: int in range(1, out.size()):
 		out[i] = maxf(out[i], out[i - 1] - climb)
 	for i: int in range(out.size() - 2, -1, -1):
 		out[i] = maxf(out[i], out[i + 1] - climb)
 	return out
+
+
+## The railway's tunnel tiles on this map.
+func _bore_tiles() -> Dictionary:
+	var out: Dictionary = {}
+	for corr: Dictionary in sim_world.transit.external_rails:
+		var bore: PackedByteArray = corr.get("bore", PackedByteArray())
+		for i: int in range(bore.size()):
+			if bore[i] == 1:
+				out[(corr["path"] as Array)[i]] = true
+	return out
+
+
+## Through a mountain the rails run straight from mouth to mouth, under the ground.
+func _level_bores(path: Array, out: PackedFloat32Array) -> void:
+	var bores: Dictionary = _bore_tiles()
+	var i: int = 0
+	while i < out.size() and not bores.is_empty():
+		if not bores.has(path[i]):
+			i += 1
+			continue
+		var first: int = i
+		while i < out.size() and bores.has(path[i]):
+			i += 1
+		var a: float = out[first - 1] if first > 0 else (out[i] if i < out.size() else out[first])
+		var b: float = out[i] if i < out.size() else a
+		for k: int in range(first, i):
+			out[k] = minf(out[k], lerpf(a, b, float(k - first + 1) / float(i - first + 1)))
+
+
+## A stone mouth wherever the region's highway or railway goes into a mountain.
+func _add_portals() -> void:
+	for old: Node in _portals:
+		old.queue_free()
+	_portals.clear()
+	var rg: RoadGraph = sim_world.road_graph
+	var ts: float = sim_world.terrain.tile_size
+	for t: Vector2i in rg.extras.historic:
+		if rg.get_level(t) != RoadGraph.LEVEL_TUNNEL:
+			continue
+		for d: Vector2i in RoadGraph.DIRS:
+			var n: Vector2i = t + d
+			if rg.road_tiles.has(n) and rg.get_level(n) == RoadGraph.LEVEL_RAMP and rg.extras.historic.has(n):
+				_add_portal(n, t, ts * 0.62)
+	var bores: Dictionary = _bore_tiles()
+	for corr: Dictionary in sim_world.transit.external_rails:
+		var path: Array = corr["path"]
+		for i: int in range(1, path.size()):
+			if bores.has(path[i]) != bores.has(path[i - 1]):
+				var inside: int = i if bores.has(path[i]) else i - 1
+				_add_portal(path[2 * i - 1 - inside], path[inside], ts * 0.45)
+
+
+func _add_portal(open: Vector2i, inside: Vector2i, half: float) -> void:
+	var ts: float = sim_world.terrain.tile_size
+	var at: Vector2 = (Vector2(open) + Vector2(inside) + Vector2.ONE) * 0.5 * ts
+	var y: float = maxf(sim_world.terrain.get_tile_height(open.x, open.y), sim_world.terrain.sea_level)
+	var mouth: MeshInstance3D = TunnelPortal.node(Vector3(at.x, y - 0.3, at.y), Vector2(inside - open).normalized(), half)
+	add_child(mouth)
+	_portals.append(mouth)
 
 
 ## Piers under every third tile of a rail bridge.

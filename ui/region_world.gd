@@ -12,6 +12,7 @@ signal fund_requested(amount: int)
 signal exit_requested(plot_id: int, kind: String)
 signal closed()
 
+const TunnelPortal := preload("res://game/tunnel_portal.gd")
 const VS: float = 1.2
 const MARGIN: int = 128
 const SEA_LEVEL: float = 0.0
@@ -799,7 +800,17 @@ func _add_route(r: Dictionary) -> void:
 		return
 	var rail: bool = str(r["kind"]) == "rail"
 	if _scenery != null:
-		_add_natural_route(r, pts, rail)
+		# Drawn in the open only: each tunnel has a stone mouth at either end and the mountain over it.
+		var from: int = 0
+		for t: Vector2i in r.get("tunnels", [] as Array[Vector2i]):
+			if t.x > 1:
+				_add_natural_route(r, pts.slice(from, t.x + 1), rail)
+				_add_portal(pts[t.x], (pts[mini(t.x + 3, pts.size() - 1)] - pts[t.x]).normalized(), rail)
+			if t.y < pts.size() - 2:
+				_add_portal(pts[t.y], (pts[maxi(t.y - 3, 0)] - pts[t.y]).normalized(), rail)
+			from = t.y
+		if from < pts.size() - 2:
+			_add_natural_route(r, pts.slice(from), rail)
 		return
 	var is_exit: bool = r.has("plot")
 	var jam: float = float(r.get("jam", 0.0))
@@ -852,6 +863,10 @@ func _add_natural_route(r: Dictionary, pts: PackedVector2Array, rail: bool) -> v
 		tm.texture_repeat = true
 		tie.material_override = tm
 		_overlay_root.add_child(tie)
+
+
+func _add_portal(p: Vector2, into: Vector2, rail: bool) -> void:
+	_overlay_root.add_child(TunnelPortal.node(Vector3(p.x, _surface(p.x, p.y) - 0.5, p.y), into, 4.5 if rail else 6.0))
 
 
 ## Paint for things that lie on the land: lit and shadowed like the land, so they do not float over it.

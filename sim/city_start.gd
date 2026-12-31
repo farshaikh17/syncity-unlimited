@@ -254,9 +254,15 @@ static func lay_natural_routes(world: SimWorld, natural: RegionNatural, origin: 
 			for t: Vector2i in path:
 				if world.road_graph.extras.historic.has(t):
 					kept[t] = world.road_graph.extras.levels.get(t, RoadGraph.LEVEL_GROUND)
-			place_highway_corridor(world, path, true)
+			var bores: Dictionary = {}
+			for t: Vector2i in path:
+				if natural.bore_at("road", Vector2(origin + t) + Vector2(0.5, 0.5)):
+					bores[t] = true
+			place_highway_corridor(world, path, true, bores)
 			for t: Vector2i in kept:
 				if int(kept[t]) == RoadGraph.LEVEL_GROUND:
+					if world.road_graph.get_level(t) == RoadGraph.LEVEL_BRIDGE or not bores.is_empty():
+						continue
 					world.road_graph.extras.levels.erase(t)
 				else:
 					world.road_graph.extras.levels[t] = kept[t]
@@ -276,6 +282,10 @@ static func lay_natural_routes(world: SimWorld, natural: RegionNatural, origin: 
 				side = "west" if path.front().x == 0 else "east"
 			world.transit.add_external_rail(side, path, true)
 			world.transit.external_rails.back()["offsets"] = _onto_route(natural, "rail", path, origin)
+			var bore: PackedByteArray = PackedByteArray()
+			for t: Vector2i in path:
+				bore.append(1 if natural.bore_at("rail", Vector2(origin + t) + Vector2(0.5, 0.5)) else 0)
+			world.transit.external_rails.back()["bore"] = bore
 			rails.append(path)
 	return {"highways": highways, "rails": rails}
 
@@ -556,7 +566,8 @@ static func _step_cost(world: SimWorld, _cx: int, _cy: int, h_cur: float, nx: in
 
 
 ## Lays a highway corridor into `world.road_graph` directly: follows the land, uses bridges over water, and marks tiles historic if requested.
-static func place_highway_corridor(world: SimWorld, path: Array[Vector2i], mark_historic: bool = true) -> void:
+## `bores` holds the tiles where the highway goes through a mountain.
+static func place_highway_corridor(world: SimWorld, path: Array[Vector2i], mark_historic: bool = true, bores: Dictionary = {}) -> void:
 	if path.is_empty():
 		return
 	var rg: RoadGraph = world.road_graph
@@ -575,6 +586,15 @@ static func place_highway_corridor(world: SimWorld, path: Array[Vector2i], mark_
 		if levels[i] == RoadGraph.LEVEL_GROUND:
 			var next_is_bridge: bool = (i > 0 and levels[i - 1] == RoadGraph.LEVEL_BRIDGE) or (i + 1 < path.size() and levels[i + 1] == RoadGraph.LEVEL_BRIDGE)
 			if next_is_bridge:
+				levels[i] = RoadGraph.LEVEL_RAMP
+
+	# Into a tunnel through a mountain, with a ramp at each mouth so that traffic can pass.
+	for i: int in range(path.size()):
+		if bores.has(path[i]) and levels[i] == RoadGraph.LEVEL_GROUND:
+			levels[i] = RoadGraph.LEVEL_TUNNEL
+	for i: int in range(path.size()):
+		if levels[i] == RoadGraph.LEVEL_GROUND:
+			if (i > 0 and levels[i - 1] == RoadGraph.LEVEL_TUNNEL) or (i + 1 < path.size() and levels[i + 1] == RoadGraph.LEVEL_TUNNEL):
 				levels[i] = RoadGraph.LEVEL_RAMP
 
 	# Gently smooth steep dry tiles along the highway bed so it follows the land cleanly.
@@ -605,7 +625,7 @@ static func _grade_dry_bed(world: SimWorld, path: Array[Vector2i], levels: Packe
 	var stride: int = terrain.width + 1
 	var changed_any: bool = false
 	for i: int in range(path.size()):
-		if levels[i] == RoadGraph.LEVEL_BRIDGE:
+		if levels[i] == RoadGraph.LEVEL_BRIDGE or levels[i] == RoadGraph.LEVEL_TUNNEL:
 			continue
 		var t: Vector2i = path[i]
 		if _tile_slope(terrain, t.x, t.y) <= RoadGraph.MAX_ROAD_SLOPE:

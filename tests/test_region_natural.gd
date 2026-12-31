@@ -25,6 +25,18 @@ static func run(assert_fn: Callable) -> void:
 				if not natural.routes.any(func(o: Dictionary) -> bool: return not is_same(o, r) and o["kind"] == r["kind"] and Array(o["pts"]).any(func(q: Vector2) -> bool: return q.distance_to(end) < 10.0)):
 					loose += 1
 		assert_fn.call(loose == 0 and natural.routes.size() <= 6, "Random region %d: a few lines, none stopping inside the map (%d lines, %d loose ends)" % [seed_value, natural.routes.size(), loose])
+	for seed_value: int in [1, 2, 3, 11]:
+		var natural: RegionNatural = RegionNatural.of(seed_value)
+		var high: float = 0.0
+		var tunnels: int = 0
+		for r: Dictionary in natural.routes:
+			var pts: PackedVector2Array = r["pts"]
+			tunnels += (r["tunnels"] as Array).size()
+			for i: int in range(pts.size()):
+				if not (r["tunnels"] as Array).any(func(t: Vector2i) -> bool: return i >= t.x and i <= t.y):
+					high = maxf(high, natural.height(int(pts[i].x), int(pts[i].y)))
+		assert_fn.call(tunnels > 0 and high < 5.0, "Random region %d: no line climbs a mountain, they tunnel (%d tunnels, %.1f m)" % [seed_value, tunnels, high])
+	_tunnel_in_city(assert_fn)
 	assert_fn.call(coasts.size() == 3, "Random region: the sea can lie west, south or east")
 	var region: RegionMap = RegionMap.new()
 	region.generate_natural(1)
@@ -95,6 +107,43 @@ static func run(assert_fn: Callable) -> void:
 				unlaid += 0 if grown.road_graph.has_road(t) else 1
 	assert_fn.call(unlaid == 0, "Random region: the highway carries on as the map draws it (%d missing)" % unlaid)
 	assert_fn.call(not streets.is_empty() and CityStart.has_highway_connection(grown), "Random region: streets stay joined to the highway after buying land")
+
+
+## A city over a highway tunnel: the road passes under the mountain and traffic can still drive through.
+static func _tunnel_in_city(assert_fn: Callable) -> void:
+	var natural: RegionNatural = RegionNatural.of(1)
+	var mouth: Vector2 = Vector2.INF
+	for r: Dictionary in natural.routes:
+		for t: Vector2i in r["tunnels"] as Array[Vector2i]:
+			var pts: PackedVector2Array = r["pts"]
+			if r["kind"] == "road" and mouth == Vector2.INF and t.x > 30 and t.y < pts.size() - 30:
+				mouth = (pts[t.x] + pts[t.y]) * 0.5
+	var size: int = 384
+	var origin: Vector2i = Vector2i(((mouth - Vector2.ONE * size * 0.5) / 8.0).floor()) * 8
+	origin = origin.clamp(Vector2i.ZERO, Vector2i.ONE * (RegionNatural.TILES - size))
+	var world: SimWorld = SimWorld.new(5, size, size)
+	RegionLand.new(1, RegionLand.NATURAL_VERSION).apply(world, origin)
+	world.wide.land_from_region = true
+	world.wide.region_seed = 1
+	CityStart.setup_region(world, RegionLand.new(1, RegionLand.NATURAL_VERSION), origin)
+	var rg: RoadGraph = world.road_graph
+	var under: int = 0
+	var over: int = 0
+	var broken: int = 0
+	for piece: Dictionary in natural.tile_paths(Rect2i(origin, Vector2i(size, size))):
+		if piece["kind"] != "road":
+			continue
+		var path: Array[Vector2i] = piece["path"]
+		for i: int in range(path.size()):
+			if i > 0 and not rg.connects(path[i - 1], path[i]):
+				broken += 1
+			if rg.get_level(path[i]) != RoadGraph.LEVEL_TUNNEL:
+				continue
+			var y: float = rg.raised_y(path[i], world.terrain)
+			under += 0 if is_nan(y) else 1
+			over += 1 if y > world.terrain.get_tile_height(path[i].x, path[i].y) else 0
+	assert_fn.call(under > 10 and over == 0, "Random region: in the city the highway goes under the mountain (%d tiles under, %d over)" % [under, over])
+	assert_fn.call(broken == 0, "Random region: traffic can drive through the tunnel (%d breaks)" % broken)
 
 
 ## True when the land has a line of both kinds running through it, or its limits meet one after buying as far as allowed.

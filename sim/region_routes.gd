@@ -131,7 +131,7 @@ func network(region: RegionMap) -> Array[Dictionary]:
 		var found: Array[Dictionary] = []
 		for r: Dictionary in RegionNatural.of(region.seed_value).routes:
 			var plot: int = int(r["plot"])
-			var entry: Dictionary = {"a": maxi(plot, 0), "b": maxi(plot, 0), "kind": str(r["kind"]), "pts": r["pts"]}
+			var entry: Dictionary = {"a": maxi(plot, 0), "b": maxi(plot, 0), "kind": str(r["kind"]), "pts": r["pts"], "tunnels": r["tunnels"]}
 			if plot < 0:
 				entry["corridor"] = true
 			else:
