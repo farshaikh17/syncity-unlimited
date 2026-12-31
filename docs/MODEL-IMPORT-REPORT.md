@@ -2,302 +2,76 @@
 
 Written by `tools/model_import/import_models.py`. Nothing here was judged by looks: Safar decides that.
 
-## Added and connected (254)
-- `corner_home_01`: homes, density 1, wealth 2
-- `corner_home_02`: homes, density 2, wealth 2
-- `corner_home_03`: homes, density 1, wealth 1
-- `corner_home_04`: homes, density 1, wealth 3
-- `corner_home_05`: homes, density 2, wealth 3
-- `corner_home_06`: homes, density 3, wealth 2
-- `euro_01_bakery`: shops, density 2, wealth 2
-- `euro_02_apothecary`: shops, density 2, wealth 2
-- `euro_02_bookshop`: shops, density 2, wealth 2
-- `euro_03_bookshop`: shops, density 2, wealth 2
-- `euro_03_cafe`: shops, density 2, wealth 2
-- `euro_04_cafe`: shops, density 2, wealth 2
-- `euro_04_pharmacy`: shops, density 2, wealth 2
-- `euro_05_florist`: shops, density 2, wealth 2
-- `euro_05_watchmaker`: shops, density 2, wealth 2
-- `euro_06_butcher`: shops, density 2, wealth 2
-- `euro_06_florist`: shops, density 2, wealth 2
-- `euro_07_tailor`: shops, density 2, wealth 2
-- `euro_07_watchmaker`: shops, density 2, wealth 2
-- `euro_08_deli`: shops, density 2, wealth 2
-- `euro_08_tailor`: shops, density 2, wealth 2
-- `euro_09_gallery`: shops, density 2, wealth 2
-- `euro_09_patisserie`: shops, density 2, wealth 2
-- `euro_10_antiques`: shops, density 2, wealth 2
-- `euro_10_grocer`: shops, density 2, wealth 2
-- `euro_11_antiques`: shops, density 2, wealth 2
-- `euro_11_gelato`: shops, density 2, wealth 2
-- `euro_12_corner_inn`: shops, density 2, wealth 2
-- `euro_12_wine_bar`: shops, density 2, wealth 2
-- `euro_street_01_bakery`: shops, density 2, wealth 2
-- `euro_street_02_bookshop`: shops, density 2, wealth 2
-- `euro_street_03_cafe`: shops, density 2, wealth 2
-- `euro_street_04_pharmacy`: shops, density 2, wealth 2
-- `euro_street_05_florist`: shops, density 2, wealth 2
-- `euro_street_06_clockmaker`: shops, density 2, wealth 2
-- `euro_street_07_butcher`: shops, density 2, wealth 2
-- `euro_street_08_tailor`: shops, density 2, wealth 2
-- `euro_street_09_wine_bar`: shops, density 2, wealth 2
-- `euro_street_10_cheese_shop`: shops, density 2, wealth 2
-- `euro_street_11_antiques`: shops, density 2, wealth 2
-- `euro_street_12_patisserie`: shops, density 2, wealth 2
-- `farm_field_veg_fix`: industry, density 1, wealth 1
-- `farm_rice_01`: industry, density 1, wealth 1
-- `farm_rice_02`: industry, density 1, wealth 1
-- `farm_rice_03`: industry, density 1, wealth 1
-- `farm_rice_04`: industry, density 1, wealth 1
-- `farm_wheat_01`: industry, density 1, wealth 1
-- `farm_wheat_02`: industry, density 1, wealth 1
-- `farm_wheat_03`: industry, density 1, wealth 1
-- `farm_wheat_04`: industry, density 1, wealth 1
-- `farm_wheat_05`: industry, density 1, wealth 1
-- `farm_wheat_06`: industry, density 1, wealth 1
-- `g_h11_001`: homes, density 1, wealth 1
-- `g_h11_002`: homes, density 1, wealth 1
-- `g_h11_003`: homes, density 1, wealth 1
-- `g_h11_004`: homes, density 1, wealth 1
-- `g_h11_005`: homes, density 1, wealth 1
-- `g_h12_001`: homes, density 1, wealth 2
-- `g_h12_002`: homes, density 1, wealth 2
-- `g_h12_003`: homes, density 1, wealth 2
-- `g_h12_004`: homes, density 1, wealth 2
-- `g_h12_005`: homes, density 1, wealth 2
-- `g_h13_001`: homes, density 1, wealth 3
-- `g_h13_002`: homes, density 1, wealth 3
-- `g_h13_003`: homes, density 1, wealth 3
-- `g_h13_004`: homes, density 1, wealth 3
-- `g_h13_005`: homes, density 1, wealth 3
-- `g_h21_001`: homes, density 2, wealth 1
-- `g_h21_002`: homes, density 2, wealth 1
-- `g_h21_003`: homes, density 2, wealth 1
-- `g_h21_004`: homes, density 2, wealth 1
-- `g_h21_005`: homes, density 2, wealth 1
-- `g_h22_001`: homes, density 2, wealth 2
-- `g_h22_002`: homes, density 2, wealth 2
-- `g_h22_003`: homes, density 2, wealth 2
-- `g_h22_004`: homes, density 2, wealth 2
-- `g_h22_005`: homes, density 2, wealth 2
-- `g_h23_001`: homes, density 2, wealth 3
-- `g_h23_002`: homes, density 2, wealth 3
-- `g_h23_003`: homes, density 2, wealth 3
-- `g_h23_004`: homes, density 2, wealth 3
-- `g_h23_005`: homes, density 2, wealth 3
-- `g_h31_001`: homes, density 3, wealth 1
-- `g_h31_002`: homes, density 3, wealth 1
-- `g_h31_003`: homes, density 3, wealth 1
-- `g_h31_004`: homes, density 3, wealth 1
-- `g_h31_005`: homes, density 3, wealth 1
-- `g_i11_001`: industry, density 1, wealth 1
-- `g_i11_002`: industry, density 1, wealth 1
-- `g_i11_003`: industry, density 1, wealth 1
-- `g_i11_004`: industry, density 1, wealth 1
-- `g_i11_005`: industry, density 1, wealth 1
-- `g_i12_001`: industry, density 1, wealth 2
-- `g_i12_002`: industry, density 1, wealth 2
-- `g_i12_003`: industry, density 1, wealth 2
-- `g_i12_004`: industry, density 1, wealth 2
-- `g_i12_005`: industry, density 1, wealth 2
-- `g_i13_001`: industry, density 1, wealth 3
-- `g_i13_002`: industry, density 1, wealth 3
-- `g_i13_003`: industry, density 1, wealth 3
-- `g_i13_004`: industry, density 1, wealth 3
-- `g_i13_005`: industry, density 1, wealth 3
-- `g_s11_001`: shops, density 1, wealth 1
-- `g_s11_002`: shops, density 1, wealth 1
-- `g_s11_003`: shops, density 1, wealth 1
-- `g_s11_004`: shops, density 1, wealth 1
-- `g_s11_005`: shops, density 1, wealth 1
-- `g_s12_001`: shops, density 1, wealth 2
-- `g_s12_002`: shops, density 1, wealth 2
-- `g_s12_003`: shops, density 1, wealth 2
-- `g_s12_004`: shops, density 1, wealth 2
-- `g_s12_005`: shops, density 1, wealth 2
-- `g_s13_001`: shops, density 1, wealth 3
-- `g_s13_002`: shops, density 1, wealth 3
-- `g_s13_003`: shops, density 1, wealth 3
-- `g_s13_004`: shops, density 1, wealth 3
-- `g_s13_005`: shops, density 1, wealth 3
-- `indian_01_chai_house`: shops, density 2, wealth 2
-- `indian_02_sweet_shop`: shops, density 2, wealth 2
-- `indian_03_saree_emporium`: shops, density 2, wealth 2
-- `indian_04_spice_bazaar`: shops, density 2, wealth 2
-- `indian_05_jewellers`: shops, density 2, wealth 2
-- `indian_06_book_depot`: shops, density 2, wealth 2
-- `indian_07_ayurveda_clinic`: shops, density 2, wealth 2
-- `indian_08_tailor_studio`: shops, density 2, wealth 2
-- `indian_09_dosa_corner`: shops, density 2, wealth 2
-- `indian_10_hardware_mart`: shops, density 2, wealth 2
-- `indian_11_handicrafts`: shops, density 2, wealth 2
-- `indian_12_grand_lodge`: shops, density 2, wealth 2
-- `l2_10_walkup_arched_terrace`: homes, density 2, wealth 2
-- `l2_10_walkup_curved_stairdrum`: homes, density 2, wealth 2
-- `l2_10_walkup_ribbon_balcony`: homes, density 2, wealth 2
-- `l2_11_midrise_curved_corner`: homes, density 2, wealth 2
-- `l2_11_midrise_cylinder_wing`: homes, density 2, wealth 2
-- `l2_11_midrise_wave_balcony`: homes, density 2, wealth 2
-- `l2_17_waterfront_rotunda_house`: homes, density 1, wealth 3
-- `l2_17_waterfront_sail_duplex`: homes, density 1, wealth 3
-- `l2_17_waterfront_wave_villa`: homes, density 1, wealth 3
-- `l2_18_penthouse_emerald_dome`: homes, density 3, wealth 3
-- `l2_18_penthouse_sky_terrace`: homes, density 3, wealth 3
-- `l2_18_penthouse_twist_crown`: homes, density 3, wealth 3
-- `l2_20_clothing_atelier_crescent`: shops, density 1, wealth 2
-- `l2_20_clothing_rotunda_boutique`: shops, density 1, wealth 2
-- `l2_20_clothing_silk_emporium`: shops, density 1, wealth 2
-- `l2_40_media_tech_curved_hq`: shops, density 2, wealth 3
-- `l2_41_home_growth_s1_cottage`: homes, density 2, wealth 2
-- `l2_41_home_growth_s2_midrise`: homes, density 2, wealth 2
-- `l2_41_home_growth_s3_tower`: homes, density 2, wealth 2
-- `l2_42_shop_growth_s1_corner_store`: shops, density 2, wealth 2
-- `l2_42_shop_growth_s2_emporium`: shops, density 2, wealth 2
-- `l2_42_shop_growth_s3_retail_tower`: shops, density 2, wealth 2
-- `l2_43_office_growth_s1_studio`: shops, density 2, wealth 3
-- `l2_43_office_growth_s2_midrise`: shops, density 2, wealth 3
-- `l2_43_office_growth_s3_tower`: shops, density 2, wealth 3
-- `l2_44_corner_growth_s1_bistro`: shops, density 2, wealth 2
-- `l2_44_corner_growth_s2_flatiron`: shops, density 2, wealth 2
-- `l2_44_corner_growth_s3_tower`: shops, density 2, wealth 2
-- `l2_45_waterfront_growth_s1_boathouse`: homes, density 2, wealth 3
-- `l2_45_waterfront_growth_s2_marina_flats`: homes, density 2, wealth 3
-- `l2_45_waterfront_growth_s3_bay_tower`: homes, density 2, wealth 3
-- `l2_4b_chawl_v1_ochre_gallery`: homes, density 2, wealth 1
-- `l2_4b_chawl_v2_brick_rotunda`: homes, density 2, wealth 1
-- `l2_4b_chawl_v3_coastal_veranda`: homes, density 2, wealth 1
-- `l2_5_corner_arch_house`: homes, density 1, wealth 1
-- `l2_5_corner_balcony_house`: homes, density 1, wealth 1
-- `l2_5_corner_turret_house`: homes, density 1, wealth 1
-- `l2_5b_corner_v1_ochre_bay`: homes, density 1, wealth 1
-- `l2_5b_corner_v2_brick_porch`: homes, density 1, wealth 1
-- `l2_5b_corner_v3_coastal_corner`: homes, density 1, wealth 1
-- `l2_6_bungalow_barrel_roof`: homes, density 1, wealth 1
-- `l2_6_bungalow_courtyard_dome`: homes, density 1, wealth 1
-- `l2_6_bungalow_curved_veranda`: homes, density 1, wealth 1
-- `l2_6b_bungalow_v1_ochre_veranda`: homes, density 1, wealth 1
-- `l2_6b_bungalow_v2_brick_bay`: homes, density 1, wealth 1
-- `l2_6b_bungalow_v3_coastal_porch`: homes, density 1, wealth 1
-- `l2_7_family_bowfront_villa`: homes, density 1, wealth 2
-- `l2_7_family_courtyard_home`: homes, density 1, wealth 2
-- `l2_7_family_vaulted_house`: homes, density 1, wealth 2
-- `l2_7b_house_v1_travertine_bow`: homes, density 1, wealth 2
-- `l2_7b_house_v2_brick_turret`: homes, density 1, wealth 2
-- `l2_7b_house_v3_coastal_modern`: homes, density 1, wealth 2
-- `l2_8_duplex_modern_curve`: homes, density 1, wealth 2
-- `l2_8_duplex_sandstone_arch`: homes, density 1, wealth 2
-- `l2_8_duplex_twin_bay`: homes, density 1, wealth 2
-- `l2_8b_duplex_v1_ochre_twin_bays`: homes, density 1, wealth 2
-- `l2_8b_duplex_v2_brick_arched`: homes, density 1, wealth 2
-- `l2_8b_duplex_v3_coastal_balcony`: homes, density 1, wealth 2
-- `l2_9_townhouse_bow_brick`: homes, density 2, wealth 2
-- `l2_9_townhouse_cedar_modern`: homes, density 2, wealth 2
-- `l2_9_townhouse_stucco_terrace`: homes, density 2, wealth 2
-- `l2_9b_townhouse_v1_trio_bow`: homes, density 2, wealth 2
-- `l2_9b_townhouse_v2_coastal_terrace`: homes, density 2, wealth 2
-- `l2_9b_townhouse_v3_corner_drum`: homes, density 2, wealth 2
-- `m2_1_mansion_v1_villa_rotunda`: homes, density 1, wealth 3
-- `m2_1_mansion_v2_coastal_glass`: homes, density 1, wealth 3
-- `m2_1_mansion_v3_ochre_manor`: homes, density 1, wealth 3
-- `m2_2_slim_tower_v1_elliptical_glass`: homes, density 3, wealth 3
-- `m2_2_slim_tower_v2_travertine_spire`: homes, density 3, wealth 3
-- `m2_2_slim_tower_v3_terracotta_crown`: homes, density 3, wealth 3
-- `m2_3_council_v1_brick_courtyard`: homes, density 2, wealth 1
-- `m2_3_council_v2_ochre_terrace`: homes, density 2, wealth 1
-- `m2_3_council_v3_twin_walkup`: homes, density 2, wealth 1
-- `m2_4_market_v1_vaulted_hall`: shops, density 2, wealth 2
-- `m2_4_market_v2_rotunda_plaza`: shops, density 2, wealth 2
-- `m2_4_market_v3_twin_arcades`: shops, density 2, wealth 2
-- `recycling_yard_ewaste`: industry, density 1, wealth 2
-- `rice_paddy_farm`: industry, density 1, wealth 1
-- `shipyard_boatbuilding`: industry, density 2, wealth 2
-- `shipyard_drydock`: industry, density 3, wealth 2
-- `shipyard_propulsion`: industry, density 3, wealth 2
-- `tv_film_studio`: shops, density 2, wealth 3
-- `v13_gas_ccgt_plant`: industry, density 3, wealth 1
-- `v13_lng_gas_terminal_plant`: industry, density 3, wealth 1
-- `v13_oil_peaking_station`: industry, density 3, wealth 1
-- `v13_oil_refinery_plant`: industry, density 3, wealth 1
-- `w15_office_architecture`: shops, density 2, wealth 3
-- `w15_office_heritage_bank`: shops, density 2, wealth 3
-- `w15_office_tech_hub`: shops, density 2, wealth 3
-- `w15_shop_bookshop`: shops, density 2, wealth 2
-- `w15_shop_florist`: shops, density 2, wealth 2
-- `w15_shop_hardware`: shops, density 2, wealth 2
-- `w16_ind_bottling_plant`: industry, density 2, wealth 2
-- `w16_ind_cold_storage`: industry, density 2, wealth 2
-- `w16_ind_electronics_plant`: industry, density 2, wealth 2
-- `w16_ind_freight_hub`: industry, density 2, wealth 2
-- `w16_ind_metalworks`: industry, density 2, wealth 2
-- `w16_ind_timber_mill`: industry, density 2, wealth 2
-- `l4_18b_civic_police_headquarters_v2`: service on the "services" menu, 6 x 5 tiles, cost 3600, upkeep 240 (like the Police Station)
-- `l4_19b_civic_fire_headquarters_v2`: service on the "services" menu, 6 x 5 tiles, cost 3600, upkeep 240 (like the Fire Station)
-- `l4_4b_civic_library_v2`: service on the "schools" menu, 5 x 4 tiles, cost 7800, upkeep 330 (like the Library)
-- `l4_5b_civic_museum_v2`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `l4_6b_civic_art_gallery_v2`: service on the "rewards" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Museum)
-- `l4_7b_civic_post_office_v2`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `m1_5_tourism_theme_park`: service on the "rewards" menu, 6 x 5 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `m1_8_parks_glass_gardens`: service on the "parks" menu, 6 x 4 tiles, cost 2700, upkeep 100 (like the Plaza)
-- `sc2_city_main_library`: service on the "schools" menu, 4 x 4 tiles, cost 7800, upkeep 330 (like the Library)
-- `sc31_farmers_market_hall`: service on the "rewards" menu, 4 x 4 tiles, cost 28440, upkeep 750 (like the Museum)
-- `sc32_grand_convention_center`: service on the "rewards" menu, 6 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc35_major_city_stadium`: service on the "rewards" menu, 6 x 5 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc37_city_zoo_pavilion`: service on the "parks" menu, 5 x 4 tiles, cost 2700, upkeep 100 (like the Plaza)
-- `sc38_harbor_arch_monument`: service on the "rewards" menu, 5 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc3_civic_courthouse`: service on the "rewards" menu, 4 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `sc42_geothermal_steam_plant`: utility building on the "power" menu, 5 x 4 tiles, cost 100000, upkeep 1560 (like the Geothermal Plant)
-- `sc43_harbourfront_casino_resort`: service on the "rewards" menu, 5 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc50_suncrest_spire_tower`: service on the "rewards" menu, 4 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
-- `sc6_waste_to_energy_recycling`: service on the "services" menu, 5 x 4 tiles, cost 15560, upkeep 580 (like the Recycling Centre)
-- `sw_01_water_pump_tower`: utility building on the "water" menu, 3 x 3 tiles, cost 7880, upkeep 200 (like the Water Pump)
-- `sw_02_water_treatment`: utility building on the "water" menu, 3 x 3 tiles, cost 9000, upkeep 260 (like the Water Treatment Plant)
-- `sw_04_desalination_plant`: utility building on the "water" menu, 3 x 3 tiles, cost 14000, upkeep 320 (like the Water Works)
-- `utility_desalination_plant_v2`: utility building on the "water" menu, 5 x 4 tiles, cost 31110, upkeep 710 (like the Water Works)
-- `utility_garbage_dump_v2`: service on the "services" menu, 5 x 4 tiles, cost 3120, upkeep 140 (like the Landfill)
-- `utility_garbage_incinerator_v2`: utility building on the "power" menu, 5 x 4 tiles, cost 35560, upkeep 930 (like the Waste-to-Energy Plant)
-- `utility_recycling_centre_v2`: service on the "services" menu, 5 x 4 tiles, cost 15560, upkeep 580 (like the Recycling Centre)
-- `utility_water_treatment_plant_v2`: utility building on the "water" menu, 5 x 4 tiles, cost 20000, upkeep 580 (like the Water Treatment Plant)
+## Added and connected (58)
+- `corner_home_07`: homes, density 2, wealth 1
+- `corner_home_08`: homes, density 3, wealth 1
+- `corner_home_09`: homes, density 3, wealth 3
+- `corner_home_10`: homes, density 1, wealth 2
+- `farm_rice_05`: industry, density 1, wealth 1
+- `farm_rice_06`: industry, density 1, wealth 3
+- `farm_vegetable_01`: industry, density 1, wealth 1
+- `g_h11_006`: homes, density 1, wealth 1
+- `g_h11_007`: homes, density 1, wealth 1
+- `g_h11_008`: homes, density 1, wealth 1
+- `g_h11_009`: homes, density 1, wealth 1
+- `g_h11_010`: homes, density 1, wealth 1
+- `g_h12_006`: homes, density 1, wealth 2
+- `g_h12_007`: homes, density 1, wealth 2
+- `g_h12_008`: homes, density 1, wealth 2
+- `g_h12_009`: homes, density 1, wealth 2
+- `g_h12_010`: homes, density 1, wealth 2
+- `g_h13_006`: homes, density 1, wealth 3
+- `g_h13_007`: homes, density 1, wealth 3
+- `g_h13_008`: homes, density 1, wealth 3
+- `g_h13_009`: homes, density 1, wealth 3
+- `g_h13_010`: homes, density 1, wealth 3
+- `g_h32_001`: homes, density 3, wealth 2
+- `g_h32_002`: homes, density 3, wealth 2
+- `g_h32_003`: homes, density 3, wealth 2
+- `g_h32_004`: homes, density 3, wealth 2
+- `g_h32_005`: homes, density 3, wealth 2
+- `g_h33_001`: homes, density 3, wealth 3
+- `g_h33_002`: homes, density 3, wealth 3
+- `g_h33_003`: homes, density 3, wealth 3
+- `g_h33_004`: homes, density 3, wealth 3
+- `g_h33_005`: homes, density 3, wealth 3
+- `g_i21_001`: industry, density 2, wealth 1
+- `g_i21_002`: industry, density 2, wealth 1
+- `g_i21_003`: industry, density 2, wealth 1
+- `g_i21_004`: industry, density 2, wealth 1
+- `g_i21_005`: industry, density 2, wealth 1
+- `g_i22_001`: industry, density 2, wealth 2
+- `g_i22_002`: industry, density 2, wealth 2
+- `g_i22_003`: industry, density 2, wealth 2
+- `g_i22_004`: industry, density 2, wealth 2
+- `g_i22_005`: industry, density 2, wealth 2
+- `g_s21_001`: shops, density 2, wealth 1
+- `g_s21_002`: shops, density 2, wealth 1
+- `g_s21_003`: shops, density 2, wealth 1
+- `g_s21_004`: shops, density 2, wealth 1
+- `g_s21_005`: shops, density 2, wealth 1
+- `g_s22_001`: shops, density 2, wealth 2
+- `g_s22_002`: shops, density 2, wealth 2
+- `g_s22_003`: shops, density 2, wealth 2
+- `g_s22_004`: shops, density 2, wealth 2
+- `g_s22_005`: shops, density 2, wealth 2
+- `x23_l5_19_freight_yard_redo`: industry, density 2, wealth 2
+- `x24_l2_19_grocery_v1_fresh_mart`: shops, density 1, wealth 2
+- `x24_l2_19_grocery_v2_general_store`: shops, density 1, wealth 2
+- `x24_l2_19_grocery_v3_city_grocer`: shops, density 1, wealth 2
+- `v15_cemetery_heritage_cloister`: service on the "rewards" menu, 3 x 3 tiles, cost 16000, upkeep 420 (like the Museum)
+- `x25_l5_18_station_v1_heritage`: service on the "rewards" menu, 4 x 2 tiles, cost 14220, upkeep 370 (like the Museum)
 
-## Added as files only (37)
-- `l5_13_bus_stop_brt`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_13_bus_stop_curved`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_13_bus_stop_solar`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_16_metro_cantilever`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_16_metro_glass_arch`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_16_metro_rotunda`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_17_elevated_arch_station`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_17_elevated_tube_station`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_17_elevated_wing_station`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_4b_highway_v1_straight_gantry`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_4b_highway_v2_curve_90`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_4b_highway_v3_elevated_viaduct`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_52_sign_v1_monopole_billboard`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_54_market_v1_produce_stall`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_54_market_v2_food_cart`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_54_market_v3_artisan_kiosk`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_55_barrier_v2_sawhorse_cones`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_56_rooftop_v1_hvac_unit`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_56_rooftop_v2_water_tank`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_56_rooftop_v3_dish_array`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_5_hw_offramp_straight`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_5_hw_onramp_merge`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_5_hw_ramp_curve90`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_5_hw_ramp_elevated`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_5_hw_slip_sidewalk`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_5b_ramp_v1_offramp_gore`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_5b_ramp_v2_elevated_merge`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_5b_ramp_v3_curved_loop`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_6_roundabout_large_2lane`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_6_roundabout_large_monument`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_6_roundabout_small_mini`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_6_roundabout_small_planted`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_8_dirt_curve`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_8_dirt_straight`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_8_dirt_timber_bridge`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_8_dirt_tjunction`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `l5_9_ped_plaza_fountain`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+## Added as files only (7)
+- `junc_04_roundabout`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `v12_curved_flyover_90`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `v12_flyover_t_split`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `v12_off_ramp_slope`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `v12_on_ramp_slope`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `v12_straight_flyover_span`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `v12_underpass_overpass_crossing`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
 
-## Left out (139)
+## Left out (163)
 - `cem_01_classic_lawn`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `cem_02_victorian_garden`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `cem_03_memorial_park`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
@@ -313,12 +87,22 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `construction_power_station_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
 - `construction_small_home_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
 - `construction_warehouse_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `d317_1_arched_stone_portal`: it is 2.9 x 3.5 x 0.6 m, which is the wrong size: it has to be exported in metres
+- `d317_1_fire_exit_steel_door`: it is 1.4 x 2.8 x 0.3 m, which is the wrong size: it has to be exported in metres
+- `d317_1_industrial_rollup_door`: it is 4.0 x 3.5 x 0.5 m, which is the wrong size: it has to be exported in metres
+- `d317_1_modern_glass_entry`: it is 3.3 x 2.9 x 0.3 m, which is the wrong size: it has to be exported in metres
+- `d317_1_residential_oak_door`: it is 1.7 x 3.0 x 0.4 m, which is the wrong size: it has to be exported in metres
+- `d317_1_storefront_french_door`: it is 2.6 x 2.7 x 0.3 m, which is the wrong size: it has to be exported in metres
 - `damaged_factory_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
 - `damaged_home_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
 - `damaged_power_station_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
 - `damaged_shop_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
 - `damaged_tower_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
 - `freight_port_cranes_kit`: it is a kit of pieces for another feature, not a building to place
+- `junc_01_t_intersection`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `junc_02_four_way_cross`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `junc_03_y_fork`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `junc_05_five_way_plaza`: it is 24.0 x 0.4 x 24.0 m, which is the wrong size: it has to be exported in metres
 - `l4_16_civic_disaster_shelter`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `l4_16b_civic_disaster_shelter_v2`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `l4_17_civic_ambulance_depot`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
@@ -394,6 +178,10 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `m2_8_monorail_v1_straight_beam`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `m2_8_monorail_v2_curved_beam`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `m2_8_monorail_v3_curved_station`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `r15_station_step1_halt_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `r15_station_step2_commuter_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `r15_station_step3_central_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `r15_station_step4_grand_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `sc10_precision_parts_factory`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `sc1_harbor_lighthouse`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `sc33_elevated_metro_station`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
@@ -427,6 +215,15 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `utility_substation`: the game has no substation building, so there is nothing to connect it to
 - `utility_substation_v2`: the game has no substation building, so there is nothing to connect it to
 - `utility_water_pumping_station`: not approved yet: being redone (30 Dec evening)
+- `v11_avenue_junction_4way`: it is 30.0 x 0.5 x 30.0 m, which is the wrong size: it has to be exported in metres
+- `v11_cross_junction_4way`: it is 26.0 x 0.3 x 26.0 m, which is the wrong size: it has to be exported in metres
+- `v11_roundabout_4way`: it is 30.0 x 0.7 x 30.0 m, which is the wrong size: it has to be exported in metres
+- `v11_star_junction_5way`: it is 30.0 x 0.6 x 30.0 m, which is the wrong size: it has to be exported in metres
+- `v11_t_junction_3way`: it is 26.0 x 0.3 x 26.0 m, which is the wrong size: it has to be exported in metres
+- `v11_y_fork_3way`: it is 28.5 x 0.6 x 28.0 m, which is the wrong size: it has to be exported in metres
+- `v15_cemetery_coastal_chapel`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `v15_cemetery_garden_meadow`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `v15_cemetery_memorial_columbarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `x10_mansion_heritage_chateau`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
 - `x10_mansion_rotunda_palazzo`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
 - `x10_mansion_rotunda_palazzo_fix`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
@@ -435,5 +232,6 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `x11_tower_curved_sail_redo`: not approved yet: slim high-wealth towers: textures not enough (rejected 29 Dec evening)
 - `x11_tower_oval_ribbon_redo`: not approved yet: slim high-wealth towers: textures not enough (rejected 29 Dec evening)
 - `x21_suspension_bridge_redo`: not approved yet: suspension bridges look childish (L5-23, rejected 29 Dec evening)
+- `x25_l5_18_station_v2_curved`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `x6_hydro_dam`: the game has no hydro-power building yet (dams are a separate feature), so there is nothing to connect it to
 - `x9_lotus_observatory`: not approved yet: does not look like a lotus observatory (SC-85, rejected 29 Dec evening)
