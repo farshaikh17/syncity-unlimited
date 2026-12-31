@@ -111,8 +111,9 @@ static func _step_states(world: SimWorld) -> Array[bool]:
 	for s_v: Variant in world.services.service_buildings.values():
 		if str((s_v as Dictionary).get("def_id", "")) != "park":
 			has_service = true
+	var player_roads: int = world.road_graph.road_tiles.size() - world.road_graph.extras.historic.size()
 	return [
-		world.road_graph.road_tiles.size() >= 12,
+		player_roads >= 12,
 		_has_connected(world, "power_plant"),
 		lots[Zones.Category.RESIDENTIAL] >= 6,
 		lots[Zones.Category.INDUSTRIAL] >= 2,

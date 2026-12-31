@@ -22,6 +22,7 @@ var side: Dictionary = {} # Vector2i -> int, widened footpaths, see SideWalks
 var flyover: Dictionary = {} # Vector2i tile -> levels of the flyovers over it, see Flyovers
 var line: Dictionary = {} # Vector2i tile -> Vector2 offset (in tiles) to the true line of a free-angle or bent road
 var centers: Array = [] # [{"c": Vector2i, "r": int}] of built roundabouts, for drawing the island
+var historic: Dictionary = {} # Vector2i tile -> true on the starting historic highway (cannot be edited or removed)
 
 
 func erase_tile(t: Vector2i) -> void:
@@ -44,7 +45,7 @@ func erase_tile(t: Vector2i) -> void:
 
 
 func is_empty() -> bool:
-	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and rail.is_empty() and middle.is_empty() and toll.is_empty() and flyover.is_empty() and footbridge.is_empty() and side.is_empty() and lanes.is_empty() and line.is_empty() and centers.is_empty()
+	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and rail.is_empty() and middle.is_empty() and toll.is_empty() and flyover.is_empty() and footbridge.is_empty() and side.is_empty() and lanes.is_empty() and line.is_empty() and centers.is_empty() and historic.is_empty()
 
 
 ## Whether a tile lies on the island of a roundabout.
@@ -124,4 +125,5 @@ func copy() -> RoadExtras:
 	out.lane_fit = lane_fit.duplicate()
 	out.turned_away = turned_away.duplicate()
 	out.centers = centers.duplicate(true)
+	out.historic = historic.duplicate()
 	return out

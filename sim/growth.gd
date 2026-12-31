@@ -66,6 +66,8 @@ static func pick_lots(world: SimWorld) -> Array[int]:
 ## Tries a share of the picked lots. Returns true when anything was built.
 static func grow_lots(world: SimWorld, candidates: Array[int], first: int, last: int) -> bool:
 	var desir_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
+	var need_hw: bool = CityStart.requires_highway_connection(world)
+	var hw_reach: Dictionary = CityStart.reachable_from_highway(world) if need_hw else {}
 	var grew: bool = false
 	world.utilities.measure_growth_room(world)
 	for i: int in range(first, last):
@@ -73,7 +75,7 @@ static func grow_lots(world: SimWorld, candidates: Array[int], first: int, last:
 		if not world.lot_subdivider.lots.has(lid):
 			continue
 		var lot: Dictionary = world.lot_subdivider.lots[lid] as Dictionary
-		if _try_grow_lot(world, lot, desir_cfg):
+		if _try_grow_lot(world, lot, desir_cfg, need_hw, hw_reach):
 			grew = true
 	return grew
 
@@ -232,7 +234,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				world.building_state_changed.emit(bid)
 
 
-static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionary) -> bool:
+static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionary, need_hw: bool = false, hw_reach: Dictionary = {}) -> bool:
 	if bool(lot.get("zoning_mismatch", false)):
 		return false
 	var z_type: int = int(lot["zone_type"])
@@ -242,6 +244,8 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 	if cat == Zones.Category.NONE or target_density <= 0:
 		return false
 	if not world.lot_subdivider.lot_touches_road(lot, world.road_graph):
+		return false
+	if need_hw and not CityStart.lot_reaches_highway(world, lot, hw_reach):
 		return false
 
 	var origin: Vector2i = lot["origin"] as Vector2i

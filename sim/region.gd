@@ -563,8 +563,8 @@ func contribute(plot_id: int, amount: int) -> int:
 	return put
 
 
-## What the plots next door tell this city, the same for the game and for the long test: trade, supply, markets, air, visitors,
-## workers and the road, power and water crossings.
+## What the plots next door tell this city: trade only (supply, markets, visitors, workers, resources).
+## Each city stands alone — no smoke, noise, roads, power lines or pipes cross a border.
 func apply_to_world(world: SimWorld) -> void:
 	var plot_id: int = world.wide.plot_id
 	for nb: Dictionary in neighbours_of(plot_id):
@@ -580,7 +580,7 @@ func apply_to_world(world: SimWorld) -> void:
 	for what: String in TRADED:
 		world.wide.region_exports[what] = sold_by(plot_id, what)
 	world.wide.market_capacity = market_capacity(plot_id) if computer_towns else {}
-	world.wide.air_drift = air_drift(plot_id)
+	world.wide.air_drift = 0.0
 	var visit: Dictionary = visit_numbers(plot_id)
 	world.wide.visitor_pool = int(visit["people"])
 	world.wide.goods_demand = int(visit["goods"]) if computer_towns else -1
@@ -590,7 +590,6 @@ func apply_to_world(world: SimWorld) -> void:
 	var market: Dictionary = worker_market(plot_id)
 	world.wide.neighbour_openings = int(market["openings"])
 	world.wide.neighbour_seekers = int(market["seekers"])
-	apply_ports(world, plot_id)
 	world.wide.region_demand = resource_demand(plot_id)
 	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
 		world.wide.resources.richness = plot_richness(plot_id)

@@ -576,6 +576,7 @@ func _fill_region() -> void:
 	var n: NeighbourSystem = _world.neighbours
 	if n.connected.is_empty():
 		_text(box, "No neighbour is connected yet. Build a road to the edge of the map to trade with the city next door.", UiTheme.WARN)
+		_fill_buy_connections(box)
 		return
 	_text(box, "Connected by road: %s" % ", ".join(n.connected.map(func(s: String) -> String: return "%s (%s)" % [str(n.city_names.get(s, s)), s])), UiTheme.GOOD)
 	var wide: WideWorld = _world.wide
@@ -602,6 +603,58 @@ func _fill_region() -> void:
 		_text(box, "Nothing is traded yet. Deals, commuters, sales of coal and oil and visitors show up here.", UiTheme.MUTED, 13)
 	for line: String in lines:
 		_text(box, "·  " + line, UiTheme.TEXT, 13)
+	_fill_buy_connections(box)
+
+
+var _conn_kind: String = "highway"
+var _conn_side: String = ""
+
+
+func _fill_buy_connections(box: VBoxContainer) -> void:
+	box.add_child(HSeparator.new())
+	_text(box, "Buy another connection", UiTheme.ACCENT, 15)
+	_text(box, "Pick a highway or railway and a map edge to see the route and price before you pay.", UiTheme.MUTED, 13)
+	var kind_row: HBoxContainer = HBoxContainer.new()
+	for k: String in NeighbourSystem.CONNECTION_KINDS:
+		var chosen_k: String = k
+		var label: String = "Highway" if k == "highway" else "Railway"
+		var kb: Button = UiTheme.button(label, func() -> void:
+			_conn_kind = chosen_k
+			_fill_region())
+		kb.toggle_mode = true
+		kb.button_pressed = _conn_kind == k
+		kind_row.add_child(kb)
+	box.add_child(kind_row)
+	var edge_row: HBoxContainer = HBoxContainer.new()
+	for s: String in NeighbourSystem.SIDES:
+		var chosen_s: String = s
+		var eb: Button = UiTheme.button(s.capitalize(), func() -> void:
+			_conn_side = chosen_s
+			_fill_region())
+		eb.toggle_mode = true
+		eb.button_pressed = _conn_side == s
+		edge_row.add_child(eb)
+	box.add_child(edge_row)
+	if _conn_side.is_empty():
+		return
+	var plan: Dictionary = _world.neighbours.preview_connection(_world, _conn_kind, _conn_side)
+	var path: Array = plan.get("path", []) as Array
+	var price: int = int(plan.get("price", 0))
+	var bridges: int = int(plan.get("bridges", 0))
+	var problem: String = str(plan.get("problem", ""))
+	if not path.is_empty():
+		var start_t: Vector2i = path[0] as Vector2i
+		var end_t: Vector2i = path[path.size() - 1] as Vector2i
+		var bridge_note: String = " (%d bridge tiles)" % bridges if bridges > 0 else ""
+		_text(box, "Route: %s edge (%d,%d) to (%d,%d), %d tiles%s. Price: %s." % [_conn_side, start_t.x, start_t.y, end_t.x, end_t.y, path.size(), bridge_note, UiTheme.money(price)], UiTheme.TEXT, 13)
+	if not problem.is_empty():
+		_text(box, problem, UiTheme.WARN, 13)
+	var pay_btn: Button = UiTheme.button("Pay %s and build" % UiTheme.money(price), func() -> void:
+		if _world.command_bus.buy_connection(_conn_kind, _conn_side):
+			_conn_side = ""
+		_fill_region())
+	pay_btn.disabled = not bool(plan.get("ok", false))
+	box.add_child(pay_btn)
 
 
 # ---------------------------------------------------------------- Trophies

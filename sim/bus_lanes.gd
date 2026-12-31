@@ -27,6 +27,10 @@ static func plan(rg: RoadGraph, from: Vector2i, to: Vector2i) -> Dictionary:
 	var all: Array[int] = stretches(rg, from, to)
 	var fit: Array[int] = []
 	for eid: int in all:
+		var tiles: Array[Vector2i] = rg.edges[eid]["tiles"] as Array[Vector2i]
+		for t: Vector2i in tiles:
+			if rg.extras.historic.has(t):
+				return {"problem": CityStart.HISTORIC_HIGHWAY_MSG, "edges": [], "add": true}
 		if rg.can_have_bus_lane(eid):
 			fit.append(eid)
 	if all.is_empty():

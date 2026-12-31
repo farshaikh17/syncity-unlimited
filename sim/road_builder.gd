@@ -65,6 +65,8 @@ static func place_ramp(world: SimWorld, payload: Dictionary) -> bool:
 		return world._fail_action("Locked: reach the next milestone to unlock Ramp")
 	if not world.road_graph.has_road(tile):
 		return world._fail_action("A ramp goes on an existing road tile")
+	if CityStart.is_historic_highway(world, tile):
+		return world._fail_action(CityStart.HISTORIC_HIGHWAY_MSG)
 	if world.road_graph.get_level(tile) == RoadGraph.LEVEL_RAMP:
 		return world._fail_action("This is already a ramp")
 	if world.funds < RoadGraph.RAMP_COST:
@@ -321,6 +323,8 @@ static func toggle_truck_ban(world: SimWorld, payload: Dictionary) -> bool:
 	var eid: int = rg.get_edge_for_tile(tile)
 	if not rg.has_road(tile) or eid < 0:
 		return world._fail_action("Click a road between two junctions to ban or allow trucks")
+	if CityStart.is_historic_highway(world, tile):
+		return world._fail_action(CityStart.HISTORIC_HIGHWAY_MSG)
 	var tiles: Array[Vector2i] = rg.edges[eid]["tiles"] as Array[Vector2i]
 	var ban: bool = not rg.extras.no_trucks.has(tile)
 	for t: Vector2i in tiles:
@@ -344,6 +348,8 @@ static func set_junction(world: SimWorld, payload: Dictionary) -> bool:
 	var rg: RoadGraph = world.road_graph
 	if not rg.is_junction(tile):
 		return world._fail_action("Click a junction, where three or more roads meet")
+	if CityStart.is_historic_highway(world, tile):
+		return world._fail_action(CityStart.HISTORIC_HIGHWAY_MSG)
 	if rg.extras.roundabout.has(tile):
 		return world._fail_action("A roundabout controls its own traffic")
 	if not JUNCTION_COST.has(control):
@@ -365,6 +371,8 @@ static func set_junction(world: SimWorld, payload: Dictionary) -> bool:
 static func flip_one_way(world: SimWorld, payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
 	var rg: RoadGraph = world.road_graph
+	if CityStart.is_historic_highway(world, tile):
+		return world._fail_action(CityStart.HISTORIC_HIGHWAY_MSG)
 	if not rg.extras.one_way.has(tile):
 		return world._fail_action("Click a one-way street to turn it around")
 	var eid: int = rg.get_edge_for_tile(tile)
@@ -400,6 +408,8 @@ static func building_in_way(world: SimWorld, line: Array[Vector2i]) -> bool:
 ## Cost and problem of a drawn chain, for the hint beside the mouse. Returns {"problem": String, "cost": int}.
 static func check(world: SimWorld, line: Array[Vector2i], road_type: String, level: int, ring: bool = false) -> Dictionary:
 	for tile: Vector2i in line:
+		if CityStart.is_historic_rail(world, tile):
+			return {"problem": "historic_rail", "cost": 0}
 		if not world.sanctuary.can_build(world.sanctuary_layer, "", tile):
 			return {"problem": SanctuarySystem.PROTECTED, "cost": 0}
 	# A ground road over rough land is judged on the land as it will be once shaped.
@@ -442,6 +452,10 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 			return world._fail_action(PROBLEM_RAISED)
 		"ring":
 			return world._fail_action(PROBLEM_RING)
+		"historic_highway":
+			return world._fail_action(CityStart.HISTORIC_HIGHWAY_MSG)
+		"historic_rail":
+			return world._fail_action(CityStart.HISTORIC_RAIL_MSG)
 		SanctuarySystem.PROTECTED:
 			return world._fail_action(SanctuarySystem.PROTECTED)
 		_:

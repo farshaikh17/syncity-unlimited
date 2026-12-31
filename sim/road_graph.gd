@@ -442,6 +442,14 @@ func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: Terr
 	for i: int in range(tiles.size()):
 		var t: Vector2i = tiles[i]
 		var is_end: bool = i == 0 or i == tiles.size() - 1
+		if extras.historic.has(t):
+			if raised or ring or is_highway(road_type):
+				return "historic_highway"
+			if (i > 0 and extras.historic.has(tiles[i - 1])) or (i + 1 < tiles.size() and extras.historic.has(tiles[i + 1])):
+				return "historic_highway"
+			var h_act: Act = ground_act(tiles, i, road_type, in_line, ring)
+			if h_act != Act.JOIN and not (h_act == Act.KEEP and get_level(t) == LEVEL_RAMP):
+				return "historic_highway"
 		if raised and not is_end:
 			if road_tiles.has(t):
 				if not _can_pass_over(tiles, i, level):
@@ -643,6 +651,8 @@ func widen_tiles(types: Dictionary) -> void:
 	var changed: Array[Vector2i] = []
 	for t_v: Variant in types:
 		var t: Vector2i = t_v as Vector2i
+		if extras.historic.has(t):
+			continue
 		road_tiles[t] = str(types[t_v])
 		tile_layer.set_value(t.x, t.y, float(int(get_road_def(str(types[t_v])).get("id", 0))))
 		changed.append(t)
@@ -652,7 +662,7 @@ func widen_tiles(types: Dictionary) -> void:
 
 ## Turns a highway or bridge tile into a ramp, so traffic can join the streets beside it.
 func place_ramp(tile: Vector2i) -> bool:
-	if not road_tiles.has(tile) or get_level(tile) == LEVEL_RAMP:
+	if not road_tiles.has(tile) or get_level(tile) == LEVEL_RAMP or extras.historic.has(tile):
 		return false
 	extras.levels[tile] = LEVEL_RAMP
 	update_local([tile] as Array[Vector2i])
@@ -667,7 +677,7 @@ func remove_rect(rect: Rect2i) -> Array[Vector2i]:
 	for y: int in range(clipped.position.y, clipped.end.y):
 		for x: int in range(clipped.position.x, clipped.end.x):
 			var t: Vector2i = Vector2i(x, y)
-			if road_tiles.has(t):
+			if road_tiles.has(t) and not extras.historic.has(t):
 				road_tiles.erase(t)
 				extras.erase_tile(t)
 				tile_layer.set_value(x, y, 0.0)
@@ -707,6 +717,9 @@ func total_upkeep() -> int:
 		_upkeep_dirty = false
 		_cached_upkeep = 0
 		for t_v: Variant in road_tiles.keys():
+			# Existing regional infrastructure is maintained outside the city budget.
+			if extras.historic.has(t_v):
+				continue
 			var r_t: String = str(road_tiles[t_v])
 			_cached_upkeep += roundi(float(get_road_def(r_t).get("upkeep", 1)) * (LEVEL_COST[get_level(t_v as Vector2i)] if not extras.levels.is_empty() else 1.0))
 	return _cached_upkeep
