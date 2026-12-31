@@ -16,6 +16,8 @@ void fragment() {
 """
 const SHAKE_SECONDS: float = 3.2
 
+const MAX_FENCES: int = 1500
+
 var world: SimWorld
 var camera_rig: CameraRig
 var _funnel: MeshInstance3D
@@ -25,6 +27,7 @@ var _flood: MultiMeshInstance3D
 var _rubble: MultiMeshInstance3D
 var _holes: MultiMeshInstance3D
 var _barriers: MultiMeshInstance3D
+var _fences: MultiMeshInstance3D
 var _flood_mat: StandardMaterial3D
 var _shake: float = 0.0
 var _funnel_pos: Vector3 = Vector3.ZERO
@@ -107,6 +110,11 @@ func setup(p_world: SimWorld, p_camera_rig: CameraRig) -> void:
 	_barriers.multimesh.mesh = _barrier_mesh(world.terrain.tile_size)
 	_barriers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(_barriers)
+	_fences = _make_tiles(paint, 0.0)
+	_fences.name = "WreckFences"
+	_fences.multimesh.mesh = _barrier_mesh(world.terrain.tile_size, [1.0] as Array[float])
+	_fences.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(_fences)
 	_rubble_signature = -1
 	_flood_signature = -1
 	_last_kind = ""
@@ -242,6 +250,7 @@ func _update_rubble(d: DisasterSystem) -> void:
 	_rubble_signature = sig
 	var mm: MultiMesh = _rubble.multimesh
 	var broken: Dictionary = _update_holes(d)
+	_update_fences()
 	# A mended road is clean, and a broken one shows its hole.
 	var tiles: Array = d.rubble.keys().filter(func(t: Vector2i) -> bool: return not broken.has(t) and not world.road_graph.has_road(t))
 	var n: int = mini(tiles.size(), 2500)
@@ -250,6 +259,34 @@ func _update_rubble(d: DisasterSystem) -> void:
 		var t: Vector2i = tiles[i] as Vector2i
 		var c: Vector3 = world.terrain.tile_to_world(t.x, t.y)
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float((t.x * 31 + t.y * 17) % 7)), Vector3(c.x, c.y + 0.25, c.z)))
+
+
+## The same barriers all round every building that a disaster has wrecked, public or private, until it is mended.
+func _update_fences() -> void:
+	var lots: Array[Dictionary] = []
+	for b: Dictionary in world.buildings.values():
+		if b.get("damaged", false):
+			lots.append(b)
+	for list: Dictionary in [world.services.service_buildings, world.utilities.utility_buildings]:
+		for b: Dictionary in list.values():
+			if b.get("broken", false):
+				lots.append(b)
+	var places: Array[Transform3D] = []
+	var ts: float = world.terrain.tile_size
+	for b: Dictionary in lots:
+		var o: Vector2i = b["origin"] as Vector2i
+		var sz: Vector2i = b.get("size", Vector2i.ONE) as Vector2i
+		for y: int in range(o.y, o.y + sz.y):
+			for x: int in range(o.x, o.x + sz.x):
+				# Which way round the barrier stands for each side of the plot: east, north, west, south.
+				var sides: Array[bool] = [x == o.x + sz.x - 1, y == o.y, x == o.x, y == o.y + sz.y - 1]
+				for side: int in range(4):
+					if sides[side] and places.size() < MAX_FENCES:
+						var c: Vector3 = world.terrain.tile_to_world(x, y)
+						places.append(Transform3D(Basis(Vector3.UP, PI * 0.5 * float(side)), Vector3(c.x, maxf(c.y, world.terrain.sea_level) + 0.1, c.z)))
+	_fences.multimesh.instance_count = places.size()
+	for i: int in range(places.size()):
+		_fences.multimesh.set_instance_transform(i, places[i])
 
 
 ## A hole with barriers at both ends for every road that waits for the crews. Returns their tiles.
@@ -281,7 +318,7 @@ func _update_holes(d: DisasterSystem) -> Dictionary:
 
 
 ## Two red and white barriers across the road, one at each end of a tile, with an amber lamp on each post.
-static func _barrier_mesh(ts: float) -> ArrayMesh:
+static func _barrier_mesh(ts: float, ends: Array[float] = [-1.0, 1.0]) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var part: Callable = func(at: Vector3, size: Vector3, colour: Color) -> void:
@@ -294,7 +331,7 @@ static func _barrier_mesh(ts: float) -> ArrayMesh:
 			st.set_color(colour)
 			st.set_normal(normals[k])
 			st.add_vertex(points[k] + at)
-	for end: float in [-1.0, 1.0] as Array[float]:
+	for end: float in ends:
 		var x: float = end * ts * 0.45
 		for piece: int in range(6):
 			part.call(Vector3(x, 1.0, (float(piece) - 2.5) * ts * 0.11), Vector3(0.10, 0.34, ts * 0.11), Color(0.85, 0.16, 0.12) if piece % 2 == 0 else Color(0.94, 0.94, 0.92))
