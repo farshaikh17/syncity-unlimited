@@ -74,6 +74,8 @@ func _run() -> void:
 		if world.transit.is_historic_rail(t):
 			continue # the street starts on the highway, never on the historic railway
 		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if world.road_graph.extras.historic.has(t + d):
+				continue # the street has to leave the highway, not run along it
 			var clear: bool = true
 			for i: int in range(1, 30):
 				var at: Vector2i = t + d * i
