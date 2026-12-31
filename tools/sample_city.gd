@@ -72,7 +72,7 @@ const SAMPLE_CITIES: Dictionary = {
 		"name": "Ironworks District",
 		"file": "sample_industrial.city",
 		"is_region": false,
-		"seed": 8828,
+		"seed": 8826,
 	},
 }
 
@@ -122,7 +122,7 @@ static func build_industrial_sample(base_seed: int, city_name: String) -> SimWor
 	for seed_offset: int in range(12):
 		var test_seed: int = base_seed + seed_offset
 		var world: SimWorld = SimWorld.new(test_seed, 128, 128)
-		LandGen.apply(world, "plains")
+		LandGen.apply(world, "flat")
 		var site: Vector2i = _site(world.terrain)
 		if site == Vector2i(-1, -1):
 			continue
@@ -325,9 +325,9 @@ static func _build_industrial_neighbourhood(world: SimWorld, site: Vector2i) -> 
 	for at: Vector2i in [Vector2i(6, 1), Vector2i(18, 1)]:
 		if not bus.place_service(site + at, "water_tower"):
 			return false
-	# Basic services for workers
-	if not bus.place_service(site + Vector2i(1, 8), "fire_station"):
+	# Basic services for workers (unlocked at start: park)
+	if not bus.place_service(site + Vector2i(1, 8), "park"):
 		return false
-	if not bus.place_service(site + Vector2i(1, 12), "health_clinic"):
+	if not bus.place_service(site + Vector2i(1, 12), "park"):
 		return false
-	return bus.place_service(site + Vector2i(22, 8), "police_station")
+	return bus.place_service(site + Vector2i(22, 8), "park")
