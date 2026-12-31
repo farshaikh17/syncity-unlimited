@@ -1290,8 +1290,8 @@ func bind_world(p_world: SimWorld) -> void:
 		toolbar._preview_row.visibility_changed.connect(_update_news_visibility)
 	_update_news_visibility()
 	graph_panel.setup(sim_world)
-	undo_bar.setup(sim_world)
 	plan_bar.setup(sim_world, tool_controller, camera_rig, plan_view)
+	undo_bar.setup(sim_world, plan_bar)
 	city_map.setup(sim_world, camera_rig, info_view_overlay)
 	city_map.set_build_dock(settings.build_dock_right, toolbar.cards_are_open())
 	info_view_bar.map_toggle = city_map.toggle_map

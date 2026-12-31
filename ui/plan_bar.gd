@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Shows the cost and effects of a plan, with Build and Discard controls.
 
 signal message(text: String)
+## Keeps the ordinary HUD history buttons in the same context as the draft.
+signal history_changed
 
 var plan: PlanMode
 var _world: SimWorld
@@ -61,6 +63,8 @@ func _end() -> void:
 
 
 func _remove_last() -> void:
+	if plan == null or plan.commands.is_empty():
+		return
 	plan.remove_last()
 	_tool.setup(plan.draft, _camera) # a fresh copy of the city
 	_refresh()
@@ -97,6 +101,7 @@ func _refresh() -> void:
 	_panel.visible = plan != null
 	_effect.visible = false
 	if plan == null:
+		history_changed.emit()
 		return
 	var cost: int = plan.cost()
 	var upkeep: int = plan.upkeep_change()
@@ -106,6 +111,7 @@ func _refresh() -> void:
 	_build.text = "Not enough money" if cost > _world.funds else "Build"
 	_undo_last.disabled = plan.commands.is_empty()
 	_view.show_plan(_world, plan.draft)
+	history_changed.emit()
 
 
 func _build_ui() -> void:
