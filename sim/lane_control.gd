@@ -72,7 +72,7 @@ static func usual(count: int, ways: int) -> Array:
 	return out
 
 
-## The lanes in use for one arm, from the left: the player's if they still fit the junction, otherwise the usual ones.
+## The lanes in use for one arm, from the left: the player's if they still fit the junction, otherwise the auto-optimized ones, otherwise usual.
 static func lanes(rg: RoadGraph, node: Vector2i, at: Dictionary, arm: int) -> Array:
 	var ways: int = movements(rg, node, at, arm)
 	var count: int = lane_count(rg, int(at[arm]))
@@ -83,6 +83,13 @@ static func lanes(rg: RoadGraph, node: Vector2i, at: Dictionary, arm: int) -> Ar
 			kept.append(int(mask_v) & ways)
 		if not kept.has(0):
 			return kept
+	var auto_saved: Array = rg.extras.auto_lanes.get(node, []) as Array
+	if auto_saved.size() == 5 and int(auto_saved[4]) == arms_mask(at) and (auto_saved[arm] as Array).size() == count:
+		var kept_auto: Array = []
+		for mask_v: Variant in auto_saved[arm] as Array:
+			kept_auto.append(int(mask_v) & ways)
+		if not kept_auto.has(0):
+			return kept_auto
 	return usual(count, ways)
 
 
@@ -261,14 +268,64 @@ static func apply(world: SimWorld, payload: Dictionary) -> bool:
 	return true
 
 
-## Traffic changes, so every day one of the player's junctions is counted again.
+## Traffic changes, so every day junctions are counted and auto-optimized to set lanes and turns well by itself.
 static func step_day(world: SimWorld) -> void:
 	var rg: RoadGraph = world.road_graph
-	if rg.extras.lanes.is_empty() or world.traffic.is_stepping():
+	if world.traffic.is_stepping():
 		return
-	var nodes: Array = rg.extras.lanes.keys()
-	nodes.sort()
-	var node: Vector2i = nodes[world.tick_count % nodes.size()] as Vector2i
-	if can_control(rg, node):
-		rg.extras.lane_fit[node] = fit(rg, node, count_turns(world, node))
-		rg.refresh_junction(node)
+	# 1. Update player's custom junctions:
+	if not rg.extras.lanes.is_empty():
+		var nodes: Array = rg.extras.lanes.keys()
+		nodes.sort()
+		var node: Vector2i = nodes[world.tick_count % nodes.size()] as Vector2i
+		if can_control(rg, node):
+			rg.extras.lane_fit[node] = fit(rg, node, count_turns(world, node))
+			rg.refresh_junction(node)
+	# 2. Automatically tune unmanaged junctions so the game sets lanes and turns well by itself:
+	var all_nodes: Array = rg.nodes.keys()
+	if not all_nodes.is_empty():
+		all_nodes.sort()
+		var auto_node: Vector2i = all_nodes[(world.tick_count * 3) % all_nodes.size()] as Vector2i
+		if can_control(rg, auto_node) and not rg.extras.lanes.has(auto_node):
+			auto_optimize_junction(world, auto_node)
+
+
+## Automatically tunes lanes and turns at a junction to pass maximum traffic smoothly without player intervention.
+static func auto_optimize_junction(world: SimWorld, node: Vector2i) -> bool:
+	var rg: RoadGraph = world.road_graph
+	if not can_control(rg, node) or rg.extras.lanes.has(node):
+		return false
+	var at: Dictionary = arms(rg, node)
+	var turns: PackedFloat32Array = count_turns(world, node)
+	var total_turns: float = 0.0
+	for t_val: float in turns:
+		total_turns += t_val
+	if total_turns <= 0.0:
+		if rg.extras.auto_lanes.has(node):
+			rg.extras.auto_lanes.erase(node)
+			rg.extras.lane_fit.erase(node)
+			rg.refresh_junction(node)
+		return false
+	var best_lanes: Array = best(world, node)
+	var saved: Array = [[], [], [], [], arms_mask(at)]
+	for arm_v: Variant in at:
+		var arm: int = int(arm_v)
+		saved[arm] = best_lanes[arm] if arm < best_lanes.size() else []
+	rg.extras.auto_lanes[node] = saved
+	var f: float = fit(rg, node, turns)
+	rg.extras.lane_fit[node] = f
+	rg.refresh_lanes()
+	rg.refresh_junction(node)
+	return true
+
+
+## Auto-optimizes all automatic junctions in the city.
+static func auto_optimize_all(world: SimWorld) -> int:
+	var rg: RoadGraph = world.road_graph
+	var count: int = 0
+	for node_v: Variant in rg.nodes.keys():
+		var node: Vector2i = node_v as Vector2i
+		if can_control(rg, node) and not rg.extras.lanes.has(node):
+			if auto_optimize_junction(world, node):
+				count += 1
+	return count
