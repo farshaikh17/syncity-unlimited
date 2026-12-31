@@ -782,3 +782,26 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: corner_home_20 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2,"corner":true}
 - APPROVE: corner_shop_01 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1,"corner":true}
 - APPROVE: corner_shop_02 | folder: shops | catalogue: {"type":"shops","density":2,"wealth":2,"corner":true}
+
+## Pending verdicts synced from Drive (2026-12-31)
+
+- APPROVE: corner_shop_03 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2,"corner":true}
+- APPROVE: corner_shop_04 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":3,"corner":true}
+- APPROVE: corner_shop_05 | folder: shops | catalogue: {"type":"shops","density":2,"wealth":1,"corner":true}
+- APPROVE: corner_shop_06 | folder: shops | catalogue: {"type":"shops","density":2,"wealth":2,"corner":true}
+- APPROVE: corner_shop_07 | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3,"corner":true,"kinds":["offices"]}
+- APPROVE: corner_shop_08 | folder: shops | catalogue: {"type":"shops","density":3,"wealth":1,"corner":true,"kinds":["offices"]}
+- APPROVE: corner_shop_09 | folder: shops | catalogue: {"type":"shops","density":3,"wealth":2,"corner":true,"kinds":["offices"]}
+- APPROVE: corner_shop_10 | folder: shops | catalogue: {"type":"shops","density":3,"wealth":3,"corner":true,"kinds":["offices"]}
+- APPROVE: g_s23_001 | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3}
+- APPROVE: g_s23_002 | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3,"kinds":["offices"]}
+- APPROVE: g_s23_003 | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3}
+- APPROVE: g_s23_004 | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3}
+- APPROVE: g_s23_005 | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3,"kinds":["offices"]}
+- APPROVE: g_h21_006 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: g_h21_007 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: g_h21_008 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: g_h21_009 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: g_h21_010 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: g_h22_006 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: g_h22_007 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
