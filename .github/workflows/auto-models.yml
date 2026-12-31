@@ -49,6 +49,14 @@ jobs:
           sparse-checkout: assets/models/owner
           sparse-checkout-cone-mode: true
 
+      - name: Take the owner's latest verdicts (gemini/verdicts) and rebuild the list of approved models
+        run: |
+          git fetch --depth 1 origin gemini/verdicts
+          git show FETCH_HEAD:docs/APPROVED-MODELS.md > /tmp/verdicts.md
+          if [ -s /tmp/verdicts.md ]; then cp /tmp/verdicts.md docs/APPROVED-MODELS.md; else echo "No verdicts file on gemini/verdicts; using the one in the game."; fi
+          python3 tools/model_import/build_approved.py .
+          wc -l tools/model_import/approved_ids.txt
+
       - name: Connect the new models
         id: import
         run: |
