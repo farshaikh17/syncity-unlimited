@@ -36,6 +36,9 @@ Gemini repairs faulty model files and saves them in the Drive folder "Syncity qu
 ## After the repairs: animated models
 Gemini is making animated versions of approved designs (clips inside the .glb; Drive "Syncity queue / Results 2 / ANIMATED", list in the document ANIMATION LIST). Connect them in the game, with fewer moving parts far away and at low settings. Add tests. Check the folder again on later runs.
 
+## After the repairs: check that every model loads
+A check that loads every connected model and reports the ones that fail, with a test. Not started by anyone (it was OpenCode's).
+
 ## THIRD job: one 7x7 nuclear plant (Safar agreed the size)
 The built-in plant is 7x7. The imported nuclear stations in `data/imported/utilities.json` are 4x3 and 5x5, cheaper and weaker, and on the same menu. Make their models looks for the one 7x7 plant, not separate smaller plants. Check the airport, the seaport and the other imported power and water buildings the same way.
 
