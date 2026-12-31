@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmbbiblc7svrr"
-path="res://.godot/imported/m1_5_tourism_theme_park_near_29.png-ddbf289cf828db9ed7df49d6c01a14df.ctex"
+path.bptc="res://.godot/imported/m1_5_tourism_theme_park_near_29.png-ddbf289cf828db9ed7df49d6c01a14df.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "01050a4d1b76f6901b325e54f9c7bdab"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/m1_5_tourism_theme_park_near_29.png"
-dest_files=["res://.godot/imported/m1_5_tourism_theme_park_near_29.png-ddbf289cf828db9ed7df49d6c01a14df.ctex"]
+dest_files=["res://.godot/imported/m1_5_tourism_theme_park_near_29.png-ddbf289cf828db9ed7df49d6c01a14df.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8ldkbq8ycuxx"
-path="res://.godot/imported/euro_street_06_clockmaker_far_4.png-dd5db49769b0c8d96599c548952c529f.ctex"
+path.bptc="res://.godot/imported/euro_street_06_clockmaker_far_4.png-dd5db49769b0c8d96599c548952c529f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "afb2867483c557c35712ead45f0b26d4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_street_06_clockmaker_far_4.png"
-dest_files=["res://.godot/imported/euro_street_06_clockmaker_far_4.png-dd5db49769b0c8d96599c548952c529f.ctex"]
+dest_files=["res://.godot/imported/euro_street_06_clockmaker_far_4.png-dd5db49769b0c8d96599c548952c529f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

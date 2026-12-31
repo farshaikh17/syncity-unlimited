@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwi8ut883gs0k"
-path="res://.godot/imported/b7_tennis_court_near_6.png-38bfacefecaba7942a36b8efdc27e40f.ctex"
+path.bptc="res://.godot/imported/b7_tennis_court_near_6.png-38bfacefecaba7942a36b8efdc27e40f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eeb188f26aea09d06769e363798fbd85"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/b7_tennis_court_near_6.png"
-dest_files=["res://.godot/imported/b7_tennis_court_near_6.png-38bfacefecaba7942a36b8efdc27e40f.ctex"]
+dest_files=["res://.godot/imported/b7_tennis_court_near_6.png-38bfacefecaba7942a36b8efdc27e40f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cetv1lwfli2ew"
-path="res://.godot/imported/l4_11b_civic_old_age_home_v2_near_25.png-fa4ba5abc0bff9bd96e7c1e33a6a2894.ctex"
+path.bptc="res://.godot/imported/l4_11b_civic_old_age_home_v2_near_25.png-fa4ba5abc0bff9bd96e7c1e33a6a2894.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e0ecc919657d34da33935499e0b38dcb"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_11b_civic_old_age_home_v2_near_25.png"
-dest_files=["res://.godot/imported/l4_11b_civic_old_age_home_v2_near_25.png-fa4ba5abc0bff9bd96e7c1e33a6a2894.ctex"]
+dest_files=["res://.godot/imported/l4_11b_civic_old_age_home_v2_near_25.png-fa4ba5abc0bff9bd96e7c1e33a6a2894.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

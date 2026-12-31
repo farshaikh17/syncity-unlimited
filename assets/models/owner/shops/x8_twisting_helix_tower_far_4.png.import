@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp2pgayt6n167"
-path="res://.godot/imported/x8_twisting_helix_tower_far_4.png-afa54eb4fad24c538400f6e8ed88bfe5.ctex"
+path.bptc="res://.godot/imported/x8_twisting_helix_tower_far_4.png-afa54eb4fad24c538400f6e8ed88bfe5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "04251454421d1bd70b6d06f2971784c6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/x8_twisting_helix_tower_far_4.png"
-dest_files=["res://.godot/imported/x8_twisting_helix_tower_far_4.png-afa54eb4fad24c538400f6e8ed88bfe5.ctex"]
+dest_files=["res://.godot/imported/x8_twisting_helix_tower_far_4.png-afa54eb4fad24c538400f6e8ed88bfe5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

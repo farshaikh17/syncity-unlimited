@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2d4kmdltyjhu"
-path="res://.godot/imported/l5_54_market_v2_food_cart_mid_26.png-08c36fc7e2bedf6f1930d404e6a2cb50.ctex"
+path.bptc="res://.godot/imported/l5_54_market_v2_food_cart_mid_26.png-08c36fc7e2bedf6f1930d404e6a2cb50.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d8cf12bcfb14e3bc5a4c577e28e08323"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/l5_54_market_v2_food_cart_mid_26.png"
-dest_files=["res://.godot/imported/l5_54_market_v2_food_cart_mid_26.png-08c36fc7e2bedf6f1930d404e6a2cb50.ctex"]
+dest_files=["res://.godot/imported/l5_54_market_v2_food_cart_mid_26.png-08c36fc7e2bedf6f1930d404e6a2cb50.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

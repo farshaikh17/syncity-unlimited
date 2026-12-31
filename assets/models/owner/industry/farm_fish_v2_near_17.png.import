@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b53pgfwgk2idy"
-path="res://.godot/imported/farm_fish_v2_near_17.png-961683d92166124c836d569dfbc6cfcb.ctex"
+path.bptc="res://.godot/imported/farm_fish_v2_near_17.png-961683d92166124c836d569dfbc6cfcb.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cf784c908844e6e65e21e9aa234bde7f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_fish_v2_near_17.png"
-dest_files=["res://.godot/imported/farm_fish_v2_near_17.png-961683d92166124c836d569dfbc6cfcb.ctex"]
+dest_files=["res://.godot/imported/farm_fish_v2_near_17.png-961683d92166124c836d569dfbc6cfcb.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

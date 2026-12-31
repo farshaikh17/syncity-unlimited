@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpqq5rhugo106"
-path="res://.godot/imported/l4_53_wonder_lighthouse_near_31.png-68d9332a79c0f500c6b7684eb156c30d.ctex"
+path.bptc="res://.godot/imported/l4_53_wonder_lighthouse_near_31.png-68d9332a79c0f500c6b7684eb156c30d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "29cadccec3848faea7ce06fb7269e3d4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/l4_53_wonder_lighthouse_near_31.png"
-dest_files=["res://.godot/imported/l4_53_wonder_lighthouse_near_31.png-68d9332a79c0f500c6b7684eb156c30d.ctex"]
+dest_files=["res://.godot/imported/l4_53_wonder_lighthouse_near_31.png-68d9332a79c0f500c6b7684eb156c30d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://di0ijtu8gcikk"
-path="res://.godot/imported/Street_Row_01_near_Mat_Wall_Cream_Tex.jpg-5cfcab96228cad327a1accfe7b0e4b9c.ctex"
+path.bptc="res://.godot/imported/Street_Row_01_near_Mat_Wall_Cream_Tex.jpg-5cfcab96228cad327a1accfe7b0e4b9c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "087e97f0f2ffcb90340cfe411e20bcde"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_buildings/Street_Row_01_near_Mat_Wall_Cream_Tex.jpg"
-dest_files=["res://.godot/imported/Street_Row_01_near_Mat_Wall_Cream_Tex.jpg-5cfcab96228cad327a1accfe7b0e4b9c.ctex"]
+dest_files=["res://.godot/imported/Street_Row_01_near_Mat_Wall_Cream_Tex.jpg-5cfcab96228cad327a1accfe7b0e4b9c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

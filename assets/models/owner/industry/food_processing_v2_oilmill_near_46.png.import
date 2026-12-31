@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bes041sxvbpkb"
-path="res://.godot/imported/food_processing_v2_oilmill_near_46.png-8d65de6ea457b964831cc81b53e423f9.ctex"
+path.bptc="res://.godot/imported/food_processing_v2_oilmill_near_46.png-8d65de6ea457b964831cc81b53e423f9.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "14b5214995b182e5cd8c1bbf5d5efda6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/food_processing_v2_oilmill_near_46.png"
-dest_files=["res://.godot/imported/food_processing_v2_oilmill_near_46.png-8d65de6ea457b964831cc81b53e423f9.ctex"]
+dest_files=["res://.godot/imported/food_processing_v2_oilmill_near_46.png-8d65de6ea457b964831cc81b53e423f9.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

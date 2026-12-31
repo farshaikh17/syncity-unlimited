@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://nwee0shrn8uk"
-path="res://.godot/imported/industry_workshop_growth_mid_20.png-5a520883c6c2ae5b980c933a789954b9.ctex"
+path.bptc="res://.godot/imported/industry_workshop_growth_mid_20.png-5a520883c6c2ae5b980c933a789954b9.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cf06db6e4bfaa16d5ebde07dfa031e01"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/industry_workshop_growth_mid_20.png"
-dest_files=["res://.godot/imported/industry_workshop_growth_mid_20.png-5a520883c6c2ae5b980c933a789954b9.ctex"]
+dest_files=["res://.godot/imported/industry_workshop_growth_mid_20.png-5a520883c6c2ae5b980c933a789954b9.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddbgv8kuue5rk"
-path="res://.godot/imported/b16_ferry_l3_cruise_port_mid_2.png-6931eb312691574ae6d5da752bc477fc.ctex"
+path.bptc="res://.godot/imported/b16_ferry_l3_cruise_port_mid_2.png-6931eb312691574ae6d5da752bc477fc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7c144e08ff8577b6508d1a911195b350"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/b16_ferry_l3_cruise_port_mid_2.png"
-dest_files=["res://.godot/imported/b16_ferry_l3_cruise_port_mid_2.png-6931eb312691574ae6d5da752bc477fc.ctex"]
+dest_files=["res://.godot/imported/b16_ferry_l3_cruise_port_mid_2.png-6931eb312691574ae6d5da752bc477fc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

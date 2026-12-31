@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbmmyw4b78xa4"
-path="res://.godot/imported/sc54_civic_amphitheater_mid_21.png-65c2d979d26c1f86ae8a812a2c7beb41.ctex"
+path.bptc="res://.godot/imported/sc54_civic_amphitheater_mid_21.png-65c2d979d26c1f86ae8a812a2c7beb41.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4f50edb02a1fe010c6305ee43fb35f6b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc54_civic_amphitheater_mid_21.png"
-dest_files=["res://.godot/imported/sc54_civic_amphitheater_mid_21.png-65c2d979d26c1f86ae8a812a2c7beb41.ctex"]
+dest_files=["res://.godot/imported/sc54_civic_amphitheater_mid_21.png-65c2d979d26c1f86ae8a812a2c7beb41.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbhp0x23org2p"
-path="res://.godot/imported/sc101_extreme_sports_arena_near_37.png-7df619126c97a3709b54a14c6c3bc049.ctex"
+path.bptc="res://.godot/imported/sc101_extreme_sports_arena_near_37.png-7df619126c97a3709b54a14c6c3bc049.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f57cc0b8a8c54455c935b4f827528fdf"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc101_extreme_sports_arena_near_37.png"
-dest_files=["res://.godot/imported/sc101_extreme_sports_arena_near_37.png-7df619126c97a3709b54a14c6c3bc049.ctex"]
+dest_files=["res://.godot/imported/sc101_extreme_sports_arena_near_37.png-7df619126c97a3709b54a14c6c3bc049.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuhn7r2u4wxf2"
-path="res://.godot/imported/dt_05_solstice_residences_mid_5.png-5daeeeb1121aad6374762d124dc57930.ctex"
+path.bptc="res://.godot/imported/dt_05_solstice_residences_mid_5.png-5daeeeb1121aad6374762d124dc57930.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "599faf9c6171252f6b44b690dcb72713"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/dt_05_solstice_residences_mid_5.png"
-dest_files=["res://.godot/imported/dt_05_solstice_residences_mid_5.png-5daeeeb1121aad6374762d124dc57930.ctex"]
+dest_files=["res://.godot/imported/dt_05_solstice_residences_mid_5.png-5daeeeb1121aad6374762d124dc57930.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

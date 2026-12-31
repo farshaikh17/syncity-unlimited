@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7sfeibpekebt"
-path="res://.godot/imported/x2_gas_power_station_redo_far_14.png-84308451769ab63c56a1e2af65b9e153.ctex"
+path.bptc="res://.godot/imported/x2_gas_power_station_redo_far_14.png-84308451769ab63c56a1e2af65b9e153.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "45f9f42ee3e137c49a0a376574bc132c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/x2_gas_power_station_redo_far_14.png"
-dest_files=["res://.godot/imported/x2_gas_power_station_redo_far_14.png-84308451769ab63c56a1e2af65b9e153.ctex"]
+dest_files=["res://.godot/imported/x2_gas_power_station_redo_far_14.png-84308451769ab63c56a1e2af65b9e153.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

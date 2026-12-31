@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://du6s15tnqgoxj"
-path="res://.godot/imported/l4_45_wonder_grand_clock_bell_tower_mid_37.png-ad8b60bf8ec69d6c3ce17e0d2fca9fed.ctex"
+path.bptc="res://.godot/imported/l4_45_wonder_grand_clock_bell_tower_mid_37.png-ad8b60bf8ec69d6c3ce17e0d2fca9fed.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "56ecf2beb52a082bd2ccd78e69a8adf2"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/l4_45_wonder_grand_clock_bell_tower_mid_37.png"
-dest_files=["res://.godot/imported/l4_45_wonder_grand_clock_bell_tower_mid_37.png-ad8b60bf8ec69d6c3ce17e0d2fca9fed.ctex"]
+dest_files=["res://.godot/imported/l4_45_wonder_grand_clock_bell_tower_mid_37.png-ad8b60bf8ec69d6c3ce17e0d2fca9fed.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

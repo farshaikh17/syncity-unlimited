@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cngl5iu7j7h0t"
-path="res://.godot/imported/utility_garbage_incinerator_v2_near_41.png-95c84814305d7f575eebb85eeb9f355d.ctex"
+path.bptc="res://.godot/imported/utility_garbage_incinerator_v2_near_41.png-95c84814305d7f575eebb85eeb9f355d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e16c5f96d110ab707aa284d1a6112ccf"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_garbage_incinerator_v2_near_41.png"
-dest_files=["res://.godot/imported/utility_garbage_incinerator_v2_near_41.png-95c84814305d7f575eebb85eeb9f355d.ctex"]
+dest_files=["res://.godot/imported/utility_garbage_incinerator_v2_near_41.png-95c84814305d7f575eebb85eeb9f355d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

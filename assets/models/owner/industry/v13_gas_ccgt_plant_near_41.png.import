@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bykfqc571blmo"
-path="res://.godot/imported/v13_gas_ccgt_plant_near_41.png-233cd9c165527bed65deb3026ac36813.ctex"
+path.bptc="res://.godot/imported/v13_gas_ccgt_plant_near_41.png-233cd9c165527bed65deb3026ac36813.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "069318240ad52294f275fe471e13899d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/v13_gas_ccgt_plant_near_41.png"
-dest_files=["res://.godot/imported/v13_gas_ccgt_plant_near_41.png-233cd9c165527bed65deb3026ac36813.ctex"]
+dest_files=["res://.godot/imported/v13_gas_ccgt_plant_near_41.png-233cd9c165527bed65deb3026ac36813.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

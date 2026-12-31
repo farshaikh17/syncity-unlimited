@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://de0geqtn0i3uw"
-path="res://.godot/imported/Fire_Large_far_Fire_Large_far_albedo.jpg-e0ee23083e597375dbb05d5774ab0aa7.ctex"
+path.bptc="res://.godot/imported/Fire_Large_far_Fire_Large_far_albedo.jpg-e0ee23083e597375dbb05d5774ab0aa7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4ce70826f582f23ddf86ae79544a0d90"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Fire_Large_far_Fire_Large_far_albedo.jpg"
-dest_files=["res://.godot/imported/Fire_Large_far_Fire_Large_far_albedo.jpg-e0ee23083e597375dbb05d5774ab0aa7.ctex"]
+dest_files=["res://.godot/imported/Fire_Large_far_Fire_Large_far_albedo.jpg-e0ee23083e597375dbb05d5774ab0aa7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

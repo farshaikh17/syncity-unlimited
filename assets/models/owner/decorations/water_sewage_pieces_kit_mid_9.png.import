@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuaolqwscdjk2"
-path="res://.godot/imported/water_sewage_pieces_kit_mid_9.png-1b624220373789a1aec98c43f9157657.ctex"
+path.bptc="res://.godot/imported/water_sewage_pieces_kit_mid_9.png-1b624220373789a1aec98c43f9157657.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3715fc03be8b84d02bfd6b0e209d7d22"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/decorations/water_sewage_pieces_kit_mid_9.png"
-dest_files=["res://.godot/imported/water_sewage_pieces_kit_mid_9.png-1b624220373789a1aec98c43f9157657.ctex"]
+dest_files=["res://.godot/imported/water_sewage_pieces_kit_mid_9.png-1b624220373789a1aec98c43f9157657.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

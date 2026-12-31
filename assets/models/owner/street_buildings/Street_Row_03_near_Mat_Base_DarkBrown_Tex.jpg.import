@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvv2dv5ya5dml"
-path="res://.godot/imported/Street_Row_03_near_Mat_Base_DarkBrown_Tex.jpg-e4d0fc9657fd2870b6496c9b5f84734d.ctex"
+path.bptc="res://.godot/imported/Street_Row_03_near_Mat_Base_DarkBrown_Tex.jpg-e4d0fc9657fd2870b6496c9b5f84734d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e1bdcc1d481f94521bd8ebf8ee6a3e14"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_buildings/Street_Row_03_near_Mat_Base_DarkBrown_Tex.jpg"
-dest_files=["res://.godot/imported/Street_Row_03_near_Mat_Base_DarkBrown_Tex.jpg-e4d0fc9657fd2870b6496c9b5f84734d.ctex"]
+dest_files=["res://.godot/imported/Street_Row_03_near_Mat_Base_DarkBrown_Tex.jpg-e4d0fc9657fd2870b6496c9b5f84734d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

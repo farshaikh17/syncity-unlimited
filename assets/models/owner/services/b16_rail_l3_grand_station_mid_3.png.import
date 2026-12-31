@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bh85202i84038"
-path="res://.godot/imported/b16_rail_l3_grand_station_mid_3.png-1b3764fb600e9179e5ab813e2fd422c6.ctex"
+path.bptc="res://.godot/imported/b16_rail_l3_grand_station_mid_3.png-1b3764fb600e9179e5ab813e2fd422c6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "870ebc851bad23f1b8f4ce5dc0e83bea"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/b16_rail_l3_grand_station_mid_3.png"
-dest_files=["res://.godot/imported/b16_rail_l3_grand_station_mid_3.png-1b3764fb600e9179e5ab813e2fd422c6.ctex"]
+dest_files=["res://.godot/imported/b16_rail_l3_grand_station_mid_3.png-1b3764fb600e9179e5ab813e2fd422c6.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

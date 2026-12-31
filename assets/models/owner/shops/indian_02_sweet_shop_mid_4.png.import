@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rchxsojndfk4"
-path="res://.godot/imported/indian_02_sweet_shop_mid_4.png-48905b7fddd195f57c078093b3c07731.ctex"
+path.bptc="res://.godot/imported/indian_02_sweet_shop_mid_4.png-48905b7fddd195f57c078093b3c07731.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d92679daa8128bcee1431b605b426ee9"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/indian_02_sweet_shop_mid_4.png"
-dest_files=["res://.godot/imported/indian_02_sweet_shop_mid_4.png-48905b7fddd195f57c078093b3c07731.ctex"]
+dest_files=["res://.godot/imported/indian_02_sweet_shop_mid_4.png-48905b7fddd195f57c078093b3c07731.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

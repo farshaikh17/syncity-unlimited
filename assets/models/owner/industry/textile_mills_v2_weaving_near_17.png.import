@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ruwuffcb6yj5"
-path="res://.godot/imported/textile_mills_v2_weaving_near_17.png-9965d2308b3d5a94e82524cd7076af9b.ctex"
+path.bptc="res://.godot/imported/textile_mills_v2_weaving_near_17.png-9965d2308b3d5a94e82524cd7076af9b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4a4dcdcbbcbf0d325cb8032eb390f175"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/textile_mills_v2_weaving_near_17.png"
-dest_files=["res://.godot/imported/textile_mills_v2_weaving_near_17.png-9965d2308b3d5a94e82524cd7076af9b.ctex"]
+dest_files=["res://.godot/imported/textile_mills_v2_weaving_near_17.png-9965d2308b3d5a94e82524cd7076af9b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5fxnkxboo3ci"
-path="res://.godot/imported/r14_bakery_and_cafe_redo_far_12.png-d599f5cc5914ec6b41655ff55b0af9b5.ctex"
+path.bptc="res://.godot/imported/r14_bakery_and_cafe_redo_far_12.png-d599f5cc5914ec6b41655ff55b0af9b5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "176d3d2f0528d7a115f740340c87fd03"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/r14_bakery_and_cafe_redo_far_12.png"
-dest_files=["res://.godot/imported/r14_bakery_and_cafe_redo_far_12.png-d599f5cc5914ec6b41655ff55b0af9b5.ctex"]
+dest_files=["res://.godot/imported/r14_bakery_and_cafe_redo_far_12.png-d599f5cc5914ec6b41655ff55b0af9b5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

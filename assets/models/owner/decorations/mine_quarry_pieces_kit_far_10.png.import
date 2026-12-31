@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://begtthj35484x"
-path="res://.godot/imported/mine_quarry_pieces_kit_far_10.png-2187f10e886218cce1730a762260f629.ctex"
+path.bptc="res://.godot/imported/mine_quarry_pieces_kit_far_10.png-2187f10e886218cce1730a762260f629.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6abe147b7f9c57f4cb870f616495471f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/decorations/mine_quarry_pieces_kit_far_10.png"
-dest_files=["res://.godot/imported/mine_quarry_pieces_kit_far_10.png-2187f10e886218cce1730a762260f629.ctex"]
+dest_files=["res://.godot/imported/mine_quarry_pieces_kit_far_10.png-2187f10e886218cce1730a762260f629.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

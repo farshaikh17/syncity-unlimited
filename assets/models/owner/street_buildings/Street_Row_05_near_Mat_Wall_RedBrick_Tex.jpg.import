@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4emja7y80gh"
-path="res://.godot/imported/Street_Row_05_near_Mat_Wall_RedBrick_Tex.jpg-c126711cf0afa17d7456f7a5ddcd155b.ctex"
+path.bptc="res://.godot/imported/Street_Row_05_near_Mat_Wall_RedBrick_Tex.jpg-c126711cf0afa17d7456f7a5ddcd155b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e9a628976bd2c37e4da9ba0af892f2d2"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_buildings/Street_Row_05_near_Mat_Wall_RedBrick_Tex.jpg"
-dest_files=["res://.godot/imported/Street_Row_05_near_Mat_Wall_RedBrick_Tex.jpg-c126711cf0afa17d7456f7a5ddcd155b.ctex"]
+dest_files=["res://.godot/imported/Street_Row_05_near_Mat_Wall_RedBrick_Tex.jpg-c126711cf0afa17d7456f7a5ddcd155b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

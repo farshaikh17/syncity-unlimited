@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dk7cae04ua3b6"
-path="res://.godot/imported/l4_47_wonder_giant_statue_mid_30.png-f28ceacf95328fc37bb95db1c2d834ac.ctex"
+path.bptc="res://.godot/imported/l4_47_wonder_giant_statue_mid_30.png-f28ceacf95328fc37bb95db1c2d834ac.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eda1b9fe1034702172bc82a4dd4d0b5a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/l4_47_wonder_giant_statue_mid_30.png"
-dest_files=["res://.godot/imported/l4_47_wonder_giant_statue_mid_30.png-f28ceacf95328fc37bb95db1c2d834ac.ctex"]
+dest_files=["res://.godot/imported/l4_47_wonder_giant_statue_mid_30.png-f28ceacf95328fc37bb95db1c2d834ac.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

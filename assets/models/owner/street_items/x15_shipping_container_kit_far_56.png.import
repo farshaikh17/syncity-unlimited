@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://be65h388qrgsa"
-path="res://.godot/imported/x15_shipping_container_kit_far_56.png-6d6eb83f6f07fa6217f8be706d35cb80.ctex"
+path.bptc="res://.godot/imported/x15_shipping_container_kit_far_56.png-6d6eb83f6f07fa6217f8be706d35cb80.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d8a58d75e07c80835b4618c3fdbe4633"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/x15_shipping_container_kit_far_56.png"
-dest_files=["res://.godot/imported/x15_shipping_container_kit_far_56.png-6d6eb83f6f07fa6217f8be706d35cb80.ctex"]
+dest_files=["res://.godot/imported/x15_shipping_container_kit_far_56.png-6d6eb83f6f07fa6217f8be706d35cb80.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

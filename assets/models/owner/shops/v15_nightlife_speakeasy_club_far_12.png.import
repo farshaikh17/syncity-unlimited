@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://blxcjyo7ny7u"
-path="res://.godot/imported/v15_nightlife_speakeasy_club_far_12.png-19dc0636a4d25caaad76494f89ad07f4.ctex"
+path.bptc="res://.godot/imported/v15_nightlife_speakeasy_club_far_12.png-19dc0636a4d25caaad76494f89ad07f4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "798e1603147f7374d39388df3fefd4a5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/v15_nightlife_speakeasy_club_far_12.png"
-dest_files=["res://.godot/imported/v15_nightlife_speakeasy_club_far_12.png-19dc0636a4d25caaad76494f89ad07f4.ctex"]
+dest_files=["res://.godot/imported/v15_nightlife_speakeasy_club_far_12.png-19dc0636a4d25caaad76494f89ad07f4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

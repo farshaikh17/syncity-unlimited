@@ -12,6 +12,8 @@ jobs:
   windows:
     name: Build Syncity.exe
     runs-on: ubuntu-latest
+    # The first import compresses about 9,400 big textures (BC7) and takes close to two hours.
+    timeout-minutes: 330
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

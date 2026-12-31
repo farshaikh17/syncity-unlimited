@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmtqvyyp4fy7q"
-path="res://.godot/imported/sc50_suncrest_spire_tower_near_24.png-776ac35a13cc9a05a958819c15f1c346.ctex"
+path.bptc="res://.godot/imported/sc50_suncrest_spire_tower_near_24.png-776ac35a13cc9a05a958819c15f1c346.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "442755ca56c9306ae6925fb9047252c3"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc50_suncrest_spire_tower_near_24.png"
-dest_files=["res://.godot/imported/sc50_suncrest_spire_tower_near_24.png-776ac35a13cc9a05a958819c15f1c346.ctex"]
+dest_files=["res://.godot/imported/sc50_suncrest_spire_tower_near_24.png-776ac35a13cc9a05a958819c15f1c346.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckbfubcjt50wy"
-path="res://.godot/imported/steel_works_v2_structural_far_17.png-81e349b9f69b1b921c0bc1c0a906db40.ctex"
+path.bptc="res://.godot/imported/steel_works_v2_structural_far_17.png-81e349b9f69b1b921c0bc1c0a906db40.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "446f8024ba5bb1d0b1f583a27eec16ac"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/steel_works_v2_structural_far_17.png"
-dest_files=["res://.godot/imported/steel_works_v2_structural_far_17.png-81e349b9f69b1b921c0bc1c0a906db40.ctex"]
+dest_files=["res://.godot/imported/steel_works_v2_structural_far_17.png-81e349b9f69b1b921c0bc1c0a906db40.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4ejce5fq5u87"
-path="res://.godot/imported/bakery_and_cafe_v2_far_2.png-dde429735a51f03aa105b03510953013.ctex"
+path.bptc="res://.godot/imported/bakery_and_cafe_v2_far_2.png-dde429735a51f03aa105b03510953013.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d937f5b2d1c89ad6a218f15c2865d46c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/bakery_and_cafe_v2_far_2.png"
-dest_files=["res://.godot/imported/bakery_and_cafe_v2_far_2.png-dde429735a51f03aa105b03510953013.ctex"]
+dest_files=["res://.godot/imported/bakery_and_cafe_v2_far_2.png-dde429735a51f03aa105b03510953013.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

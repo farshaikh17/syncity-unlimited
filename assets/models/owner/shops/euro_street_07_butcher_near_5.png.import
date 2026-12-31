@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://du28pc2e52nhi"
-path="res://.godot/imported/euro_street_07_butcher_near_5.png-f7b756b05d7bb51869379f4b89fe0d94.ctex"
+path.bptc="res://.godot/imported/euro_street_07_butcher_near_5.png-f7b756b05d7bb51869379f4b89fe0d94.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "56424cc9de2065962cde809a6a4e9c01"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_street_07_butcher_near_5.png"
-dest_files=["res://.godot/imported/euro_street_07_butcher_near_5.png-f7b756b05d7bb51869379f4b89fe0d94.ctex"]
+dest_files=["res://.godot/imported/euro_street_07_butcher_near_5.png-f7b756b05d7bb51869379f4b89fe0d94.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmv3qsijslsat"
-path="res://.godot/imported/winery_v3_mid_6.png-d86fff36b37eee4bdcbec4053b891615.ctex"
+path.bptc="res://.godot/imported/winery_v3_mid_6.png-d86fff36b37eee4bdcbec4053b891615.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "81124a043b15d8f172fede3926cfe133"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/winery_v3_mid_6.png"
-dest_files=["res://.godot/imported/winery_v3_mid_6.png-d86fff36b37eee4bdcbec4053b891615.ctex"]
+dest_files=["res://.godot/imported/winery_v3_mid_6.png-d86fff36b37eee4bdcbec4053b891615.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

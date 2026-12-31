@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cghf0t2ywgvnc"
-path="res://.godot/imported/farm_flower_v2_far_13.png-0a3e052c53b08353eb942536c79c8ebe.ctex"
+path.bptc="res://.godot/imported/farm_flower_v2_far_13.png-0a3e052c53b08353eb942536c79c8ebe.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "edf233887a1e1346c838eb9e711cea92"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_flower_v2_far_13.png"
-dest_files=["res://.godot/imported/farm_flower_v2_far_13.png-0a3e052c53b08353eb942536c79c8ebe.ctex"]
+dest_files=["res://.godot/imported/farm_flower_v2_far_13.png-0a3e052c53b08353eb942536c79c8ebe.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

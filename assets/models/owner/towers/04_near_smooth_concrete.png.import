@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wx78vki1lh2x"
-path="res://.godot/imported/04_near_smooth_concrete.png-fe4d2699a69776848b6ea6d145ba4992.ctex"
+path.bptc="res://.godot/imported/04_near_smooth_concrete.png-fe4d2699a69776848b6ea6d145ba4992.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5a1e6710f525b4b9d7ab1ab9be4dbed5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/04_near_smooth_concrete.png"
-dest_files=["res://.godot/imported/04_near_smooth_concrete.png-fe4d2699a69776848b6ea6d145ba4992.ctex"]
+dest_files=["res://.godot/imported/04_near_smooth_concrete.png-fe4d2699a69776848b6ea6d145ba4992.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

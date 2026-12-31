@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7dy6f3w2w1vp"
-path="res://.godot/imported/utility_recycling_centre_mid_6.png-80f7c8da1bd0c05b1629f074819654e3.ctex"
+path.bptc="res://.godot/imported/utility_recycling_centre_mid_6.png-80f7c8da1bd0c05b1629f074819654e3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f2ba5b03b74d930f081fa590644a4ec9"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_recycling_centre_mid_6.png"
-dest_files=["res://.godot/imported/utility_recycling_centre_mid_6.png-80f7c8da1bd0c05b1629f074819654e3.ctex"]
+dest_files=["res://.godot/imported/utility_recycling_centre_mid_6.png-80f7c8da1bd0c05b1629f074819654e3.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

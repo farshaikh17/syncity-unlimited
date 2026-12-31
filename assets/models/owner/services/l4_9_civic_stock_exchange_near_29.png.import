@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd5wx65bj443c"
-path="res://.godot/imported/l4_9_civic_stock_exchange_near_29.png-6d97befd926c81d843e94d600b5488a3.ctex"
+path.bptc="res://.godot/imported/l4_9_civic_stock_exchange_near_29.png-6d97befd926c81d843e94d600b5488a3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "01050a4d1b76f6901b325e54f9c7bdab"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_9_civic_stock_exchange_near_29.png"
-dest_files=["res://.godot/imported/l4_9_civic_stock_exchange_near_29.png-6d97befd926c81d843e94d600b5488a3.ctex"]
+dest_files=["res://.godot/imported/l4_9_civic_stock_exchange_near_29.png-6d97befd926c81d843e94d600b5488a3.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

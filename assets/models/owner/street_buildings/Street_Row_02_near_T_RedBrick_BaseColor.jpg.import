@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://j4g7kowkisci"
-path="res://.godot/imported/Street_Row_02_near_T_RedBrick_BaseColor.jpg-5740818607da171f0bdd8e11a29cce1a.ctex"
+path.bptc="res://.godot/imported/Street_Row_02_near_T_RedBrick_BaseColor.jpg-5740818607da171f0bdd8e11a29cce1a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "46bb6230f1c1e15fe9a20cea7d2bca95"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_buildings/Street_Row_02_near_T_RedBrick_BaseColor.jpg"
-dest_files=["res://.godot/imported/Street_Row_02_near_T_RedBrick_BaseColor.jpg-5740818607da171f0bdd8e11a29cce1a.ctex"]
+dest_files=["res://.godot/imported/Street_Row_02_near_T_RedBrick_BaseColor.jpg-5740818607da171f0bdd8e11a29cce1a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

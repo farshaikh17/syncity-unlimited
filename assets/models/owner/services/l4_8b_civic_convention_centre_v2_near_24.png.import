@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://x8fhqfxgao14"
-path="res://.godot/imported/l4_8b_civic_convention_centre_v2_near_24.png-075bf59035c50690535e7736b9c9b025.ctex"
+path.bptc="res://.godot/imported/l4_8b_civic_convention_centre_v2_near_24.png-075bf59035c50690535e7736b9c9b025.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a21f08215a27e24da57bac7ef85d4e8e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_8b_civic_convention_centre_v2_near_24.png"
-dest_files=["res://.godot/imported/l4_8b_civic_convention_centre_v2_near_24.png-075bf59035c50690535e7736b9c9b025.ctex"]
+dest_files=["res://.godot/imported/l4_8b_civic_convention_centre_v2_near_24.png-075bf59035c50690535e7736b9c9b025.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

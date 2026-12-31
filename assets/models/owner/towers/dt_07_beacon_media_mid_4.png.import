@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d21uyfdkv6jkb"
-path="res://.godot/imported/dt_07_beacon_media_mid_4.png-0496a8f520b76f77a9205a10fa180617.ctex"
+path.bptc="res://.godot/imported/dt_07_beacon_media_mid_4.png-0496a8f520b76f77a9205a10fa180617.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2bc86e7c3696d7c741221417abf05e1e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/dt_07_beacon_media_mid_4.png"
-dest_files=["res://.godot/imported/dt_07_beacon_media_mid_4.png-0496a8f520b76f77a9205a10fa180617.ctex"]
+dest_files=["res://.godot/imported/dt_07_beacon_media_mid_4.png-0496a8f520b76f77a9205a10fa180617.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

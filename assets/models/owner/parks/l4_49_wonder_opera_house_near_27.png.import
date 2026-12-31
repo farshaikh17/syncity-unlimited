@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4fgu1shan337"
-path="res://.godot/imported/l4_49_wonder_opera_house_near_27.png-844127d388806dcd71fb094122a2fdaf.ctex"
+path.bptc="res://.godot/imported/l4_49_wonder_opera_house_near_27.png-844127d388806dcd71fb094122a2fdaf.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0ed5ed7e1e793875abe7d368979a85e0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/l4_49_wonder_opera_house_near_27.png"
-dest_files=["res://.godot/imported/l4_49_wonder_opera_house_near_27.png-844127d388806dcd71fb094122a2fdaf.ctex"]
+dest_files=["res://.godot/imported/l4_49_wonder_opera_house_near_27.png-844127d388806dcd71fb094122a2fdaf.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

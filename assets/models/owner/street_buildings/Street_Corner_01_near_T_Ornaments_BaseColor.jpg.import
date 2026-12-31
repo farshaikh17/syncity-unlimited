@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7mab7hl1g3oh"
-path="res://.godot/imported/Street_Corner_01_near_T_Ornaments_BaseColor.jpg-02f9877b1d0ea6c88ea2d50e880a614f.ctex"
+path.bptc="res://.godot/imported/Street_Corner_01_near_T_Ornaments_BaseColor.jpg-02f9877b1d0ea6c88ea2d50e880a614f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "21ffc7df71aab91df6cca8dd17283f56"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_buildings/Street_Corner_01_near_T_Ornaments_BaseColor.jpg"
-dest_files=["res://.godot/imported/Street_Corner_01_near_T_Ornaments_BaseColor.jpg-02f9877b1d0ea6c88ea2d50e880a614f.ctex"]
+dest_files=["res://.godot/imported/Street_Corner_01_near_T_Ornaments_BaseColor.jpg-02f9877b1d0ea6c88ea2d50e880a614f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

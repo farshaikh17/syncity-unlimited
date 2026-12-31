@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mhkbwimfgppg"
-path="res://.godot/imported/utility_oil_well_pumps_near_0.png-10786a63a6e7eea882ae93df435af76a.ctex"
+path.bptc="res://.godot/imported/utility_oil_well_pumps_near_0.png-10786a63a6e7eea882ae93df435af76a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "58485ba1eb8ac43f0bdca02b4f03e359"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/utility_oil_well_pumps_near_0.png"
-dest_files=["res://.godot/imported/utility_oil_well_pumps_near_0.png-10786a63a6e7eea882ae93df435af76a.ctex"]
+dest_files=["res://.godot/imported/utility_oil_well_pumps_near_0.png-10786a63a6e7eea882ae93df435af76a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

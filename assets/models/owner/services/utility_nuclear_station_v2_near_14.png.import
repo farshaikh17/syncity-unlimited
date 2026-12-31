@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bclwf77b44jrf"
-path="res://.godot/imported/utility_nuclear_station_v2_near_14.png-9f85b850cc9371f1b0ef38034357baf0.ctex"
+path.bptc="res://.godot/imported/utility_nuclear_station_v2_near_14.png-9f85b850cc9371f1b0ef38034357baf0.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eacb387b1cfb66c8529a8d7e76daff83"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_nuclear_station_v2_near_14.png"
-dest_files=["res://.godot/imported/utility_nuclear_station_v2_near_14.png-9f85b850cc9371f1b0ef38034357baf0.ctex"]
+dest_files=["res://.godot/imported/utility_nuclear_station_v2_near_14.png-9f85b850cc9371f1b0ef38034357baf0.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

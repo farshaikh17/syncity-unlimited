@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpqn1wmkul7tq"
-path="res://.godot/imported/x20_lift_bridge_redo_mid_8.png-d1f498c407269dc381602f2647489366.ctex"
+path.bptc="res://.godot/imported/x20_lift_bridge_redo_mid_8.png-d1f498c407269dc381602f2647489366.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9775d878a139431cba638744d994d45e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/x20_lift_bridge_redo_mid_8.png"
-dest_files=["res://.godot/imported/x20_lift_bridge_redo_mid_8.png-d1f498c407269dc381602f2647489366.ctex"]
+dest_files=["res://.godot/imported/x20_lift_bridge_redo_mid_8.png-d1f498c407269dc381602f2647489366.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

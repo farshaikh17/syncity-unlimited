@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://capkctsf0mtb0"
-path="res://.godot/imported/v12_curved_flyover_90_near_6.png-97e1ff82745ef88a5de61b112407a829.ctex"
+path.bptc="res://.godot/imported/v12_curved_flyover_90_near_6.png-97e1ff82745ef88a5de61b112407a829.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e01744dec70eaba2750db1c14ee87284"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/v12_curved_flyover_90_near_6.png"
-dest_files=["res://.godot/imported/v12_curved_flyover_90_near_6.png-97e1ff82745ef88a5de61b112407a829.ctex"]
+dest_files=["res://.godot/imported/v12_curved_flyover_90_near_6.png-97e1ff82745ef88a5de61b112407a829.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

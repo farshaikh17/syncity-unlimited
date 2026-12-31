@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cn42jyv12bpei"
-path="res://.godot/imported/l2_25_cafe_rotunda_roastery_far_11.png-72b55aebf834b7edd8ba3938ae1fa30c.ctex"
+path.bptc="res://.godot/imported/l2_25_cafe_rotunda_roastery_far_11.png-72b55aebf834b7edd8ba3938ae1fa30c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4e181b60349d040b55ae1448a3e4f2dc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/l2_25_cafe_rotunda_roastery_far_11.png"
-dest_files=["res://.godot/imported/l2_25_cafe_rotunda_roastery_far_11.png-72b55aebf834b7edd8ba3938ae1fa30c.ctex"]
+dest_files=["res://.godot/imported/l2_25_cafe_rotunda_roastery_far_11.png-72b55aebf834b7edd8ba3938ae1fa30c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

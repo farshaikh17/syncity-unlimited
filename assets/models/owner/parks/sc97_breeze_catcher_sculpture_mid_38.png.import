@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce6kofor2kb0u"
-path="res://.godot/imported/sc97_breeze_catcher_sculpture_mid_38.png-a50bad8e7c4c667e2bba770a9c8f1886.ctex"
+path.bptc="res://.godot/imported/sc97_breeze_catcher_sculpture_mid_38.png-a50bad8e7c4c667e2bba770a9c8f1886.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "01050a4d1b76f6901b325e54f9c7bdab"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc97_breeze_catcher_sculpture_mid_38.png"
-dest_files=["res://.godot/imported/sc97_breeze_catcher_sculpture_mid_38.png-a50bad8e7c4c667e2bba770a9c8f1886.ctex"]
+dest_files=["res://.godot/imported/sc97_breeze_catcher_sculpture_mid_38.png-a50bad8e7c4c667e2bba770a9c8f1886.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

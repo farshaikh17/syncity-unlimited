@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cchavmbkqywug"
-path="res://.godot/imported/x2_coal_power_station_redo_far_6.png-0c0db7501d8a528e173c8044cbd692ef.ctex"
+path.bptc="res://.godot/imported/x2_coal_power_station_redo_far_6.png-0c0db7501d8a528e173c8044cbd692ef.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "576fa6cd37c20d4d5d6da6f3d882d5f9"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/x2_coal_power_station_redo_far_6.png"
-dest_files=["res://.godot/imported/x2_coal_power_station_redo_far_6.png-0c0db7501d8a528e173c8044cbd692ef.ctex"]
+dest_files=["res://.godot/imported/x2_coal_power_station_redo_far_6.png-0c0db7501d8a528e173c8044cbd692ef.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

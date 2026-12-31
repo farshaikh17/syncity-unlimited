@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5sw417jwb5ov"
-path="res://.godot/imported/utility_solar_park_v2_far_1.png-5a4882c2840fb4a1c872a618c37b890a.ctex"
+path.bptc="res://.godot/imported/utility_solar_park_v2_far_1.png-5a4882c2840fb4a1c872a618c37b890a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9ae23c66ecb41440dc0680e0d08d4cac"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_solar_park_v2_far_1.png"
-dest_files=["res://.godot/imported/utility_solar_park_v2_far_1.png-5a4882c2840fb4a1c872a618c37b890a.ctex"]
+dest_files=["res://.godot/imported/utility_solar_park_v2_far_1.png-5a4882c2840fb4a1c872a618c37b890a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://36ci51l7s2hp"
-path="res://.godot/imported/suburban_house_04_near_H4_Sandstone_Tex.jpg-340ca28691d0d2be84aafd822f3f57e7.ctex"
+path.bptc="res://.godot/imported/suburban_house_04_near_H4_Sandstone_Tex.jpg-340ca28691d0d2be84aafd822f3f57e7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "aed52e4acbfab0b6ebff8b8bfb72a5a8"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/houses/suburban_house_04_near_H4_Sandstone_Tex.jpg"
-dest_files=["res://.godot/imported/suburban_house_04_near_H4_Sandstone_Tex.jpg-340ca28691d0d2be84aafd822f3f57e7.ctex"]
+dest_files=["res://.godot/imported/suburban_house_04_near_H4_Sandstone_Tex.jpg-340ca28691d0d2be84aafd822f3f57e7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

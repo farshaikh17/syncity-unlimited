@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://duhmkvux0prhm"
-path="res://.godot/imported/dt_09_prisma_square_near_4.png-94cda7fcd318e26f5bc4eba7c4fdac03.ctex"
+path.bptc="res://.godot/imported/dt_09_prisma_square_near_4.png-94cda7fcd318e26f5bc4eba7c4fdac03.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3ab78d0f6f03c5b039b95928893c0f9a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/dt_09_prisma_square_near_4.png"
-dest_files=["res://.godot/imported/dt_09_prisma_square_near_4.png-94cda7fcd318e26f5bc4eba7c4fdac03.ctex"]
+dest_files=["res://.godot/imported/dt_09_prisma_square_near_4.png-94cda7fcd318e26f5bc4eba7c4fdac03.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bu6a3ccwr7j2o"
-path="res://.godot/imported/euro_11_gelato_mid_7.png-b8064366768049a5b99404d474aad1b3.ctex"
+path.bptc="res://.godot/imported/euro_11_gelato_mid_7.png-b8064366768049a5b99404d474aad1b3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "47df239f41385df0021ac438e613f2a7"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_11_gelato_mid_7.png"
-dest_files=["res://.godot/imported/euro_11_gelato_mid_7.png-b8064366768049a5b99404d474aad1b3.ctex"]
+dest_files=["res://.godot/imported/euro_11_gelato_mid_7.png-b8064366768049a5b99404d474aad1b3.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

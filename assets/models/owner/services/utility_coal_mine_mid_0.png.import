@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dltyt6rqwv82q"
-path="res://.godot/imported/utility_coal_mine_mid_0.png-d4964a3a4c4217a9ef977e98823aeb3d.ctex"
+path.bptc="res://.godot/imported/utility_coal_mine_mid_0.png-d4964a3a4c4217a9ef977e98823aeb3d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1c1b4a745b56fe8ec095e0bf77a527c6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_coal_mine_mid_0.png"
-dest_files=["res://.godot/imported/utility_coal_mine_mid_0.png-d4964a3a4c4217a9ef977e98823aeb3d.ctex"]
+dest_files=["res://.godot/imported/utility_coal_mine_mid_0.png-d4964a3a4c4217a9ef977e98823aeb3d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

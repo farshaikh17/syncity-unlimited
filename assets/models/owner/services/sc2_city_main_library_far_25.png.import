@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://r4dw6iap5su7"
-path="res://.godot/imported/sc2_city_main_library_far_25.png-864487b756ac85833a7d2d9e27416b82.ctex"
+path.bptc="res://.godot/imported/sc2_city_main_library_far_25.png-864487b756ac85833a7d2d9e27416b82.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f46f9d0fcc701b687e538a01440bc96e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc2_city_main_library_far_25.png"
-dest_files=["res://.godot/imported/sc2_city_main_library_far_25.png-864487b756ac85833a7d2d9e27416b82.ctex"]
+dest_files=["res://.godot/imported/sc2_city_main_library_far_25.png-864487b756ac85833a7d2d9e27416b82.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

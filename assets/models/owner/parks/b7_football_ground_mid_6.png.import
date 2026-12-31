@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpkn1bk5bf3m8"
-path="res://.godot/imported/b7_football_ground_mid_6.png-f18027719f0d317541514e9569162736.ctex"
+path.bptc="res://.godot/imported/b7_football_ground_mid_6.png-f18027719f0d317541514e9569162736.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ab9e42324ce88742782071754f784336"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/b7_football_ground_mid_6.png"
-dest_files=["res://.godot/imported/b7_football_ground_mid_6.png-f18027719f0d317541514e9569162736.ctex"]
+dest_files=["res://.godot/imported/b7_football_ground_mid_6.png-f18027719f0d317541514e9569162736.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bar44twgm4sq7"
-path="res://.godot/imported/electronics_factory_v2_wafer_mid_0.png-29a206f554c18d8158824812711f7d52.ctex"
+path.bptc="res://.godot/imported/electronics_factory_v2_wafer_mid_0.png-29a206f554c18d8158824812711f7d52.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bc138981d22f6a9f11e057c69d6cb7f0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/electronics_factory_v2_wafer_mid_0.png"
-dest_files=["res://.godot/imported/electronics_factory_v2_wafer_mid_0.png-29a206f554c18d8158824812711f7d52.ctex"]
+dest_files=["res://.godot/imported/electronics_factory_v2_wafer_mid_0.png-29a206f554c18d8158824812711f7d52.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

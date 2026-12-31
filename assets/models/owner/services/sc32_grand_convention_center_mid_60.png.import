@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cck1qsrnd7aee"
-path="res://.godot/imported/sc32_grand_convention_center_mid_60.png-d1954f15a54f2ff53d163b1e3bd7f67f.ctex"
+path.bptc="res://.godot/imported/sc32_grand_convention_center_mid_60.png-d1954f15a54f2ff53d163b1e3bd7f67f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7ec5c76f18374f9ae0df2401109c6abc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc32_grand_convention_center_mid_60.png"
-dest_files=["res://.godot/imported/sc32_grand_convention_center_mid_60.png-d1954f15a54f2ff53d163b1e3bd7f67f.ctex"]
+dest_files=["res://.godot/imported/sc32_grand_convention_center_mid_60.png-d1954f15a54f2ff53d163b1e3bd7f67f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

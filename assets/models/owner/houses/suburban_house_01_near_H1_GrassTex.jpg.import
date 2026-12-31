@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3cjsjnqbn8h5"
-path="res://.godot/imported/suburban_house_01_near_H1_GrassTex.jpg-9d9854526ee8c4f64f9c1d2c9e0f11bd.ctex"
+path.bptc="res://.godot/imported/suburban_house_01_near_H1_GrassTex.jpg-9d9854526ee8c4f64f9c1d2c9e0f11bd.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "beda8e0ca2ddcf02782b3c970b65c9fc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/houses/suburban_house_01_near_H1_GrassTex.jpg"
-dest_files=["res://.godot/imported/suburban_house_01_near_H1_GrassTex.jpg-9d9854526ee8c4f64f9c1d2c9e0f11bd.ctex"]
+dest_files=["res://.godot/imported/suburban_house_01_near_H1_GrassTex.jpg-9d9854526ee8c4f64f9c1d2c9e0f11bd.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

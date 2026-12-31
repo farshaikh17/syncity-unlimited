@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bd8hc8u5qb4uy"
-path="res://.godot/imported/euro_08_deli_mid_6.png-4c02029086ef2c9d385f41d1bec4389f.ctex"
+path.bptc="res://.godot/imported/euro_08_deli_mid_6.png-4c02029086ef2c9d385f41d1bec4389f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "15c710caf6e9f45e4065a4b8344c7f8e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_08_deli_mid_6.png"
-dest_files=["res://.godot/imported/euro_08_deli_mid_6.png-4c02029086ef2c9d385f41d1bec4389f.ctex"]
+dest_files=["res://.godot/imported/euro_08_deli_mid_6.png-4c02029086ef2c9d385f41d1bec4389f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

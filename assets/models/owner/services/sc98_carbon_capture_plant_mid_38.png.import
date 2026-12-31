@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3admsa02y6tq"
-path="res://.godot/imported/sc98_carbon_capture_plant_mid_38.png-cad8db221f0889cd84b4a0e03a46af3a.ctex"
+path.bptc="res://.godot/imported/sc98_carbon_capture_plant_mid_38.png-cad8db221f0889cd84b4a0e03a46af3a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "01050a4d1b76f6901b325e54f9c7bdab"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc98_carbon_capture_plant_mid_38.png"
-dest_files=["res://.godot/imported/sc98_carbon_capture_plant_mid_38.png-cad8db221f0889cd84b4a0e03a46af3a.ctex"]
+dest_files=["res://.godot/imported/sc98_carbon_capture_plant_mid_38.png-cad8db221f0889cd84b4a0e03a46af3a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

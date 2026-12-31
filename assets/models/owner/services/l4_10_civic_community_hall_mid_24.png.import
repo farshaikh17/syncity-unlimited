@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7gnhv8s831on"
-path="res://.godot/imported/l4_10_civic_community_hall_mid_24.png-ff7ddd0185a6d7ae74766a18877f539e.ctex"
+path.bptc="res://.godot/imported/l4_10_civic_community_hall_mid_24.png-ff7ddd0185a6d7ae74766a18877f539e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c6a1bb81eef184b865efc7ad65d2ffc6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_10_civic_community_hall_mid_24.png"
-dest_files=["res://.godot/imported/l4_10_civic_community_hall_mid_24.png-ff7ddd0185a6d7ae74766a18877f539e.ctex"]
+dest_files=["res://.godot/imported/l4_10_civic_community_hall_mid_24.png-ff7ddd0185a6d7ae74766a18877f539e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

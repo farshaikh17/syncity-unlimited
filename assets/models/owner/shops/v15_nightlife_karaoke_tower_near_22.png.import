@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://r3wsn67dkfwe"
-path="res://.godot/imported/v15_nightlife_karaoke_tower_near_22.png-238ab1249c11c8f88914fa66b9d0c378.ctex"
+path.bptc="res://.godot/imported/v15_nightlife_karaoke_tower_near_22.png-238ab1249c11c8f88914fa66b9d0c378.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7c5f8f83bbb4ce383fc5a3f8b00247af"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/v15_nightlife_karaoke_tower_near_22.png"
-dest_files=["res://.godot/imported/v15_nightlife_karaoke_tower_near_22.png-238ab1249c11c8f88914fa66b9d0c378.ctex"]
+dest_files=["res://.godot/imported/v15_nightlife_karaoke_tower_near_22.png-238ab1249c11c8f88914fa66b9d0c378.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

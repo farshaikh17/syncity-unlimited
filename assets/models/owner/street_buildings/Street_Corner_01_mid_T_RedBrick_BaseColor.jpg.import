@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://djm2r6ut52671"
-path="res://.godot/imported/Street_Corner_01_mid_T_RedBrick_BaseColor.jpg-fb1442ef260c4873c564bbb67bd52212.ctex"
+path.bptc="res://.godot/imported/Street_Corner_01_mid_T_RedBrick_BaseColor.jpg-fb1442ef260c4873c564bbb67bd52212.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "46bb6230f1c1e15fe9a20cea7d2bca95"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_buildings/Street_Corner_01_mid_T_RedBrick_BaseColor.jpg"
-dest_files=["res://.godot/imported/Street_Corner_01_mid_T_RedBrick_BaseColor.jpg-fb1442ef260c4873c564bbb67bd52212.ctex"]
+dest_files=["res://.godot/imported/Street_Corner_01_mid_T_RedBrick_BaseColor.jpg-fb1442ef260c4873c564bbb67bd52212.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

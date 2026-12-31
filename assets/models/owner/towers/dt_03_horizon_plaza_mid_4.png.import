@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnqc5tedgp0e0"
-path="res://.godot/imported/dt_03_horizon_plaza_mid_4.png-0335ff2bfc43ce2a31d1916bde768b26.ctex"
+path.bptc="res://.godot/imported/dt_03_horizon_plaza_mid_4.png-0335ff2bfc43ce2a31d1916bde768b26.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bac21411b8cbc55ca53acd44deb7c965"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/dt_03_horizon_plaza_mid_4.png"
-dest_files=["res://.godot/imported/dt_03_horizon_plaza_mid_4.png-0335ff2bfc43ce2a31d1916bde768b26.ctex"]
+dest_files=["res://.godot/imported/dt_03_horizon_plaza_mid_4.png-0335ff2bfc43ce2a31d1916bde768b26.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

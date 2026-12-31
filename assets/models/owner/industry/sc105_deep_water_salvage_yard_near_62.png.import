@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rty0ef8nd755"
-path="res://.godot/imported/sc105_deep_water_salvage_yard_near_62.png-c5f49def7c87c135e4e276394847f93a.ctex"
+path.bptc="res://.godot/imported/sc105_deep_water_salvage_yard_near_62.png-c5f49def7c87c135e4e276394847f93a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d8a58d75e07c80835b4618c3fdbe4633"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/sc105_deep_water_salvage_yard_near_62.png"
-dest_files=["res://.godot/imported/sc105_deep_water_salvage_yard_near_62.png-c5f49def7c87c135e4e276394847f93a.ctex"]
+dest_files=["res://.godot/imported/sc105_deep_water_salvage_yard_near_62.png-c5f49def7c87c135e4e276394847f93a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

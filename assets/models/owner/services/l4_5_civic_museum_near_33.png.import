@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fw16afxbjktl"
-path="res://.godot/imported/l4_5_civic_museum_near_33.png-8d3fd1e6919096d848b53b8b38cc2f90.ctex"
+path.bptc="res://.godot/imported/l4_5_civic_museum_near_33.png-8d3fd1e6919096d848b53b8b38cc2f90.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "04baa8b836642e8d29e6626eb4911905"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_5_civic_museum_near_33.png"
-dest_files=["res://.godot/imported/l4_5_civic_museum_near_33.png-8d3fd1e6919096d848b53b8b38cc2f90.ctex"]
+dest_files=["res://.godot/imported/l4_5_civic_museum_near_33.png-8d3fd1e6919096d848b53b8b38cc2f90.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

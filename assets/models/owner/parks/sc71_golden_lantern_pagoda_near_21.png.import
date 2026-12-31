@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bt87wkqsvfxc"
-path="res://.godot/imported/sc71_golden_lantern_pagoda_near_21.png-e4d09e188c7352342f32fd86486787da.ctex"
+path.bptc="res://.godot/imported/sc71_golden_lantern_pagoda_near_21.png-e4d09e188c7352342f32fd86486787da.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "41a3d543c7d2c1dbe3a75a342af298fb"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc71_golden_lantern_pagoda_near_21.png"
-dest_files=["res://.godot/imported/sc71_golden_lantern_pagoda_near_21.png-e4d09e188c7352342f32fd86486787da.ctex"]
+dest_files=["res://.godot/imported/sc71_golden_lantern_pagoda_near_21.png-e4d09e188c7352342f32fd86486787da.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b62ckids2lwn4"
-path="res://.godot/imported/euro_10_grocer_mid_4.png-b07ec42fe21c41af1e1b0e3d69311e2c.ctex"
+path.bptc="res://.godot/imported/euro_10_grocer_mid_4.png-b07ec42fe21c41af1e1b0e3d69311e2c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8b54a89cdef694fe331ceba599374afc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_10_grocer_mid_4.png"
-dest_files=["res://.godot/imported/euro_10_grocer_mid_4.png-b07ec42fe21c41af1e1b0e3d69311e2c.ctex"]
+dest_files=["res://.godot/imported/euro_10_grocer_mid_4.png-b07ec42fe21c41af1e1b0e3d69311e2c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

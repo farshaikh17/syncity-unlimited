@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6p3s8d6mfalo"
-path="res://.godot/imported/sc58_maritime_heritage_museum_mid_40.png-260f2326d2e4a56f60bb26926a551342.ctex"
+path.bptc="res://.godot/imported/sc58_maritime_heritage_museum_mid_40.png-260f2326d2e4a56f60bb26926a551342.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0180f1a94ff19d93a77af652a2a05bea"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc58_maritime_heritage_museum_mid_40.png"
-dest_files=["res://.godot/imported/sc58_maritime_heritage_museum_mid_40.png-260f2326d2e4a56f60bb26926a551342.ctex"]
+dest_files=["res://.godot/imported/sc58_maritime_heritage_museum_mid_40.png-260f2326d2e4a56f60bb26926a551342.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

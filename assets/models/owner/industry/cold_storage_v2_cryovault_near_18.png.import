@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw2u8j8g7djqk"
-path="res://.godot/imported/cold_storage_v2_cryovault_near_18.png-51c681c7a7285f2be25c5b13045ca246.ctex"
+path.bptc="res://.godot/imported/cold_storage_v2_cryovault_near_18.png-51c681c7a7285f2be25c5b13045ca246.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b05f188c2a8880890834b85dd48436e2"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/cold_storage_v2_cryovault_near_18.png"
-dest_files=["res://.godot/imported/cold_storage_v2_cryovault_near_18.png-51c681c7a7285f2be25c5b13045ca246.ctex"]
+dest_files=["res://.godot/imported/cold_storage_v2_cryovault_near_18.png-51c681c7a7285f2be25c5b13045ca246.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

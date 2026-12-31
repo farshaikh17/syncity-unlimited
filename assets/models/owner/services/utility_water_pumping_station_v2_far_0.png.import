@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rwdt6uykvy0c"
-path="res://.godot/imported/utility_water_pumping_station_v2_far_0.png-b9d51d06bb18d70526c98a37d504a88e.ctex"
+path.bptc="res://.godot/imported/utility_water_pumping_station_v2_far_0.png-b9d51d06bb18d70526c98a37d504a88e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "42d84d83e388fa639168798b6fb0f805"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_water_pumping_station_v2_far_0.png"
-dest_files=["res://.godot/imported/utility_water_pumping_station_v2_far_0.png-b9d51d06bb18d70526c98a37d504a88e.ctex"]
+dest_files=["res://.godot/imported/utility_water_pumping_station_v2_far_0.png-b9d51d06bb18d70526c98a37d504a88e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

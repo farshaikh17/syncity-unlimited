@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c21d0obsoerje"
-path="res://.godot/imported/sc94_canyon_stone_aqueduct_mid_30.png-591a2eb005752d667a45a4d2e1d04b45.ctex"
+path.bptc="res://.godot/imported/sc94_canyon_stone_aqueduct_mid_30.png-591a2eb005752d667a45a4d2e1d04b45.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ad6e03c6de16797369801b8abf833063"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc94_canyon_stone_aqueduct_mid_30.png"
-dest_files=["res://.godot/imported/sc94_canyon_stone_aqueduct_mid_30.png-591a2eb005752d667a45a4d2e1d04b45.ctex"]
+dest_files=["res://.godot/imported/sc94_canyon_stone_aqueduct_mid_30.png-591a2eb005752d667a45a4d2e1d04b45.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

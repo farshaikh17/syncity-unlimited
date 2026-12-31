@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7k2ww1v88ris"
-path="res://.godot/imported/sc37_city_zoo_pavilion_mid_27.png-a2c0a5067abc66af1b33cd70f418fbfc.ctex"
+path.bptc="res://.godot/imported/sc37_city_zoo_pavilion_mid_27.png-a2c0a5067abc66af1b33cd70f418fbfc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4b97895b3f9b739c552f07af07d82805"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc37_city_zoo_pavilion_mid_27.png"
-dest_files=["res://.godot/imported/sc37_city_zoo_pavilion_mid_27.png-a2c0a5067abc66af1b33cd70f418fbfc.ctex"]
+dest_files=["res://.godot/imported/sc37_city_zoo_pavilion_mid_27.png-a2c0a5067abc66af1b33cd70f418fbfc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

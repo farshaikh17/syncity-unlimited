@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wdxfc40io6m7"
-path="res://.godot/imported/Street_Corner_01_near_T_Trim_BaseColor.jpg-a74515461a4e4f5858de4af75752bfda.ctex"
+path.bptc="res://.godot/imported/Street_Corner_01_near_T_Trim_BaseColor.jpg-a74515461a4e4f5858de4af75752bfda.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0f5fe70c9058cafb8025a388cf414919"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_buildings/Street_Corner_01_near_T_Trim_BaseColor.jpg"
-dest_files=["res://.godot/imported/Street_Corner_01_near_T_Trim_BaseColor.jpg-a74515461a4e4f5858de4af75752bfda.ctex"]
+dest_files=["res://.godot/imported/Street_Corner_01_near_T_Trim_BaseColor.jpg-a74515461a4e4f5858de4af75752bfda.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c350uji8ndhtb"
-path="res://.godot/imported/l4_44_wonder_observation_tower_mid_28.png-cbe7366637b2b8f49b851853a2ba1f6a.ctex"
+path.bptc="res://.godot/imported/l4_44_wonder_observation_tower_mid_28.png-cbe7366637b2b8f49b851853a2ba1f6a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5948c6753d4f83068500b89317014aa3"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/l4_44_wonder_observation_tower_mid_28.png"
-dest_files=["res://.godot/imported/l4_44_wonder_observation_tower_mid_28.png-cbe7366637b2b8f49b851853a2ba1f6a.ctex"]
+dest_files=["res://.godot/imported/l4_44_wonder_observation_tower_mid_28.png-cbe7366637b2b8f49b851853a2ba1f6a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

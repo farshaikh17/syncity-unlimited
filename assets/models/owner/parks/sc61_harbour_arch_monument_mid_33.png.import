@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bh7cwmfx62fls"
-path="res://.godot/imported/sc61_harbour_arch_monument_mid_33.png-0304b3c2d6c34edca1eeebcc09b289c4.ctex"
+path.bptc="res://.godot/imported/sc61_harbour_arch_monument_mid_33.png-0304b3c2d6c34edca1eeebcc09b289c4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "093e329d5268c30be7f40dff55a0b9cd"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc61_harbour_arch_monument_mid_33.png"
-dest_files=["res://.godot/imported/sc61_harbour_arch_monument_mid_33.png-0304b3c2d6c34edca1eeebcc09b289c4.ctex"]
+dest_files=["res://.godot/imported/sc61_harbour_arch_monument_mid_33.png-0304b3c2d6c34edca1eeebcc09b289c4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
