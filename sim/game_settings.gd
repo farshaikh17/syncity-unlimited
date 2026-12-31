@@ -312,7 +312,7 @@ static func key_bindings() -> Array[Dictionary]:
 		{"keys": "F / O / %s" % shortcut_label(KEY_R), "action": "Curve flip / one-way / turn"},
 		{"keys": "J / P", "action": "Traffic controls / planning mode"},
 		{"keys": "F6-F9 / Ctrl+F6-F9", "action": "Go to / save a camera place"},
-		{"keys": "H", "action": "Hide the interface"},
+		{"keys": "H", "action": "Photo mode: hide or restore the interface"},
 		{"keys": "F12", "action": "Take a photo of the city"},
 		{"keys": "F5", "action": "Save the city"},
 		{"keys": "F3", "action": "Show frames per second"},

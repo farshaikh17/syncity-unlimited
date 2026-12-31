@@ -167,7 +167,9 @@ func _ready() -> void:
 	resign_panel.name = "ResignPanel"
 	add_child(resign_panel)
 	resign_panel.letter_arrived.connect(func(kind: String) -> void:
-		_rescue_due = kind == "worried" and _is_players_city)
+		_rescue_due = kind == "worried" and _is_players_city
+		if kind == "resign" and _ui_hidden:
+			set_ui_hidden(false))
 	resign_panel.leave_requested.connect(_leave_city)
 	resign_panel.go_back_requested.connect(func() -> void:
 		var path: String = SaveFiles.find_rescue_path(sim_world.city_name)
@@ -286,6 +288,9 @@ func _connect_ui() -> void:
 	main_menu.photo_requested.connect(func() -> void:
 		main_menu.close()
 		take_photo())
+	main_menu.photo_mode_requested.connect(func() -> void:
+		main_menu.close()
+		set_ui_hidden(true))
 	main_menu.quit_requested.connect(_quit_game)
 	main_menu.restart_requested.connect(func() -> void:
 		OS.set_restart_on_exit(true)
@@ -300,6 +305,8 @@ func _connect_ui() -> void:
 		main_menu.close()
 		speed_test_panel.start())
 	camera_rig.view_changed.connect(func(on: bool) -> void:
+		if _ui_hidden:
+			return
 		settings.city_view = on
 		settings.save_to_file())
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
@@ -372,50 +379,115 @@ func _connect_ui() -> void:
 
 var _ui_hidden: bool = false
 var _hidden_layers: Array[CanvasLayer] = []
-
-
-## H hides every panel and button for a clean picture, and brings them back.
-func _toggle_ui_hidden_key() -> void:
-	set_ui_hidden(not _ui_hidden)
-
-
+var _hidden_overlays: Array[Node3D] = []
+var _photo_input_nodes: Array[Node] = []
+var _photo_key_nodes: Array[Node] = []
+var _photo_tool_input: bool = false
+var _photo_camera_restore: bool = false
+var _photo_previous_city_view: bool = false
 var _taking_photo: bool = false
+var _photo_result_pending: bool = false
+var _photo_result: String = ""
 
 
-## Saves what the camera sees, without any panel or button, to the computer's picture folder.
+## H enters or leaves photo mode; a capture already in progress finishes first.
+func _toggle_ui_hidden_key() -> void:
+	if _taking_photo:
+		return
+	if _ui_hidden or not ((consequence_card != null and consequence_card.visible) or (resign_panel != null and resign_panel.is_open())):
+		set_ui_hidden(not _ui_hidden)
+
+
+## F12 saves the current composition, without changing its lens. In photo mode it stays hidden.
 func take_photo() -> void:
-	if _taking_photo or _showcase:
+	if _taking_photo or _showcase or sim_world == null or (consequence_card != null and consequence_card.visible) or (resign_panel != null and resign_panel.is_open()):
 		return
 	_taking_photo = true
 	var was_hidden: bool = _ui_hidden
-	set_ui_hidden(true)
-	# Warning badges over buildings are part of the interface too.
-	var badges_shown: bool = problem_icons.visible
-	problem_icons.visible = false
-	# The frame after next is the first one certain to be drawn without the panels.
+	var photographed_world: SimWorld = sim_world
+	set_ui_hidden(true, false)
+	# Wait for the clean frame rather than taking the previous visible HUD.
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	var path: String = Photo.save(get_viewport().get_texture().get_image(), sim_world.city_name)
-	set_ui_hidden(was_hidden)
-	problem_icons.visible = badges_shown
+	var path: String = ""
+	if _ui_hidden and sim_world == photographed_world:
+		path = Photo.save(get_viewport().get_texture().get_image(), photographed_world.city_name)
 	_taking_photo = false
-	notices.show_photo_result(path)
+	if not was_hidden:
+		set_ui_hidden(false)
+	if _ui_hidden:
+		_photo_result_pending = true
+		_photo_result = path
+	elif notices != null:
+		notices.show_photo_result(path)
 
 
 func is_ui_hidden() -> bool:
 	return _ui_hidden
 
 
-func set_ui_hidden(hide: bool) -> void:
+## Temporarily suspend UI shortcuts even for hidden layers and their controls.
+func _suspend_photo_input(node: Node) -> void:
+	if node.is_processing_unhandled_input():
+		_photo_input_nodes.append(node)
+		node.set_process_unhandled_input(false)
+	if node.is_processing_unhandled_key_input():
+		_photo_key_nodes.append(node)
+		node.set_process_unhandled_key_input(false)
+	for child: Node in node.get_children():
+		_suspend_photo_input(child)
+
+
+func set_ui_hidden(hide: bool, free_camera: bool = true) -> void:
 	if hide == _ui_hidden:
 		return
 	_ui_hidden = hide
 	if hide:
-		_hidden_layers = UiHider.hide(self, [main_menu, ai_player] as Array[CanvasLayer])
+		# End held brushes/drag gestures safely; keep the selected normal tool and route draft.
+		if world_host != null and world_host.tools != null and world_host.tools.is_active():
+			world_host.tools.set_none()
+		if cheat_panel != null:
+			cheat_panel.cancel_deposit_brush()
+		_photo_tool_input = tool_controller.is_processing_unhandled_input()
+		tool_controller.tool_state.cancel_drag()
+		tool_controller.set_process_unhandled_input(false)
+		_hidden_layers = UiHider.hide(self)
+		for child: Node in get_children():
+			if child is CanvasLayer:
+				_suspend_photo_input(child)
+		var overlays: Array[Node3D] = [zone_overlay, info_view_overlay, problem_icons, route_overlay, plan_view, tool_controller]
+		if world_host != null:
+			overlays.append_array([world_host.tools, world_host.district_view, world_host.resource_view] as Array[Node3D])
+		for overlay: Node3D in overlays:
+			if is_instance_valid(overlay) and overlay.visible:
+				overlay.hide()
+				_hidden_overlays.append(overlay)
+		_photo_previous_city_view = camera_rig.city_view
+		_photo_camera_restore = free_camera
+		if free_camera:
+			camera_rig.set_city_view(false)
 	else:
 		UiHider.show(_hidden_layers)
 		_hidden_layers.clear()
+		for overlay: Node3D in _hidden_overlays:
+			if is_instance_valid(overlay):
+				overlay.show()
+		_hidden_overlays.clear()
+		for node: Node in _photo_input_nodes:
+			if is_instance_valid(node):
+				node.set_process_unhandled_input(true)
+		_photo_input_nodes.clear()
+		for node: Node in _photo_key_nodes:
+			if is_instance_valid(node):
+				node.set_process_unhandled_key_input(true)
+		_photo_key_nodes.clear()
+		tool_controller.set_process_unhandled_input(_photo_tool_input)
+		if _photo_camera_restore:
+			camera_rig.set_city_view(_photo_previous_city_view)
+		if _photo_result_pending and notices != null:
+			notices.show_photo_result(_photo_result)
+		_photo_result_pending = false
 
 
 func _working_on_transit() -> bool:
@@ -882,7 +954,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key.keycode == KEY_ESCAPE:
 		if _back_from_city():
 			get_viewport().set_input_as_handled()
-	elif key.keycode == KEY_F5:
+	elif key.keycode == KEY_F5 and not _ui_hidden:
 		_request_manual_save(false)
 	elif key.keycode == KEY_F12:
 		take_photo()
@@ -905,7 +977,8 @@ func _back_from_city() -> bool:
 	if resign_panel != null and resign_panel.is_open():
 		return true
 	if _ui_hidden:
-		set_ui_hidden(false)
+		if not _taking_photo:
+			set_ui_hidden(false)
 		return true
 	if windows.close_open():
 		return true
