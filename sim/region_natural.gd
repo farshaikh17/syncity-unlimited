@@ -259,6 +259,31 @@ func _stops(plan: Array) -> Array[PackedVector2Array]:
 	return out
 
 
+## Rivers are crossed due north-south or east-west, so that a city draws a straight bridge and not a flight of steps.
+func _square_crossings(pts: PackedVector2Array) -> PackedVector2Array:
+	const EASE: int = 12 # points on each bank over which the line swings into the crossing
+	var out: PackedVector2Array = pts.duplicate()
+	var i: int = 0
+	while i < pts.size():
+		if _sample(_river_d, pts[i].x, pts[i].y) >= 6.0:
+			i += 1
+			continue
+		var first: int = maxi(0, i - 2)
+		while i < pts.size() and _sample(_river_d, pts[i].x, pts[i].y) < 6.0:
+			i += 1
+		var last: int = mini(pts.size() - 1, i + 1)
+		var over: Vector2 = pts[last] - pts[first]
+		var axis: int = 0 if absf(over.x) >= absf(over.y) else 1
+		var hold: float = floorf((pts[first][1 - axis] + pts[last][1 - axis]) * 0.5) + 0.5
+		for k: int in range(maxi(1, first - EASE), mini(pts.size() - 1, last + EASE + 1)):
+			var away: int = maxi(maxi(first - k, k - last), 0)
+			var share: float = smoothstep(0.0, 1.0, 1.0 - float(away) / float(EASE))
+			var p: Vector2 = out[k]
+			p[1 - axis] = lerpf(p[1 - axis], hold, share)
+			out[k] = p
+	return out
+
+
 ## A land that a main line passes by gets a side line: it leaves the main line, runs along one side of the land and
 ## joins the main line again further on.
 func _serve_missed_lands(grid: AStarGrid2D) -> void:
@@ -507,6 +532,8 @@ func _make_routes(rng: RandomNumberGenerator) -> void:
 		routes.append({"kind": str(entry[0]), "pts": pts, "plot": -1})
 		_crowd(grid, pts, 14.0)
 	_serve_missed_lands(grid)
+	for r: Dictionary in routes:
+		r["pts"] = _square_crossings(r["pts"] as PackedVector2Array)
 	for r: Dictionary in routes:
 		for p: Vector2 in r["pts"] as PackedVector2Array:
 			_stamp(_road_d, p, 0.0, 40.0)
