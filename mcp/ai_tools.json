@@ -537,7 +537,7 @@
   {
    "name": "trade_with_neighbours",
    "title": "Trade with the cities next door",
-   "description": "Buys or sells power (100 a block), water (100) or sends rubbish away (40) every month, for a fixed price. Needs a road to the edge of the map.",
+   "description": "Buys or sells power (100 a block), water (100) or sends garbage away (40) every month, for a fixed price. Needs a road to the edge of the map.",
    "inputSchema": {
     "type": "object",
     "properties": {
