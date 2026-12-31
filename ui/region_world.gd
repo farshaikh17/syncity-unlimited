@@ -198,8 +198,6 @@ func _ground(x: float, z: float) -> float:
 
 
 func _surface(x: float, z: float) -> float:
-	if _scenery != null and (x < -MARGIN or z < -MARGIN or x > _tiles_x + MARGIN or z > _tiles_z + MARGIN):
-		return maxf(_land.height(roundi(x), roundi(z)) * VS, SEA_LEVEL)
 	return maxf(_ground(x, z), SEA_LEVEL)
 
 
@@ -832,8 +830,6 @@ func _add_route(r: Dictionary) -> void:
 
 func _add_natural_route(r: Dictionary, pts: PackedVector2Array, rail: bool) -> void:
 	var wide: float = 0.75 if r.has("plot") else 1.0
-	if not r.has("plot"):
-		pts = _carried_on(pts)
 	var parts: Array = []
 	if rail:
 		parts.append(_scenery.ribbon(pts, 7.5 * wide, 0.35, Color(0.36, 0.30, 0.22))) # earth bank
@@ -856,26 +852,6 @@ func _add_natural_route(r: Dictionary, pts: PackedVector2Array, rail: bool) -> v
 		tm.texture_repeat = true
 		tie.material_override = tm
 		_overlay_root.add_child(tie)
-
-
-## A line that reaches the edge of the map carries on over the country beyond it, so that it never stops in a field.
-func _carried_on(pts: PackedVector2Array) -> PackedVector2Array:
-	var out: PackedVector2Array = pts.duplicate()
-	for front: bool in [true, false]:
-		var end: Vector2 = out[0] if front else out[out.size() - 1]
-		if end.x > 8.0 and end.y > 8.0 and end.x < _tiles_x - 8.0 and end.y < _tiles_z - 8.0:
-			continue
-		# Straight out over the edge it has reached.
-		var away: Vector2 = Vector2(-1, 0) if end.x <= 8.0 else (Vector2(1, 0) if end.x >= _tiles_x - 8.0 else (Vector2(0, -1) if end.y <= 8.0 else Vector2(0, 1)))
-		for k: int in range(1, 200):
-			var p: Vector2 = end + away * 6.0 * float(k)
-			if _land.height(roundi(p.x), roundi(p.y)) < 0.0:
-				break
-			if front:
-				out.insert(0, p)
-			else:
-				out.append(p)
-	return out
 
 
 ## Paint for things that lie on the land: lit and shadowed like the land, so they do not float over it.
