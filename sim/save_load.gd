@@ -12,7 +12,7 @@ const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "width", "height", 
 	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp", "response",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates",
-	"layer", "_area", "_roads", "_keys", "_here", "_gate", "_shop", "_factory"]
+	"layer", "_area", "_roads", "_keys", "_here", "_gate", "_shop", "_factory", "_st_edge_to_jobs"]
 const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_layer", "coverage_health_layer", "coverage_education_layer",
 	"park_layer", "traffic_layer", "water_bonus_layer", "_poll_coarse", "_lv_coarse"]
 
