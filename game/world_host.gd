@@ -41,6 +41,9 @@ func attach(p_main: Node) -> void:
 			return ""
 		var ts: ToolState = tc.get("tool_state") as ToolState
 		return ts.service_id if ts.mode == ToolState.Mode.SERVICE or ts.mode == ToolState.Mode.UTILITY else ""
+	resource_view.brush_kind = func() -> String:
+		var cp: Object = main.get("cheat_panel") as Object
+		return str(cp.get("_brush_kind")) if cp != null else ""
 	panel = WorldPanel.new()
 	panel.name = "WorldPanel"
 	main.add_child(panel)

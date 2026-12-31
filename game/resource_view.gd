@@ -15,10 +15,13 @@ var world: SimWorld
 var forced_on: bool = false
 ## Returns the id of the building the player is about to place ("" for none).
 var tool_service: Callable = Callable()
+## Returns the cheat deposit brush kind currently held ("" for none).
+var brush_kind: Callable = Callable()
 var _mmi: MultiMeshInstance3D
 var _dirty: bool = true
 var _cooldown: float = 0.0
 var _shown: bool = false
+var _shown_brush: String = ""
 var _connected: ResourceSystem
 
 
@@ -49,11 +52,14 @@ func setup(p_world: SimWorld) -> void:
 
 
 func _on_changed(_rect: Rect2i) -> void:
-	_dirty = true
+	if _shown:
+		_dirty = true
 
 
 func _wanted() -> bool:
 	if forced_on:
+		return true
+	if brush_kind.is_valid() and not str(brush_kind.call()).is_empty():
 		return true
 	if tool_service.is_valid():
 		var id: String = str(tool_service.call())
@@ -65,9 +71,11 @@ func _wanted() -> bool:
 func _process(delta: float) -> void:
 	if world == null:
 		return
+	var active_brush: String = str(brush_kind.call()) if brush_kind.is_valid() else ""
 	var want: bool = _wanted()
-	if want != _shown:
+	if want != _shown or active_brush != _shown_brush:
 		_shown = want
+		_shown_brush = active_brush
 		_dirty = true
 	_cooldown -= delta
 	if _dirty and _cooldown <= 0.0:
@@ -85,19 +93,32 @@ func _rebuild() -> void:
 	dep.ensure()
 	var w: int = world.width
 	var ts: float = world.terrain.tile_size
-	var tiles: Array[Vector3] = [] # x, y, kind index * 1000 + amount
+	var half_ts: float = ts * 0.5
+	var active_brush: String = str(brush_kind.call()) if brush_kind.is_valid() else ""
+	var total: int = 0
 	for ki: int in range(ResourceSystem.KINDS.size()):
-		var arr: PackedByteArray = dep.layers.get(ResourceSystem.KINDS[ki], PackedByteArray()) as PackedByteArray
+		var kind_name: String = ResourceSystem.KINDS[ki]
+		if not active_brush.is_empty() and kind_name != active_brush:
+			continue
+		var arr: PackedByteArray = dep.layers.get(kind_name, PackedByteArray()) as PackedByteArray
 		for i: int in range(arr.size()):
 			if arr[i] > 0:
-				tiles.append(Vector3(float(i % w), float(i / w), float(ki * 1000 + arr[i])))
-	mm.instance_count = tiles.size()
-	for n: int in range(tiles.size()):
-		var t: Vector3 = tiles[n]
-		var ki: int = int(t.z) / 1000
-		var amt: int = int(t.z) % 1000
-		var pos: Vector3 = world.terrain.tile_to_world(int(t.x), int(t.y))
-		mm.set_instance_transform(n, Transform3D(Basis.IDENTITY, Vector3(pos.x + ts * 0.5, pos.y + LIFT + float(ki) * 0.01, pos.z + ts * 0.5)))
-		var c: Color = COLOURS[ResourceSystem.KINDS[ki]] as Color
-		c.a = 0.38 + 0.42 * float(amt) / 255.0
-		mm.set_instance_color(n, c)
+				total += 1
+	mm.instance_count = total
+	var n: int = 0
+	for ki: int in range(ResourceSystem.KINDS.size()):
+		var kind_name: String = ResourceSystem.KINDS[ki]
+		if not active_brush.is_empty() and kind_name != active_brush:
+			continue
+		var arr: PackedByteArray = dep.layers.get(kind_name, PackedByteArray()) as PackedByteArray
+		var base_c: Color = COLOURS[kind_name] as Color
+		var y_lift: float = LIFT + float(ki) * 0.01
+		for i: int in range(arr.size()):
+			var amt: int = arr[i]
+			if amt == 0:
+				continue
+			var pos: Vector3 = world.terrain.tile_to_world(i % w, i / w)
+			mm.set_instance_transform(n, Transform3D(Basis.IDENTITY, Vector3(pos.x + half_ts, pos.y + y_lift, pos.z + half_ts)))
+			base_c.a = 0.38 + 0.42 * float(amt) / 255.0
+			mm.set_instance_color(n, base_c)
+			n += 1
