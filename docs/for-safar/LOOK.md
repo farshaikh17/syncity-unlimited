@@ -6,3 +6,5 @@ These files are a clearly labelled interim sample. The approved 1920x1080 mockup
 
 
 Screenshot check result: the prior Screenshots run 53002172436 was cancelled when the branch head advanced; no artifact was published. The new head has not produced a replacement artifact yet, so the exact live 1920x1080 and 1366x768 captures remain not seen.
+
+2027-01-01 | 👀 LOOK AT THIS | exact live capture rerun | The cancelled Screenshots job was manually rerun as job 164218056198 and is still in progress; decide only after its artifacts appear.
