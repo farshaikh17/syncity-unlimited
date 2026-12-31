@@ -78,7 +78,7 @@ func unlock_all() -> void:
 func is_unlocked(key: String) -> bool:
 	if options != null and options.future != "later" and CityOptions.FUTURE_KEYS.has(key):
 		return options.future == "now"
-	if not enforce_unlocks:
+	if not enforce_unlocks or ModelDefs.is_always_open(key):
 		return true
 	return unlocked_keys.has(key)
 

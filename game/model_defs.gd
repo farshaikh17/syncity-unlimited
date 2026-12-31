@@ -24,7 +24,7 @@ static func _load() -> void:
 			var def: Variant = merged[id_v]
 			if def is Dictionary and (def as Dictionary).has("model"):
 				var d: Dictionary = def as Dictionary
-				_by_def[str(id_v)] = {"model": str(d["model"]), "menu": str(d.get("menu", "")), "name": str(d.get("name", id_v)), "folder": str(d.get("folder", "")), "unlock": str(d.get("unlock", id_v)), "text": str(d.get("text", ""))}
+				_by_def[str(id_v)] = {"model": str(d["model"]), "menu": str(d.get("menu", "")), "name": str(d.get("name", id_v)), "folder": str(d.get("folder", "")), "unlock": str(d.get("unlock", id_v)), "open": bool(d.get("always_open", false)), "text": str(d.get("text", ""))}
 
 
 static func _read(path: String) -> Dictionary:
@@ -83,6 +83,12 @@ static func menu_items() -> Dictionary:
 			out[tab] = []
 		(out[tab] as Array).append({"label": str(info["name"]), "service": id, "unlock": str(info["unlock"]), "text": str(info["text"])})
 	return out
+
+
+## True for a connected model that has no levels and no unlocking: it is on its build menu from the start.
+static func is_always_open(id: String) -> bool:
+	_load()
+	return _by_def.has(id) and bool((_by_def[id] as Dictionary).get("open", false))
 
 
 ## The unlock key each model-drawn definition opens with (the id of the hand-written building it is priced like).

@@ -254,7 +254,7 @@ def scaled(template, new_id, name, size_tiles, model_id, menu, text, folder, lik
         t["capacity"] = int(round(t["capacity"] * k))
     for key in ("once", "population"):
         t.pop(key, None)
-    t.update({"unlock": like, "id": new_id, "name": name, "size": size_tiles, "model": model_id, "folder": folder, "menu": menu, "text": text})
+    t.update({"always_open": True, "id": new_id, "name": name, "size": size_tiles, "model": model_id, "folder": folder, "menu": menu, "text": text})
     return t
 
 
