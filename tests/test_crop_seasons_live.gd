@@ -95,7 +95,9 @@ static func _test_crop_assignments(assert_fn: Callable) -> void:
 
 	# Water proximity in wet climate turns farm estate to rice
 	var w_wet: SimWorld = _make_world("wet")
-	w_wet.terrain.water.set_value(20, 20, 1.0)
+	for corner_y: int in range(20, 22):
+		for corner_x: int in range(20, 22):
+			w_wet.terrain.set_corner_height(corner_x, corner_y, -8.0)  # a water tile (the old test used a water layer that does not exist)
 	var uid_water: int = _add_farm_estate(w_wet, Vector2i(19, 19))
 	assert_fn.call(LivingFarms.crop_for_farm(w_wet.utilities.utility_buildings[uid_water], w_wet) == CropSeasons.CROP_RICE, "Farm estate beside water in wet climate grows rice")
 
