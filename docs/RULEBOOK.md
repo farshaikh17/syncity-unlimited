@@ -1,6 +1,6 @@
 # Syncity rulebook: every AI reads this first
 
-A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", for AIs that read Drive. The two must stay the same. Only the coordinator (Claude) changes them. Last change: 29 December.
+A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", for AIs that read Drive. The two must stay the same. Only the coordinator (Claude) changes them. Last change: 31 December.
 
 ## Rules
 1. Safar, the owner, makes every visual judgment. No AI approves how something looks. Safar will not go looking for things: write a line starting 👀 LOOK AT THIS, put the picture in the chat (or a direct link), and say in one short sentence what to look at and decide.
@@ -12,14 +12,13 @@ A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", 
 ## Who owns what
 | Who | Owns | Job list |
 |---|---|---|
-| ChatGPT 1 | menus, screens, panels | docs/CHATGPT-LIST-2.md |
-| ChatGPT Land and Maps | terrain, maps | docs/CHATGPT-LIST-4.md |
-| Antigravity online A | parks, new buildings, disasters, living city, trade, growth | docs/ANTIGRAVITY-LIST-A.md |
-| Antigravity online B | testing and fixing | docs/ANTIGRAVITY-LIST-B.md |
-| OpenCode | building preview, undo, putting approved buildings in (laptop) | its prompt |
-| Antigravity on the laptop | putting approved vehicles in | its prompt |
-| Gemini, three scheduled chats | every look: models, textures, icons | Drive "SYNCITY QUEUE 9" and "SYNCITY LIST" documents |
-| Sakshi's Claude | region map and main menu rebuild, until that task ends | its prompt |
+| ChatGPT 1 | menus, screens, panels, testing and fixing | docs/CHATGPT-LIST-2.md |
+| ChatGPT Land and Maps | terrain, maps, living city, trade, growth | docs/CHATGPT-LIST-4.md |
+| Antigravity online | nothing: its lists moved on 31 December | none |
+| OpenCode | building preview and undo (laptop); no model importing | its prompt |
+| Gemini, three scheduled chats | every look: models, textures, icons | Drive "SYNCITY QUEUE 11" and "SYNCITY LIST" documents |
+| Sakshi's Claude | combining into claude/final, every ag/ branch, then speed, then its older jobs | docs/SAKSHI-LIST.md |
+| Claude, pull request 731 | region map and main menu | its thread |
 
 ## Look and quality
 - What is approved and rejected: docs/APPROVED-MODELS.md. Follow the approved work; do not invent a new style.
