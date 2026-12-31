@@ -6,6 +6,9 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 uniform float night_factor = 0.0;
 // Seconds of walking so far. Set by the view, so that a click can work out exactly where somebody is.
 uniform float walk_time = 0.0;
+// Walkers keep this far to their left of the middle of the pavement, so two who meet pass side by side.
+uniform float keep_left = 0.28;
+uniform float turn_m = 0.5;
 
 varying flat int v_part;
 varying flat float v_seed;
@@ -36,6 +39,7 @@ void vertex() {
 		NORMAL.xz = -NORMAL.xz;
 	}
 	VERTEX.z -= along;
+	VERTEX.x += (back ? keep_left : -keep_left) * smoothstep(0.0, turn_m, along) * smoothstep(0.0, turn_m, len - along);
 	VERTEX.y += INSTANCE_CUSTOM.w * along / len;
 }
 
