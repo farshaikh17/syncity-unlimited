@@ -1,0 +1,147 @@
+name: Auto-connect new models
+
+# Whenever new models appear on the branch drive/models (the Google Drive sync pushes them there), this connects them to the
+# game with no AI and opens (or updates) a pull request named "Connect new models" for the owner to look at.
+# What it does is explained in docs/MODEL-IMPORT.md. It also runs every 30 minutes and by hand (Actions > Auto-connect new models > Run workflow),
+# in case a push was missed. Scheduled and manual runs only work once this file is on the default branch.
+#
+# One-time setting for the pull request step: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+# If that is off, the branch auto/models-import is still pushed and the log says so.
+
+on:
+  push:
+    branches: [drive/models]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-models
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  # The branch the importer runs on and the pull request is made against (it has the importer and the game code that reads the new models; main does not yet). Set the repository variable MODELS_BASE_BRANCH, or change it here, to switch it to main once claude/final is merged.
+  BASE_BRANCH: ${{ vars.MODELS_BASE_BRANCH || 'claude/final' }}
+  IMPORT_BRANCH: auto/models-import
+
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out the game (the base branch)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE_BRANCH }}
+          fetch-depth: 1
+
+      - name: Check out the new models (drive/models)
+        uses: actions/checkout@v4
+        with:
+          ref: drive/models
+          path: _drive
+          fetch-depth: 1
+          sparse-checkout: assets/models/owner
+          sparse-checkout-cone-mode: true
+
+      - name: Connect the new models
+        id: import
+        run: |
+          python3 tools/model_import/import_models.py --source _drive --repo . > /tmp/import.txt
+          cat /tmp/import.txt
+          # The ids the import added (so a later step only ever removes those).
+          grep -E '^- `' /tmp/import.txt | sed -n '1,/^## Left out/p' | sed -E 's/^- `([^`]+)`.*/\1/' > /tmp/added_ids.txt || true
+          if git status --porcelain | grep -v 'docs/MODEL-IMPORT-REPORT.md' | grep -q .; then
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing new on drive/models: nothing to do."
+          fi
+
+      - name: Cache Godot binary
+        if: steps.import.outputs.new == 'true'
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot
+        if: steps.import.outputs.new == 'true' && steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/bin
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip -d /tmp/godot_extract
+          mv "/tmp/godot_extract/Godot_v${GODOT_VERSION}_linux.x86_64" ~/.local/bin/godot
+          chmod +x ~/.local/bin/godot
+
+      - name: Let Godot read the new models
+        if: steps.import.outputs.new == 'true'
+        run: |
+          ~/.local/bin/godot --headless --path . --import --quit || true
+          ~/.local/bin/godot --headless --path . --import --quit || true
+
+      - name: Check every model, and take out what Godot refuses
+        if: steps.import.outputs.new == 'true'
+        run: |
+          ~/.local/bin/godot --headless --path . --script res://tools/check_models.gd > /tmp/check.txt 2>&1 || true
+          cat /tmp/check.txt
+          python3 tools/model_import/prune_refused.py --repo . --check /tmp/check.txt --only /tmp/added_ids.txt
+          # Check again: what is left has to pass.
+          ~/.local/bin/godot --headless --path . --script res://tools/check_models.gd 2>&1 | tail -5
+
+      - name: Make the build-menu card pictures for the new buildings
+        if: steps.import.outputs.new == 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 > /dev/null
+          ids=$(python3 - <<'PY'
+          import json
+          out = []
+          for k in ("services", "utilities"):
+              out += list(json.load(open("data/imported/%s.json" % k)))
+          added = set(open("/tmp/added_ids.txt").read().split())
+          print(",".join(i for i in out if i in added))
+          PY
+          )
+          if [ -n "$ids" ]; then
+            xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/make_card_pictures.gd -- res://assets/cards "$ids" || true
+            ~/.local/bin/godot --headless --path . --import --quit || true
+          fi
+
+      - name: Check that the game still starts
+        if: steps.import.outputs.new == 'true'
+        run: |
+          ~/.local/bin/godot --headless --path . --quit
+
+      - name: Open or update the pull request
+        if: steps.import.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "model-import[bot]"
+          git config user.email "model-import@users.noreply.github.com"
+          git checkout -B "$IMPORT_BRANCH"
+          find . -name '*.uid' -newer /tmp/import.txt -not -path './_drive/*' -not -path './.git/*' -delete || true
+          git add -A -- . ':!_drive'
+          git commit -q -m "Connect new models from drive/models" || { echo "nothing to commit"; exit 0; }
+          git push -f origin "$IMPORT_BRANCH"
+          {
+            echo "Made automatically by the workflow \"Auto-connect new models\" (no AI). It connected the models that are new on drive/models."
+            echo
+            echo "**Nobody has looked at how these look.** Safar decides that. What was added, and what was left out and why, is in \`docs/MODEL-IMPORT-REPORT.md\`; the short version:"
+            echo
+            sed -n '1,200p' docs/MODEL-IMPORT-REPORT.md | sed 1,3d
+          } > /tmp/body.md
+          existing=$(gh pr list --head "$IMPORT_BRANCH" --base "$BASE_BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --body-file /tmp/body.md
+            echo "Updated pull request #$existing"
+          else
+            gh pr create --draft --base "$BASE_BRANCH" --head "$IMPORT_BRANCH" --title "Connect new models" --body-file /tmp/body.md \
+              || echo "Could not open the pull request (turn on: Settings > Actions > General > Allow GitHub Actions to create pull requests). The branch $IMPORT_BRANCH is pushed."
+          fi
