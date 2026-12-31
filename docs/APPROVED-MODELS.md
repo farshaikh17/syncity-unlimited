@@ -843,3 +843,15 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: g_s11_006 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
 - APPROVE: g_s11_007 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
 - APPROVE: g_s11_008 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1,"kinds":["offices"]}
+
+## Pending verdicts synced from Drive (2026-12-31)
+
+- APPROVE: g_s11_009 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: g_s11_010 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: g_i11_006 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_007 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_008 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_009 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_010 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_orchard_03 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_orchard_04 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
