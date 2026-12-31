@@ -982,27 +982,33 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 		extra += "  ·  %s bridge" % BridgeTypes.name_of(tool_state.bridge_style)
 	elif level == RoadGraph.LEVEL_TUNNEL:
 		extra += "  ·  tunnel (built for you)" if tool_state.road_level == "auto" else "  ·  tunnel"
-	return "%s  ·  %d tiles%s%s" % [UiTheme.money(cost), tiles.size(), extra, "" if _preview_ok else "\nNot enough money"]
+	return "Build cost: %s  ·  %d tiles%s%s" % [UiTheme.money(cost), tiles.size(), extra, "" if _preview_ok else "\nNot enough money: have %s" % UiTheme.money(sim_world.funds)]
 
 
 ## Only land within a lot's depth of a road can be built on, so the hint says how much of the area that is.
 func _describe_zone(tiles: Array[Vector2i]) -> String:
 	if tool_state.zone_type == Zones.Type.NONE:
-		return "Clear zoning only. Buildings stay until bulldozed or lost."
+		return "Free to remove zoning. Buildings stay until bulldozed or lost."
 	if not tool_state.is_dragging:
 		return "Drag along a road to zone homes. Tiles form plots; one home per plot." if tool_state.zone_type == Zones.Type.RESIDENTIAL_LOW else "Drag over land beside a road"
 	var area: Rect2i = TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height))
 	if sim_world._has_zoning(area):
-		return "Buildings stay. Higher density can grow over time. Clear buildings that don't fit the new zone to redevelop."
+		return "Zone cost: $0. Buildings stay. Higher density can grow over time. Clear buildings that don't fit the new zone to redevelop."
 	var lines: Array[Array] = _planned_streets(tiles)
 	_zone_street_tiles = ZoneStreets.tiles_of(lines)
-	var streets: String = ""
+	var cost: int = ZoneStreets.cost_of(sim_world, lines)
+	_preview_ok = cost <= sim_world.funds
+	# Painting a zone costs nothing. Only the requested new streets cost money.
+	# Keep the quote even where no tile is within road reach, or where Shift disables streets.
+	var quote: String = "Zone cost: %s" % UiTheme.money(cost)
 	if not lines.is_empty():
-		var cost: int = ZoneStreets.cost_of(sim_world, lines)
-		_preview_ok = cost <= sim_world.funds
-		streets = "\nStreets inside: %s%s  ·  Shift leaves them out, Alt turns them" % [UiTheme.money(cost), "" if _preview_ok else ", not enough money"]
+		quote += " (streets included)  ·  Shift leaves them out, Alt turns them"
+	else:
+		quote += " (no streets built now)"
+	if not _preview_ok:
+		quote += "\nNot enough money: have %s" % UiTheme.money(sim_world.funds)
 	if tiles.size() > 4000:
-		return "%d tiles%s" % [tiles.size(), streets]
+		return "%s\n%d tiles" % [quote, tiles.size()]
 	var depth: int = maxi(2, int(Zones.density_of(tool_state.zone_type)) + 1)
 	if tool_state.zone_type == Zones.Type.INDUSTRIAL_LOW:
 		depth = 4
@@ -1011,12 +1017,11 @@ func _describe_zone(tiles: Array[Vector2i]) -> String:
 		if not _is_street(t) and not sim_world.terrain.is_water_tile(t.x, t.y) and _road_within(t, depth):
 			near += 1
 	if near == 0:
-		return "No road here yet: this land waits, and fills up once a road reaches it"
+		var waiting: String = " Any future automatic streets cost money." if _wants_streets() else ""
+		return quote + "\nNo road here yet: this land waits, and fills up once a road reaches it." + waiting
 	var plot_note: String = "\nTiles form plots; homes grow over time, not one per tile." if tool_state.zone_type == Zones.Type.RESIDENTIAL_LOW else ""
-	if not lines.is_empty():
-		return "%d of %d tiles can be built on%s%s" % [near, tiles.size(), streets, plot_note]
-	return "%d of %d tiles can be built on%s%s" % [near, tiles.size(), "\nAdd roads through the middle to use the rest" if near * 3 < tiles.size() * 2 else "", plot_note]
-
+	var road_note: String = "\nAdd roads through the middle to use the rest" if lines.is_empty() and near * 3 < tiles.size() * 2 else ""
+	return "%s\n%d of %d tiles can be built on%s%s" % [quote, near, tiles.size(), road_note, plot_note]
 
 func _is_street(t: Vector2i) -> bool:
 	return _zone_street_tiles.has(t) or sim_world.road_graph.has_road(t)

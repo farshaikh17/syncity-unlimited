@@ -26,6 +26,7 @@ var _turbine_tile := Vector2i(-1, -1)
 
 
 var _save_capture_path: String = ""
+var _quote_capture_funds: int = 0
 
 func _init() -> void:
 	var user_args: PackedStringArray = OS.get_cmdline_user_args()
@@ -170,7 +171,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_guide", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		for category: String in ["roads", "homes", "shops", "industry", "dezone", "power", "water", "sewage", "services", "transit", "parks", "traffic", "bulldoze", "rewards", "services_right", "services_garbage"]:
 			shots.append({"name": "ui_dock_" + category, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-		for name: String in ["ui_bulldoze_confirm", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"]:
+		for name: String in ["ui_bulldoze_confirm", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote"]:
 			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
@@ -196,7 +197,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_turning_lanes", "ui_guide", "ui_demand", "ui_taxes", "ui_graphs", "ui_graphs_right", "ui_taxes_right", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_settings_window", "ui_settings_camera", "ui_new_city", "ui_save_load", "ui_controls", "ui_city_news", "ui_city_names", "ui_street_name", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_turning_lanes", "ui_guide", "ui_demand", "ui_taxes", "ui_graphs", "ui_graphs_right", "ui_taxes_right", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_settings_window", "ui_settings_camera", "ui_new_city", "ui_save_load", "ui_controls", "ui_city_news", "ui_city_names", "ui_street_name", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote"])):
 			continue
 		if shot.has("sample") and not _load_sample_for_capture(shot):
 			printerr("[CAPTURE] Could not open sample " + str(shot["sample"]))
@@ -223,6 +224,11 @@ func _run_captures() -> void:
 			return
 		if shot_name != "suburb_noon" and _width >= 1920:
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
+		if shot_name in ["ui_zone_quote", "ui_road_quote"]:
+			_world.funds = _quote_capture_funds
+			(_main.get("tool_controller") as ToolController).put_tool_away()
+			(_main.get_node("ToolHint") as ToolHint).set_process(true)
+			_toolbar.open_category("select")
 		if shot_name == "ui_bulldoze_confirm":
 			(_main.get_node("ConsequenceCard") as ConsequenceCard).get_cancel_button().pressed.emit()
 			_toolbar.open_category("select")
@@ -471,6 +477,8 @@ func _apply_shot(shot: Dictionary) -> void:
 		_capture_bridge(str(shot["name"]))
 	elif str(shot["name"]).begins_with("ui_transport_"):
 		_capture_transport(str(shot["name"]))
+	elif str(shot["name"]) in ["ui_zone_quote", "ui_road_quote"]:
+		_capture_cost_quote(str(shot["name"]) == "ui_zone_quote")
 	elif str(shot["name"]) == "ui_home_plot":
 		_capture_home_plot()
 	elif str(shot["name"]).begins_with("ui_turbine_"):
@@ -768,6 +776,74 @@ func _capture_transport(shot: String) -> void:
 				(_main.get("tool_controller") as ToolController).tile_clicked.emit(tile)
 				return
 		push_warning("No transport stop in showcase: " + _world.last_action_error)
+
+
+## Capture an unaffordable, otherwise valid drag against the real showcase.
+## The mouse state is scripted; no physical interaction is claimed.
+func _capture_cost_quote(zone: bool) -> void:
+	(_main.get("windows") as WindowKeeper).close_open()
+	(_main.get_node("MainMenu") as MainMenu).close()
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel)._hide()
+	_toolbar.open_category("select")
+	var ctl: ToolController = _main.get("tool_controller")
+	_quote_capture_funds = _world.funds
+	var bounds: Rect2i = Rect2i(0, 0, _world.width, _world.height)
+	var first: Vector2i = Vector2i(-1, -1)
+	var last: Vector2i = first
+	var price: int = 0
+	for road: Vector2i in _world.road_graph.road_tiles:
+		if first.x >= 0:
+			break
+		for step: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+			var start: Vector2i = road + step
+			if zone:
+				var corner: Vector2i = start - Vector2i(9 if step.x < 0 else 0, 9 if step.y < 0 else 0)
+				var rect: Rect2i = Rect2i(corner, Vector2i(10, 10))
+				if not bounds.encloses(rect) or _world._has_zoning(rect):
+					continue
+				var lines: Array[Array] = ZoneStreets.plan(_world, rect, Zones.Type.RESIDENTIAL_LOW)
+				price = ZoneStreets.cost_of(_world, lines)
+				if price <= 0:
+					continue
+				first = corner
+				last = rect.end - Vector2i.ONE
+			else:
+				var end: Vector2i = start + step * 7
+				if not bounds.has_point(start) or not bounds.has_point(end):
+					continue
+				var tiles: Array[Vector2i] = RoadShapes.tiles_for(RoadShapes.Shape.STRAIGHT, start, end, bounds)
+				var result: Dictionary = RoadBuilder.check(_world, tiles, "street", RoadGraph.LEVEL_GROUND)
+				price = int(result["cost"])
+				if not str(result["problem"]).is_empty() or price <= 0:
+					continue
+				first = start
+				last = end
+			break
+	if first.x < 0:
+		push_warning("No valid cost quote capture fixture")
+		return
+	_world.funds = price - 1
+	if zone:
+		ctl.tool_state.set_mode(ToolState.Mode.ZONE)
+		ctl.tool_state.zone_type = Zones.Type.RESIDENTIAL_LOW
+		_world.options.small_streets = true
+		ctl._streets_off = false
+		ctl._streets_turned = false
+	else:
+		ctl.tool_state.set_mode(ToolState.Mode.ROAD)
+		ctl.tool_state.road_type = "street"
+		ctl.tool_state.road_shape = RoadShapes.Shape.STRAIGHT
+		ctl.tool_state.road_level = "ground"
+	ctl.tool_state.begin_drag(first)
+	ctl.tool_state.update_hover(last)
+	ctl._refresh_highlight()
+	var centre: Vector2i = (first + last) / 2
+	_cam_rig.position = _world.terrain.tile_to_world(centre.x, centre.y)
+	_cam_rig._apply_transform()
+	var hint: ToolHint = _main.get_node("ToolHint") as ToolHint
+	hint.set_process(false)
+	hint._panel.visible = hint._has_preview
+	hint._panel.position = Vector2(24, 115)
 
 
 ## Actual preview signals and authoritative path search, no fabricated price.
