@@ -7,7 +7,7 @@
 1. Merge `claude/final` into `gpt/style-b` (Sakshi's Claude has merged your branch there, so do this now).
 2. Read `docs/UI-PREMIUM.md`. Build the shared theme with dark mode and light mode.
 3. Restyle only the main menu, the playing screen with one build menu open, and one pop-up.
-4. Put real screenshots from the running game, both modes, at 1920x1080 and 1366x768, in the chat under a line starting 👀 LOOK AT THIS, with one sentence on what to decide.
+4. Save real screenshots from the running game, both modes, at 1920x1080 and 1366x768, for Safar as "How Safar sees pictures" below says. Do not put them only in your chat.
 
 At the top of your end-of-run report write either "SAMPLE SENT" or "SAMPLE NOT SENT" and why. If you cannot take screenshots, say so in that line and still push the theme. No pull request work, wording fix or speed fix counts until this is done. Only after sending it, and while waiting for Safar, go on with the other jobs below.
 
@@ -23,6 +23,16 @@ At the top of your end-of-run report write either "SAMPLE SENT" or "SAMPLE NOT S
 
 Read this file from `main` at the start of every run. Do the jobs in order, as many per run as you can finish and test. Mark nothing done that you have not tested. Claude adds jobs; the owner is Safar.
 
+## How Safar sees pictures (31 December)
+**Safar never opens your chat. A picture or question left there reaches nobody.** This replaces any line that says "in the chat", here or in `docs/UI-PREMIUM.md`.
+- Save every picture for Safar on the branch `gpt/for-safar` (make it from `main`; it only holds these files, never merge it), in `docs/for-safar/`, with a clear name such as `premium-dark-main-menu-1920.jpg`.
+- In the same commit add one line to `docs/for-safar/LOOK.md`: date | 👀 LOOK AT THIS | file names | what to look at | what to decide.
+- No Godot? Take the screenshots from GitHub's checks: the "Screenshots" check on pull request 618 puts them on the branch `screenshots`, folder `pr-618/`. Add the shots you need (main menu, playing screen with a build menu, pop-up, both modes, both sizes) to `tools/capture.gd` and `.github/workflows/screenshots.yml`. If no new pictures appear, merge `main` into your branch: a pull request with conflicts runs no checks.
+- Never wait for an answer in your chat. Safar's verdict comes back in this list, under "Safar's answers". Carry on with other jobs meanwhile.
+
+## Safar's answers
+None yet.
+
 ## Every run must commit
 Having no local Godot and no direct git is normal for you. It never blocks a run.
 - Work through the GitHub connector when git cannot reach GitHub: make small commits on `gpt/style-b`.
@@ -34,7 +44,7 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 - Merge `main` into your branch each run without rewriting history. Never force-push, never weaken or delete a test, never remove a feature, keep old saved cities loading.
 - Do not merge your pull request: anything visible waits for Safar. Keep edits to shared files small, other chats work beside you.
 - If you could not see something move or be clicked, write "not seen".
-- Pictures: Safar, the owner, makes every visual judgment. No AI approves how something looks. Safar will not go looking for things. Whenever something needs a visual check, write a line that starts "👀 LOOK AT THIS", put the picture right in the chat, and say in one short sentence what to look at and what to decide. If the picture cannot be shown, give a direct link to it, marked just as clearly.
+- Pictures: Safar, the owner, makes every visual judgment. No AI approves how something looks. Safar will not go looking for things. Whenever something needs a visual check, save the picture and its 👀 LOOK AT THIS line as "How Safar sees pictures" above says, with one short sentence on what to look at and what to decide.
 - End each run with 4 short lines: Status, PR link, What changed, What is left.
 - Safar: no levels and no unlocking anywhere. Everything can be built from the start.
 
@@ -50,7 +60,7 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 ## FIRST: the premium look (Safar approved it, 31 December)
 Follow `docs/UI-PREMIUM.md` exactly. Both of Gemini's looks are approved: dark mode and light mode, switchable in Settings and remembered. What matters most to Safar is the feel in the running game: spacing, buttons and layout that look premium, not the colours alone.
 1. One shared theme file with both modes (this is L7).
-2. **Sample first:** restyle only the main menu, the playing screen with one build menu open, and one pop-up, in both modes. Put real screenshots from the running game at 1920x1080 and 1366x768 in the chat with 👀 LOOK AT THIS, and wait for Safar's yes before restyling the rest. Meanwhile go on with your other jobs.
+2. **Sample first:** restyle only the main menu, the playing screen with one build menu open, and one pop-up, in both modes. Save real screenshots at 1920x1080 and 1366x768 as "How Safar sees pictures" says, and wait for Safar's yes (in "Safar's answers") before restyling the rest. Meanwhile go on with your other jobs.
 3. Then every other screen, one by one: even spacing, aligned rows, clear normal, pointed-at, pressed and off button states, nothing clipped or crowded, and few steps to reach each tool.
 The approved side menu layout and the X4B icons stay. The region map's code stays as it is; only its panels get the look.
 

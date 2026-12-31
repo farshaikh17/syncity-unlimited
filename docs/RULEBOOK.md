@@ -3,7 +3,7 @@
 A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", for AIs that read Drive. The two must stay the same. Only the coordinator (Claude) changes them. Last change: 31 December.
 
 ## Rules
-1. Safar, the owner, makes every visual judgment. No AI approves how something looks. Safar will not go looking for things: write a line starting 👀 LOOK AT THIS, put the picture in the chat (or a direct link), and say in one short sentence what to look at and decide.
+1. Safar, the owner, makes every visual judgment. No AI approves how something looks. Safar will not go looking for things: write a line starting 👀 LOOK AT THIS, put the picture in the chat (or a direct link), and say in one short sentence what to look at and decide. **ChatGPT only:** Safar never opens the ChatGPT chat. Its pictures go on the branch `gpt/for-safar`, folder `docs/for-safar/`, with one line each in `docs/for-safar/LOOK.md`; the answer comes back in its list.
 2. Sample first. Before a batch of models, textures, icons or screens, show ONE sample and wait for Safar's yes. Meanwhile work on a second kind of job. Never stop.
 3. One owner per job. Do not take another AI's job.
 4. Never merge a pull request unless your own list says so. Never force-push, never weaken or delete a test, never remove a feature, keep old saved cities loading.
