@@ -64,3 +64,18 @@ Code: sim/walk_paths.gd (refresh_front, is_street), sim/lot_subdivider.gd, sim/s
 - Water pumping station and garbage dump: kept OUT (question to the owner is still open).
 
 **Published:** GitHub workflow run 53023153654 (branch claude/final, commit 46546cad0) succeeded; artifact Syncity-Windows is 2.76 GB (Syncity.exe + Syncity.pck). The pck I built here also starts headless (main menu loads, no script error). It was not opened on real Windows. `claude/playtest` was fast-forwarded to claude/final (7af5f3394). Artifacts expire after 30 days: run the workflow again to get a new one.
+
+## Second round (after the coordinator asked to carry on)
+
+**Growth stops at 18,000 to 20,000 people (Kesar Nagar, Crystal Reach): no simulation fault found, not proven to be a pure limit either.** Looked at the saved year-20 cities with `tools/growth_probe.gd`:
+- Every zoned plot that has no building (93 and 41) answers "no blocker" from `GrowthSystem.site_blocker`: power, water, roads, desirability are not what stops them.
+- Kesar Nagar: the demand bars are low (homes 0.06, shops 0.09, industry 0.02) and the homes limit (19,400 people) is 94% used. That is the game's own cap ("build parks, squares"), not a fault.
+- Crystal Reach: homes demand is still 0.39 but only 31 zoned home plots were empty and the limit (25,450) was not reached. The player bot in `tools/city_player.gd` adds one zoned block a month and stops when its grid is full or after 330 blocks, so the likely cause is the test bot running out of zoned land. I did not run an experiment to confirm that.
+
+**Month-end 421 ms day: fixed in part.** The slow part was the freight sum in the monthly budget (`Freight.monthly_income`: 143 ms in a 34k city), which looked up the road beside every service building again for every route. It now looks each one up once (33 ms). In the 34,369-person Union Harbor the longest slice of a day went from 156 ms to 72 ms and the longest whole day from 232 ms to 184 ms (`tools/slice_probe.gd`). Results are the same: test_freight, test_freight_system, test_budget, test_city_depth, test_traffic, test_specialisations pass. What is left at month end: the rest of the budget step (about 45 ms) and the freight plan (33 ms).
+
+**50k speed test (limit not touched):** still fails here, 110 to 150 ms against 90 ms for the whole day and 60 ms against 45 ms for the longest share, on a busy machine. In `tools/slice_probe3.gd` on the same city the longest whole day was 114 ms and the longest slice 56 ms. I did not find a single big slow part left; this needs a faster machine to judge.
+
+**Memory: not reduced, with the reason.** Video memory is about 2.4 GB, mostly the building textures kept as lossless RGBA. I tried switching all 48,000 building textures to BC7 (4 times smaller in memory): it works headless, but re-importing runs at about 2 files a second, so roughly 7 hours here, and the GitHub build job would run past its 6 hour limit. The pack would also grow. I backed it out, so nothing changed. A way forward: commit the compressed `.ctex` files, or compress only the 200 models a city can show.
+
+**Triangles over the 700,000 target at the four nearer zoom steps: not changed.** About 0.86 to 1.0 million. Another thread's PR 764 raised the mid-distance budget on purpose ("buildings keep their real shape much farther out", `mid_tri_budget` 100,000 to 350,000, `mid_m` 120 to 450). Going back under 700,000 means undoing part of that, which changes how buildings look at middle distance. The close view (under 48 m) is not touched either way. Needs your choice: shape far out, or fewer triangles.
