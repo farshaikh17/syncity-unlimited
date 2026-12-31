@@ -1191,11 +1191,11 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	var removed_util: bool = utilities.remove_rect(rect)
 	var removed_srv: bool = services.remove_rect(rect)
 	var removed_stops: bool = transit.remove_stops_in(self, rect)
-	if zoned_ok or not removed_roads.is_empty():
+	if zoned_ok or not removed_roads.is_empty() or removed_srv:
 		_refresh_lots_in_rect(rect)
 	if not removed_roads.is_empty():
 		neighbours.refresh_connections(self)
-	if zoned_ok or removed_util or not removed_roads.is_empty():
+	if zoned_ok or removed_util or removed_srv or not removed_roads.is_empty():
 		utilities.recompute(self)
 		utilities_changed.emit()
 	if removed_srv:
@@ -1409,7 +1409,11 @@ func get_farm_estate_inspection(uid: int) -> Dictionary:
 
 
 func _refresh_lots_in_rect(rect: Rect2i, keep_buildings: bool = false) -> void:
+	# Pedestrian streets first, so the lots see which footpaths are streets now. Where one changed, the lots around it are looked at too.
+	var street_change: Rect2i = WalkPaths.refresh_front(self)
 	var removed_bids: Array[int] = lot_subdivider.update_region(rect, zone_layer, road_graph, terrain, keep_buildings)
+	if street_change.has_area() and not rect.encloses(street_change):
+		removed_bids.append_array(lot_subdivider.update_region(street_change, zone_layer, road_graph, terrain, keep_buildings))
 	for bid: int in removed_bids:
 		remove_building(bid)
 

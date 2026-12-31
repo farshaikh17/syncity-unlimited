@@ -160,6 +160,10 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 		var j: int = at.y * world.width + at.x
 		if j >= start_i and j < end_i:
 			lv[j] = clampf(lv[j] + float((RoadReshape.USES[rg.extras.middle[at]] as Dictionary)["value"]), 0.0, 255.0)
+	# Homes beside a pedestrian street are worth more.
+	for k: int in world.lot_subdivider.street_near_list:
+		if k >= start_i and k < end_i:
+			lv[k] = clampf(lv[k] + WalkPaths.LAND_BONUS, 0.0, 255.0)
 
 
 static func build_diffused_coarse(world: SimWorld) -> GridLayer:

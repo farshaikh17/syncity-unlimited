@@ -26,6 +26,7 @@ static func step_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var ch: PackedFloat32Array = world.coverage_health_layer.raw_floats()
 	var ce: PackedFloat32Array = world.coverage_education_layer.raw_floats()
 
+	var street: PackedByteArray = world.lot_subdivider.street_near # tiles beside a pedestrian street
 	var dr: PackedFloat32Array = world.desirability_r_layer.raw_floats()
 	var dc: PackedFloat32Array = world.desirability_c_layer.raw_floats()
 	var di: PackedFloat32Array = world.desirability_i_layer.raw_floats()
@@ -41,6 +42,6 @@ static func step_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 		var cov_avg: float = (cp[i] + cf[i] + ch[i] + ce[i]) * 0.25
 		var t_val: float = traf[i]
 		var farm_shop_bonus: float = LivingFarms.shop_bonus_at(world, i % w, i / w, farms) if has_farms else 0.0
-		dr[i] = clampf(off_r + lv[i] * 0.5 + cov_avg * 0.25 + pb[i] * 0.15 - pol[i] * 0.6 - crm[i] * 0.3 - t_val * 0.2, 0.0, 255.0)
-		dc[i] = clampf(off_c + lv[i] * 0.4 + minf(t_val, 150.0) * 0.3 + cov_avg * 0.1 + farm_shop_bonus - crm[i] * 0.3, 0.0, 255.0)
+		dr[i] = clampf(off_r + lv[i] * 0.5 + cov_avg * 0.25 + pb[i] * 0.15 - pol[i] * 0.6 - crm[i] * 0.3 - t_val * 0.2 + float(street[i]) * WalkPaths.HOME_BONUS, 0.0, 255.0)
+		dc[i] = clampf(off_c + lv[i] * 0.4 + minf(t_val, 150.0) * 0.3 + cov_avg * 0.1 + farm_shop_bonus - crm[i] * 0.3 + float(street[i]) * WalkPaths.SHOP_BONUS, 0.0, 255.0)
 		di[i] = clampf(128.0 - lv[i] * 0.2, 0.0, 255.0)
