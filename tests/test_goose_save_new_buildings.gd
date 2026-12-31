@@ -25,8 +25,9 @@ static func run(assert_fn: Callable) -> void:
 
 	for j in range(building_types.size()):
 		var def_id: String = building_types[j]
-		# Place a building - it should start with construction state
-		var cost: int = world.utilities.place_utility(Vector2i(2, 12), def_id, world)
+		# Place each building at a different position
+		var tile: Vector2i = Vector2i(2 + j * 6, 12)
+		var cost: int = world.utilities.place_utility(tile, def_id, world)
 		assert_fn.call(cost > 0, "NewBuilding: %s placed" % def_id)
 
 		# Find the building by def_id

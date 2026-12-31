@@ -25,5 +25,5 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(spec.zoned_beds(world) == 30.0 and int(world.buildings[built_id]["jobs"]) == 10, "The new guest house contributes 30 beds and ten jobs")
 	assert_fn.call(not Hotels.try_open(world, second, 1, {}, 8), "Filling the initial shortage prevents an immediate second hotel")
 	spec.amounts["tourism"] = 150.0
-	assert_fn.call(not Hotels.try_open(world, first, 1, world.buildings[built_id], 8), "Growing demand leaves the existing hotel in place")
+	assert_fn.call(not Hotels.try_open(world, first, 1, built_id >= 0 and world.buildings.has(built_id) ? world.buildings[built_id] : {}, 8), "Growing demand leaves the existing hotel in place")
 	assert_fn.call(Hotels.try_open(world, second, 1, {}, 8) and spec.zoned_beds(world) == 60.0, "A new shortage creates a second hotel on a different lot")
