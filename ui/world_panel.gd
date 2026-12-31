@@ -95,7 +95,7 @@ func _build() -> void:
 	_panel.visible = false
 	root.add_child(_panel)
 	if is_inside_tree():
-		get_viewport().size_changed.connect(_resize_disaster_page)
+		get_viewport().size_changed.connect(_resize_page)
 	var halves: HBoxContainer = HBoxContainer.new()
 	halves.add_theme_constant_override("separation", 14)
 	_panel.add_child(halves)
@@ -243,7 +243,7 @@ func _refresh_all() -> void:
 	for i: int in range(_page_buttons.size()):
 		_page_buttons[i].set_pressed_no_signal(i == _tabs.current_tab)
 	_page_title.text = TABS[_tabs.current_tab]
-	_resize_disaster_page()
+	_resize_page()
 	if _world == null:
 		return
 	_sync_overlay()
@@ -623,11 +623,20 @@ func _fill_sky() -> void:
 
 
 ## Keep the main choices above the fold where there is room, without covering the build dock.
-func _resize_disaster_page() -> void:
+func _resize_page() -> void:
 	if _tabs == null or _panel == null:
 		return
 	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
-	_panel.offset_bottom = maxf(540.0, minf(height - UiTheme.DESK_HEIGHT - UiTheme.SCREEN_EDGE, 720.0)) if _tabs.current_tab == TABS.find("Disasters") else 540.0
+	# The long trade report should show transactions and freight information
+	# together on large screens; on laptops its existing scroll remains.
+	var limit: float = height - UiTheme.DESK_HEIGHT - UiTheme.SCREEN_EDGE
+	var page: String = TABS[_tabs.current_tab]
+	var bottom: float = 540.0
+	if page == "Disasters":
+		bottom = minf(limit, 720.0)
+	elif page == "Trade":
+		bottom = limit
+	_panel.offset_bottom = maxf(540.0, bottom)
 
 
 func _refresh_disasters_if_open() -> void:

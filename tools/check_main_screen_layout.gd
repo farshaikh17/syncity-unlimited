@@ -127,6 +127,7 @@ func _check() -> void:
 	lanes.free()
 	toolbar.open_category("select")
 	fits = await _check_side_windows(viewport, world, toolbar) and fits
+	fits = await _check_long_reports(viewport, world, toolbar) and fits
 	controller.free()
 	# Exercise the actual Settings page at each effective logical viewport size.
 	var settings: GameSettings = GameSettings.new()
@@ -253,4 +254,65 @@ func _check_side_windows(viewport: SubViewport, world: SimWorld, toolbar: Bottom
 			toolbar.fold_tray()
 	for panel: Node in [keeper, budget, graphs, cheats, map, advisers, notices]:
 		panel.free()
+	return fits
+
+
+## The former fixed-height scroll areas cut off the empty transit guide, line
+## upgrades and trade bottlenecks even with hundreds of free screen pixels.
+func _check_long_reports(viewport: SubViewport, world: SimWorld, toolbar: BottomToolbar) -> bool:
+	var keeper: WindowKeeper = WindowKeeper.new()
+	viewport.add_child(keeper)
+	var transit: TransitPanel = TransitPanel.new()
+	viewport.add_child(transit)
+	transit.setup(world, toolbar)
+	var tools: WorldTools = WorldTools.new()
+	tools.setup(world, null)
+	var districts: DistrictView = DistrictView.new()
+	var weather: WeatherView = WeatherView.new()
+	var panel: WorldPanel = WorldPanel.new()
+	viewport.add_child(panel)
+	panel.setup(world, tools, districts, weather)
+	keeper.watch(transit.get_window_control(), transit.close, true)
+	keeper.watch(panel.get_window_control(), panel.close, true)
+	var fits: bool = true
+	for with_line: bool in [false, true]:
+		if with_line:
+			world.funds = 5000000
+			fits = world.command_bus.build_transit_line("bus", [Vector2i(8, 20), Vector2i(32, 20)]) and fits
+		for screen: Vector2i in [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
+			viewport.size = screen
+			for right: bool in [false, true]:
+				toolbar.set_dock_right(right)
+				keeper.set_build_dock_right(right)
+				toolbar.open_category("transit")
+				transit.toggle_visible()
+				for i: int in range(8):
+					await process_frame
+				var rect: Rect2 = transit._panel.get_global_rect()
+				var scroll: Rect2 = transit._scroll.get_global_rect()
+				var content: Rect2 = transit._list.get_global_rect()
+				var rail: Rect2 = toolbar._dock_panel.get_global_rect()
+				var inside: bool = rect.end.y <= toolbar.menu_top() - UiTheme.SCREEN_EDGE + 1 and not rect.intersects(rail) and Rect2(Vector2.ZERO, Vector2(screen)).encloses(rect)
+				inside = inside and rect.encloses(scroll) and content.end.x <= scroll.end.x + 1.0
+				# At 1080p all current single-line controls, or all guidance
+				# for an empty city, should fit without needless scrolling.
+				if screen.y >= 1080:
+					inside = inside and content.end.y <= scroll.end.y + 1.0
+				print("Transit report line=", with_line, " ", screen, " right=", right, ": ", rect, " scroll ", scroll, " content ", content, " fits ", inside)
+				fits = fits and inside
+				keeper.close_open()
+				panel.show_page("Trade")
+				for i: int in range(5):
+					await process_frame
+				rect = panel._panel.get_global_rect()
+				var trade_scroll: ScrollContainer = panel._tabs.get_tab_control(WorldPanel.TABS.find("Trade")) as ScrollContainer
+				var trade: VBoxContainer = panel._tab_boxes["Trade"]
+				inside = not rect.intersects(rail) and Rect2(Vector2.ZERO, Vector2(screen)).encloses(rect) and rect.end.y <= screen.y - UiTheme.DESK_HEIGHT - UiTheme.SCREEN_EDGE + 1
+				inside = inside and rect.encloses(trade_scroll.get_global_rect()) and trade.get_global_rect().end.x <= trade_scroll.get_global_rect().end.x + 1
+				print("Trade report ", screen, " right=", right, ": ", rect, " fits ", inside)
+				fits = fits and inside
+				keeper.close_open()
+				toolbar.fold_tray()
+	for node: Node in [keeper, transit, panel, tools, districts, weather]:
+		node.free()
 	return fits

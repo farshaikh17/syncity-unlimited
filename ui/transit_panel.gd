@@ -98,6 +98,7 @@ func _build_ui() -> void:
 	UiTheme.add_listener(_restyle)
 	_summary = UiTheme.label("", 13)
 	_summary.remove_theme_color_override("font_color")
+	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_summary)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	_scroll = scroll
@@ -155,12 +156,11 @@ func _rebuild() -> void:
 	for mode: String in TransitSystem.MODES:
 		if mode != "skybridge" and ids.any(func(i: Variant) -> bool: return str(_world.transit.lines[i]["mode"]) == mode):
 			_list.add_child(_ticket_row(mode))
-	# With no lines yet there are only a few sentences to show.
-	_last_height = -1.0
-	_fit_above_menu()
 	for id_v: Variant in ids:
 		_list.add_child(_line_card(_world.transit.lines[id_v] as Dictionary))
 	_update_numbers()
+	_last_height = -1.0
+	_fit_above_menu()
 
 
 ## A mode fare is a draft until Apply. The optional estimate uses the real
@@ -389,10 +389,12 @@ func _fit_above_menu() -> void:
 		return
 	var screen_height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
 	var menu_edge: float = _toolbar.menu_top() if is_instance_valid(_toolbar) and _toolbar.is_inside_tree() else screen_height - UiTheme.DESK_HEIGHT
-	var chrome: float = _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
-	var height: float = clampf(menu_edge - UiTheme.WINDOW_TOP - chrome - 8.0, 20.0, 360.0)
-	if _world.transit.lines.is_empty():
-		height = minf(height, 200.0)
+	var chrome: float = _panel.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+	# Use available height instead of an arbitrary 200/360px cap. Container
+	# minimums settle after wrapping, so _process rechecks when needed.
+	var available: float = maxf(20.0, menu_edge - UiTheme.WINDOW_TOP - chrome - UiTheme.SCREEN_EDGE)
+	var wanted: float = maxf(20.0, _list.get_combined_minimum_size().y)
+	var height: float = minf(available, wanted) if is_inside_tree() else minf(available, 360.0)
 	if not is_equal_approx(height, _last_height):
 		_last_height = height
 		_scroll.custom_minimum_size.y = height
