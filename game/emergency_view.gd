@@ -88,12 +88,26 @@ func _send_out() -> void:
 	for s_v: Variant in sim_world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
 		var cat: String = str(s["category"])
-		var key: String = "%s:%d" % [cat, int(s["id"])]
-		if (cat != "police" and cat != "health") or units.has(key) or s.has("broken") or _rng.randf() > 0.3:
+		if (cat != "police" and cat != "health") or s.has("broken") or _rng.randf() > 0.3:
 			continue
+		var max_fleet: int = 1
+		if cat == "health" and sim_world != null and sim_world.hospital_growth != null:
+			max_fleet = sim_world.hospital_growth.ambulances_capacity_for(s)
+
+		var available_key: String = ""
+		for slot: int in range(max_fleet):
+			var k: String = ("%s:%d" % [cat, int(s["id"])]) if slot == 0 else ("%s:%d:%d" % [cat, int(s["id"]), slot])
+			if not units.has(k):
+				available_key = k
+				break
+		if available_key.is_empty():
+			continue
+
 		var from: Vector2i = sim_world.traffic.road_beside(sim_world, s["origin"] as Vector2i, s["size"] as Vector2i)
 		var to: Vector2i = _call_out(cat, from, int(s["radius_tiles"]))
-		if from.x >= 0 and to.x >= 0 and _start(key, cat, from, to):
+		if from.x >= 0 and to.x >= 0 and _start(available_key, cat, from, to):
+			if cat == "health" and sim_world != null and sim_world.hospital_growth != null and sim_world.hospital_growth.has_hospital(int(s["id"])):
+				sim_world.hospital_growth.get_hospital(int(s["id"])).dispatch_ambulance()
 			return
 
 
@@ -196,6 +210,12 @@ func _place(u: Dictionary) -> void:
 func _drop(key: String) -> void:
 	var u: Dictionary = units.get(key, {}) as Dictionary
 	if not u.is_empty():
+		if key.begins_with("health:") and sim_world != null and sim_world.hospital_growth != null:
+			var parts: PackedStringArray = key.split(":")
+			if parts.size() >= 2:
+				var sid: int = int(parts[1])
+				if sim_world.hospital_growth.has_hospital(sid):
+					sim_world.hospital_growth.get_hospital(sid).return_ambulance()
 		(u["node"] as Node).queue_free()
 		units.erase(key)
 

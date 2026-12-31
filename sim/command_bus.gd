@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, FURNISH, HERITAGE, DISASTER, STAMP_DUTY, BRIDGE_STYLE, BUY_CONNECTION }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, FURNISH, HERITAGE, DISASTER, STAMP_DUTY, BRIDGE_STYLE, BUY_CONNECTION, UPGRADE_HOSPITAL, CANCEL_HOSPITAL_UPGRADE }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -270,3 +270,12 @@ func plant_trees(tiles: Array[Vector2i], kind: int = WideWorld.TREE_SINGLE) -> b
 
 func change_bridge_style(tile: Vector2i, style: String) -> bool:
 	return dispatch(CommandType.BRIDGE_STYLE, {"tile": tile, "style": style})
+## Starts an upgrade for the hospital standing on this tile.
+func upgrade_hospital(tile: Vector2i) -> bool:
+	return dispatch(CommandType.UPGRADE_HOSPITAL, {"tile": tile})
+
+
+## Cancels an active upgrade for the hospital standing on this tile.
+func cancel_hospital_upgrade(tile: Vector2i) -> bool:
+	return dispatch(CommandType.CANCEL_HOSPITAL_UPGRADE, {"tile": tile})
+
