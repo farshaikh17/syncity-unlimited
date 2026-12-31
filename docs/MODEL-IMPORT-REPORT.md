@@ -2,74 +2,11 @@
 
 Written by `tools/model_import/import_models.py`. Nothing here was judged by looks: Safar decides that.
 
-## Added and connected (58)
-- `corner_home_07`: homes, density 2, wealth 1
-- `corner_home_08`: homes, density 3, wealth 1
-- `corner_home_09`: homes, density 3, wealth 3
-- `corner_home_10`: homes, density 1, wealth 2
-- `farm_rice_05`: industry, density 1, wealth 1
-- `farm_rice_06`: industry, density 1, wealth 3
-- `farm_vegetable_01`: industry, density 1, wealth 1
-- `g_h11_006`: homes, density 1, wealth 1
-- `g_h11_007`: homes, density 1, wealth 1
-- `g_h11_008`: homes, density 1, wealth 1
-- `g_h11_009`: homes, density 1, wealth 1
-- `g_h11_010`: homes, density 1, wealth 1
-- `g_h12_006`: homes, density 1, wealth 2
-- `g_h12_007`: homes, density 1, wealth 2
-- `g_h12_008`: homes, density 1, wealth 2
-- `g_h12_009`: homes, density 1, wealth 2
-- `g_h12_010`: homes, density 1, wealth 2
-- `g_h13_006`: homes, density 1, wealth 3
-- `g_h13_007`: homes, density 1, wealth 3
-- `g_h13_008`: homes, density 1, wealth 3
-- `g_h13_009`: homes, density 1, wealth 3
-- `g_h13_010`: homes, density 1, wealth 3
-- `g_h32_001`: homes, density 3, wealth 2
-- `g_h32_002`: homes, density 3, wealth 2
-- `g_h32_003`: homes, density 3, wealth 2
-- `g_h32_004`: homes, density 3, wealth 2
-- `g_h32_005`: homes, density 3, wealth 2
-- `g_h33_001`: homes, density 3, wealth 3
-- `g_h33_002`: homes, density 3, wealth 3
-- `g_h33_003`: homes, density 3, wealth 3
-- `g_h33_004`: homes, density 3, wealth 3
-- `g_h33_005`: homes, density 3, wealth 3
-- `g_i21_001`: industry, density 2, wealth 1
-- `g_i21_002`: industry, density 2, wealth 1
-- `g_i21_003`: industry, density 2, wealth 1
-- `g_i21_004`: industry, density 2, wealth 1
-- `g_i21_005`: industry, density 2, wealth 1
-- `g_i22_001`: industry, density 2, wealth 2
-- `g_i22_002`: industry, density 2, wealth 2
-- `g_i22_003`: industry, density 2, wealth 2
-- `g_i22_004`: industry, density 2, wealth 2
-- `g_i22_005`: industry, density 2, wealth 2
-- `g_s21_001`: shops, density 2, wealth 1
-- `g_s21_002`: shops, density 2, wealth 1
-- `g_s21_003`: shops, density 2, wealth 1
-- `g_s21_004`: shops, density 2, wealth 1
-- `g_s21_005`: shops, density 2, wealth 1
-- `g_s22_001`: shops, density 2, wealth 2
-- `g_s22_002`: shops, density 2, wealth 2
-- `g_s22_003`: shops, density 2, wealth 2
-- `g_s22_004`: shops, density 2, wealth 2
-- `g_s22_005`: shops, density 2, wealth 2
-- `x23_l5_19_freight_yard_redo`: industry, density 2, wealth 2
-- `x24_l2_19_grocery_v1_fresh_mart`: shops, density 1, wealth 2
-- `x24_l2_19_grocery_v2_general_store`: shops, density 1, wealth 2
-- `x24_l2_19_grocery_v3_city_grocer`: shops, density 1, wealth 2
-- `v15_cemetery_heritage_cloister`: service on the "rewards" menu, 3 x 3 tiles, cost 16000, upkeep 420 (like the Museum)
-- `x25_l5_18_station_v1_heritage`: service on the "rewards" menu, 4 x 2 tiles, cost 14220, upkeep 370 (like the Museum)
+## Added and connected (0)
+- nothing new
 
-## Added as files only (7)
-- `junc_04_roundabout`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `v12_curved_flyover_90`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `v12_flyover_t_split`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `v12_off_ramp_slope`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `v12_on_ramp_slope`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `v12_straight_flyover_span`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
-- `v12_underpass_overpass_crossing`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+## Added as files only (0)
+- nothing
 
 ## Left out (163)
 - `cem_01_classic_lawn`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
