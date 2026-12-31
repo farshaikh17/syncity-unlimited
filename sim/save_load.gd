@@ -362,6 +362,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.demand_model, runtime.get("demand", {}) as Dictionary)
 	_restore_object(world.budget, runtime.get("budget", {}) as Dictionary)
 	_restore_object(world.policies, runtime.get("policies", {}) as Dictionary)
+	world.policies.after_load()
 	_restore_object(world.neighbours, runtime.get("neighbours", {}) as Dictionary)
 	world.deposits.from_dict(runtime.get("deposits", {}) as Dictionary)
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)

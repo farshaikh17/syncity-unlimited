@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, FURNISH, HERITAGE, DISASTER, STAMP_DUTY, BRIDGE_STYLE, BUY_CONNECTION, UPGRADE_HOSPITAL, CANCEL_HOSPITAL_UPGRADE }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, FURNISH, HERITAGE, DISASTER, STAMP_DUTY, BRIDGE_STYLE, BUY_CONNECTION, UPGRADE_HOSPITAL, CANCEL_HOSPITAL_UPGRADE, CREATE_POLICY, DELETE_POLICY }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -87,6 +87,12 @@ func set_policy(policy_id: String, on: bool) -> bool:
 
 func set_stamp_duty(rate: int) -> bool:
 	return dispatch(CommandType.STAMP_DUTY, {"rate": rate})
+func create_policy(policy_data: Dictionary) -> bool:
+	return dispatch(CommandType.CREATE_POLICY, policy_data)
+
+
+func delete_policy(policy_id: String) -> bool:
+	return dispatch(CommandType.DELETE_POLICY, {"id": policy_id})
 
 
 func set_funding(department: String, level: float) -> bool:

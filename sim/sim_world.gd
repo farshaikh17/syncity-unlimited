@@ -209,6 +209,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 			return false
 		policies.stamp_duty_rate = rate
 		return true)
+	command_bus.register_handler(CommandBus.CommandType.CREATE_POLICY, _handle_create_policy)
+	command_bus.register_handler(CommandBus.CommandType.DELETE_POLICY, _handle_delete_policy)
 	command_bus.register_handler(CommandBus.CommandType.SET_FUNDING, _handle_set_funding)
 	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
@@ -777,6 +779,55 @@ func _handle_set_policy(payload: Dictionary) -> bool:
 	demand_model.recompute(buildings, tuning)
 	rules_changed.emit()
 	return true
+
+
+func _handle_create_policy(payload: Dictionary) -> bool:
+	var res: Dictionary = policies.add_custom_policy(payload)
+	if not bool(res.get("ok", false)):
+		return _fail_action(str(res.get("error", "Invalid policy")))
+	var id: String = str(res.get("id", ""))
+	if bool(payload.get("activate", false)) or bool(payload.get("active", false)):
+		policies.set_active(id, true)
+		road_graph.set_lights_mult(policies.factor("junction_capacity"))
+		utilities.dirty = true
+		_update_demand_mods()
+		demand_model.recompute(buildings, tuning)
+	rules_changed.emit()
+	return true
+
+
+func _handle_delete_policy(payload: Dictionary) -> bool:
+	var id: String = str(payload.get("id", ""))
+	if not policies.remove_custom_policy(id):
+		return _fail_action("Custom policy not found: %s" % id)
+	road_graph.set_lights_mult(policies.factor("junction_capacity"))
+	utilities.dirty = true
+	_update_demand_mods()
+	demand_model.recompute(buildings, tuning)
+	rules_changed.emit()
+	return true
+
+
+func get_policy_inspection(id: String) -> Dictionary:
+	var def: Dictionary = policies.get_def(id)
+	if def.is_empty():
+		return {}
+	var is_act: bool = policies.is_active(id)
+	var pop: int = int(demand_model.pop_total)
+	var cost: int = policies.monthly_cost_of(def, pop)
+	return {
+		"id": id,
+		"name": str(def.get("name", "")),
+		"group": str(def.get("group", "")),
+		"text": str(def.get("text", "")),
+		"active": is_act,
+		"is_custom": bool(def.get("is_custom", false)),
+		"cost_per_1000": int(def.get("cost_per_1000", 0)),
+		"monthly_cost": cost,
+		"effects": (def.get("effects", {}) as Dictionary).duplicate(true),
+		"population_required": int(def.get("population", 0)),
+		"can_activate": pop >= int(def.get("population", 0)) or not milestones.enforce_unlocks,
+	}
 
 
 func _handle_set_funding(payload: Dictionary) -> bool:
