@@ -291,6 +291,11 @@ func _clear(box: VBoxContainer) -> void:
 		c.queue_free()
 
 
+static func _price_note(drift: float) -> String:
+	var percent: int = roundi((drift - 1.0) * 100.0)
+	return "" if percent == 0 else " (%s %d%%)" % ["up" if percent > 0 else "down", absi(percent)]
+
+
 func _text(box: VBoxContainer, text: String, color: Color = UiTheme.MUTED, size: int = 14) -> Label:
 	var l: Label = UiTheme.label(text, size, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -477,7 +482,7 @@ func _fill_resources() -> void:
 		var room: int = dep.market_room(_world, kind)
 		if room < (1 << 30):
 			_text(box, "The towns next door buy up to %s %s a month." % [UiTheme.number(room), String(ResourceSystem.PRODUCT[kind]).to_lower()], UiTheme.MUTED, 13)
-		_text(box, "%s: %s in stock, %+d last month, worth %s each%s" % [title, UiTheme.number(int(dep.stock[kind])), int(dep.made_last[kind]) - int(dep.sold_last[kind]), UiTheme.money(roundi(dep.price(_world, kind))), ground], UiTheme.TEXT, 14)
+		_text(box, "%s: %s in stock, %+d last month, worth %s each%s" % [title, UiTheme.number(int(dep.stock[kind])), int(dep.made_last[kind]) - int(dep.sold_last[kind]), UiTheme.money(roundi(dep.price(_world, kind))) + _price_note(dep.price_drift(kind)), ground], UiTheme.TEXT, 14)
 		var row: HBoxContainer = HBoxContainer.new()
 		var mode: OptionButton = OptionButton.new()
 		mode.add_item("Do not sell")
