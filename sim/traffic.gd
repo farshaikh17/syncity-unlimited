@@ -1021,6 +1021,8 @@ func counting() -> bool:
 
 ## Recalculates edge_volumes and node_volumes directly from trip_paths.
 func update_volumes_from_paths(rg: RoadGraph) -> void:
+	if trip_paths.is_empty():
+		return
 	edge_volumes.clear()
 	for path_dict: Dictionary in trip_paths:
 		if str(path_dict.get("status", "")) == "stranded":
@@ -1053,6 +1055,13 @@ func update_volumes_from_paths(rg: RoadGraph) -> void:
 ## Live reroutes active traffic paths when a road is cut, updating trip paths, volumes, and auto-tuning junctions immediately.
 func live_reroute_cut_roads(world: SimWorld, cut_tiles: Array[Vector2i]) -> Dictionary:
 	var rg: RoadGraph = world.road_graph
+	if trip_paths.is_empty():
+		return {
+			"unaffected": 0,
+			"rerouted": 0,
+			"turned_around": 0,
+			"stranded": 0,
+		}
 	var cut_set: Dictionary = {}
 	for t: Vector2i in cut_tiles:
 		cut_set[t] = true
