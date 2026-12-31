@@ -884,7 +884,11 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 			kept *= Flyovers.DELAY_KEPT
 	if extras.footbridge.has(node):
 		relief *= Footbridges.RELIEF
-	return Vector2(float(ctrl["base"]) * kept, biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0) * relief)
+	var lane_mult: float = float(extras.lane_fit.get(node, 1.0)) if (extras.lanes.has(node) or extras.auto_lanes.has(node)) else 1.0
+	var sig_eff: float = maxf(0.001, float(extras.signal_efficiency.get(node, 1.0))) if control == "lights" else 1.0
+	var base_delay: float = float(ctrl["base"]) * kept / sig_eff
+	var total_cap: float = biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * sig_eff * lane_mult * relief
+	return Vector2(base_delay, total_cap)
 
 
 func set_footbridge(node: Vector2i, add: bool) -> void:
@@ -904,10 +908,15 @@ func set_lights_mult(value: float) -> void:
 		_set_junction(edge)
 
 
-## Works out again which turns the player's lanes forbid.
+## Works out again which turns the player's or automatic lanes forbid.
 func refresh_lanes() -> void:
 	_turn_bans.clear()
+	var all_nodes: Dictionary = {}
 	for node_v: Variant in extras.lanes:
+		all_nodes[node_v] = true
+	for node_v: Variant in extras.auto_lanes:
+		all_nodes[node_v] = true
+	for node_v: Variant in all_nodes:
 		if LaneControl.can_control(self, node_v as Vector2i):
 			var bans: Dictionary = LaneControl.bans(self, node_v as Vector2i)
 			if not bans.is_empty():
@@ -972,7 +981,18 @@ func junction_info(node: Vector2i, volumes: Dictionary) -> Dictionary:
 	var vol: float = float(volumes.get(node, 0.0))
 	var ratio: float = vol / (nums.y * capacity_mult)
 	var r: float = minf(ratio, 2.0)
-	return {"control": junction_control(node), "volume": vol, "limit": nums.y * capacity_mult, "ratio": ratio, "delay_min": nums.x + JUNCTION_QUEUE_MIN * r * r}
+	var out: Dictionary = {
+		"control": junction_control(node),
+		"volume": vol,
+		"limit": nums.y * capacity_mult,
+		"ratio": ratio,
+		"delay_min": nums.x + JUNCTION_QUEUE_MIN * r * r,
+		"lane_fit": float(extras.lane_fit.get(node, 1.0)),
+	}
+	if extras.signal_plans.has(node):
+		out["signal_plan"] = extras.signal_plans[node]
+		out["signal_eff"] = float(extras.signal_efficiency.get(node, 1.0))
+	return out
 
 
 ## Neighbours of a road tile, remembered while the graph is being rebuilt.
