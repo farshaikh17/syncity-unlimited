@@ -69,7 +69,8 @@ func _init() -> void:
 	for p: String in problems:
 		print("  - ", p)
 	for path: String in paths:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		if OS.get_environment("KEEP_SAVES") == "":
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	quit(0 if problems.is_empty() else 2)
 
 
