@@ -293,7 +293,9 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - REJECT: x12_bridge_*
 - REJECT: x12_suspension_bridges_redo
 - REJECT: sc72_solar_innovation_spire
-- REJECT: l5_19_freight_yard*
+- REJECT: l5_19_freight_yard_intermodal_gantry
+- REJECT: l5_19_freight_yard_bulk_silos
+- REJECT: l5_19_freight_yard_vaulted_transfer
 - REJECT: l2_19_grocery_stores*
 - REJECT: l5_18_small_train_stations*
 - Notes: All 8 old v1 entries above remain blocked so only their approved X19–X25 redos are imported.
