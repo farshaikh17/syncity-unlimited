@@ -2,6 +2,7 @@ class_name TestFault6TurbineSequence
 extends RefCounted
 ## Reproduce Playtest 2 Fault 6: No building sequence when the wind turbine was placed.
 static func run(assert_fn: Callable) -> void:
+	MegaProjects.instant_build = false
 	var world: SimWorld = SimWorld.new(42, 48, 48)
 	world.terrain.heights.fill(2.0)
 	world.funds = 500000
@@ -18,3 +19,4 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(site.has("schedule"), "Fault 6: wind turbine has no construction schedule after placement")
 	assert_fn.call(site.has("unfinished"), "Fault 6: wind turbine starts unfinished")
 	assert_fn.call(int(site.get("construction_months_left", 0)) > 0, "Fault 6: wind turbine has construction months left")
+	MegaProjects.instant_build = true

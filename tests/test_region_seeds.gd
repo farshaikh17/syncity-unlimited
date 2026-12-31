@@ -19,8 +19,12 @@ static func run_land_depends_on_seed(assert_fn: Callable) -> void:
 	var total: int = 0
 	for y: int in range(0, size, 8):
 		for x: int in range(0, size, 8):
+			var ha: float = land_a.height(x, y)
+			var hb: float = land_b.height(x, y)
+			if ha <= -8.0 and hb <= -8.0:
+				continue # open sea is clamped to the same floor on every seed
 			total += 1
-			if land_a.height(x, y) != land_b.height(x, y):
+			if ha != hb:
 				different += 1
 	assert_fn.call(different > total * 0.9, "Seeds: different seeds give different land (%.0f%% of sampled corners differ)" % [different * 100.0 / total])
 

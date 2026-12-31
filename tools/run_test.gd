@@ -10,6 +10,8 @@ func _init() -> void:
 
 
 func _go() -> void:
+	# Tests place buildings finished; the construction tests turn the building sequence back on.
+	MegaProjects.instant_build = true
 	for name: String in OS.get_cmdline_user_args():
 		var script: GDScript = load("res://tests/%s.gd" % name) as GDScript
 		if script == null or not script.can_instantiate():

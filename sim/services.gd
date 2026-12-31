@@ -136,7 +136,7 @@ func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		site["months_left"] = 0
 		site["unfinished"] = true
 		site["upkeep"] = 0
-	else:
+	elif not MegaProjects.instant_build:
 		# Every other service building starts as a construction site with a
 		# phase schedule (crane / scaffolding / fit-out) so the player sees a
 		# building sequence instead of the plant appearing instantly.

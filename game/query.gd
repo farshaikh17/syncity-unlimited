@@ -90,13 +90,13 @@ static func desirability_factors(w: SimWorld, tile: Vector2i, cat: int) -> Array
 			out.append(_factor("Dirty air (%d)" % roundi(pol), -pol * 0.6))
 			out.append(_factor("Crime (%d)" % roundi(crm), -crm * 0.3))
 			out.append(_factor("Traffic outside (%d)" % roundi(traf), -traf * 0.2))
-			out.append(_factor("Rubbish in the streets", -rubbish))
+			out.append(_factor("Garbage in the streets", -rubbish))
 		Zones.Category.COMMERCIAL:
 			out.append(_factor("Land value is %d" % roundi(lv), lv * 0.4))
 			out.append(_factor("Passing customers (traffic %d)" % roundi(traf), minf(traf, 150.0) * 0.3))
 			out.append(_factor("Services nearby", cov * 0.1))
 			out.append(_factor("Crime (%d)" % roundi(crm), -crm * 0.3))
-			out.append(_factor("Rubbish in the streets", -rubbish * 0.6))
+			out.append(_factor("Garbage in the streets", -rubbish * 0.6))
 		_:
 			out.append(_factor("Cheap land (land value %d)" % roundi(lv), 128.0 - lv * 0.2))
 	return out

@@ -88,6 +88,11 @@ static func start(world: SimWorld, id: String) -> String:
 	return ""
 
 
+## True only in tests and sample-city tools: service and utility buildings then appear finished
+## at once instead of building over months (the player always gets the building sequence).
+static var instant_build: bool = false
+
+
 ## One month of building. Returns what the finished projects earned.
 static func step_month(world: SimWorld) -> int:
 	var income: int = 0
@@ -134,21 +139,21 @@ static func step_month(world: SimWorld) -> int:
 		if int(s["stage"]) >= (def["stages"] as Array).size():
 			s.erase("unfinished")
 			s["upkeep"] = int(def.get("upkeep", 0))
-		# Construction-schedule utility (wind turbine, power plant, ...): builds
-		# phase by phase over the months in its schedule, then becomes operational.
-		for u_v: Variant in world.utilities.utility_buildings.values():
-			var u: Dictionary = u_v as Dictionary
-			var udef: Dictionary = world.utilities.get_def(str(u.get("def_id", "")))
-			if not u.has("schedule") or not u.has("unfinished"):
-				continue
-			if int(u.get("construction_months_left", 0)) <= 0:
-				u.erase("unfinished")
-				u["upkeep"] = int(udef.get("upkeep", 0))
-				changed = true
-				continue
-			u["construction_months_left"] = int(u["construction_months_left"]) - 1
+	# Construction-schedule utility (wind turbine, power plant, ...): builds
+	# phase by phase over the months in its schedule, then becomes operational.
+	for u_v: Variant in world.utilities.utility_buildings.values():
+		var u: Dictionary = u_v as Dictionary
+		var udef: Dictionary = world.utilities.get_def(str(u.get("def_id", "")))
+		if not u.has("schedule") or not u.has("unfinished"):
+			continue
+		if int(u.get("construction_months_left", 0)) <= 0:
+			u.erase("unfinished")
+			u["upkeep"] = int(udef.get("upkeep", 0))
 			changed = true
 			continue
+		u["construction_months_left"] = int(u["construction_months_left"]) - 1
+		changed = true
+		continue
 	if changed:
 		world.services.dirty = true
 		world.traffic.dirty = true

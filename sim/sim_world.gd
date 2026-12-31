@@ -442,6 +442,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			elif part == 1:
 				# Finish ageing before the census and keep it off the month-end budget day.
 				_step_aging(month_count + 1)
+			elif part == 2:
+				specialisations.count_beds(self, month_count + 1)
 			return true
 		20:
 			if part == 0:

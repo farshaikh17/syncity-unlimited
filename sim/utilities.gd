@@ -123,7 +123,7 @@ func place_utility(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 	# Buildings (not lines/pipes) start as a construction site with a phase
 	# schedule so the player sees a building sequence instead of appearing
 	# instantly. Fault 6: wind turbine and plants build over months.
-	if kind != "power_line" and kind != "water_pipe":
+	if kind != "power_line" and kind != "water_pipe" and not MegaProjects.instant_build:
 		var schedule: Dictionary = CraneAndScaffold.compute_site_schedule(
 			uid, 0.0, float(def.get("height_m", 10.0)), int(sz.x) * int(sz.y), "service", 2, uid)
 		utility_buildings[uid]["schedule"] = schedule

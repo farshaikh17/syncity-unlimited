@@ -84,7 +84,7 @@ static func _test_three_tiles(check: Callable) -> void:
 		w.command_bus.zone_area(Rect2i(10, 11, 3 if along else 1, 1 if along else 3), Zones.Type.RESIDENTIAL_LOW)
 		check.call(w.lot_subdivider.lots.size() == (2 if along else 1), "Three tiles form plots by road frontage, not by tile count")
 		w.tick(30)
-		check.call(w.buildings.size() == 1, "Normal speed builds one home in the first month of this example")
+		check.call(w.buildings.size() == (2 if along else 1), "A tiny zoning (up to four plots) fills in the first month, so three tiles are never left with one home (fault 4)")
 		w.tick(30)
 		check.call(w.buildings.size() == (2 if along else 1), "Both frontage plots grow in two months; the deep strip has one plot")
 		var spare: Vector2i = Vector2i(11, 11) if along else Vector2i(10, 12)

@@ -12,7 +12,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "power", "label": "Power", "tip": "Power plants (6)", "color": UiTheme.LIGHT_INK},
 	{"id": "water", "label": "Water", "tip": "Water towers and pumps (7)", "color": UiTheme.LIGHT_INK},
 	{"id": "mines", "label": "Mines & Wells", "tip": "Coal, oil and ore deposits", "color": UiTheme.LIGHT_INK},
-	{"id": "services", "label": "Services", "tip": "Police, fire, health and rubbish (8)", "color": UiTheme.LIGHT_INK},
+	{"id": "services", "label": "Services", "tip": "Police, fire, health and garbage (8)", "color": UiTheme.LIGHT_INK},
 	{"id": "schools", "label": "Schools", "tip": "Educated people earn more and work in cleaner factories (9)", "color": UiTheme.LIGHT_INK},
 	{"id": "parks", "label": "Parks", "tip": "Green places make people happy and land valuable (0)", "color": UiTheme.LIGHT_INK},
 	{"id": "rewards", "label": "Rewards", "tip": "Special buildings that you earn", "color": UiTheme.LIGHT_INK},
@@ -119,7 +119,7 @@ const BASE_ITEMS: Dictionary = {
 		{"label": "Gas Plant", "service": "gas_plant", "text": "Powers a big town."},
 		{"label": "Oil Plant", "service": "oil_plant", "text": "Strong, smoky and costly to run."},
 		{"label": "Solar Farm", "service": "solar_farm", "text": "Clean. Needs a lot of room."},
-		{"label": "Waste Plant", "service": "waste_plant", "text": "Burns rubbish to make power."},
+		{"label": "Waste Plant", "service": "waste_plant", "text": "Burns garbage to make power."},
 		{"label": "Nuclear Plant", "service": "nuclear_plant", "text": "Clean power for a huge city."},
 		{"label": "Geothermal Plant", "service": "geothermal_plant", "text": "Clean steady power from hot ground."},
 		{"label": "Power Line", "service": "power_line", "text": "Only for gaps without a road."},
@@ -145,8 +145,8 @@ const BASE_ITEMS: Dictionary = {
 		{"label": "Care Home", "service": "care_home", "text": "Residential care for older residents."},
 		{"label": "Cemetery", "service": "cemetery", "text": "Burial grounds with 800 places. A city needs more when it fills."},
 		{"label": "Crematorium", "service": "crematorium", "text": "Handles deaths every month without filling up. Produces a little smoke."},
-		{"label": "Landfill", "service": "landfill", "text": "Takes rubbish. Smells badly."},
-		{"label": "Recycling Centre", "service": "recycling_center", "text": "Takes rubbish without the smell."},
+		{"label": "Landfill", "service": "landfill", "text": "Takes garbage. Smells badly."},
+		{"label": "Recycling Centre", "service": "recycling_center", "text": "Takes garbage without the smell."},
 		{"label": "Night Shelter", "service": "night_shelter", "text": "Beds for people who have no home."},
 		{"label": "Council Homes", "service": "council_homes", "text": "Good homes at rents anyone can pay."},
 	],
@@ -196,7 +196,7 @@ const BASE_ITEMS: Dictionary = {
 		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
 		{"label": "Holo Plaza", "service": "holo_plaza", "text": "Rings of light over a plaza. Makes the area lovely."},
 		{"label": "Atmosphere Well", "service": "sky_well", "text": "Water from the air. Plenty, with no shore needed."},
-		{"label": "Zero Waste Tower", "service": "zero_waste_tower", "text": "Takes a great city's rubbish, with no smell."},
+		{"label": "Zero Waste Tower", "service": "zero_waste_tower", "text": "Takes a great city's garbage, with no smell."},
 		{"label": "Medical Spire", "service": "med_spire", "text": "Care for tens of thousands, far and wide."},
 		{"label": "Learning Spire", "service": "learning_spire", "text": "A whole city's college in one tower."},
 		{"label": "Skyspire Tower", "service": "skyspire", "text": "A mega tower you build level by level: homes, shops, offices, industry, visitors, services and transport, with a crown of your choice. Up to 8 towers."},
@@ -254,14 +254,14 @@ const DOCK_GROUPS: Array[Dictionary] = [
 	{"id": "roads", "icon": "roads", "label": "Roads", "tip": "Roads, ramps and traffic tools · press 2 or J", "cats": ["roads", "traffic"]},
 	{"id": "zones", "icon": "zones", "label": "Zones", "tip": "Homes, shops and industry · press 3, 4 or 5", "cats": ["homes", "shops", "industry"]},
 	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power, water, mines and wells · press 6 or 7", "cats": ["power", "water", "mines"]},
-	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, rubbish and schools · press 8 or 9", "cats": ["services", "schools"]},
+	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, garbage and schools · press 8 or 9", "cats": ["services", "schools"]},
 	{"id": "transport", "icon": "transit", "label": "Transport", "tip": "Buses, trams, metro, trains and ferries · press T", "cats": ["transit"]},
 	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks make homes nearby worth more · press 0", "cats": ["parks", "waterfront"]},
 	{"id": "landmarks", "icon": "rewards", "label": "Landmarks", "tip": "Rewards, specialities and future towers", "cats": ["rewards", "special", "future"]},
 	{"id": "bulldoze", "icon": "bulldoze", "label": "Bulldoze", "tip": "Remove roads, zones or buildings · press X", "cats": ["bulldoze"]},
 ]
 
-const SERVICE_TABS: Array[String] = ["Safety and health", "Rubbish", "Housing"]
+const SERVICE_TABS: Array[String] = ["Safety and health", "Garbage", "Housing"]
 const SERVICE_RUBBISH: Array[String] = ["landfill", "recycling_center"]
 const SERVICE_HOUSING: Array[String] = ["night_shelter", "council_homes"]
 const CARDS_PER_PAGE: int = 6

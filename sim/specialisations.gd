@@ -141,13 +141,26 @@ func guests(world: SimWorld) -> float:
 ## Beds in the hotels that opened on shop zones.
 func zoned_beds(world: SimWorld) -> float:
 	if world.month_count != _beds_month:
-		_beds_month = world.month_count
-		_beds = 0.0
-		for b_v: Variant in world.buildings.values():
-			var b: Dictionary = b_v as Dictionary
-			if int(b.get("zone_cat", 0)) == Zones.Category.COMMERCIAL and not bool(b.get("abandoned", false)):
-				_beds += float(world.building_registry.get_def(str(b["def_id"])).get("hotel_beds", 0.0))
+		count_beds(world, world.month_count)
 	return _beds
+
+
+## Adds up the beds for the given month. The sliced month calls this a few days early (for month_count + 1) so that the
+## month-end budget day does not have to walk every building.
+func count_beds(world: SimWorld, for_month: int) -> void:
+	_beds_month = for_month
+	_beds = 0.0
+	var bed_defs: Dictionary = {}
+	for def: Dictionary in world.building_registry.ordered_defs:
+		var beds: float = float(def.get("hotel_beds", 0.0))
+		if beds > 0.0:
+			bed_defs[str(def["id"])] = beds
+	if bed_defs.is_empty():
+		return
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if int(b.get("zone_cat", 0)) == Zones.Category.COMMERCIAL and not bool(b.get("abandoned", false)):
+			_beds += float(bed_defs.get(str(b["def_id"]), 0.0))
 
 
 ## A hotel has just opened: counted at once, the rest is added up again next month.
@@ -216,7 +229,7 @@ func advice(world: SimWorld, id: String) -> String:
 			if not linked:
 				return "Build a road to the edge of the map, so visitors can drive in."
 			if comfort(world) < 0.8:
-				return "Visitors complain about smoke, crime or rubbish. Clean up first."
+				return "Visitors complain about smoke, crime or garbage. Clean up first."
 			if sv.sum_bonus("hotel_beds") + zoned_beds(world) < float(amounts.get("tourism", 0.0)) * 0.3:
 				return "Build a hotel, so visitors can stay the night and spend more."
 			return "Add more sights, and an airport or public transport to bring more people in."

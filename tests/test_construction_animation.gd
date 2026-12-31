@@ -44,11 +44,15 @@ static func run(assert_fn: Callable) -> void:
 	view._on_tick_passed(world.tick_count)
 	assert_fn.call(not view._construction_end_day.has(bid), "Scaffolding removed when construction finishes")
 
-	# Scaffolding is present through the construction period
-	world.tick_count = start_day
+	# A second building put up now has scaffolding at the start and halfway through; time never runs backwards.
+	var bid2: int = 43
+	world.buildings[bid2] = {"id": bid2, "origin": Vector2i(20, 20), "size": Vector2i(2, 2), "height_m": 12.0, "zone_cat": Zones.Category.RESIDENTIAL}
+	for off: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+		world.tile_to_building[(20 + off.y) * 256 + 20 + off.x] = bid2
+	world.building_added.emit(bid2)
 	view._on_tick_passed(world.tick_count)
-	assert_fn.call(view._construction_end_day.has(bid), "Building under construction at start of construction")
+	assert_fn.call(view._construction_end_day.has(bid2), "Building under construction at start of construction")
 
-	world.tick_count = start_day + BuildingView.CONSTRUCTION_DAYS / 2
+	world.tick_count += BuildingView.CONSTRUCTION_DAYS / 2
 	view._on_tick_passed(world.tick_count)
-	assert_fn.call(view._construction_end_day.has(bid), "Scaffolding present halfway through construction")
+	assert_fn.call(view._construction_end_day.has(bid2), "Scaffolding present halfway through construction")

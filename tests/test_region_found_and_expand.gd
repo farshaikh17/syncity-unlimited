@@ -62,7 +62,8 @@ static func run(assert_fn: Callable) -> void:
 	# The road still reaches the new east edge.
 	assert_fn.call(grown.road_graph.has_road(Vector2i(grown.width - 1, 40)), "Found and expand: the road reaches the new east edge")
 	assert_fn.call(grown.neighbours.connected.has("east"), "Found and expand: still connected on the east")
-	# The region records the wider plot.
+	# The region records the wider plot (WorldHost.buy_land makes this call right after the map grows).
+	region.grow_plot(id, "east")
 	var after: Rect2i = region.plots[id]["rect"] as Rect2i
 	assert_fn.call(after.size.x == before.size.x + 1 and region.plot_dims(id).x == after.size.x * RegionLand.CELL_TILES, "Found and expand: region records the wider plot")
 	# Save and reload keeps the expansion and the region identity.

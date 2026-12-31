@@ -11,6 +11,8 @@ func _init() -> void:
 
 func _run_tests() -> void:
 	print("Running Syncity Unlimited tests...")
+	# Tests place buildings finished; the construction tests turn the building sequence back on.
+	MegaProjects.instant_build = true
 	_test_project_settings()
 	_test_main_scene_loads_and_instantiates()
 	for file_name: String in _find_test_files():
