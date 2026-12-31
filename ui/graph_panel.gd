@@ -9,7 +9,7 @@ const RANGES: Array[Dictionary] = [
 	{"label": "100 years", "months": 0},
 ]
 const MONEY_STATS: Array[String] = ["funds", "net", "taxes", "costs"]
-const PERCENT_STATS: Array[String] = ["unemployment"]
+const PERCENT_STATS: Array[String] = ["unemployment", "traffic"]
 const GROUP_COLORS: Dictionary = {
 	"People": Color(0.46, 0.78, 0.95), "Work": Color(0.95, 0.76, 0.30), "Money": Color(0.55, 0.88, 0.50), "City": Color(0.86, 0.62, 0.95),
 }
@@ -212,7 +212,7 @@ func refresh() -> void:
 	var series: PackedFloat32Array = _world.history.get_last(_stat, months)
 	_chart.stat = _stat
 	_chart.values = series
-	_chart.first_month = _world.month_count - series.size() + 1
+	_chart.first_month = _world.history.first_month_for(_stat, months)
 	_chart.color = GROUP_COLORS.get(str(info[1]), UiTheme.ACCENT) as Color
 	_chart.queue_redraw()
 	if series.size() < 2:
@@ -306,6 +306,12 @@ func _build_ui() -> void:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", UiTheme.SPACE_6)
 		var btn: Button = UiTheme.button(str(info[0]), func() -> void: select_stat(stat))
+		if stat == "happiness":
+			btn.tooltip_text = "City Hall age-group happiness, weighted by resident counts; the baseline rating before residents arrive."
+		elif stat == "traffic":
+			btn.tooltip_text = "Road capacity used by the latest counted traffic, weighted by road length. Over 100% means overloaded."
+		elif stat == "jobs":
+			btn.tooltip_text = "All shop, office, industry and landmark jobs."
 		btn.toggle_mode = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.custom_minimum_size = Vector2(155, 0)

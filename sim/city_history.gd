@@ -13,6 +13,8 @@ const STATS: Dictionary = {
 	"education": ["Education", "People"],
 	"health": ["Health", "People"],
 	"rating": ["Your popularity", "People"],
+	"happiness": ["Resident happiness", "People"],
+	"jobs": ["Total jobs", "Work"],
 	"jobs_c": ["Shop and office jobs", "Work"],
 	"jobs_i": ["Industry jobs", "Work"],
 	"demand_r": ["Wish for homes", "Work"],
@@ -27,6 +29,7 @@ const STATS: Dictionary = {
 	"air": ["Air pollution", "City"],
 	"garbage": ["Garbage", "City"],
 	"commute": ["Minutes to work", "City"],
+	"traffic": ["Road load", "City"],
 	"power_use": ["Power used", "City"],
 	"water_use": ["Water used", "City"],
 	"buildings": ["Buildings", "City"],
@@ -120,11 +123,13 @@ func record(world: SimWorld) -> void:
 	var values: Dictionary = {
 		"population": d.pop_total, "workers": workers,
 		"unemployment": 100.0 * float(world.traffic.unemployed_workers) / float(maxi(1, workers)),
-		"education": c.education, "health": c.health, "rating": c.rating,
+		"education": c.education, "health": c.health, "rating": c.rating, "happiness": resident_happiness(world),
+		"jobs": d.jobs_c + d.jobs_i + d.landmark_jobs,
 		"jobs_c": d.jobs_c, "jobs_i": d.jobs_i, "demand_r": d.bar_r * 100.0, "demand_c": d.bar_c * 100.0, "demand_i": d.bar_i * 100.0,
 		"funds": world.funds, "net": world.budget.last_net, "taxes": world.budget.last_tax_income,
 		"costs": world.budget.last_tax_income - world.budget.last_net,
 		"land_value": c.avg_land_value, "crime": c.avg_crime, "air": c.avg_air, "garbage": c.garbage_made, "commute": c.avg_commute,
+		"traffic": road_load(world),
 		"power_use": power, "water_use": water, "buildings": world.buildings.size(), "abandoned": abandoned,
 	}
 	for key_v: Variant in STATS.keys():
@@ -134,6 +139,44 @@ func record(world: SimWorld) -> void:
 			arr.remove_at(0)
 		series[key_v] = arr
 	first_month = world.month_count - size() + 1
+
+
+## Use the same score as City Hall's age-group happiness, weighted by the
+## number of residents in each group. Before anyone moves in, the simulation
+## has just the baseline rating (zero age-need shortfall).
+static func resident_happiness(world: SimWorld) -> float:
+	var mix: Dictionary = world.aging.city_mix()
+	var people: int = AgingSystem.headcount(mix)
+	if people == 0:
+		return world.aging.happiness(world.civics.rating, 0.0)
+	var total: float = 0.0
+	for group: String in AgingSystem.GROUPS:
+		total += int(mix[group]) * world.aging.happiness(world.civics.rating, float(world.civics.age_need_shortfalls.get(group, 0.0)))
+	return total / people
+
+
+## Percentage of network road capacity used by the latest counted traffic.
+## Weight by road length so splitting a road into edges doesn't alter the result.
+## Includes quiet roads, permits over 100% for an overloaded network.
+static func road_load(world: SimWorld) -> float:
+	var graph: RoadGraph = world.road_graph
+	var trips: float = 0.0
+	var capacity: float = 0.0
+	var per_trip: float = float((world.tuning.get("traffic", {}) as Dictionary).get("load_per_trip", 1.0))
+	for edge: Dictionary in graph.edges:
+		var cap: float = float(edge.get("capacity", 0.0)) * graph.capacity_mult
+		if cap <= 0.0:
+			continue
+		var length: int = maxi(1, (edge["tiles"] as Array).size() - 1)
+		capacity += cap * length
+		trips += maxf(0.0, float(world.traffic.edge_volumes.get(int(edge["id"]), 0.0))) * per_trip * length
+	return 100.0 * trips / capacity if capacity > 0.0 else 0.0
+
+
+## The first recorded month of the returned series, including newly introduced
+## stats in older saves. No zeroes or invented history are backfilled.
+func first_month_for(stat: String, months: int = 0) -> int:
+	return first_month + size() - get_last(stat, months).size()
 
 
 ## The last months of one stat (0 = everything).
