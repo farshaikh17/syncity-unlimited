@@ -45,6 +45,7 @@ var last_toll_income: int = 0 # highway tolls, less their running costs
 var last_repair_cost: int = 0 # worn roads repaired, see RoadWear
 var last_special_income: int = 0 # visitors, food, machines, trade and students, minus promotion
 var last_farm_income: int = 0 # modest monthly earnings from living farms
+var last_freight_income: int = 0 # cargo and handling fees from stations, port and airport
 var last_department_cost: Dictionary = {} # department -> int
 var funding: Dictionary = {} # department -> 0.5..1.2
 var loans: Array[Dictionary] = [] # {"amount", "monthly", "months_left"}
@@ -178,6 +179,7 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	last_repair_cost = world.road_wear.step_month(world)
 	last_special_income = world.specialisations.step_month(world)
 	last_farm_income = LivingFarms.monthly_income(world)
+	last_freight_income = Freight.monthly_income(world)
 	last_project_income = MegaProjects.step_month(world)
 	last_lending_income = world.lending.step_month(world)
 	var offer: Dictionary = world.heritage.step_month(world)
@@ -185,7 +187,7 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 		world.event_news.emit("An old building", "A building %d years old could be protected. Open the adviser to decide." % (int(offer["age_months"]) / 12))
 	last_heritage_cost = int(world.heritage.get_city_totals()["total_monthly_cost"])
 	last_stamp_duty = world.policies.settle_stamp_duty()
-	last_net = last_stamp_duty + last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income + last_farm_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_heritage_cost + last_loan_cost + last_staff_cost + last_repair_cost)
+	last_net = last_stamp_duty + last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income + last_farm_income + last_freight_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_heritage_cost + last_loan_cost + last_staff_cost + last_repair_cost)
 	world.funds += last_net
 
 	_step_trouble(world, limit, max_months)
@@ -193,6 +195,7 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	return {
 		"income": last_tax_income + last_stamp_duty,
 		"farm_income": last_farm_income,
+		"freight_income": last_freight_income,
 		"road_upkeep": last_road_upkeep,
 		"utility_upkeep": last_utility_upkeep,
 		"service_upkeep": last_service_upkeep,
