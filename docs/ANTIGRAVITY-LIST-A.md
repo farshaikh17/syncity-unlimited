@@ -58,5 +58,8 @@ The first version of the older jobs is built and in `claude/final`; redo a look 
 
 When these are done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
 
+## Last job: more maps (start only when the job lists are done and there is a build that can be played)
+Several more regions of different kinds in the approved map style, each with its own sample cities, and the existing Mumbai map (`assets/maps/mumbai.bin`) opened from the same region screen. Check first what already works and reuse it. Keep the approved map look as it is, and add little to the game size.
+
 ## Fallback, so no run ends with nothing (about 40 hours)
 After the list: (1) play-test `claude/final` yourself, one system at a time (roads, zoning, services, money, transport, save and load, settings), and fix each fault with a test; (2) check the Drive folder REPAIRS again and bring in new repairs; (3) menu icons Gemini saves in Results 2 / ICONS: put them on the build menu entries that have no clear picture.
