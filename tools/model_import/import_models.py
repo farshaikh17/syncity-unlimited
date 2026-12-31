@@ -271,6 +271,19 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     denied = load_patterns(os.path.join(here, "not_approved.txt"))
     by_hand = {p for p, _ in load_patterns(os.path.join(here, "handled_by_hand.txt"))}
+    # Only models the owner approved (docs/APPROVED-MODELS.md, via build_approved.py) may be connected.
+    allow, block = [], []
+    approved_file = os.path.join(here, "approved_ids.txt")
+    if os.path.exists(approved_file):
+        for ln in open(approved_file, encoding="utf-8"):
+            ln = ln.strip()
+            if ln and not ln.startswith("#"):
+                (block if ln.startswith("!") else allow).append(ln.lstrip("!"))
+
+    def is_approved(mid):
+        if any(fnmatch.fnmatch(mid, b) for b in block):
+            return False
+        return any(fnmatch.fnmatch(mid, a) or (("*" not in a) and mid.startswith(a + "_")) for a in allow)
 
     have = ids_in_tree(os.path.join(repo, OWNER))
     services = read_json(os.path.join(repo, "data", "services.json"), {})
@@ -320,6 +333,9 @@ def main():
         why = next((w for pat, w in denied if fnmatch.fnmatch(model_id, pat)), None)
         if why is not None:
             left_out.append((model_id, "not approved yet: " + why))
+            continue
+        if allow and not is_approved(model_id):
+            left_out.append((model_id, "not on the list of approved models (docs/APPROVED-MODELS.md)"))
             continue
         src_dir = os.path.join(src_owner, folder)
         info, problem = check_files(src_dir, model_id)
