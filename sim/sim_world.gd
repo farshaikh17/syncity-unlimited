@@ -1052,7 +1052,8 @@ func apply_land_rules() -> void:
 	if wide.land_from_region and wide.region_land_version == RegionLand.NATURAL_VERSION and wide.plot_id >= 0:
 		var natural: RegionNatural = RegionNatural.of(wide.region_seed)
 		if wide.plot_id < natural.plots.size():
-			terrain.outside = natural.outside_mask(wide.plot_id, width, height)
+			var bought: Rect2i = Rect2i(wide.land_rect.position * RegionLand.CELL_TILES, wide.land_rect.size * RegionLand.CELL_TILES)
+			terrain.outside = natural.outside_mask(wide.plot_id, width, height, bought)
 
 
 func _handle_bulldoze(payload: Dictionary) -> bool:

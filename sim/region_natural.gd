@@ -479,17 +479,66 @@ func forest_at(x: float, y: float) -> bool:
 	return true
 
 
-## One byte for each tile of the city map on a plot: 1 where it lies outside the city limits.
-func outside_mask(plot: int, width: int, height_tiles: int) -> PackedByteArray:
+## One byte for each tile of the city map on a plot: 1 where it lies outside the city limits. `bought` is the region tiles
+## the city map covers now. On every side where it reaches past the land the city started with, the limits open out on that
+## side until they meet a highway, a railway or another land.
+func outside_mask(plot: int, width: int, height_tiles: int, bought: Rect2i = Rect2i()) -> PackedByteArray:
 	var out: PackedByteArray = PackedByteArray()
 	out.resize(width * height_tiles)
 	var poly: PackedVector2Array = plots[plot]["poly"] as PackedVector2Array
-	var origin: Vector2 = _rects[plot].position
+	var first: Rect2 = _rects[plot]
+	var origin: Vector2 = first.position if bought.size == Vector2i.ZERO else Vector2(bought.position)
 	for y: int in range(height_tiles):
 		for x: int in range(width):
 			if not Geometry2D.is_point_in_polygon(origin + Vector2(x + 0.5, y + 0.5), poly):
 				out[y * width + x] = 1
+	if bought.size != Vector2i.ZERO:
+		_open_bought(plot, out, width, height_tiles, Rect2i(Vector2i(origin), Vector2i(width, height_tiles)))
 	return out
+
+
+func _open_bought(plot: int, out: PackedByteArray, width: int, height_tiles: int, area: Rect2i) -> void:
+	var first: Rect2 = _rects[plot]
+	var middle: Vector2 = first.get_center()
+	var west: bool = area.position.x < first.position.x
+	var east: bool = area.end.x > first.end.x
+	var north: bool = area.position.y < first.position.y
+	var south: bool = area.end.y > first.end.y
+	if not (west or east or north or south):
+		return
+	var barrier: PackedByteArray = PackedByteArray()
+	barrier.resize(out.size())
+	for piece: Dictionary in tile_paths(area):
+		for t: Vector2i in piece["path"] as Array[Vector2i]:
+			if t.x >= 0 and t.y >= 0 and t.x < width and t.y < height_tiles:
+				barrier[t.y * width + t.x] = 1
+	var open: PackedInt32Array = PackedInt32Array()
+	for i: int in range(out.size()):
+		if out[i] == 0:
+			open.append(i)
+	var head: int = 0
+	while head < open.size():
+		var i: int = open[head]
+		head += 1
+		var x: int = i % width
+		var y: int = i / width
+		for n: Vector2i in [Vector2i(x - 1, y), Vector2i(x + 1, y), Vector2i(x, y - 1), Vector2i(x, y + 1)]:
+			if n.x < 0 or n.y < 0 or n.x >= width or n.y >= height_tiles:
+				continue
+			var j: int = n.y * width + n.x
+			if out[j] == 0 or barrier[j] == 1:
+				continue
+			var at: Vector2 = Vector2(area.position + n) + Vector2(0.5, 0.5)
+			if not ((west and at.x < middle.x) or (east and at.x >= middle.x) or (north and at.y < middle.y) or (south and at.y >= middle.y)):
+				continue
+			var taken: bool = false
+			for other: int in range(plots.size()):
+				if other != plot and _rects[other].has_point(at) and Geometry2D.is_point_in_polygon(at, plots[other]["poly"] as PackedVector2Array):
+					taken = true
+			if taken:
+				continue
+			out[j] = 0
+			open.append(j)
 
 
 ## The routes inside a rectangle of the region, as paths of tiles of that rectangle that only step straight on, never across

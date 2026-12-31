@@ -55,3 +55,28 @@ static func run(assert_fn: Callable) -> void:
 		outside += world.terrain.outside[i]
 	var share: float = float(outside) / float(dims.x * dims.y)
 	assert_fn.call(share > 0.03 and share < 0.4, "Random region: the land's shape limits the city (%d%% outside)" % int(share * 100.0))
+
+	# Buying land: the limits open out on that side up to the highway or railway, and streets stay joined to the highway.
+	world.funds = 1000000000
+	var streets: Array[Vector2i] = []
+	for t: Vector2i in world.road_graph.extras.historic.keys():
+		for d: Vector2i in CityStart.DIRS:
+			if world.command_bus.place_road(t + d, t + d * 6, "street") and world.road_graph.connects(t, t + d):
+				streets.append(t + d)
+				break
+		if streets.size() >= 3:
+			break
+	var free: int = MapGrowth.free_tiles(world, "west")
+	assert_fn.call(MapGrowth.why_not(world, "west", region) == "" and free > 5000, "Random region: a city can buy more land (%d more tiles)" % free)
+	var before: int = world.terrain.outside.count(0)
+	var grown: SimWorld = MapGrowth.grow(world, "west", origin)
+	grown.wide.land_rect = region.grow_plot(0, "west")
+	grown.apply_land_rules()
+	assert_fn.call(grown.terrain.outside.count(0) == before + free, "Random region: the bought land is inside the city limits")
+	var unlaid: int = 0
+	for piece: Dictionary in natural.tile_paths(Rect2i(region.plot_origin(0), Vector2i(grown.width, grown.height))):
+		if str(piece["kind"]) == "road":
+			for t: Vector2i in piece["path"] as Array[Vector2i]:
+				unlaid += 0 if grown.road_graph.has_road(t) else 1
+	assert_fn.call(unlaid == 0, "Random region: the highway carries on as the map draws it (%d missing)" % unlaid)
+	assert_fn.call(not streets.is_empty() and CityStart.has_highway_connection(grown), "Random region: streets stay joined to the highway after buying land")

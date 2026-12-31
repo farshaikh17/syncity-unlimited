@@ -277,7 +277,7 @@ func why_not_grow(plot_id: int, side: String) -> String:
 	if not Rect2i(0, 0, cols, rows).encloses(strip):
 		return "This is the edge of the region"
 	if layout == "natural":
-		return "Highways, railways and other lands surround your city limits. Its land cannot be made bigger"
+		return "" # how much of the strip is free is measured by MapGrowth.free_tiles
 	if layout == "nine":
 		for y: int in range(strip.position.y, strip.end.y):
 			for x: int in range(strip.position.x, strip.end.x):
@@ -297,7 +297,8 @@ func grow_plot(plot_id: int, side: String) -> Rect2i:
 	var strip: Rect2i = _strip(plot_id, side)
 	for p: Dictionary in plots:
 		var r: Rect2i = p["rect"] as Rect2i
-		if int(p["id"]) == plot_id or not r.intersects(strip):
+		# Natural lands keep their drawn shapes; the buyer's limits stop at them.
+		if layout == "natural" or int(p["id"]) == plot_id or not r.intersects(strip):
 			continue
 		var best: Rect2i = Rect2i(r.position, Vector2i.ZERO)
 		for piece: Rect2i in [Rect2i(r.position.x, r.position.y, strip.position.x - r.position.x, r.size.y), Rect2i(strip.end.x, r.position.y, r.end.x - strip.end.x, r.size.y),

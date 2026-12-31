@@ -7,6 +7,8 @@ const SIDES: Array[String] = ["north", "east", "south", "west"]
 const STRIP: int = RegionLand.CELL_TILES
 const MAX_TILES: int = 512
 const PRICE_PER_TILE: int = 3
+## A shaped city land is only sold a side that adds at least this many tiles inside its limits.
+const MIN_FREE: int = 600
 ## The new land meets the old edge exactly and reaches its own height this many tiles further on.
 const BLEND: int = 14
 ## Half the width of the level ground laid for a road that carries on, and how far it eases back into the landscape.
@@ -22,7 +24,41 @@ static func new_size(world: SimWorld, side: String) -> Vector2i:
 
 
 static func price(world: SimWorld, side: String) -> int:
+	if _natural(world) != null:
+		return free_tiles(world, side) * PRICE_PER_TILE
 	return STRIP * (world.width if side == "north" or side == "south" else world.height) * PRICE_PER_TILE
+
+
+## A city on a shaped land of the random region, or null for any other city.
+static func _natural(world: SimWorld) -> RegionNatural:
+	if not world.wide.land_from_region or world.wide.region_land_version != RegionLand.NATURAL_VERSION or world.wide.plot_id < 0:
+		return null
+	return RegionNatural.of(world.wide.region_seed)
+
+
+## Region tiles the city map covers now.
+static func _covered(world: SimWorld) -> Rect2i:
+	var rect: Rect2i = world.wide.land_rect
+	if rect.size == Vector2i.ZERO:
+		rect = _natural(world).plots[world.wide.plot_id]["rect"] as Rect2i
+	return Rect2i(rect.position * RegionLand.CELL_TILES, rect.size * RegionLand.CELL_TILES)
+
+
+## How many more tiles a shaped city land would get inside its limits by buying on this side.
+static func free_tiles(world: SimWorld, side: String) -> int:
+	var key: String = "%d:%d:%s:%s" % [world.wide.region_seed, world.wide.plot_id, _covered(world), side]
+	if not _free.has(key):
+		var area: Rect2i = _covered(world)
+		var bigger: Rect2i = area
+		if side == "north" or side == "west":
+			bigger.position -= Vector2i(0, STRIP) if side == "north" else Vector2i(STRIP, 0)
+		bigger.size += Vector2i(0, STRIP) if side == "north" or side == "south" else Vector2i(STRIP, 0)
+		var mask: PackedByteArray = _natural(world).outside_mask(world.wide.plot_id, bigger.size.x, bigger.size.y, bigger)
+		_free[key] = maxi(0, mask.count(0) - world.terrain.outside.count(0))
+	return int(_free[key])
+
+
+static var _free: Dictionary = {}
 
 
 ## Why the city can't buy this land, or "" when it can. `region` is null for a city on land of its own.
@@ -36,6 +72,8 @@ static func why_not(world: SimWorld, side: String, region: RegionMap) -> String:
 		var taken: String = region.why_not_grow(world.wide.plot_id, side)
 		if taken != "":
 			return taken
+	if _natural(world) != null and free_tiles(world, side) < MIN_FREE:
+		return "The highway or the railway runs along that side. There is no free land to buy there"
 	if world.funds < price(world, side) and not world.cheats.unlimited_money:
 		return "You do not have enough money"
 	return ""
@@ -75,6 +113,8 @@ static func grow(world: SimWorld, side: String, region_origin: Vector2i = Vector
 	var size: Vector2i = new_size(world, side)
 	var by: Vector2i = Vector2i(STRIP if side == "west" else 0, STRIP if side == "north" else 0)
 	var data: Dictionary = SaveLoad.save_to_dict(world)
+	var natural: RegionNatural = _natural(world)
+	var covered: Rect2i = _covered(world) if natural != null else Rect2i()
 	var roads: Array[Vector2i] = _crossings(world.road_graph.tile_layer, world, side)
 	var power: Array[Vector2i] = _crossings(world.utilities.power_lines, world, side)
 	var water: Array[Vector2i] = _crossings(world.utilities.water_pipes, world, side)
@@ -118,7 +158,9 @@ static func grow(world: SimWorld, side: String, region_origin: Vector2i = Vector
 	grown.traffic.step(grown)
 	grown.services.dirty = true
 	grown.utilities.dirty = true
-	_run_on(grown, side, by, roads, power, water)
+	_run_on(grown, side, by, roads, power, water, natural != null)
+	if natural != null:
+		_grow_natural(grown, natural, Rect2i(covered.position - by, size), Rect2i(by, old))
 	grown.neighbours.refresh_connections(grown)
 	return grown
 
@@ -141,12 +183,14 @@ static func _outward(side: String) -> Vector2i:
 
 
 ## Roads, power lines and pipes that ran out over the old edge carry on to the new one, so the city stays connected. Free.
-static func _run_on(world: SimWorld, side: String, by: Vector2i, roads: Array[Vector2i], power: Array[Vector2i], water: Array[Vector2i]) -> void:
+static func _run_on(world: SimWorld, side: String, by: Vector2i, roads: Array[Vector2i], power: Array[Vector2i], water: Array[Vector2i], shaped: bool = false) -> void:
 	var out: Vector2i = _outward(side)
 	var funds: int = world.funds
 	for t: Vector2i in roads:
 		var moved: Vector2i = t + by
 		if CityStart.is_historic_highway(world, moved):
+			if shaped:
+				continue # laid along the region's own curve below
 			var ext: Array[Vector2i] = []
 			for step: int in range(1, STRIP + 1):
 				ext.append(moved + out * step)
@@ -159,8 +203,42 @@ static func _run_on(world: SimWorld, side: String, by: Vector2i, roads: Array[Ve
 			for step: int in range(1, STRIP + 1):
 				world.funds = 1000000000
 				world.utilities.place_utility(t + by + out * step, str(line[1]), world)
-	_extend_external_rails(world, side, out)
+	if not shaped:
+		_extend_external_rails(world, side, out)
 	world.funds = funds
+
+
+## A shaped city land on the random region: the new ground gets the map's own forest, highways and railways, and the city
+## limits open out. `area` is in region tiles, `old` is where the old map now sits.
+static func _grow_natural(world: SimWorld, natural: RegionNatural, area: Rect2i, old: Rect2i) -> void:
+	var funds: int = world.funds
+	var founded: bool = world.wide.founded
+	world.wide.land_rect = Rect2i(area.position / RegionLand.CELL_TILES, area.size / RegionLand.CELL_TILES)
+	for y: int in range(area.size.y):
+		for x: int in range(area.size.x):
+			var t: Vector2i = Vector2i(x, y)
+			if not old.has_point(t) and not world.terrain.is_water_tile(x, y) and natural.forest_at(area.position.x + x + 0.5, area.position.y + y + 0.5):
+				world.wide.set_forest(t, true)
+	# The old railway ends are replaced by the longer pieces of the same route.
+	var train: Dictionary = world.transit.tracks.get("train", {}) as Dictionary
+	for i: int in range(world.transit.external_rails.size() - 1, -1, -1):
+		var entry: Dictionary = world.transit.external_rails[i]
+		if not bool(entry.get("historic", false)):
+			continue
+		for t: Vector2i in entry["path"]:
+			var left: int = int(train.get(t, 0)) - 1
+			if left > 0:
+				train[t] = left
+			else:
+				train.erase(t)
+			world.transit.historic_rail.erase(t)
+		world.transit.external_rails.remove_at(i)
+	world.transit.tracks["train"] = train
+	CityStart.lay_natural_routes(world, natural, area.position)
+	world.transit._revision += 1
+	world.funds = funds
+	world.wide.founded = founded
+	world.apply_land_rules()
 
 
 static func _extend_external_rails(world: SimWorld, side: String, out: Vector2i) -> void:

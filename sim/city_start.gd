@@ -236,12 +236,33 @@ static func setup_natural(world: SimWorld, land: RegionLand, origin: Vector2i) -
 		for x: int in range(world.width):
 			if not world.terrain.is_water_tile(x, y) and natural.forest_at(origin.x + x + 0.5, origin.y + y + 0.5):
 				world.wide.set_forest(Vector2i(x, y), true)
+	var laid: Dictionary = lay_natural_routes(world, natural, origin)
+	world.funds = funds_before
+	world.wide.founded = founded_before
+	return laid
+
+
+## The region's highways and railways across the whole city map, which starts at `origin`.
+static func lay_natural_routes(world: SimWorld, natural: RegionNatural, origin: Vector2i) -> Dictionary:
 	var highways: Array[Array] = []
 	var rails: Array[Array] = []
 	for piece: Dictionary in natural.tile_paths(Rect2i(origin, Vector2i(world.width, world.height))):
 		var path: Array[Vector2i] = piece["path"]
 		if str(piece["kind"]) == "road":
+			# Highway that is already there keeps its ramps, where the city's streets join it.
+			var kept: Dictionary = {}
+			for t: Vector2i in path:
+				if world.road_graph.extras.historic.has(t):
+					kept[t] = world.road_graph.extras.levels.get(t, RoadGraph.LEVEL_GROUND)
 			place_highway_corridor(world, path, true)
+			for t: Vector2i in kept:
+				if int(kept[t]) == RoadGraph.LEVEL_GROUND:
+					world.road_graph.extras.levels.erase(t)
+				else:
+					world.road_graph.extras.levels[t] = kept[t]
+			if not kept.is_empty():
+				world.road_graph.rebuild_graph()
+				world.neighbours.refresh_connections(world)
 			# Tiles step like a staircase; the road is drawn along the map's own curve.
 			var bends: PackedVector2Array = _onto_route(natural, "road", path, origin)
 			for i: int in range(path.size()):
@@ -256,8 +277,6 @@ static func setup_natural(world: SimWorld, land: RegionLand, origin: Vector2i) -
 			world.transit.add_external_rail(side, path, true)
 			world.transit.external_rails.back()["offsets"] = _onto_route(natural, "rail", path, origin)
 			rails.append(path)
-	world.funds = funds_before
-	world.wide.founded = founded_before
 	return {"highways": highways, "rails": rails}
 
 

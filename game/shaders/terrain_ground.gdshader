@@ -13,6 +13,10 @@ global uniform float season_autumn;
 global uniform float season_bare;
 uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
+// The region map draws with this same shader at a smaller scale, so land looks alike there and inside a city.
+uniform float map_metres = 1.0; // metres of ground per world unit across
+uniform float map_height = 1.0; // world units of height per metre
+uniform float map_mode = 0.0;
 
 // Lightweight CC0 albedo maps (ambientCG, credited in assets/CREDITS.md) gated by distance and surface weight
 // so integrated GPUs (Intel UHD) only fetch the texture actually visible on each pixel.
@@ -32,18 +36,23 @@ uniform vec3 col_rock : source_color = vec3(0.37, 0.36, 0.34);
 
 varying vec3 v_world_pos;
 varying vec3 v_world_norm;
+varying float v_forest;
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_norm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_forest = COLOR.a;
 }
 
 void fragment() {
-	vec2 xz = v_world_pos.xz;
-	float rel_h = v_world_pos.y - sea_level;
+	vec2 xz = v_world_pos.xz * map_metres;
+	float ground_y = v_world_pos.y / map_height;
+	float rel_h = ground_y - sea_level;
 	vec3 wn = normalize(v_world_norm);
+	// Heights are drawn taller than they are on the region map; slopes are judged at their true steepness.
+	wn = normalize(vec3(wn.x, wn.y * map_metres * map_height, wn.z));
 	float slope = clamp(1.0 - max(wn.y, 0.0), 0.0, 1.0);
-	float cam_dist = length(CAMERA_POSITION_WORLD - v_world_pos);
+	float cam_dist = length(CAMERA_POSITION_WORLD - v_world_pos) * map_metres;
 
 	// 4 cheap value-noise reads drive broad fields, meadow patches, organic soil/beach edges, and micro breakup
 	// at every distance without tiling or heavy anisotropic fetches.
@@ -126,8 +135,8 @@ void fragment() {
 
 	// Apply stratified rock faces.
 	if (rock_w > 0.01) {
-		float strata = sin(v_world_pos.y * 0.85 + n_macro * 2.2) * 0.08 + (n_fine - 0.5) * 0.10;
-		vec3 r_raw = texture(rock_tex, xz * 0.05 + v_world_pos.y * 0.02).rgb;
+		float strata = sin(ground_y * 0.85 + n_macro * 2.2) * 0.08 + (n_fine - 0.5) * 0.10;
+		vec3 r_raw = texture(rock_tex, xz * 0.05 + ground_y * 0.02).rgb;
 		float r_luma = dot(r_raw, vec3(0.299, 0.587, 0.114));
 		col = mix(col, col_rock * (0.86 + strata + n_patch * 0.18) * clamp(0.6 + r_luma * 1.1, 0.7, 1.35), rock_w);
 		rough = mix(rough, 0.84, rock_w);
@@ -169,6 +178,12 @@ void fragment() {
 		float cn = noise2(cuv);
 		float c_mask = smoothstep(0.50, 0.74, cn) * cloud_shadow_strength;
 		col *= (1.0 - c_mask);
+	}
+
+	if (map_mode > 0.5) {
+		// Seen from the region map: woodland floor under the forests and deeper colour under the sea.
+		col = mix(col, col * vec3(0.62, 0.76, 0.66), smoothstep(0.2, 0.8, v_forest));
+		col = mix(col, vec3(0.04, 0.17, 0.31), clamp(-rel_h / 5.0, 0.0, 1.0));
 	}
 
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));

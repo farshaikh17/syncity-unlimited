@@ -236,13 +236,7 @@ func _build_terrain(key: String) -> void:
 	print("REGION TERRAIN heights %d ms, total %d ms, %d x %d points" % [heights_ms, Time.get_ticks_msec() - started, _nx, _nz])
 	var terrain := MeshInstance3D.new()
 	terrain.mesh = cached["mesh"]
-	terrain.material_override = _terrain_material()
-	if _scenery != null:
-		var look: ShaderMaterial = terrain.material_override as ShaderMaterial
-		look.set_shader_parameter("natural", 1.0)
-		look.set_shader_parameter("grass_tex", load("res://assets/textures/grass_01/color.jpg"))
-		look.set_shader_parameter("rock_tex", load("res://assets/textures/rock_01/color.jpg"))
-		look.set_shader_parameter("sand_tex", load("res://assets/textures/sand_01/color.jpg"))
+	terrain.material_override = _ground_material() if _scenery != null else _terrain_material()
 	_scene.add_child(terrain)
 	# Water over the seas and rivers.
 	var water := MeshInstance3D.new()
@@ -294,8 +288,9 @@ func _build_terrain(key: String) -> void:
 	sun.light_energy = 1.05
 	sun.shadow_enabled = false
 	if _scenery != null:
-		sun.light_color = Color(1.0, 0.93, 0.82)
-		sun.light_energy = 1.35
+		# The same warm sun, film response and colour strength as inside a city (day_night.gd).
+		sun.light_color = Color(1.0, 0.95, 0.84)
+		sun.light_energy = 2.0
 		sun.shadow_enabled = true
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		sun.directional_shadow_max_distance = 3600.0
@@ -309,6 +304,15 @@ func _build_terrain(key: String) -> void:
 	env.ambient_light_energy = 0.5
 	env.fog_enabled = false
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	if _scenery != null:
+		env.ambient_light_energy = 0.6
+		env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		env.tonemap_exposure = 0.96
+		env.tonemap_white = 6.0
+		env.adjustment_enabled = true
+		env.adjustment_brightness = 1.02
+		env.adjustment_contrast = 1.15
+		env.adjustment_saturation = 1.15
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_scene.add_child(we)
@@ -336,7 +340,23 @@ func _sample_heights() -> PackedFloat32Array:
 	return out
 
 
+## Metres of real ground in one tile, which is one unit of this map.
+const METRES_PER_TILE: float = 8.0
+
 static var _terrain_shader: Shader
+
+
+## The city's own ground shader and photo textures, drawn at the region map's scale.
+func _ground_material() -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/terrain_ground.gdshader")
+	m.set_shader_parameter("col_grass_lush", MapView.GRASS_LUSH)
+	m.set_shader_parameter("col_grass_fresh", MapView.GRASS_FRESH)
+	for pair: Array in [["grass_lush_tex", "grass_01"], ["sand_tex", "sand_01"], ["soil_tex", "soil_01"], ["rock_tex", "rock_01"]]:
+		m.set_shader_parameter(str(pair[0]), load("res://assets/textures/%s/color.jpg" % str(pair[1])))
+	m.set_shader_parameter("map_metres", METRES_PER_TILE)
+	m.set_shader_parameter("map_height", VS)
+	m.set_shader_parameter("map_mode", 1.0)
+	return m
 
 
 func _terrain_material() -> ShaderMaterial:
@@ -353,11 +373,6 @@ const TERRAIN_SHADER: String = """
 shader_type spatial;
 render_mode specular_disabled;
 uniform float vs = 0.9;
-uniform float natural = 0.0;
-uniform sampler2D grass_tex : source_color, repeat_enable, filter_linear_mipmap;
-uniform sampler2D rock_tex : source_color, repeat_enable, filter_linear_mipmap;
-uniform sampler2D sand_tex : source_color, repeat_enable, filter_linear_mipmap;
-varying float in_land;
 varying vec3 wp;
 varying vec3 wn;
 varying float forest;
@@ -365,7 +380,6 @@ void vertex() {
 	wp = VERTEX;
 	wn = NORMAL;
 	forest = COLOR.a;
-	in_land = COLOR.r;
 }
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -403,22 +417,6 @@ void fragment() {
 	col = mix(col, rock, rock_m);
 	float snow = smoothstep(72.0, 80.0, h + (g2 - 0.5) * 5.0) * (1.0 - smoothstep(0.30, 0.50, slope));
 	col = mix(col, vec3(0.95, 0.96, 0.98), snow);
-	if (natural > 0.5) {
-		// Patchwork fields with hedges on the flat open country, and the game's own grass, rock and sand surfaces.
-		vec2 w = wp.xz + vec2(vnoise(wp.xz * 0.008), vnoise(wp.xz * 0.008 + 31.0)) * 60.0;
-		vec2 f = vec2(w.x * 0.91 + w.y * 0.41, -w.x * 0.41 + w.y * 0.91) / vec2(34.0, 22.0);
-		float pick = h21(floor(f));
-		float farm = smoothstep(0.50, 0.56, vnoise(wp.xz * 0.006 + 7.0)) * step(slope, 0.05) * step(0.8, h) * step(h, 8.0) * step(forest, 0.2) * step(in_land, 0.5) * (1.0 - rock_m);
-		vec3 crop = pick < 0.2 ? vec3(0.62, 0.53, 0.24) : pick < 0.4 ? vec3(0.34, 0.47, 0.13) : pick < 0.55 ? vec3(0.50, 0.33, 0.19) : pick < 0.7 ? vec3(0.74, 0.65, 0.30) : pick < 0.85 ? vec3(0.22, 0.42, 0.12) : vec3(0.50, 0.55, 0.26);
-		crop *= 0.9 + 0.1 * sin(f.y * 38.0);
-		vec2 e = abs(f - floor(f + 0.5));
-		float hedge = 1.0 - step(0.035, e.x) * step(0.055, e.y);
-		col = mix(col, mix(crop, vec3(0.13, 0.25, 0.08), hedge), farm);
-		float grass = dot(texture(grass_tex, wp.xz / 26.0).rgb, vec3(0.333));
-		float stone = dot(texture(rock_tex, vec2(wp.x + wp.y, wp.z) / 42.0).rgb, vec3(0.333));
-		float grit = dot(texture(sand_tex, wp.xz / 20.0).rgb, vec3(0.333));
-		col *= mix(mix(0.68 + grass * 2.2, 0.45 + stone * 2.4, rock_m), 0.6 + grit * 1.1, shore) * 0.9;
-	}
 	float depth_m = clamp(-h / 7.0, 0.0, 1.0);
 	vec3 under = mix(vec3(0.58, 0.54, 0.38), vec3(0.04, 0.17, 0.31), min(1.0, depth_m * 1.5));
 	col = mix(col, under, step(h, 0.0));
@@ -462,18 +460,13 @@ func _terrain_mesh() -> ArrayMesh:
 			var f: float = clampf(_forest_value(gx, gz) * 2.4 - 0.1, 0.0, 1.0)
 			if h < 1.6 or h > 50.0 or slope > 0.2:
 				f = 0.0
-			var on_land: float = 0.0
 			if _scenery != null:
 				var natural: RegionNatural = _scenery.natural
 				var wooded: float = 0.0
 				for near: Vector2 in [Vector2.ZERO, Vector2(9, 3), Vector2(-9, -3), Vector2(-3, 9), Vector2(3, -9)]:
 					wooded += 0.2 if natural.forest_at(gx + near.x, gz + near.y) else 0.0
 				f = wooded * 0.75 if h >= 1.0 and h < 50.0 and slope < 0.3 else 0.0
-				for land_plot: Dictionary in natural.plots:
-					var cells: Rect2i = land_plot["rect"] as Rect2i
-					if Rect2(cells.position * RegionLand.CELL_TILES, cells.size * RegionLand.CELL_TILES).has_point(Vector2(gx, gz)) and Geometry2D.is_point_in_polygon(Vector2(gx, gz), land_plot["poly"] as PackedVector2Array):
-						on_land = 1.0
-			cols[idx] = Color(on_land, 0, 0, f)
+			cols[idx] = Color(0, 0, 0, f)
 	var indices: PackedInt32Array = PackedInt32Array()
 	indices.resize((_nx - 1) * (_nz - 1) * 6)
 	var k: int = 0
@@ -510,7 +503,7 @@ func _tree_transforms() -> Dictionary:
 		trees[s] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
-	var step: int = 6 if _scenery == null else 7
+	var step: int = 6 if _scenery == null else 4 # close to as thick as the woods inside a city
 	var w: int = _tiles_x
 	var d: int = _tiles_z
 	for gz: int in range(-MARGIN + 2, d + MARGIN - 2, step):
@@ -832,7 +825,7 @@ func _outlines() -> ArrayMesh:
 		var status: String = str(_region.plots[id]["status"])
 		var col: Color = Color(1.0, 0.82, 0.30, 0.95) if status == "player" else (Color(0.95, 0.96, 1.0, 0.9) if status == "town" else Color(0.75, 1.0, 0.70, 0.9))
 		if _scenery != null:
-			parts.append_array(_scenery.land(_land_poly(id), Color(col.r, col.g, col.b, 0.85), 0.05, 2.4))
+			parts.append_array(_scenery.land(_land_poly(id), Color(col.r, col.g, col.b, 0.85), 0.02, 2.4))
 			continue
 		parts.append(_fill_surface(id, Color(col.r, col.g, col.b, 0.13)))
 		parts.append(_draped_path(_outline_points(_plot_rect_tiles(id)), 2.6, 1.6, col, true, 6.0, false))
