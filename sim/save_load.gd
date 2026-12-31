@@ -74,6 +74,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 			"last_road_upkeep": world.budget.last_road_upkeep,
 			"last_utility_upkeep": world.budget.last_utility_upkeep,
 			"last_service_upkeep": world.budget.last_service_upkeep,
+			"last_freight_income": world.budget.last_freight_income,
 			"last_net": world.budget.last_net,
 			"months_in_bankruptcy": world.budget.months_in_bankruptcy,
 			"bankruptcy_enabled": world.budget.bankruptcy_enabled,
@@ -175,6 +176,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.budget.last_road_upkeep = int(b_data.get("last_road_upkeep", 0))
 	world.budget.last_utility_upkeep = int(b_data.get("last_utility_upkeep", 0))
 	world.budget.last_service_upkeep = int(b_data.get("last_service_upkeep", 0))
+	world.budget.last_freight_income = int(b_data.get("last_freight_income", 0))
 	world.budget.last_net = int(b_data.get("last_net", 0))
 	world.budget.months_in_bankruptcy = int(b_data.get("months_in_bankruptcy", 0))
 	world.budget.bankruptcy_enabled = bool(b_data.get("bankruptcy_enabled", true))
