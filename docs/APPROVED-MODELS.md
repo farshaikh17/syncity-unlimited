@@ -297,3 +297,218 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - REJECT: l2_19_grocery_stores*
 - REJECT: l5_18_small_train_stations*
 - Notes: All 8 old v1 entries above remain blocked so only their approved X19–X25 redos are imported.
+
+### Batch 26 (2026-12-30, 10 copied from the Drive document PENDING VERDICTS)
+
+- APPROVE: l5_61_birds_sample | folder: street_items | catalogue: none
+- APPROVE: l2_5b_low_wealth_corner_houses_v2* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: l2_4b_chawl_courtyard_blocks_v2* | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: l4_7b_civic_post_office_v2* | folder: services | catalogue: none
+- APPROVE: l4_6b_civic_art_gallery_v2* | folder: services | catalogue: none
+- APPROVE: l4_5b_civic_museum_v2* | folder: services | catalogue: none
+- APPROVE: l4_4b_civic_library_v2* | folder: services | catalogue: none
+- APPROVE: sc52_hydroponic_glasshouse_farm | folder: industry | catalogue: {"type":"industry","density":2,"wealth":2}
+- APPROVE: sc51_hazardous_waste_depot | folder: services | catalogue: none
+- APPROVE: sc49_emerald_dome_capitol | folder: services | catalogue: none
+
+### Batch 27 (2026-12-30, 10 copied from the Drive document PENDING VERDICTS)
+
+- APPROVE: utility_recycling_centre_v2 | folder: services | catalogue: none
+- APPROVE: utility_garbage_incinerator_v2 | folder: services | catalogue: none
+- APPROVE: utility_garbage_dump_v2 | folder: services | catalogue: none
+- APPROVE: utility_water_treatment_plant_v2 | folder: services | catalogue: none
+- APPROVE: utility_desalination_plant_v2 | folder: services | catalogue: none
+- APPROVE: sc50_suncrest_spire_tower | folder: parks | catalogue: none
+- APPROVE: sc48_intercity_coach_terminal | folder: services | catalogue: none
+- APPROVE: sc47_skyview_residential_tower | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
+- APPROVE: l2_11_medium_wealth_midrise_flats* | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: l5_11_bus_lanes* | folder: street_items | catalogue: none
+
+### Batch 28 (2026-12-30, 10 copied from the Drive document PENDING VERDICTS)
+
+- APPROVE: l2_10_medium_wealth_walkup_flats* | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: l5_10_cycle_lanes* | folder: street_items | catalogue: none
+- APPROVE: l2_9_medium_wealth_townhouses* | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: l5_9_pedestrian_street* | folder: street_items | catalogue: none
+- APPROVE: sc46_defence_airbase_radar | folder: services | catalogue: none
+- APPROVE: sc45_secure_research_facility | folder: services | catalogue: none
+- APPROVE: l2_8_medium_wealth_duplexes* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
+- APPROVE: l5_8_dirt_and_farm_roads* | folder: street_items | catalogue: none
+- APPROVE: sc44_correctional_facility | folder: services | catalogue: none
+- APPROVE: sc43_harbourfront_casino_resort | folder: parks | catalogue: none
+
+### Batch 29 (2026-12-30, 10 copied from the Drive document PENDING VERDICTS)
+
+- APPROVE: sc41_grid_battery_storage_yard | folder: services | catalogue: none
+- APPROVE: sc42_geothermal_steam_plant | folder: services | catalogue: none
+- APPROVE: sc39_university_campus_hall | folder: services | catalogue: none
+- APPROVE: sc40_orbital_spaceport_center | folder: services | catalogue: none
+- APPROVE: sc38_harbor_arch_monument | folder: parks | catalogue: none
+- APPROVE: sc37_city_zoo_pavilion | folder: parks | catalogue: none
+- APPROVE: l2_7_medium_wealth_family_houses* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
+- APPROVE: l5_7_t_and_cross_junctions* | folder: street_items | catalogue: none
+- APPROVE: sc36_mayors_residence | folder: services | catalogue: none
+- APPROVE: sc35_major_city_stadium | folder: parks | catalogue: none
+
+### Batch 30 (2026-12-30, 10 copied from the Drive document PENDING VERDICTS)
+
+- APPROVE: l5_6_roundabouts_small_large* | folder: street_items | catalogue: none
+- APPROVE: l2_6_low_wealth_bungalows* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: sc33_elevated_metro_station | folder: services | catalogue: none
+- APPROVE: l5_5_highway_ramps_and_exits* | folder: street_items | catalogue: none
+- APPROVE: l2_5_low_wealth_corner_houses* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: sc31_farmers_market_hall | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: sc32_grand_convention_center | folder: services | catalogue: none
+- APPROVE: construction_power_station_v2_sample | folder: services | catalogue: none
+- APPROVE: damaged_tower_v2_sample | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
+- APPROVE: damaged_factory_v2_sample | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+
+### Batch 31 (2026-12-30, 1 copied from the Drive document PENDING VERDICTS)
+
+- APPROVE: damaged_shop_v2_sample | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+
+### Batch 32 (2026-12-30, 2 copied from the Drive document PENDING VERDICTS)
+
+- APPROVE: construction_factory_approved_v2_sample | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: construction_farm_building_v2_sample | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+
+### Batch 33 (2026-12-30, 2 copied from the Drive document PENDING VERDICTS)
+
+- APPROVE: damaged_power_station_v2_sample | folder: services | catalogue: none
+- APPROVE: construction_warehouse_v2_sample | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+
+### Batch 34 (2026-12-30, 133 copied from the Drive document PENDING VERDICTS)
+
+- APPROVE: l2_9b_medium_wealth_townhouses_v2* | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: l2_8b_medium_wealth_duplexes_v2* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
+- APPROVE: l5_5b_highway_ramps_exits_v2* | folder: street_items | catalogue: none
+- APPROVE: l5_4b_highway_v2* | folder: street_items | catalogue: none
+- APPROVE: l4_16b_civic_disaster_shelter_v2 | folder: services | catalogue: none
+- APPROVE: l4_17b_civic_ambulance_depot_v2 | folder: services | catalogue: none
+- APPROVE: l4_18b_civic_police_headquarters_v2 | folder: services | catalogue: none
+- APPROVE: l4_19b_civic_fire_headquarters_v2 | folder: services | catalogue: none
+- APPROVE: m1_1_civic_night_shelter | folder: services | catalogue: none
+- APPROVE: m1_2_civic_mayor_house | folder: services | catalogue: none
+- APPROVE: vehicles_cat1_cars_preview | folder: vehicles | catalogue: none
+- APPROVE: sc1_harbor_lighthouse | folder: services | catalogue: none
+- APPROVE: sc2_city_main_library | folder: services | catalogue: none
+- APPROVE: sc3_civic_courthouse | folder: services | catalogue: none
+- APPROVE: m1_3_civic_crematorium | folder: services | catalogue: none
+- APPROVE: m1_4_civic_visitor_centre | folder: services | catalogue: none
+- APPROVE: sc5_passenger_ferry_terminal | folder: services | catalogue: none
+- APPROVE: sc7_multi_story_parking_garage | folder: services | catalogue: none
+- APPROVE: sc8_regional_airport_terminal | folder: services | catalogue: none
+- APPROVE: v11_road_junctions | folder: street_items | catalogue: none
+- APPROVE: v12_flyovers_and_ramps | folder: street_items | catalogue: none
+- APPROVE: v14_wind_turbine_build_frames | folder: services | catalogue: none
+- APPROVE: 317_1_doors | folder: street_items | catalogue: none
+- APPROVE: sc6_waste_to_energy_recycling | folder: services | catalogue: none
+- APPROVE: v15_cemeteries_more | folder: services | catalogue: none
+- APPROVE: g6_sewage_water | folder: services | catalogue: none
+- APPROVE: g6_cemeteries | folder: services | catalogue: none
+- APPROVE: g_i13_005 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":3}
+- APPROVE: g_i13_004 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":3}
+- APPROVE: g_i13_003 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":3}
+- APPROVE: g_i13_002 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":3}
+- APPROVE: g_i13_001 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":3}
+- APPROVE: corner_home_06 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
+- APPROVE: corner_home_05 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
+- APPROVE: corner_home_04 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3}
+- APPROVE: corner_home_03 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: g_h31_005 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":1}
+- APPROVE: g_h31_004 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":1}
+- APPROVE: g_h31_003 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":1}
+- APPROVE: g_h31_002 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":1}
+- APPROVE: g_h31_001 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":1}
+- APPROVE: g_h23_005 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
+- APPROVE: g_h23_004 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
+- APPROVE: g_h23_003 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
+- APPROVE: g_h23_002 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
+- APPROVE: g_h23_001 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
+- APPROVE: corner_home_02 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: corner_home_01 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
+- APPROVE: farm_rice_04 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_rice_03 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_s13_005 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":3}
+- APPROVE: g_s13_004 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":3}
+- APPROVE: g_s13_003 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":3}
+- APPROVE: g_s13_002 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":3}
+- APPROVE: g_s13_001 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":3}
+- APPROVE: farm_rice_02 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_rice_01 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_wheat_06 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_wheat_05 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i12_005 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: g_i12_004 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: g_i12_003 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: g_i12_002 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: g_i12_001 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: g_h22_005 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: g_h22_004 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: g_h22_003 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: g_h22_002 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: g_h22_001 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: g_s12_005 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: g_s12_004 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: g_s12_003 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: g_s12_002 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: farm_wheat_04 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_wheat_03 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_wheat_02 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_wheat_01 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_h21_005 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: g_h21_004 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: g_h21_003 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: g_h21_002 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: g_h21_001 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1}
+- APPROVE: trade_depot | folder: services | catalogue: none
+- APPROVE: skyspire | folder: services | catalogue: none
+- APPROVE: g_h13_005 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3}
+- APPROVE: g_h13_004 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3}
+- APPROVE: g_h13_003 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3}
+- APPROVE: g_h13_002 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3}
+- APPROVE: g_h13_001 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3}
+- APPROVE: g_s12_001 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: g_i11_005 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_004 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_003 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_002 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_i11_001 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: g_s11_005 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: holo_plaza | folder: parks | catalogue: none
+- APPROVE: learning_spire | folder: services | catalogue: none
+- APPROVE: med_spire | folder: services | catalogue: none
+- APPROVE: science_lab | folder: services | catalogue: none
+- APPROVE: g_h12_005 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
+- APPROVE: g_h12_004 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
+- APPROVE: g_h12_003 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
+- APPROVE: g_h12_002 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
+- APPROVE: g_h12_001 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
+- APPROVE: zero_waste_tower | folder: services | catalogue: none
+- APPROVE: city_hall | folder: services | catalogue: none
+- APPROVE: sky_well | folder: services | catalogue: none
+- APPROVE: g_h11_005 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: g_h11_004 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: g_h11_003 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: g_h11_002 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: g_h11_001 | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: x7_cargo_panel_van_white_fix | folder: vehicles | catalogue: none
+- APPROVE: farm_field_veg_fix | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: x10_mansion_rotunda_palazzo_fix | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3}
+- APPROVE: g_s11_004 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: g_s11_003 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: g_s11_002 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: g_s11_001 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: fuel_refinery | folder: industry | catalogue: {"type":"industry","density":2,"wealth":2}
+- APPROVE: ore_mine | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: water_pipe | folder: services | catalogue: none
+- APPROVE: power_line | folder: services | catalogue: none
+- APPROVE: m1_8_parks_glass_gardens | folder: parks | catalogue: none
+- APPROVE: m1_7_future_mind_campus | folder: services | catalogue: none
+- APPROVE: m1_6_future_sky_tether | folder: services | catalogue: none
+- APPROVE: m1_5_tourism_theme_park | folder: parks | catalogue: none
+- APPROVE: m2_8_missing_monorail | folder: services | catalogue: none
+- APPROVE: m2_7_missing_skybridge | folder: services | catalogue: none
+- APPROVE: m2_6_missing_skytrain | folder: services | catalogue: none
+- APPROVE: m2_5_missing_highspeed | folder: services | catalogue: none
+- APPROVE: plastics_plant | folder: industry | catalogue: {"type":"industry","density":2,"wealth":2}
