@@ -96,7 +96,7 @@ S4. From `docs/PLAYTEST-2.md`, technical faults 1 to 6, 23, 31 and 32 are yours.
 10. Kinds of farm: wheat, vegetable, rice paddy, orchard, vineyard, dairy, chosen when placing and changeable later. Models come in `assets/models/owner/farms` as `farm_TYPE_PIECE_near.glb`.
 11. Make the model textures lighter: turn on compression for model textures, measure graphics memory before and after, show three views.
 12. Forest fire, flood and earthquake: improve the ones that exist.
-Speed is not yours: since 31 December it is in `docs/CHATGPT-LIST-4.md`.
+Speed is not yours: since 31 December it is in `docs/SAKSHI-LIST.md`.
 
 ## More jobs (29 December)
 Do these after the jobs above, in order. Check first: if the game already has it, test it, note that, and go on. Screens not yet approved by Safar get the working logic with the current plain look only.
