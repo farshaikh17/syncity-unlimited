@@ -225,6 +225,8 @@ func _ready() -> void:
 	# The region, not a spinning showcase city, is the title screen.
 	# A city from before the random maps would put the old square region on the first screen, so it opens from its
 	# own "Continue" button instead.
+	if last != null:
+		await _warm_loading_region(last, last.wide.region_seed)
 	if last != null and last.wide.region_seed != RegionLand.MUMBAI_SEED and RegionMap.load_or_create(last.wide.region_seed).layout != "natural":
 		main_menu.older_city = last.city_name
 		last = null
@@ -528,7 +530,7 @@ func _set_playing(on: bool) -> void:
 		vehicle_panel.visible = on
 	if person_panel != null:
 		person_panel.visible = on
-	camera_rig.input_enabled = on
+	camera_rig.input_enabled = on and not _loading_in_progress
 	tool_controller.set_process_unhandled_input(on)
 
 
@@ -682,6 +684,7 @@ func _load_city(path: String) -> void:
 	var played_path: String = path
 	var make_sample_copy: bool = SaveFiles.SAMPLE_CITIES.values().has(path)
 	if path == SaveFiles.RESIDENTIAL_SAMPLE and world.wide.land_from_region:
+		await _warm_loading_region(world, world.wide.region_seed)
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
 		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
 		if not copy_path.is_empty():
@@ -739,6 +742,7 @@ func _show_wait(text: String) -> void:
 		_loading_overlay = LoadingOverlay.new()
 		add_child(_loading_overlay)
 	_loading_in_progress = true
+	camera_rig.input_enabled = false
 	_loading_overlay.begin(text)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -759,6 +763,27 @@ func _loading_step(completed: int, message: String) -> void:
 	_loading_stage_name = message
 
 
+## Cold natural-region generation is pure data: do it on a private worker,
+## never touching the scene or shared cache until it has returned.
+func _warm_loading_region(world: SimWorld, seed: int) -> void:
+	if not _loading_in_progress or seed == RegionLand.MUMBAI_SEED or RegionNatural.is_cached(seed):
+		return
+	var saved_region: RegionMap = RegionMap.load_saved(seed)
+	if saved_region != null and saved_region.layout != "natural" and not (world.wide.land_from_region and world.wide.region_land_version == RegionLand.NATURAL_VERSION):
+		# Older packed regions with actual cities need no natural terrain.
+		return
+	var worker: Thread = Thread.new()
+	var error: Error = worker.start(func() -> RegionNatural: return RegionNatural.new(seed))
+	if error != OK:
+		# Normal synchronous generation remains the safe fallback.
+		return
+	while worker.is_alive():
+		await get_tree().process_frame
+	var natural: RegionNatural = worker.wait_to_finish() as RegionNatural
+	if natural != null:
+		RegionNatural.remember_prepared(natural)
+
+
 func _log_loading_stage() -> void:
 	if _loading_stage_started > 0:
 		print("LOAD STAGE ", _loading_stage_name, ": ", (Time.get_ticks_usec() - _loading_stage_started) / 1000.0, " ms")
@@ -769,6 +794,7 @@ func _finish_loading(success: bool = true) -> void:
 		return
 	_log_loading_stage()
 	_loading_in_progress = false
+	camera_rig.input_enabled = not main_menu.is_open()
 	_loading_overlay.finish(success)
 	if _quit_after_loading:
 		_quit_after_loading = false
@@ -1062,6 +1088,8 @@ func _back_from_city() -> bool:
 
 
 func bind_world(p_world: SimWorld) -> void:
+	await _loading_step(2, "Preparing region terrain...")
+	await _warm_loading_region(p_world, p_world.wide.region_seed if p_world.wide.region_seed != 0 else WorldHost.DEFAULT_REGION_SEED)
 	await _loading_step(2, "Drawing the terrain...")
 	consequence_card.hide()
 	sim_world = p_world
