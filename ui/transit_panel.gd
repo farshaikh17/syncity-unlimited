@@ -15,9 +15,20 @@ var _last_height: float = -1.0
 var _fare_task: Thread
 var _fare_request: Dictionary = {}
 var _fare_generation: int = 0
+var _controller: ToolController
+var _editing_id: int = -1
+var _edit_stops: Array = []
+var _edit_index: int = 0
+var _pick_action: String = ""
+var _edit_select: OptionButton
+var _edit_status: Label
+var _edit_apply: Button
+var _edit_remove: Button
 
 
-func setup(p_world: SimWorld, toolbar: BottomToolbar = null) -> void:
+func setup(p_world: SimWorld, toolbar: BottomToolbar = null, controller: ToolController = null) -> void:
+	_clear_edit()
+	_controller = controller
 	_fare_generation += 1
 	_world = p_world
 	if is_instance_valid(_toolbar) and _toolbar.cards_visibility_changed.is_connected(_on_cards_visibility):
@@ -82,7 +93,9 @@ func _build_ui() -> void:
 	add_child(_panel)
 	_panel.visibility_changed.connect(func() -> void:
 		if _panel.visible:
-			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14)))
+			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
+		else:
+			_clear_edit())
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_panel.add_child(box)
@@ -127,7 +140,9 @@ static func coverage_tip(line_count: int) -> String:
 	return "Tip: %d line%s so far. People change lines where two stops are at most 5 tiles apart, so let lines meet: buses through the homes, a metro or train between the parts of the city." % [line_count, "" if line_count == 1 else "s"]
 
 
-func _rebuild() -> void:
+func _rebuild(keep_edit: bool = false) -> void:
+	if not keep_edit:
+		_clear_edit()
 	if _world == null or _list == null:
 		return
 	_fare_generation += 1
@@ -265,6 +280,7 @@ func _apply_mode_fare(mode: String, fare: float) -> void:
 
 
 func _exit_tree() -> void:
+	_clear_edit()
 	# A detached job never reaches the live city or the scene tree.
 	if _fare_task != null:
 		_fare_task.wait_to_finish()
@@ -339,7 +355,151 @@ func _line_card(line: Dictionary) -> Control:
 	slider.value_changed.connect(func(v: float) -> void:
 		_world.command_bus.set_transit_line(id, {"fare": v})
 		fare_lbl.text = "$%.2f" % v)
+	if str(line["mode"]) != "skybridge" and is_instance_valid(_controller):
+		var edit: Button = UiTheme.button("Edit stops", func() -> void: _open_editor(id), "Add, move or remove stops on this line")
+		edit.name = "EditStops"
+		box.add_child(edit)
+		edit.disabled = id == _editing_id
+		if id == _editing_id:
+			box.add_child(_stop_editor(line))
 	return card
+
+
+func _open_editor(id: int) -> void:
+	_clear_edit()
+	_editing_id = id
+	_edit_stops = (_world.transit.lines[id]["stops"] as Array).duplicate()
+	_rebuild(true)
+	if is_inside_tree() and is_instance_valid(_edit_select):
+		_scroll.ensure_control_visible.call_deferred(_edit_apply)
+
+
+func _stop_editor(line: Dictionary) -> Control:
+	var box: VBoxContainer = VBoxContainer.new()
+	box.name = "StopEditor"
+	var help: Label = UiTheme.label("Choose a stop, then add after it, move it or remove it. Apply to change the line.", UiTheme.FONT_SMALL, UiTheme.MUTED)
+	if bool(line.get("auto", false)):
+		help.text += " Editing turns this automatic bus line into a manual route."
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(help)
+	_edit_select = OptionButton.new()
+	_edit_select.name = "StopSelect"
+	_edit_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(_edit_select)
+	_edit_select.item_selected.connect(func(index: int) -> void: _edit_index = index)
+	var locate: Button = UiTheme.button("Find selected stop", func() -> void:
+		if not _edit_stops.is_empty():
+			_controller.move_to_tile(_edit_stops[_edit_index]))
+	box.add_child(locate)
+	var actions: HBoxContainer = HBoxContainer.new()
+	box.add_child(actions)
+	var add: Button = UiTheme.button("Add after", func() -> void: _begin_pick("add"))
+	add.name = "AddStop"
+	actions.add_child(add)
+	var move: Button = UiTheme.button("Move", func() -> void: _begin_pick("move"))
+	move.name = "MoveStop"
+	actions.add_child(move)
+	_edit_remove = UiTheme.button("Delete", _delete_stop)
+	_edit_remove.name = "DeleteStop"
+	actions.add_child(_edit_remove)
+	_edit_status = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
+	_edit_status.name = "StopEditStatus"
+	_edit_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_edit_status)
+	var confirm: HBoxContainer = HBoxContainer.new()
+	box.add_child(confirm)
+	_edit_apply = UiTheme.button("Apply", _apply_stops)
+	_edit_apply.name = "ApplyStops"
+	confirm.add_child(_edit_apply)
+	var cancel: Button = UiTheme.button("Cancel", func() -> void: _rebuild())
+	cancel.name = "CancelStops"
+	confirm.add_child(cancel)
+	_refresh_editor()
+	return box
+
+
+func _clear_pick() -> void:
+	if is_instance_valid(_controller) and _controller.report_tile_pick == _accept_pick:
+		_controller.report_tile_pick = Callable()
+	_pick_action = ""
+
+
+func _clear_edit() -> void:
+	_clear_pick()
+	_editing_id = -1
+	_edit_stops.clear()
+	_edit_index = 0
+	_edit_select = null
+	_edit_status = null
+	_edit_apply = null
+	_edit_remove = null
+
+
+func _begin_pick(action: String) -> void:
+	if not is_instance_valid(_controller) or _editing_id < 0:
+		return
+	if action == "move" and _edit_stops.is_empty():
+		return
+	if action == "add" and _edit_stops.size() >= TransitSystem.MAX_STOPS:
+		_edit_status.text = "This line already has the maximum number of stops."
+		return
+	while _controller.put_tool_away():
+		pass
+	_pick_action = action
+	_controller.report_tile_pick = _accept_pick
+	_edit_status.text = "Click a tile on the map to %s the stop. Nothing is built until Apply." % ("add" if action == "add" else "move")
+	_edit_apply.disabled = true
+
+
+func _accept_pick(tile: Vector2i) -> void:
+	if not is_open() or _editing_id < 0 or _pick_action.is_empty():
+		_clear_pick()
+		return
+	if _pick_action == "add":
+		_edit_index = mini(_edit_index + 1, _edit_stops.size())
+		_edit_stops.insert(_edit_index, tile)
+	else:
+		_edit_stops[_edit_index] = tile
+	_clear_pick()
+	_refresh_editor()
+
+
+func _delete_stop() -> void:
+	_clear_pick()
+	if not _edit_stops.is_empty():
+		_edit_stops.remove_at(_edit_index)
+		_edit_index = maxi(0, mini(_edit_index, _edit_stops.size() - 1))
+	_refresh_editor()
+
+
+func _refresh_editor() -> void:
+	_edit_select.clear()
+	for i: int in range(_edit_stops.size()):
+		var tile: Vector2i = _edit_stops[i]
+		_edit_select.add_item("Stop %d — (%d, %d)" % [i + 1, tile.x, tile.y])
+	if not _edit_stops.is_empty():
+		_edit_select.select(_edit_index)
+	_edit_remove.disabled = _edit_stops.is_empty()
+	var info: Dictionary = _world.transit.edit_plan(_world, _editing_id, _edit_stops)
+	var changed: bool = _edit_stops != _world.transit.lines[_editing_id]["stops"]
+	_edit_apply.disabled = not changed or not bool(info["ok"]) or _world.funds < int(info["cost"])
+	if not bool(info["ok"]):
+		_edit_status.text = str(info["problem"])
+	elif not changed:
+		_edit_status.text = "No changes yet."
+	else:
+		_edit_status.text = "Additional cost: %s. Removed stops are not refunded." % UiTheme.money(int(info["cost"]))
+		if _world.funds < int(info["cost"]):
+			_edit_status.text += " Not enough funds."
+
+
+func _apply_stops() -> void:
+	if _editing_id < 0 or not _pick_action.is_empty():
+		return
+	if _world.command_bus.edit_transit_stops(_editing_id, _edit_stops):
+		_rebuild()
+	else:
+		_edit_status.text = _world.last_action_error
 
 
 func _update_numbers() -> void:
@@ -382,6 +542,7 @@ func get_window_control() -> Control:
 
 
 func close() -> void:
+	_clear_edit()
 	if _panel != null:
 		_panel.visible = false
 

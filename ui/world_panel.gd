@@ -26,6 +26,7 @@ var _goal_label: Label
 var _hint: Label
 var _timer: float = 0.0
 var _selected_district: int = 0
+var _district_feedback: Dictionary = {}
 var _radius: int = 3
 var _rebuild_districts: bool = true
 var _tab_boxes: Dictionary = {}
@@ -38,6 +39,8 @@ var _disaster_notice: Label
 
 func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView, p_weather_view: WeatherView) -> void:
 	_world = p_world
+	_selected_district = 0
+	_district_feedback.clear()
 	_tools = p_tools
 	_district_view = p_district_view
 	_weather_view = p_weather_view
@@ -210,9 +213,17 @@ func _process(delta: float) -> void:
 		alarm = ("WARNING: %s in %d day(s)" % [kind, int(ev["warn_days"])]) if str(ev["phase"]) == "warning" else ("%s!" % kind)
 	weather_changed.emit("%s, %s %d°C" % [w.season_name(), w.state_name().to_lower(), roundi(w.temperature)], alarm)
 	_update_goals()
-	if _rebuild_districts and _tabs.current_tab == TABS.find("Districts") and _panel.visible:
+	if _rebuild_districts and _tabs.current_tab == TABS.find("Districts") and _panel.visible and not _district_name_has_focus():
 		_rebuild_districts = false
 		_fill_districts()
+
+
+## A simulation refresh must not destroy a name field while the player is typing.
+func _district_name_has_focus() -> bool:
+	if not is_inside_tree():
+		return false
+	var focus: Control = get_viewport().gui_get_focus_owner()
+	return focus is LineEdit and (_tab_boxes["Districts"] as Node).is_ancestor_of(focus)
 
 
 func _update_goals() -> void:
@@ -393,7 +404,7 @@ func _fill_districts() -> void:
 		city_row.add_child(rename_button)
 		city_edit.text_submitted.connect(func(_words: String) -> void: apply_name.call())
 		box.add_child(HSeparator.new())
-	_text(box, "Create a district, then drag on the city map to mark its area.")
+	_text(box, "Create a district, then drag on the city map to mark its area. To change a name, type it and press Rename or Enter.")
 	var create_row := HBoxContainer.new()
 	box.add_child(create_row)
 	var district_name := LineEdit.new()
@@ -428,13 +439,16 @@ func _fill_districts() -> void:
 		sw.custom_minimum_size = Vector2(14, 14)
 		row.add_child(sw)
 		var name_edit: LineEdit = LineEdit.new()
+		name_edit.name = "DistrictName%d" % id
 		name_edit.text = str(info["name"])
 		name_edit.custom_minimum_size = Vector2(100, 0)
 		name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_edit.text_submitted.connect(func(t: String) -> void: d.rename(id, t))
-		name_edit.focus_exited.connect(func() -> void: d.rename(id, name_edit.text))
 		row.add_child(name_edit)
-		row.add_child(UiTheme.button("Rename", func() -> void: d.rename(id, name_edit.text)))
+		var rename: Button = UiTheme.button("Rename", func() -> void: _rename_district(id, name_edit))
+		rename.name = "RenameDistrict%d" % id
+		UiTheme.enable_keyboard(rename)
+		row.add_child(rename)
+		name_edit.text_submitted.connect(func(_text_value: String) -> void: _rename_district(id, name_edit))
 		row.add_child(UiTheme.button("Paint", func() -> void:
 			_selected_district = id
 			_district_view.set_overlay(true)
@@ -444,21 +458,47 @@ func _fill_districts() -> void:
 			_fill_districts()))
 		row.add_child(UiTheme.button("X", func() -> void:
 			d.remove(id)
+			_district_feedback.erase(id)
 			if _selected_district == id:
 				_selected_district = 0
 			_fill_districts(), "Delete this district"))
 		box.add_child(row)
-		_text(box, "%d tiles" % d.tile_count(id), UiTheme.MUTED, 12)
+		var feedback: Label = _text(box, _district_feedback_text(id), UiTheme.MUTED, 12)
+		feedback.name = "DistrictFeedback%d" % id
 	box.add_child(UiTheme.button("Erase paint", func() -> void: _tools.use_district(0)))
 	if d.districts.has(_selected_district):
 		_fill_district_editor(box, _selected_district)
+
+
+func _district_feedback_text(id: int) -> String:
+	var tiles: int = _world.wide.districts.tile_count(id)
+	return "%d tiles%s" % [tiles, " · " + str(_district_feedback[id]) if _district_feedback.has(id) else ""]
+
+
+func _rename_district(id: int, edit: LineEdit) -> void:
+	var d: DistrictsSystem = _world.wide.districts
+	if not d.districts.has(id):
+		return
+	if not d.rename(id, edit.text):
+		_district_feedback[id] = "Enter a non-empty name."
+	else:
+		edit.text = str(d.districts[id]["name"])
+		_district_feedback[id] = "Name saved."
+		if id == _selected_district:
+			var title: Label = _tab_boxes["Districts"].find_child("SelectedDistrictTitle", true, false) as Label
+			if title != null:
+				title.text = "Settings for %s" % edit.text
+	var feedback: Label = _tab_boxes["Districts"].find_child("DistrictFeedback%d" % id, true, false) as Label
+	if feedback != null:
+		feedback.text = _district_feedback_text(id)
 
 
 func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	var d: DistrictsSystem = _world.wide.districts
 	var info: Dictionary = d.districts[id] as Dictionary
 	box.add_child(HSeparator.new())
-	_text(box, "Settings for %s" % str(info["name"]), UiTheme.TEXT, 15)
+	var title: Label = _text(box, "Settings for %s" % str(info["name"]), UiTheme.TEXT, 15)
+	title.name = "SelectedDistrictTitle"
 	d.update_areas(_world)
 	var kind: OptionButton = OptionButton.new()
 	for name: String in ["Ordinary", "Campus", "Park", "Industry area"]:

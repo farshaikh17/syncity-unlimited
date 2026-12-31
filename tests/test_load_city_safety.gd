@@ -2,8 +2,16 @@ extends RefCounted
 ## Exercise the actual load action without rebuilding the rendered city in a headless test.
 
 class LoadHarness extends "res://scripts/main.gd":
+	var loading_completed: bool = false
+	var loading_finished: bool = false
+
+	func _finish_loading(success: bool = true) -> void:
+		loading_finished = true
+		loading_completed = success
+
 	func _show_wait(_text: String) -> void:
-		pass
+		loading_finished = false
+		loading_completed = false
 
 	func bind_world(world: SimWorld) -> void:
 		sim_world = world
@@ -31,6 +39,7 @@ static func run(assert_fn: Callable) -> void:
 
 	controller._load_city(target)
 	SaveLoad.wait_for_write()
+	assert_fn.call(controller.loading_finished and controller.loading_completed, "Successful city load releases its progress cover")
 	assert_fn.call(controller.sim_world.funds == 12345, "Loading an older autosave opens the selected state")
 	var unchanged: SimWorld = SaveLoad.load_from_file(target)
 	assert_fn.call(unchanged != null and unchanged.funds == 12345, "Loading preserves the selected autosave on disk")
@@ -58,6 +67,7 @@ static func run(assert_fn: Callable) -> void:
 	controller._unsaved_seconds = 1.0
 	controller._load_city(target)
 	SaveLoad.wait_for_write()
+	assert_fn.call(controller.loading_finished and not controller.loading_completed, "Damaged target releases its progress cover without success")
 	assert_fn.call(controller.sim_world == current and controller._is_players_city, "A damaged target leaves the current city playable")
 	assert_fn.call(FileAccess.get_file_as_bytes(target) == corrupt, "A damaged target is left untouched")
 

@@ -58,5 +58,13 @@ static func run(check: Callable) -> void:
 	for item: Dictionary in (BottomToolbar.ITEMS["water"] as Array).slice(0, 6):
 		original_six = original_six and water_ids.has(str(item.get("service", "")))
 	check.call(original_six, "All six original water tools remain on the first page")
+	# Keep the same terminology in the visible map, service tray, warnings and tool help.
+	var garbage_view: bool = InfoViewBar.VIEWS.any(func(view: Dictionary) -> bool: return view.get("mode") == InfoViewOverlay.ViewMode.RUBBISH and view.get("label") == "Garbage")
+	check.call(garbage_view and BottomToolbar.SERVICE_TABS.has("Garbage"), "Garbage is named consistently in map and service menus")
+	world.civics.garbage_stress = 0.5
+	var warning: bool = Notices.find_warnings(world).any(func(row: Dictionary) -> bool: return row.get("id") == "rubbish" and row.get("title") == "Garbage is piling up")
+	check.call(warning, "Garbage warning uses the new wording and preserves its internal ID")
+	var tool_help: String = FileAccess.get_file_as_string("res://mcp/ai_tools.json")
+	check.call(tool_help.contains("sends garbage away (40)") and not tool_help.contains("sends rubbish away"), "Trade tool help calls it garbage")
 	bar.free()
 	tc.free()

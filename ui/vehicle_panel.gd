@@ -96,7 +96,7 @@ func is_following() -> bool:
 
 ## Called every frame while following: the camera stays over the vehicle.
 func update_follow() -> void:
-	if not is_following() or _sampler == null or _selected >= _sampler.get_car_count():
+	if not visible or not is_following() or _sampler == null or _selected >= _sampler.get_car_count():
 		return
 	_camera.look_at_point(_sampler.get_car_position(_selected))
 

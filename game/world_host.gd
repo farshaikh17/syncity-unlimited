@@ -88,10 +88,10 @@ func bind(p_world: SimWorld) -> void:
 	world.wide.resources.warning.connect(func(_key: String, text: String) -> void: notices.show_notice("Resources", text, UiTheme.WARN))
 	var d: DisasterSystem = world.wide.disasters
 	d.disaster_warning.connect(func(_kind: String, _days: int, text: String) -> void:
-		notices.show_notice("Warning!", text, UiTheme.BAD)
+		notices.show_warning_at("Warning!", text, UiTheme.BAD, d.events.back().get("target", CityHistory.NO_WARNING_TILE) if not d.events.is_empty() else CityHistory.NO_WARNING_TILE)
 		sfx.play("error"))
-	d.disaster_started.connect(func(kind: String, _tile: Vector2i) -> void:
-		notices.show_notice(str(DisasterSystem.KIND_NAMES[kind]) + "!", "Emergency crews are out. Fire stations and hospitals near the area reduce the damage.", UiTheme.BAD))
+	d.disaster_started.connect(func(kind: String, tile: Vector2i) -> void:
+		notices.show_warning_at(str(DisasterSystem.KIND_NAMES[kind]) + "!", "Emergency crews are out. Fire stations and hospitals near the area reduce the damage.", UiTheme.BAD, tile))
 	d.disaster_ended.connect(func(_kind: String, report: Dictionary) -> void:
 		notices.show_notice("%s is over" % str(report["name"]), disaster_text(report), UiTheme.WARN))
 	world.wide.achievements.achievement_unlocked.connect(func(_id: String, aname: String) -> void:
@@ -260,7 +260,7 @@ func set_computer_towns(on: bool) -> void:
 
 ## Buys the strip of land on one side and carries on in the same city on the larger map.
 func buy_land(side: String) -> bool:
-	if world == null:
+	if world == null or bool(main.get("_loading_in_progress")):
 		return false
 	main.call("save_city")
 	_record_current()
@@ -276,12 +276,14 @@ func buy_land(side: String) -> bool:
 	grown.funds -= cost
 	if on_region:
 		grown.wide.land_rect = region.grow_plot(id, side)
-	main.call("bind_world", grown)
+	await main.call("_loading_step", 1, "Extending the map...")
+	await main.call("bind_world", grown)
 	main.set("_is_players_city", true)
 	main.call("save_city")
 	_record_current()
 	(main.get("main_menu") as MainMenu).close()
 	(main.get("notices") as Notices).show_notice("New land", "Your city now reaches further %s. It paid %s." % [side, UiTheme.money(cost)], UiTheme.GOOD)
+	main.call("_finish_loading")
 	return true
 
 

@@ -6,8 +6,6 @@ const SHOW_SECONDS: float = 9.0
 const MAX_SHOWN: int = 3
 ## Distance from the right side of the screen, or from the window that is open there.
 const EDGE: float = 10.0
-## The same warning comes back after this many months at the earliest.
-const REPEAT_MONTHS: int = 8
 
 var _world: SimWorld
 var _box: VBoxContainer
@@ -18,12 +16,10 @@ var _drawer_open: bool = false
 var _celebration: PanelContainer
 var _cash_due: bool = false
 var _month_due: int = -1 # a new month whose warnings still have to be looked for
-var _last_month: Dictionary = {} # warning id -> month it was last shown
 
 
 func setup(p_world: SimWorld) -> void:
 	_world = p_world
-	_last_month.clear()
 	_month_due = -1
 	_cash_due = true
 	_build_ui()
@@ -42,6 +38,19 @@ func setup(p_world: SimWorld) -> void:
 
 
 func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.lightened(0.3), category: String = "") -> void:
+	if color == UiTheme.WARN or color == UiTheme.BAD:
+		show_warning_at(title, text, color, CityHistory.NO_WARNING_TILE, category)
+	else:
+		_show_card(title, text, color, category)
+
+
+func show_warning_at(title: String, text: String, color: Color, tile: Vector2i, category: String = "") -> void:
+	if _world != null and not _world.history.record_warning(_world.month_count, "event:" + title, title, text, tile):
+		return
+	_show_card(title, text, color, category)
+
+
+func _show_card(title: String, text: String, color: Color, category: String = "") -> void:
 	for shown: Node in _box.get_children():
 		if str(shown.get_meta("title", "")) == title and not shown.is_queued_for_deletion():
 			_box.remove_child(shown)
@@ -180,7 +189,7 @@ func _place() -> void:
 func _on_fire(building_id: int) -> void:
 	var f: Dictionary = _world.fires.burning.get(building_id, {}) as Dictionary
 	var helped: bool = int(f.get("arrive", -1)) >= 0
-	show_notice("Fire!", "Fire engines are on their way." if helped else "No fire engine can reach it. Build a fire station closer by.", UiTheme.WARN)
+	show_warning_at("Fire!", "Fire engines are on their way." if helped else "No fire engine can reach it. Build a fire station closer by.", UiTheme.WARN, f.get("origin", CityHistory.NO_WARNING_TILE))
 
 
 func _on_fire_ended(_building_id: int, saved: bool) -> void:
@@ -321,21 +330,76 @@ func _show_cash_if_due() -> bool:
 		if str(shown.get_meta("category", "")) == "City finances":
 			_box.remove_child(shown)
 			shown.queue_free()
-	show_notice(str(warning["title"]), str(warning["text"]), UiTheme.WARN, "City finances")
+	_world.history.record_warning(_world.month_count, str(warning["id"]) + ":" + str(level), str(warning["title"]), str(warning["text"]))
+	_show_card(str(warning["title"]), str(warning["text"]), UiTheme.WARN, "City finances")
 	return true
 
 
 func _on_month(month: int, _tick: int) -> void:
-	if _show_cash_if_due():
-		return
-	for w: Dictionary in find_warnings(_world):
-		var id: String = str(w["id"])
-		if id in ["money", "debt"]:
-			continue # cash warnings use the saved escalation level, not monthly cooldown
-		if month - int(_last_month.get(id, -REPEAT_MONTHS)) >= REPEAT_MONTHS:
-			_last_month[id] = month
-			show_notice(str(w["title"]), str(w["text"]), UiTheme.WARN)
-			return
+	var cash_shown: bool = _show_cash_if_due()
+	var rows: Array[Dictionary] = find_warnings(_world)
+	for row: Dictionary in rows:
+		if not _world.history.active_warning_ids.has(str(row["id"])):
+			row["tile"] = warning_tile(_world, str(row["id"]))
+	var added: Array[Dictionary] = _world.history.record_warning_episodes(month, rows)
+	# Keep the toast calm; every other new warning is still available in the list.
+	if not cash_shown and not added.is_empty():
+		_show_card(str(added[0]["title"]), str(added[0]["text"]), UiTheme.WARN)
+
+
+## Point to evidence, not a guessed building. Citywide warnings get an overview.
+static func warning_tile(world: SimWorld, id: String) -> Vector2i:
+	var target: Vector2i = CityHistory.NO_WARNING_TILE
+	var best: float = 0.0
+	match id:
+		"no_highway_connection":
+			return CityStart.highway_anchor_tile(world)
+		"landfill_full":
+			for site: Dictionary in world.services.active_landfills():
+				var fraction: float = world.services.landfill_fraction(site)
+				if fraction >= 0.75 and fraction > best:
+					best = fraction
+					target = site["origin"]
+		"old_plant", "dirty_water":
+			for site: Dictionary in world.utilities.utility_buildings.values():
+				if site.has("broken"):
+					continue
+				var tile: Vector2i = site["origin"]
+				var score: float = 0.0
+				if id == "old_plant":
+					score = 1.0 - world.utilities.wear(site, world.month_count)
+				elif str(world.utilities.get_def(str(site["def_id"])).get("kind", "")) == "water_source":
+					score = world.civics.water_pollution_at(tile.x, tile.y)
+				if score > best:
+					best = score
+					target = tile
+		"power", "water":
+			for b: Dictionary in world.buildings.values():
+				var use: float = float(b.get(id + "_use", 0))
+				if not bool(b.get("has_" + id, true)) and use > best:
+					best = use
+					target = b["origin"]
+		"deliveries":
+			for tile: Vector2i in world.road_graph.road_tiles:
+				var congestion: float = world.traffic_layer.get_value(tile.x, tile.y)
+				if congestion > best:
+					best = congestion
+					target = tile
+	return target
+
+
+## Use the actual occupied city for city-wide warnings, not an arbitrary lot.
+static func warning_overview_tile(world: SimWorld) -> Vector2i:
+	var total: Vector2 = Vector2.ZERO
+	var count: int = 0
+	for sites: Dictionary in [world.buildings, world.services.service_buildings, world.utilities.utility_buildings]:
+		for site: Dictionary in sites.values():
+			total += Vector2(site["origin"])
+			count += 1
+	if count > 0:
+		return Vector2i(total / float(count))
+	var anchor: Vector2i = CityStart.highway_anchor_tile(world)
+	return anchor if world.terrain.in_tile_bounds(anchor.x, anchor.y) else Vector2i(world.width / 2, world.height / 2)
 
 
 ## How late deliveries are before the player is told, see TrafficSystem.freight_late.
