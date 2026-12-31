@@ -12,8 +12,7 @@ A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", 
 ## Who owns what
 | Who | Owns | Job list |
 |---|---|---|
-| ChatGPT 1 | menus, screens, panels, testing and fixing | docs/CHATGPT-LIST-2.md |
-| ChatGPT Land and Maps | terrain, maps, living city, trade, growth | docs/CHATGPT-LIST-4.md |
+| ChatGPT (one chat, Style B, every 1.5 hours) | menus, screens, unlock removal, testing and fixing, land, living city | docs/CHATGPT-LIST-2.md |
 | Antigravity online | nothing: its lists moved on 31 December | none |
 | OpenCode | building preview and undo (laptop); no model importing | its prompt |
 | Gemini, three scheduled chats | every look: models, textures, icons | Drive "SYNCITY QUEUE 11" and "SYNCITY LIST" documents |

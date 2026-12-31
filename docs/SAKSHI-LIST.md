@@ -3,7 +3,7 @@
 Read this file from `main` at the start of every run. Runs are every 2 hours. Take big bites: finish as many jobs as you can in each run and test them. Owner: Safar.
 
 ## Current order (31 December)
-1. **Combine all finished work into `claude/final`.** Every `ag/` branch is yours alone, with its conflicts and its failing tests; no other AI will fix them. Also bring in `gpt/land-maps` again whenever it has new commits. Merge pull request 731 (region map) only after Safar approves its pictures. In `tools/model_import/import_models.py`, remove the unlock copied onto imported buildings: there is no unlocking.
+1. **Combine all finished work into `claude/final`.** Every `ag/` branch is yours alone, with its conflicts and its failing tests; no other AI will fix them. Also merge `gpt/style-b` (pull request 618, the one ChatGPT chat) now and again whenever it has new commits: ChatGPT is waiting for that merge. `gpt/land-maps` gets no more work. Bring the new approval lines in `docs/APPROVED-MODELS.md` from `gemini/verdicts` into `claude/final`, keeping the lines of both sides, so the automatic importer connects those models. Merge pull request 731 (region map) only after Safar approves its pictures. In `tools/model_import/import_models.py`, remove the unlock copied onto imported buildings: there is no unlocking.
 2. **Speed** (below).
 3. **The older jobs still open** (below).
 
