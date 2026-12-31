@@ -208,6 +208,10 @@ func remove_transit_line(id: int) -> bool:
 	return dispatch(CommandType.TRANSIT, {"op": "remove_line", "id": id})
 
 
+func set_transfer_discount(discount: float) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "transfer_discount", "discount": discount})
+
+
 ## Paint or unpaint a rectangular area as a nature sanctuary.
 func paint_sanctuary(rect: Rect2i, sanctuary: bool = true) -> bool:
 	return dispatch(CommandType.SANCTUARY, {"rect": rect, "sanctuary": sanctuary})

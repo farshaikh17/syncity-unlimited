@@ -70,7 +70,8 @@ func _reach(world: SimWorld, home: Vector2i) -> Dictionary:
 					none.append([])
 				reached[id] = none
 			var stops: Array = reached[id] as Array
-			var aboard: float = float(start[2]) + transit.service_headway(world, line) * 0.5 + float(line["fare"]) * float(transit.cfg.get("fare_minutes_per_money", 10.0))
+			var fare_mult: float = 1.0 if ride == 0 else maxf(0.0, 1.0 - transit.transfer_discount)
+			var aboard: float = float(start[2]) + transit.service_headway(world, line) * 0.5 + float(line["fare"]) * fare_mult * float(transit.cfg.get("fare_minutes_per_money", 10.0))
 			for off: int in range(cum.size()):
 				var t: float = aboard + absf(float(cum[off]) - float(cum[on]))
 				if off != on and ((stops[off] as Array).is_empty() or t < float((stops[off] as Array)[0])):
@@ -85,7 +86,8 @@ func _reach(world: SimWorld, home: Vector2i) -> Dictionary:
 			for link_v: Variant in (_links[spot.x] as Array)[spot.y] as Array:
 				var link: Array = link_v as Array
 				var to: Vector2i = Vector2i(int(link[0]), int(link[1]))
-				var t: float = float(here[0]) + float(link[2]) + change_min * (0.5 if float(link[2]) == 0.0 else 1.0) # a shared station: just another platform
+				var walk_time: float = float(link[2])
+				var t: float = float(here[0]) + walk_time + change_min * (0.5 if walk_time <= 0.1 else 1.0) # a shared station or direct hub: seamless interchange
 				if not next.has(to) or t < float((next[to] as Array)[2]):
 					next[to] = [to.x, to.y, t, here[1]]
 		boarding = next.values()
