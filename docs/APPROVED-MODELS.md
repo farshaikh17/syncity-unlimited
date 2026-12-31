@@ -818,3 +818,15 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: g_s31_002 | folder: shops | catalogue: {"type":"shops","density":3,"wealth":1,"kinds":["offices"]}
 - APPROVE: g_s31_003 | folder: shops | catalogue: {"type":"shops","density":3,"wealth":1}
 - APPROVE: g_s31_004 | folder: shops | catalogue: {"type":"shops","density":3,"wealth":1,"kinds":["offices"]}
+
+## Pending verdicts synced from Drive (2026-12-31)
+
+- APPROVE: g_s31_005 | folder: shops | catalogue: {"type":"shops","density":3,"wealth":1}
+- REJECT: g_i31_001
+- APPROVE: g_i31_002 | folder: industry | catalogue: {"type":"industry","density":3,"wealth":1}
+- REJECT: g_i31_003
+- APPROVE: g_i31_004 | folder: industry | catalogue: {"type":"industry","density":3,"wealth":1}
+- REJECT: g_i31_005
+- APPROVE: g_h32_006 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
+- APPROVE: g_h32_007 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
+- APPROVE: g_h32_009 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":2}
