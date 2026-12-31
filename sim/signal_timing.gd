@@ -251,7 +251,7 @@ static func auto_tune_junction(world: SimWorld, node: Vector2i) -> Dictionary:
 	var turns: PackedFloat32Array = LaneControl.count_turns(world, node)
 	var waiting: Dictionary = turns_to_waiting_cars(turns)
 	var enabled: Array[String] = enabled_streams_for_junction(rg, node)
-	var has_ped: bool = rg.extras.footbridge.has(node) or int(world.foot_layer.get_value(node.x, node.y)) > 20
+	var has_ped: bool = not rg.extras.footbridge.has(node)
 	var plan: Dictionary = compute_plan(waiting, enabled, has_ped)
 	if not bool(plan.get("valid", false)):
 		return {}
