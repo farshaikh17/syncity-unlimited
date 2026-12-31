@@ -232,6 +232,8 @@ func _place_bus_stop(world: SimWorld, tile: Vector2i) -> bool:
 		return true
 	world.funds -= stop_cost
 	pending_stops.append(tile)
+	_changed(world)
+	return true
 
 
 ## Set transfer fare discount between 0.0 (no discount) and 1.0 (free transfers).
