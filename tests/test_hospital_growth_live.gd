@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	MegaProjects.instant_build = true
 	_test_hospital_registration_and_initial_state(assert_fn)
 	_test_more_wings_and_extensions(assert_fn)
 	_test_more_patients_and_monthly_service(assert_fn)
@@ -15,6 +16,7 @@ static func run(assert_fn: Callable) -> void:
 
 static func _test_hospital_registration_and_initial_state(assert_fn: Callable) -> void:
 	var w: SimWorld = SimWorld.new(42, 64, 64)
+	w.milestones.unlock_all()
 	w.funds = 100000
 	var bus: CommandBus = w.command_bus
 	bus.place_road(Vector2i(10, 20), Vector2i(25, 20), "road")
@@ -38,6 +40,7 @@ static func _test_hospital_registration_and_initial_state(assert_fn: Callable) -
 
 static func _test_more_wings_and_extensions(assert_fn: Callable) -> void:
 	var w: SimWorld = SimWorld.new(42, 64, 64)
+	w.milestones.unlock_all()
 	w.funds = 100000
 	var bus: CommandBus = w.command_bus
 	bus.place_road(Vector2i(10, 20), Vector2i(25, 20), "road")
@@ -77,6 +80,7 @@ static func _test_more_wings_and_extensions(assert_fn: Callable) -> void:
 
 static func _test_more_patients_and_monthly_service(assert_fn: Callable) -> void:
 	var w: SimWorld = SimWorld.new(42, 64, 64)
+	w.milestones.unlock_all()
 	w.funds = 100000
 	var bus: CommandBus = w.command_bus
 	bus.place_road(Vector2i(10, 20), Vector2i(30, 20), "road")
@@ -106,6 +110,7 @@ static func _test_more_patients_and_monthly_service(assert_fn: Callable) -> void
 
 static func _test_hospital_upgrade_and_growth(assert_fn: Callable) -> void:
 	var w: SimWorld = SimWorld.new(42, 64, 64)
+	w.milestones.unlock_all()
 	w.funds = 200000
 	var bus: CommandBus = w.command_bus
 	bus.place_road(Vector2i(10, 20), Vector2i(30, 20), "road")
@@ -152,6 +157,7 @@ static func _test_hospital_upgrade_and_growth(assert_fn: Callable) -> void:
 
 static func _test_more_ambulances_in_emergency_view(assert_fn: Callable) -> void:
 	var w: SimWorld = SimWorld.new(42, 64, 64)
+	w.milestones.unlock_all()
 	w.funds = 100000
 	var bus: CommandBus = w.command_bus
 	bus.place_road(Vector2i(10, 20), Vector2i(40, 20), "road")
@@ -194,6 +200,7 @@ static func _test_more_ambulances_in_emergency_view(assert_fn: Callable) -> void
 
 static func _test_inspection_and_query(assert_fn: Callable) -> void:
 	var w: SimWorld = SimWorld.new(42, 64, 64)
+	w.milestones.unlock_all()
 	w.funds = 100000
 	var bus: CommandBus = w.command_bus
 	bus.place_road(Vector2i(10, 20), Vector2i(25, 20), "road")
@@ -212,6 +219,7 @@ static func _test_inspection_and_query(assert_fn: Callable) -> void:
 
 static func _test_save_load_roundtrip_and_legacy_compatibility(assert_fn: Callable) -> void:
 	var w: SimWorld = SimWorld.new(42, 64, 64)
+	w.milestones.unlock_all()
 	w.funds = 100000
 	var bus: CommandBus = w.command_bus
 	bus.place_road(Vector2i(10, 20), Vector2i(25, 20), "road")
