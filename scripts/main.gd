@@ -218,6 +218,9 @@ func _ready() -> void:
 	add_child(route_overlay)
 	_connect_ui()
 
+	# Tools instantiate this scene directly and rely on synchronous binding. The actual game may yield.
+	if get_tree().current_scene == self and DisplayServer.get_name() != "headless":
+		await _show_wait("Reading the last city...")
 	var last: SimWorld = _load_last_city()
 	# The region, not a spinning showcase city, is the title screen.
 	# A city from before the random maps would put the old square region on the first screen, so it opens from its
@@ -225,13 +228,15 @@ func _ready() -> void:
 	if last != null and last.wide.region_seed != RegionLand.MUMBAI_SEED and RegionMap.load_or_create(last.wide.region_seed).layout != "natural":
 		main_menu.older_city = last.city_name
 		last = null
+	await _loading_step(1, "Preparing the starting world...")
 	if last != null:
-		bind_world(last)
+		await bind_world(last)
 	else:
-		bind_world(_world_on_new_region())
+		await bind_world(_world_on_new_region())
 	_is_players_city = last != null
 	_show_region_home(last != null)
 	ModLoader.started()
+	_finish_loading()
 
 
 ## The sounds are made in a background thread, so the game opens at once and street sounds fade in a little later.
@@ -572,10 +577,14 @@ func _world_on_new_region() -> SimWorld:
 
 ## Another random map from the menu. The city that was open is saved first and stays under Load City.
 func _new_random_map() -> void:
+	if _loading_in_progress:
+		return
 	await _show_wait("Drawing a new map...")
 	_keep_city()
-	bind_world(_world_on_new_region())
+	await _loading_step(1, "Creating a new region...")
+	await bind_world(_world_on_new_region())
 	_show_region_home(false)
+	_finish_loading()
 
 
 func _show_region_home(has_city: bool) -> void:
@@ -592,13 +601,17 @@ func _show_region_home(has_city: bool) -> void:
 
 
 func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
+	if _loading_in_progress:
+		return
 	await _show_wait("Preparing the land...")
 	_keep_city()
+	await _loading_step(1, "Creating the city...")
 	var world: SimWorld = null
 	if MainMenu.new_city_plot >= 0:
 		world = world_host.new_world_on_plot(MainMenu.new_city_plot, city_name)
 		if world == null:
 			main_menu.show_message("This plot is no longer available. Pick another plot.")
+			_finish_loading(false)
 			return
 	var on_plot: bool = world != null
 	if world == null:
@@ -617,7 +630,7 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	CityOptions.apply(world, MainMenu.new_city_options)
 	StartingCities.apply_setup(world, MainMenu.new_city_climate, MainMenu.new_city_funds)
 	world.begin_in_spring()
-	bind_world(world)
+	await bind_world(world)
 	world_host.set_computer_towns(bool(MainMenu.new_city_options["computer_towns"]))
 	_is_players_city = true
 	if on_plot:
@@ -628,6 +641,7 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 		# Paused, so the land stays free to shape until the player starts building.
 		top_bar.select_speed(0)
 		world_host.panel.show_page("Land")
+	_finish_loading()
 
 
 func _set_city_option(key: String, value: Variant) -> void:
@@ -654,13 +668,17 @@ func _finish_leave_city() -> void:
 
 
 func _load_city(path: String) -> void:
+	if _loading_in_progress:
+		return
 	await _show_wait("Opening your city...")
 	# Read the chosen save before preserving the current city. It may be the
 	# very autosave that _keep_city() would replace.
 	var world: SimWorld = SaveLoad.load_from_file(path)
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
+		_finish_loading(false)
 		return
+	await _loading_step(1, "Preserving your saved cities...")
 	var played_path: String = path
 	var make_sample_copy: bool = SaveFiles.SAMPLE_CITIES.values().has(path)
 	if path == SaveFiles.RESIDENTIAL_SAMPLE and world.wide.land_from_region:
@@ -678,6 +696,7 @@ func _load_city(path: String) -> void:
 		var recovery: String = SaveFiles.before_load_path(sim_world.city_name, path)
 		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)", CityMap.save_thumbnail(sim_world)):
 			main_menu.show_message("Your current city could not be saved for recovery. Free some disk space and try again.")
+			_finish_loading(false)
 			return
 	if make_sample_copy:
 		world.city_name = SaveFiles.unique_name(world.city_name)
@@ -685,13 +704,14 @@ func _load_city(path: String) -> void:
 		played_path = SaveFiles.path_for(world.city_name)
 		if not SaveLoad.save_to_file(world, played_path, "", CityMap.save_thumbnail(world)):
 			main_menu.show_message("The sample city could not be copied to your saves.")
+			_finish_loading(false)
 			return
 	if not path.ends_with(".city"):
 		world.city_name = SaveFiles.unique_name("My First City")
 	var went_back: bool = _is_players_city and sim_world.city_name == world.city_name
 	# Old saves may be assigned a region/plot on bind; keep both identities.
 	var source: Dictionary = {"region": world.wide.region_seed, "plot": world.wide.plot_id}
-	bind_world(world)
+	await bind_world(world)
 	_is_players_city = true
 	SaveFiles.remember_played(world, played_path, _last_played_marker, source)
 	if make_sample_copy:
@@ -699,20 +719,60 @@ func _load_city(path: String) -> void:
 	if went_back:
 		# Going back within one city has to stick, even when the player leaves it again at once.
 		_unsaved_seconds = 0.001
+	_finish_loading()
 
 
 var _loading_overlay: LoadingOverlay
 
 
-## Show the loading view before the next synchronous world operation.
+var _loading_in_progress: bool = false
+var _quit_after_loading: bool = false
+var _loading_stage_started: int = 0
+var _loading_stage_name: String = ""
+
+
+## Keep the cover up until the whole operation, including binding and saving, finishes.
 func _show_wait(text: String) -> void:
+	if _ui_hidden:
+		set_ui_hidden(false)
 	if _loading_overlay == null:
 		_loading_overlay = LoadingOverlay.new()
 		add_child(_loading_overlay)
+	_loading_in_progress = true
 	_loading_overlay.begin(text)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_loading_overlay.finish.call_deferred()
+	_loading_stage_started = Time.get_ticks_usec()
+	_loading_stage_name = text
+
+
+## Draw a real completed-stage count before starting the next group of work.
+## Direct calls from tests and capture tools remain synchronous.
+func _loading_step(completed: int, message: String) -> void:
+	if not _loading_in_progress:
+		return
+	_log_loading_stage()
+	_loading_overlay.step(completed, message)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_loading_stage_started = Time.get_ticks_usec()
+	_loading_stage_name = message
+
+
+func _log_loading_stage() -> void:
+	if _loading_stage_started > 0:
+		print("LOAD STAGE ", _loading_stage_name, ": ", (Time.get_ticks_usec() - _loading_stage_started) / 1000.0, " ms")
+
+
+func _finish_loading(success: bool = true) -> void:
+	if not _loading_in_progress:
+		return
+	_log_loading_stage()
+	_loading_in_progress = false
+	_loading_overlay.finish(success)
+	if _quit_after_loading:
+		_quit_after_loading = false
+		_quit_game.call_deferred()
 
 
 func save_city() -> bool:
@@ -807,6 +867,9 @@ func _keep_city() -> void:
 
 
 func _quit_game() -> void:
+	if _loading_in_progress:
+		_quit_after_loading = true
+		return
 	if _quit_dialog != null or (_save_failure_dialog != null and _save_failure_dialog.visible):
 		return
 	var dialog := ConfirmationDialog.new()
@@ -999,6 +1062,7 @@ func _back_from_city() -> bool:
 
 
 func bind_world(p_world: SimWorld) -> void:
+	await _loading_step(2, "Drawing the terrain...")
 	consequence_card.hide()
 	sim_world = p_world
 	_last_auto_month = sim_world.month_count
@@ -1021,12 +1085,16 @@ func bind_world(p_world: SimWorld) -> void:
 	var spec: Dictionary = sim_world.wide.land_gen
 	if not spec.is_empty():
 		map_view.set_region_land(LandGen.source(spec), spec["origin"] as Vector2i)
+	await _loading_step(3, "Preparing nature...")
 	if nature_view != null:
 		nature_view.setup(sim_world, map_view)
+	await _loading_step(4, "Preparing streets...")
 	road_mesh_builder.setup(sim_world)
 	road_mesh_builder.rebuild_all()
 	zone_overlay.setup(sim_world)
+	await _loading_step(5, "Preparing buildings...")
 	building_view.setup(sim_world)
+	await _loading_step(6, "Preparing utilities and services...")
 	utility_view.setup(sim_world, building_view.get_facade_material())
 	service_view.setup(sim_world, building_view.get_facade_material())
 	if extension_view == null:
@@ -1044,6 +1112,7 @@ func bind_world(p_world: SimWorld) -> void:
 		slum_view.name = "SlumView"
 		add_child(slum_view)
 	slum_view.setup(sim_world, building_view.get_facade_material())
+	await _loading_step(7, "Preparing transport and people...")
 	car_sampler.setup(sim_world)
 	car_sampler.day_night = day_night
 	car_sampler.camera_rig = camera_rig
@@ -1078,6 +1147,7 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(transit_view)
 		transit_view.routes_wanted = _working_on_transit
 	transit_view.setup(sim_world)
+	await _loading_step(8, "Preparing city activity...")
 	if ambient_view == null:
 		ambient_view = AmbientView.new()
 		ambient_view.name = "AmbientView"
@@ -1108,6 +1178,7 @@ func bind_world(p_world: SimWorld) -> void:
 		goods_view.name = "GoodsView"
 		add_child(goods_view)
 	goods_view.setup(sim_world, transit_view)
+	await _loading_step(9, "Preparing lighting and camera...")
 	info_view_overlay.setup(sim_world)
 	if ambience != null:
 		ambience.set_world(sim_world)
@@ -1134,6 +1205,7 @@ func bind_world(p_world: SimWorld) -> void:
 	camera_rig.edge_pan_enabled = settings.edge_pan
 	# New land starts one step closer, so the first streets are easy to see.
 	camera_rig.start_at(_city_middle(), 95.0 if sim_world.buildings.is_empty() else 300.0)
+	await _loading_step(10, "Connecting city tools...")
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller, utility_view)
 	toolbar.set_dock_right(settings.build_dock_right)
@@ -1177,6 +1249,7 @@ func bind_world(p_world: SimWorld) -> void:
 	tool_controller.pedestrian_view = pedestrian_view
 	vehicle_panel.setup(sim_world, car_sampler, camera_rig)
 	person_panel.setup(sim_world, camera_rig, day_night)
+	await _loading_step(11, "Connecting city reports...")
 	guide.setup(sim_world, settings.show_guide)
 	guide.set_build_dock_right(settings.build_dock_right)
 	notices.setup(sim_world)
@@ -1200,7 +1273,9 @@ func bind_world(p_world: SimWorld) -> void:
 	demand_panel.setup(sim_world)
 	resign_panel.setup(sim_world, notices)
 	tool_hint.setup(tool_controller, toolbar)
+	await _loading_step(12, "Connecting the region...")
 	world_host.bind(sim_world)
+	await _loading_step(13, "Finishing the city...")
 	_watch_windows()
 	var adviser_window: Control = advisor_panel.get_window_control()
 	if not adviser_window.visibility_changed.is_connected(_update_guide_visibility):
@@ -1371,6 +1446,8 @@ static func seconds_per_day(timing: Dictionary, speed: int) -> float:
 
 
 func _process(delta: float) -> void:
+	if _loading_in_progress:
+		return
 	if UiTheme.palette_pending():
 		UiTheme.step_palette()
 	if graphics != null:

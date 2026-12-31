@@ -212,6 +212,9 @@ func _run_captures() -> void:
 			shots.append({"name": "sample_city_" + tier.to_lower(), "sample": SaveFiles.SAMPLE_CITIES[tier], "focus": Vector3.ZERO, "dist": 200.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
+	if _block_theme.is_empty():
+		shots.append({"name": "ui_loading_progress", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+
 	# The normal UI screenshot run includes both docks and every build-menu group.
 	if _block_theme.is_empty() and (_only.is_empty() or _only.has("ui_service_tray")):
 		var insert_index: int = 13 # directly after ui_service_tray, before changing to the region screen
@@ -236,7 +239,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_photo_mode", "ui_turning_lanes", "ui_guide", "ui_guide_replay", "ui_demand", "ui_taxes", "ui_graphs", "ui_graphs_right", "ui_graphs_happiness", "ui_graphs_traffic", "ui_taxes_right", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_settings_window", "ui_settings_camera", "ui_new_city", "ui_save_load", "ui_controls", "ui_city_news", "ui_city_names", "ui_street_name", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_transport_edit", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote", "ui_warnings"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_photo_mode", "ui_loading_progress", "ui_turning_lanes", "ui_guide", "ui_guide_replay", "ui_demand", "ui_taxes", "ui_graphs", "ui_graphs_right", "ui_graphs_happiness", "ui_graphs_traffic", "ui_taxes_right", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_settings_window", "ui_settings_camera", "ui_new_city", "ui_save_load", "ui_controls", "ui_city_news", "ui_city_names", "ui_street_name", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_transport_edit", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote", "ui_warnings"])):
 			continue
 		if shot.has("sample") and not _load_sample_for_capture(shot):
 			printerr("[CAPTURE] Could not open sample " + str(shot["sample"]))
@@ -377,7 +380,20 @@ func _run_captures() -> void:
 			var limit: int = Time.get_ticks_msec() + 30000
 			while fare_panel._fare_task != null and Time.get_ticks_msec() < limit:
 				await process_frame
-		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
+		if str(shot["name"]) == "ui_loading_progress":
+			_capture_loading_fixture()
+			var deadline: int = Time.get_ticks_msec() + 120000
+			while Time.get_ticks_msec() < deadline:
+				var overlay: LoadingOverlay = _main.get("_loading_overlay") as LoadingOverlay
+				if overlay != null and overlay.is_loading() and overlay._progress.value >= 5.0:
+					break
+				await process_frame
+			if Time.get_ticks_msec() >= deadline:
+				printerr("[CAPTURE] Loading progress stage did not arrive")
+				quit(1)
+				return
+		else:
+			await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
 		await RenderingServer.frame_post_draw
 		var img: Image = _vp.get_texture().get_image()
 		var shot_name: String = str(shot["name"])
@@ -445,6 +461,13 @@ func _run_captures() -> void:
 			extra,
 		])
 
+	var finish_deadline: int = Time.get_ticks_msec() + 120000
+	while bool(_main.get("_loading_in_progress")) and Time.get_ticks_msec() < finish_deadline:
+		await process_frame
+	if bool(_main.get("_loading_in_progress")):
+		printerr("[CAPTURE] Loading fixture did not finish")
+		quit(1)
+		return
 	if (report["shots"] as Dictionary).is_empty():
 		printerr("[CAPTURE] No requested shot names matched")
 		quit(1)
@@ -457,6 +480,16 @@ func _run_captures() -> void:
 	])
 	quit(0)
 
+
+
+
+## Exercise a real staged bind in the capture's private world; do not write a player save.
+func _capture_loading_fixture() -> void:
+	await _main.call("_show_wait", "Preparing the land...")
+	await _main.call("_loading_step", 1, "Creating the city...")
+	var fixture := SimWorld.new(42, 64, 64)
+	await _main.call("bind_world", fixture)
+	_main.call("_finish_loading")
 
 
 ## The capture's menu and map must refer to the same fixture region. Restore the

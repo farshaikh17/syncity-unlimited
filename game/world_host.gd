@@ -260,7 +260,7 @@ func set_computer_towns(on: bool) -> void:
 
 ## Buys the strip of land on one side and carries on in the same city on the larger map.
 func buy_land(side: String) -> bool:
-	if world == null:
+	if world == null or bool(main.get("_loading_in_progress")):
 		return false
 	main.call("save_city")
 	_record_current()
@@ -276,12 +276,14 @@ func buy_land(side: String) -> bool:
 	grown.funds -= cost
 	if on_region:
 		grown.wide.land_rect = region.grow_plot(id, side)
-	main.call("bind_world", grown)
+	await main.call("_loading_step", 1, "Extending the map...")
+	await main.call("bind_world", grown)
 	main.set("_is_players_city", true)
 	main.call("save_city")
 	_record_current()
 	(main.get("main_menu") as MainMenu).close()
 	(main.get("notices") as Notices).show_notice("New land", "Your city now reaches further %s. It paid %s." % [side, UiTheme.money(cost)], UiTheme.GOOD)
+	main.call("_finish_loading")
 	return true
 
 
