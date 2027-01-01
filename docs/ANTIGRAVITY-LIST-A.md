@@ -2,7 +2,7 @@
 
 **Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
 
-**Active again when your limit resets. Order: FIRST job, SECOND job (model repairs), the 7x7 nuclear plant, then jobs 16 to 24, then the older jobs at the end.** Speed, pedestrian streets and freight (15) are no longer yours: Sakshi's Claude has them. Jobs 1 to 14 are done as far as you are concerned: they have pull requests, which Sakshi's Claude is bringing in.
+**Active again when your limit resets. Order: FIRST job, SECOND job (model repairs), the 7x7 nuclear plant, then jobs 16 and 21 to 24, then the older jobs at the end.** Speed, pedestrian streets and freight (15) are no longer yours: Sakshi's Claude has them. Jobs 1 to 14 are done as far as you are concerned: they have pull requests, which Sakshi's Claude is bringing in.
 
 **Read `docs/RULEBOOK.md` first, every run.**
 
@@ -63,14 +63,12 @@ Moved to OpenCode chat 2 on 1 January (`docs/OPENCODE-LIST.md`).
 The built-in plant is 7x7. The imported nuclear stations in `data/imported/utilities.json` are 4x3 and 5x5, cheaper and weaker, and on the same menu. Make their models looks for the one 7x7 plant, not separate smaller plants. Check the airport, the seaport and the other imported power and water buildings the same way.
 
 ## Then jobs 16 to 24
+**Jobs 17 to 20 moved to Sakshi's Claude on 1 January (`docs/SAKSHI-BUILD-LIST.md`). Yours: 16 (its branch `ag2/tower-growth-decline`) and 21 to 24.**
+
 Gemini's Worker 1 is writing `LEFT_OUT_DATA.json` (Drive, Syncity queue / Results 2): suggested menu, cost and effect for the left-out designs. Use it for the FIRST job if it is there.
 Build the working logic first; screens use the current plain look until the new one is approved. Check first what already exists in `claude/final`, including pull requests 635 (services and road response, for 19) and 666 (density, for 16). ChatGPT's list has related screen jobs (notifications, graphs, building pop-ups): use what is there and do not redo it.
 
 16. City grows by itself into towers where land value, demand and transport allow; decline and abandonment where they do not.
-17. Money in depth: income by zone and wealth, loans, bonds, bankruptcy and recovery.
-18. Electricity, water and sewage networks with capacity, shortages and pollution that spreads and can be fixed.
-19. Fire, police and health response by real road travel, and what happens when they are too slow.
-20. Education and its effect on jobs, wealth and industry type.
 21. Tourism: landmarks, airport and cruise port bring visitors and money.
 22. Time and events: seasons, weekends, rush hours and city events that change traffic and demand.
 23. City achievements and rewards that unlock nothing but are recorded and saved (there is no locking of buildings).

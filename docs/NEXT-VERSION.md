@@ -22,4 +22,4 @@
 - The complete region with its sample cities: Sakshi's Claude, with the first-hour work. The Mumbai map and further regions come later.
 - Roads: the Claude thread "Make road building look and feel great", which claims its own work.
 - Menus and screens: the two ChatGPT chats.
-- Moving people, cars, smoke and farm animals: the Claude thread for animated models. Building work stays with whoever has it now.
+- Moving people, cars, smoke and farm animals: the Claude thread for animated models. Building work in the game (connecting Gemini's construction kit): the Claude thread "Make new models connect by themselves".
