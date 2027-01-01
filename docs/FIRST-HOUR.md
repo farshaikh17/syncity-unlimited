@@ -28,6 +28,29 @@ Found and fixed:
 - The "Small" sample city (region seed 801, plot 14) stopped with a script error when loaded (`main.gd` `_load_city`: the region
   now has 9 plots). Now it plays as a city of its own.
 
+- The hint over zoned land with no road: "N zoned tiles have no road beside them. Nothing grows there until a road reaches them."
+  (`ui/top_bar.gd`, `SimWorld.count_unpowered_zoned_tiles_without_road`, test `test_zone_no_road_hint`).
+- Real-mouse new player (`tools/new_player.gd`, QUICK=1 skips the menu clicks): a street of 16 tiles costs $160; coal plant $4,000, water
+  tower $1,500, police $1,200, fire $1,200, park $200, all placed by click and confirmed in the Build dialog. After 6 months 72 people,
+  after 24 months 93 people, 33 buildings, money $40,334 to $45,302 (+$326 a month). Save worked. The step "Menu, back to region, load
+  again" did not finish in the script (it stopped after "Connecting the region"): NOT confirmed by mouse. Loading a saved city is
+  covered by `tools/sample_check.gd`, which opens all 7 sample cities and plays 12 months.
+- Not explained: the first click on the Roads rail button after a city opens was ignored in 4 of 4 real-mouse runs; the second works.
+- Freight paid far too much ($278,000 a month in Large Town against $58,000 of taxes). Income per load is now a tenth
+  (`sim/freight.gd`). `tools/sample_check.gd` was NOT re-run after this change.
+- For ChatGPT (menus, not mine): the Build confirm dialog is the grey default Godot look; the New City page preview is a flat green
+  square with a lot of empty space.
+
+### Part B (read from code, most not played)
+1.2 pause stops animation, 1.3 edge pan on, 1.5 quit confirm, 8 way back to the region, 9 region map, 19 garbage, 20 interface sizes,
+23 Mines & Wells tab, 24 Remove Zone tab: present in code. 31/32 gates: gone (Part C). Fault 5 (view turns when a road is made):
+not reproduced, cause unknown. T8 undo covers roads, zones, services, bulldoze; NOT transit lines, tolls, junction controls, one-way.
+10 kinds of farm exist in code and UI; the farm 3D models do not exist in the repo (model work is another thread's). T3, T5, T6, T9,
+T10: only the 80-press `tools/click_through.gd` run (one error found and fixed); not otherwise checked.
+
+### Part E
+Merged the newest claude/final (clean, no conflicts). Full test run on the merged branch: see the last section.
+
 ### Part D (first look)
 `tools/first_hour.gd` on a 256x256 plot, $50,000 start, one street off the starting highway, power, water, police, fire, clinic,
 school, park:
