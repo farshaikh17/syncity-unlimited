@@ -205,7 +205,7 @@ func _run() -> void:
 	_say("Roads drawer open: %s" % str(tb.is_tray_open()))
 	await _shot("04-roads-open")
 	var before: int = _world.road_graph.road_tiles.size()
-	await _drag(from + dir * 1, from + dir * 16)
+	await _drag(from, from + dir * 16)
 	_say("road tiles built by dragging: %d (error: %s) funds %d" % [_world.road_graph.road_tiles.size() - before, _world.last_action_error, _world.funds])
 	for i: int in [5, 10, 15]:
 		await _drag(from + dir * i - side * 3, from + dir * i + side * 3)
