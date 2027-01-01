@@ -40,7 +40,18 @@ static func add(parent: Node3D, node_prefix: String, batches: Dictionary, sizes:
 			fitted.append(Transform3D(xf.basis.scaled(Vector3.ONE * s), xf.origin))
 		if not _far_cache.has(model_id):
 			_far_cache[model_id] = OwnerBuildingBake.bake(pack["far"] as ArrayMesh)
-		var levels: Array = [["near", 0.0, near_m, pack["near"]], ["mid", near_m, mid_m, pack["mid"]], ["far", mid_m, 0.0, _far_cache[model_id]]]
+		var near_mesh: Variant = pack["near"]
+		if pack.has("motion"):
+			var motion: Dictionary = pack["motion"] as Dictionary
+			near_mesh = motion["still"]
+			var moving: MovingParts = MovingParts.new()
+			moving.setup(motion, "%s_%s_moving" % [node_prefix, id.replace("|", "_")], false)
+			moving.reach_m = near_m
+			parent.add_child(moving)
+			moving.set_buildings(fitted)
+			for piece: MultiMeshInstance3D in moving.meshes():
+				ViewScale.set_range(piece, 0.0, near_m)
+		var levels: Array = [["near", 0.0, near_m, near_mesh], ["mid", near_m, mid_m, pack["mid"]], ["far", mid_m, 0.0, _far_cache[model_id]]]
 		for lv: Array in levels:
 			var node_name: String = "%s_%s_%s" % [node_prefix, id.replace("|", "_"), str(lv[0])]
 			var mmi: MultiMeshInstance3D = UtilityView.fill_multimesh(parent, node_name, lv[3] as Mesh, null, fitted)

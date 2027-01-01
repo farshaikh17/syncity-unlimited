@@ -1,11 +1,12 @@
 name: Auto-connect new models
 
 # Whenever new models appear on the branch drive/models (the Google Drive sync pushes them there), this connects them to the
-# game with no AI and opens (or updates) a pull request named "Connect new models" for the owner to look at.
+# game with no AI: new models, repaired ones (which replace the old file) and moving versions (<id>_anim). When every test
+# passes, the result goes into the base branch by itself. When a test fails, it opens a pull request "Connect new models" instead.
 # What it does is explained in docs/MODEL-IMPORT.md. It also runs every 30 minutes and by hand (Actions > Auto-connect new models > Run workflow),
 # in case a push was missed. Scheduled and manual runs only work once this file is on the default branch.
 #
-# One-time setting for the pull request step: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+# One-time setting for that pull request: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
 # If that is off, the branch auto/models-import is still pushed and the log says so.
 
 on:
@@ -32,7 +33,8 @@ env:
 jobs:
   connect:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # Loading the models for the first time takes hours; the tests take under one.
+    timeout-minutes: 355
     steps:
       - name: Check out the game (the base branch)
         uses: actions/checkout@v4
@@ -60,11 +62,9 @@ jobs:
       - name: Connect the new models
         id: import
         run: |
-          python3 tools/model_import/import_models.py --source _drive --repo . > /tmp/import.txt
+          python3 tools/model_import/import_models.py --source _drive --repo . --ids-out /tmp/ids.txt --changed-out /tmp/changed.txt > /tmp/import.txt
           cat /tmp/import.txt
-          # The ids the import added (so a later step only ever removes those).
-          grep -E '^- `' /tmp/import.txt | sed -n '1,/^## Left out/p' | sed -E 's/^- `([^`]+)`.*/\1/' > /tmp/added_ids.txt || true
-          if git status --porcelain | grep -v 'docs/MODEL-IMPORT-REPORT.md' | grep -q .; then
+          if [ -s /tmp/ids.txt ] || [ -s /tmp/changed.txt ]; then
             echo "new=true" >> "$GITHUB_OUTPUT"
           else
             echo "new=false" >> "$GITHUB_OUTPUT"
@@ -87,6 +87,21 @@ jobs:
           unzip -q godot.zip -d /tmp/godot_extract
           mv "/tmp/godot_extract/Godot_v${GODOT_VERSION}_linux.x86_64" ~/.local/bin/godot
           chmod +x ~/.local/bin/godot
+          rm godot.zip
+
+      # Compressing thousands of large textures takes hours and the tests do not look at it. Undone before committing.
+      - name: Skip texture compression while checking
+        if: steps.import.outputs.new == 'true'
+        run: |
+          grep -rlZ "^compress/mode=2" assets --include=*.import | xargs -0 -r sed -i -e 's/^compress\/mode=2/compress\/mode=0/' -e 's/^compress\/high_quality=true/compress\/high_quality=false/'
+
+      - name: Restore imported resources
+        if: steps.import.outputs.new == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: godot-test-import-${{ env.GODOT_VERSION }}-auto-${{ github.run_id }}
+          restore-keys: godot-test-import-${{ env.GODOT_VERSION }}-
 
       - name: Let Godot read the new models
         if: steps.import.outputs.new == 'true'
@@ -94,14 +109,20 @@ jobs:
           ~/.local/bin/godot --headless --path . --import --quit || true
           ~/.local/bin/godot --headless --path . --import --quit || true
 
+      # Saved straight away, so a later failure does not throw the import away.
+      - name: Save imported resources
+        if: steps.import.outputs.new == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .godot
+          key: godot-test-import-${{ env.GODOT_VERSION }}-auto-${{ github.run_id }}
+
       - name: Check every model, and take out what Godot refuses
         if: steps.import.outputs.new == 'true'
         run: |
           ~/.local/bin/godot --headless --path . --script res://tools/check_models.gd > /tmp/check.txt 2>&1 || true
           cat /tmp/check.txt
-          python3 tools/model_import/prune_refused.py --repo . --check /tmp/check.txt --only /tmp/added_ids.txt
-          # Check again: what is left has to pass.
-          ~/.local/bin/godot --headless --path . --script res://tools/check_models.gd 2>&1 | tail -5
+          python3 tools/model_import/prune_refused.py --repo . --check /tmp/check.txt --only /tmp/ids.txt --changed /tmp/changed.txt
 
       - name: Make the build-menu card pictures for the new buildings
         if: steps.import.outputs.new == 'true'
@@ -112,7 +133,7 @@ jobs:
           out = []
           for k in ("services", "utilities"):
               out += list(json.load(open("data/imported/%s.json" % k)))
-          added = set(open("/tmp/added_ids.txt").read().split())
+          added = set(open("/tmp/ids.txt").read().split())
           print(",".join(i for i in out if i in added))
           PY
           )
@@ -120,36 +141,67 @@ jobs:
             xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/make_card_pictures.gd -- res://assets/cards "$ids" || true
             ~/.local/bin/godot --headless --path . --import --quit || true
           fi
+          : > /tmp/nothing.txt
+          python3 tools/model_import/prune_refused.py --repo . --check /tmp/nothing.txt --only /tmp/ids.txt --cards
 
-      - name: Check that the game still starts
+      - name: Put the texture settings back and commit
         if: steps.import.outputs.new == 'true'
         run: |
-          ~/.local/bin/godot --headless --path . --quit
+          git diff --name-only -z -- '*.import' | xargs -0 -r git checkout -q --
+          python3 tools/model_import/set_bc7.py .
+          find . -name '*.uid' -newer /tmp/import.txt -not -path './_drive/*' -not -path './.git/*' -delete || true
+          git rev-parse HEAD > /tmp/base.txt
+          git config user.name "model-import[bot]"
+          git config user.email "model-import@users.noreply.github.com"
+          git add -A -- . ':(exclude)_drive'
+          git commit -q -m "Connect new models from drive/models" || echo "nothing to commit"
 
-      - name: Open or update the pull request
+      - name: Check that the game still starts, and run every test
+        id: tests
         if: steps.import.outputs.new == 'true'
+        shell: bash
+        run: |
+          set -o pipefail
+          grep -rlZ "^compress/mode=2" assets --include=*.import | xargs -0 -r sed -i -e 's/^compress\/mode=2/compress\/mode=0/' -e 's/^compress\/high_quality=true/compress\/high_quality=false/'
+          ~/.local/bin/godot --headless --path . --quit
+          : > /tmp/test.log
+          failed=0
+          for part in 1 2 3; do
+            TEST_PART=$part/3 ~/.local/bin/godot --headless --path . --script res://tests/test_runner.gd 2>&1 | tee -a /tmp/test.log || failed=1
+          done
+          if grep -q "SCRIPT ERROR" /tmp/test.log; then failed=1; fi
+          [ $failed = 0 ]
+
+      - name: Put it into the game
+        if: steps.import.outputs.new == 'true' && steps.tests.outcome == 'success'
+        run: |
+          git checkout -q -- .
+          git fetch -q --depth 50 origin "$BASE_BRANCH"
+          # Others may have added to the branch meanwhile. Only a change to documents is safe to add on top of; anything else
+          # was not tested together with this, so the next run does it again.
+          start=$(cat /tmp/base.txt)
+          moved=$(git diff --name-only "$start" FETCH_HEAD | grep -v '^docs/' || true)
+          if [ -n "$moved" ]; then echo "The game changed while this ran; the next run will try again."; exit 0; fi
+          git rebase -q FETCH_HEAD
+          git push origin "HEAD:$BASE_BRANCH"
+
+      - name: A test failed, so ask for a look instead
+        if: failure() && steps.tests.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "model-import[bot]"
-          git config user.email "model-import@users.noreply.github.com"
-          git checkout -B "$IMPORT_BRANCH"
-          find . -name '*.uid' -newer /tmp/import.txt -not -path './_drive/*' -not -path './.git/*' -delete || true
-          git add -A -- . ':(exclude)_drive'
-          git commit -q -m "Connect new models from drive/models" || { echo "nothing to commit"; exit 0; }
-          git push -f origin "$IMPORT_BRANCH"
+          git checkout -q -- .
+          git push -f origin "HEAD:$IMPORT_BRANCH"
           {
-            echo "Made automatically by the workflow \"Auto-connect new models\" (no AI). It connected the models that are new on drive/models."
+            echo "The automatic model import did not go into the game, because a test failed:"
             echo
-            echo "**Nobody has looked at how these look.** Safar decides that. What was added, and what was left out and why, is in \`docs/MODEL-IMPORT-REPORT.md\`; the short version:"
+            grep -E "\[FAIL\]|SCRIPT ERROR" /tmp/test.log | head -n 20 | sed 's/^/    /'
             echo
-            sed -n '1,200p' docs/MODEL-IMPORT-REPORT.md | sed 1,3d
+            sed -n '1,150p' docs/MODEL-IMPORT-REPORT.md | sed 1,3d
           } > /tmp/body.md
           existing=$(gh pr list --head "$IMPORT_BRANCH" --base "$BASE_BRANCH" --state open --json number --jq '.[0].number')
           if [ -n "$existing" ]; then
             gh pr edit "$existing" --body-file /tmp/body.md
-            echo "Updated pull request #$existing"
           else
-            gh pr create --draft --base "$BASE_BRANCH" --head "$IMPORT_BRANCH" --title "Connect new models" --body-file /tmp/body.md \
-              || echo "Could not open the pull request (turn on: Settings > Actions > General > Allow GitHub Actions to create pull requests). The branch $IMPORT_BRANCH is pushed."
+            gh pr create --draft --base "$BASE_BRANCH" --head "$IMPORT_BRANCH" --title "Connect new models" --body-file /tmp/body.md || echo "Could not open the pull request; the branch $IMPORT_BRANCH is pushed."
           fi

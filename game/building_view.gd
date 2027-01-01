@@ -751,6 +751,11 @@ func _get_or_create_mmi(dict: Dictionary, key: String, node_name: String, mesh: 
 	return mmi
 
 
+## How much of the building's height the scaffolding has at this point of the work (0..1).
+static func scaffold_share(progress: float) -> float:
+	return progress / 0.75 if progress < 0.75 else (1.0 - progress) / 0.25
+
+
 func _refresh_scaffolding() -> void:
 	if _scaffolding_mmi == null or sim_world == null:
 		return
@@ -771,8 +776,8 @@ func _refresh_scaffolding() -> void:
 		var end_day: int = int(_construction_end_day[bid])
 		var start_day: int = end_day - CONSTRUCTION_DAYS
 		var progress: float = clampf(float(now - start_day) / float(CONSTRUCTION_DAYS), 0.0, 1.0)
-		# Scaffolding rises from a small visible height to the full building height
-		var scaffold_h: float = maxf(1.0, progress * h)
+		# Scaffolding rises to the full building height, then comes down again before the site is handed over.
+		var scaffold_h: float = maxf(1.0, h * scaffold_share(progress))
 		if construction_stage_of(b) < 0 or OwnerModels.building_info(HOME_STAGES[0]).is_empty():
 			var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, scaffold_h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
 			active.append(xf)

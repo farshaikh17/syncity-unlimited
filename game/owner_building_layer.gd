@@ -130,7 +130,19 @@ func _load_detail(slot: Dictionary) -> void:
 		detail["near_tris"] = detail["mid_tris"]
 	slot["detail"] = detail
 	slot["mid"] = _make_mmi("OwnerMid_" + id, detail["mid"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	slot["near"] = _make_mmi("OwnerNear_" + id, detail["near"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	var near_mesh: Mesh = detail["near"] as Mesh
+	if detail.has("motion"):
+		var motion: Dictionary = detail["motion"] as Dictionary
+		var moving: MovingParts = MovingParts.new()
+		moving.setup(motion, "OwnerMoving_" + id, true)
+		moving.reach_m = float(OwnerBuildingTable.lod().get("near_m", 48.0)) * KEEP
+		add_child(moving)
+		for piece: MultiMeshInstance3D in moving.meshes():
+			piece.extra_cull_margin = 16384.0
+		moving.visible = false
+		slot["moving"] = moving
+		near_mesh = motion["still"] as Mesh
+	slot["near"] = _make_mmi("OwnerNear_" + id, near_mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for key: String in ["mid", "near"]:
 		var mmi: MultiMeshInstance3D = slot[key] as MultiMeshInstance3D
 		mmi.multimesh.instance_count = (slot["parts"] as Array).size()
@@ -139,6 +151,9 @@ func _load_detail(slot: Dictionary) -> void:
 
 
 func _drop_detail(slot: Dictionary) -> void:
+	if slot.has("moving"):
+		(slot["moving"] as MovingParts).queue_free()
+		slot.erase("moving")
 	for key: String in ["mid", "near"]:
 		if slot.has(key):
 			(slot[key] as MultiMeshInstance3D).queue_free()
@@ -296,6 +311,8 @@ func _fill_slot(slot: Dictionary, parts: Array) -> void:
 	slot["hidden_set"] = {}
 	slot["near_list"] = PackedInt32Array()
 	slot["mid_list"] = PackedInt32Array()
+	if slot.has("moving"):
+		(slot["moving"] as MovingParts).set_buildings([] as Array[Transform3D])
 	for key: String in ["far", "shadow"]:
 		if bool(slot["generic"]):
 			break
@@ -319,6 +336,8 @@ func _fill_slot(slot: Dictionary, parts: Array) -> void:
 
 
 func _free_slot(slot: Dictionary) -> void:
+	if slot.has("moving"):
+		(slot["moving"] as MovingParts).queue_free()
 	for key: String in ["far", "shadow", "mid", "near"]:
 		if slot.has(key):
 			(slot[key] as MultiMeshInstance3D).queue_free()
@@ -435,6 +454,14 @@ func refresh(cam_pos: Vector3, cam_fwd: Vector3) -> void:
 
 
 func _apply_slot(slot: Dictionary, near_list: PackedInt32Array, mid_list: PackedInt32Array) -> void:
+	if slot.has("moving") and (slot["near_list"] as PackedInt32Array) != near_list:
+		var xforms: Array[Transform3D] = []
+		var colors: PackedColorArray = PackedColorArray()
+		for pi: int in near_list:
+			var part: Dictionary = (slot["parts"] as Array)[pi] as Dictionary
+			xforms.append(part["xf"] as Transform3D)
+			colors.append(part["col"] as Color)
+		(slot["moving"] as MovingParts).set_buildings(xforms, colors)
 	var parts: Array = slot["parts"] as Array
 	var generic: bool = bool(slot["generic"])
 	var goff: int = int(slot.get("goffset", 0))

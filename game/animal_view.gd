@@ -19,6 +19,9 @@ const KIND_SHEEP: int = 1
 const KIND_PIG: int = 2
 const KIND_COUNT: int = 3
 
+## Game speed for everything that moves: 0 while paused. Set by main.gd.
+static var speed: float = 1.0
+
 var sim_world: SimWorld
 var _enabled: bool = true
 var _spawn_timer: float = 0.0
@@ -49,6 +52,9 @@ func setup(p_world: SimWorld, p_settings: GameSettings = null) -> void:
 func _process(delta: float) -> void:
 	if sim_world == null or not _enabled:
 		return
+	delta *= minf(speed, 2.0)
+	if delta <= 0.0:
+		return
 	_spawn_timer += delta
 	if _spawn_timer >= SPAWN_INTERVAL_SEC:
 		_spawn_timer = 0.0
@@ -67,12 +73,12 @@ func _try_spawn() -> void:
 	var homes: Array[Vector2i] = _home_tiles()
 	if homes.is_empty():
 		return
-	var home: Vector2i = homes[_rng.randi_range(0, homes.size() - 1)]
-	var center: Vector3 = sim_world.terrain.tile_to_world(0, 0)
-	var at: Vector3 = sim_world.terrain.tile_to_world(home.x, home.y)
-	# None far away: only spawn near where the camera plays.
-	if at.distance_to(center) > VISIBLE_M:
+	# None far away: only farms and parks the camera can see animals at get any.
+	homes = homes.filter(func(tile: Vector2i) -> bool: return _near_camera(sim_world.terrain.tile_to_world(tile.x, tile.y), VISIBLE_M))
+	if homes.is_empty():
 		return
+	var home: Vector2i = homes[_rng.randi_range(0, homes.size() - 1)]
+	var at: Vector3 = sim_world.terrain.tile_to_world(home.x, home.y)
 	var kind: int = _rng.randi_range(0, KIND_COUNT - 1)
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.mesh = _meshes[kind]
@@ -131,7 +137,16 @@ func _update_animal(u: Dictionary, delta: float) -> bool:
 		return false
 	if float(u["life"]) > ANIMAL_LIFE_SEC:
 		return false
+	# Left behind by the camera: make room for animals where the player is looking now.
+	if not _near_camera(pos, VISIBLE_M * 1.5):
+		return false
 	return true
+
+
+## True without a camera (tests).
+func _near_camera(at: Vector3, reach_m: float) -> bool:
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	return camera == null or camera.global_position.distance_to(at) <= reach_m
 
 
 ## Whether going from `from` to `to` brings one animal too close to another. Moving apart is always allowed.
