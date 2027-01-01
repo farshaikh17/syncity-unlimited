@@ -14,6 +14,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_money_and_water(assert_fn)
 	_test_no_dead_land(assert_fn)
 	_test_waiting_zone(assert_fn)
+	_test_over_a_road(assert_fn)
 	_test_turned(assert_fn)
 	_test_big_buildings_use_yards(assert_fn)
 
@@ -157,6 +158,28 @@ static func _test_waiting_zone(assert_fn: Callable) -> void:
 	gone.command_bus.zone_area(rect, Zones.Type.NONE)
 	gone.command_bus.place_road(Vector2i(5, 25), Vector2i(19, 25), "street")
 	assert_fn.call(gone.road_graph.road_tiles.size() == 15 and gone.wide.waiting_zones.is_empty(), "A waiting zone that was removed again gets no streets")
+
+
+static func _test_over_a_road(assert_fn: Callable) -> void:
+	for road_y: int in [10, 22]:
+		var world: SimWorld = _world()
+		world.command_bus.place_road(Vector2i(6, road_y), Vector2i(50, road_y), "road")
+		world.command_bus.place_service(Vector2i(6, road_y - 3), "wind_turbine")
+		var rect: Rect2i = Rect2i(10, 10, 24, 25)
+		var roads: int = world.road_graph.road_tiles.size()
+		assert_fn.call(world.command_bus.zone_area(rect, Zones.Type.RESIDENTIAL_LOW, true), "Zoning over a road is accepted (row %d)" % road_y)
+		assert_fn.call(world.road_graph.road_tiles.size() > roads + 20, "Streets are laid beside a road that runs through the zone (%d)" % (world.road_graph.road_tiles.size() - roads))
+		var joined: bool = true
+		var doubled: int = 0
+		for x: int in range(rect.position.x, rect.end.x):
+			for y: int in range(rect.position.y, rect.end.y):
+				var t: Vector2i = Vector2i(x, y)
+				if not world.road_graph.has_road(t):
+					continue
+				joined = joined and world.lot_has_power(t + Vector2i.RIGHT)
+			if world.road_graph.has_road(Vector2i(x, road_y + 1)) and world.road_graph.has_road(Vector2i(x + 1, road_y + 1)):
+				doubled += 1
+		assert_fn.call(joined and doubled == 0, "Those streets join the road and none runs right beside it (%d tiles beside)" % doubled)
 
 
 static func _test_turned(assert_fn: Callable) -> void:
