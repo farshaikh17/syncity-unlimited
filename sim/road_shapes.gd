@@ -49,6 +49,53 @@ static func bend_line(a: Vector2i, via: Vector2i, b: Vector2i) -> Array[Vector2]
 	return out
 
 
+const MEET_REACH: int = 12 ## the longest run beside a road that is pulled into one join
+
+
+## A road drawn at a narrow angle would creep along the road it meets, joining it tile after tile. Its end turns straight in instead,
+## so there is one clean junction. A road that is beside another for its whole length, or for a long way, stays as drawn.
+static func meet(tiles: Array[Vector2i], roads: RoadGraph) -> Array[Vector2i]:
+	var out: Array[Vector2i] = _meet_end(tiles, roads)
+	out.reverse()
+	out = _meet_end(out, roads)
+	out.reverse()
+	return out
+
+
+static func _meet_end(tiles: Array[Vector2i], roads: RoadGraph) -> Array[Vector2i]:
+	var out: Array[Vector2i] = tiles.duplicate()
+	var n: int = tiles.size()
+	var first: int = n
+	while first > 0 and _road_beside(tiles[first - 1], roads, true).x >= 0:
+		first -= 1
+	if first == 0 or n - first < 3 or n - first > MEET_REACH:
+		return out
+	# Starting from the very end of a road is a choice: it carries on from that tile, whatever the angle.
+	var mask: int = roads.get_neighbor_mask(tiles[n - 1]) if roads.has_road(tiles[n - 1]) else 0
+	if roads.has_road(tiles[n - 1]) and (mask & (mask - 1)) == 0:
+		return out
+	# A road that crosses and carries on past is a crossing, not a creeping join.
+	var on_road: bool = false
+	for i: int in range(first, n):
+		if on_road and not roads.has_road(tiles[i]):
+			return out
+		on_road = roads.has_road(tiles[i])
+	out = tiles.slice(0, first + 1)
+	if not roads.has_road(tiles[first]):
+		out.append(_road_beside(tiles[first], roads, false))
+	return out
+
+
+## A road tile next to this one (or this one itself, when `itself` counts), or (-1, -1).
+static func _road_beside(t: Vector2i, roads: RoadGraph, itself: bool) -> Vector2i:
+	if itself and roads.has_road(t):
+		return t
+	for d: Vector2i in RoadGraph.DIRS:
+		if roads.has_road(t + d):
+			return t + d
+	return Vector2i(-1, -1)
+
+
 ## For a free-angle or bent road: where its true line passes each tile, as an offset from the tile's middle (in tiles).
 ## Empty for every other shape, and for a line along the grid, which needs none.
 static func true_offsets(shape: Shape, a: Vector2i, b: Vector2i, via: Vector2i, tiles: Array[Vector2i]) -> Dictionary:

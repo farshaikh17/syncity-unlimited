@@ -12,8 +12,14 @@
 8. **Zoomed in, these move:** people, cars, building work, smoke, farm animals.
 9. **Safar plays when every screen has the new look.** Frame rate is not a condition for this version.
 
+10. **Dragging a big zone lays small streets inside it,** and the player can switch that off. (Already in `claude/final`: `sim/zone_streets.gd`, with the switch above the zone cards. Read in the code, not played.)
+11. **The region has four kinds of sample city:** small town, farming town, industrial city and big city. Reuse the ones we have where they fit (there are seven, none made as a farming or industrial town).
+12. **A new city opens paused.** (Today it does so only for "own land"; on a region plot it starts running.)
+
 ## Owners
+- The four sample cities and the paused start: Sakshi's Claude.
+- Small streets inside zones: the road building thread.
 - The complete region with its sample cities: Sakshi's Claude, with the first-hour work. The Mumbai map and further regions come later.
 - Roads: the Claude thread "Make road building look and feel great", which claims its own work.
 - Menus and screens: the two ChatGPT chats.
-- Moving people, cars, smoke and farm animals: the Claude thread for animated models. Building work stays with whoever has it now.
+- Moving people, cars, smoke and farm animals: the Claude thread for animated models. Building work in the game (connecting Gemini's construction kit): the Claude thread "Make new models connect by themselves".

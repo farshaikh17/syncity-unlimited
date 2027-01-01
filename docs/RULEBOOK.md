@@ -1,6 +1,11 @@
 # Syncity rulebook: every AI reads this first
 
+**Continue where you stopped (every AI):** a run can be cut off at any moment. Keep a short progress file on your own branch (`docs/progress/<branch name>.md`): the current job, what is finished and pushed, what is half done and in which files, and the exact next step. Start every run by reading it and your last commits, and finish the half-done job before a new one. Do not redo or recheck what is already pushed. Work in small pieces and push each with the progress file in the same commit. One job at a time.
+
+
 **Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
+
+**Testing:** read `docs/TESTED.md` before you test. Do not repeat a check that passed unless something it depends on has changed. Test the "Never tried" list next, only your own lines, and add a line to the page afterwards. GitHub's automatic tests still run on every change.
 
 A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", for AIs that read Drive. The two must stay the same. Only the coordinator (Claude) changes them. Last change: 31 December.
 

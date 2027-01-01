@@ -462,6 +462,9 @@ func _drive_in_lane(i: int, wanted: float, seg: int, cum: PackedFloat32Array, la
 					beyond += 1
 				if beyond < lanes.size():
 					ahead = _places.holder(lanes[beyond])
+			# With or without lights, nobody drives into somebody who is still crossing.
+			if ahead == LanePlaces.NOBODY and _places.is_crossing(next) and (here >> 3) != (next >> 3):
+				ahead = _places.crossing_holder(next)
 			if ahead != LanePlaces.NOBODY and ahead != i:
 				if _car_wait[ahead] < 0.0:
 					# The queue behind a red light. The count rises along it, so cars blocking each other in a ring are not taken for one.
