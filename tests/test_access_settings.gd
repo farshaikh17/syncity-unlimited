@@ -33,8 +33,12 @@ static func run(assert_fn: Callable) -> void:
 	s.ui_scale_percent = 150
 	s.save_to_file(path)
 	assert_fn.call(back.load_from_file(path) and back.ui_scale_percent == 150, "Legacy largest preference survives restart")
-	assert_fn.call(UiTheme.get_theme().default_font == UiTheme.FONT_FILE and UiTheme.FONT_FILE.resource_path.ends_with("SpaceGrotesk-Regular.ttf"), "Approved font is the shared UI default")
-	assert_fn.call(Licences.text().contains("The Space Grotesk Project Authors"), "Approved font licence is included in game credits")
+	UiTheme.set_dark_mode(false)
+	assert_fn.call((UiTheme.get_theme().default_font as FontVariation).base_font == UiTheme.JAKARTA_FILE and UiTheme.JAKARTA_FILE.resource_path.ends_with("PlusJakartaSans.ttf"), "Approved light font is the shared UI default")
+	UiTheme.set_dark_mode(true)
+	assert_fn.call((UiTheme.get_theme().default_font as FontVariation).base_font == UiTheme.INTER_FILE and UiTheme.INTER_FILE.resource_path.ends_with("Inter.ttf"), "Approved dark font is the shared UI default")
+	UiTheme.set_dark_mode(false)
+	assert_fn.call(Licences.text().contains("The Inter Project Authors") and Licences.text().contains("The Plus Jakarta Sans Project Authors") and Licences.text().contains("The Space Grotesk Project Authors"), "Both premium fonts and the bundled legacy font are licensed in game credits")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 	# The 1280x720 canvas stretch must not make all three sizes identical.
