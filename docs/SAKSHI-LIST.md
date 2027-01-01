@@ -2,7 +2,7 @@
 
 **31 December, night: your current task is the one-off prompt Safar pastes from the board** (finish combining, speed, pedestrian streets, full tests, Windows game, handoff note in docs/HANDOFF-FINISH.md). Where this list differs, the prompt wins.
 
-**Every model in every city (do this before speed; Safar wants everything in first, speed after):** `data/owner_buildings.json` has `max_models_in_a_city: 200` (fallback 90 in `game/owner_building_table.gd`), so a city shows only a share. Remove that limit, load models as they are needed so memory holds, keep old saves loading, and add a test that every connected model can be reached in play.
+**Every model in every city: DONE on 1 January by a Claude thread (pull requests 770 and 771 into `claude/final`). Do not redo it.** The 200-model limit is gone, detail meshes load when a building comes close (at most 200 models at once), and the 434 new models are in. Part of your speed work: measure video memory, draw calls and frame rate in a big city, and the Windows build time and size, none of which were measured after this change. The automatic model import does not set BC7 on textures of 512 px and up; set it after each new batch, or add that step to the import.
 
 **Frame rate after pull request 764 (part of your speed work):** buildings now keep their real shape much farther out; measure the frame rate with this change, and if it is too slow, lower `mid_m` (450) and `mid_tri_budget` (350000) in `data/owner_buildings.json`.
 
