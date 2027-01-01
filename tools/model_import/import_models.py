@@ -19,11 +19,13 @@ Afterwards, run tools/check_models.gd in Godot; tools/model_import/prune_refused
 """
 import argparse
 import fnmatch
+import hashlib
 import json
 import os
 import re
 import shutil
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glb_info import GlbError, read_glb  # noqa: E402
@@ -162,6 +164,129 @@ def read_json(path, default):
         return json.load(f)
 
 
+ANIM = "_anim"
+## What drive/models held (git blob id) for every model file the game last took. A file that differs from this on drive/models
+## has been repaired or redone there and replaces the game's copy. A copy changed only in the game is left alone.
+SHAS = os.path.join("tools", "model_import", "source_shas.txt")
+
+
+def blob_id(path):
+    with open(path, "rb") as fh:
+        data = fh.read()
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def read_shas(path):
+    out = {}
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8"):
+            parts = line.split()
+            if len(parts) == 2:
+                out[parts[1]] = parts[0]
+    return out
+
+
+def owner_glbs(root):
+    """{path under assets/models/owner: full path} of every .glb."""
+    base, out = os.path.join(root, OWNER), {}
+    for dp, _dn, files in os.walk(base):
+        for f in files:
+            if f.endswith(".glb"):
+                full = os.path.join(dp, f)
+                out[os.path.relpath(full, base).replace(os.sep, "/")] = full
+    return out
+
+
+## "<git blob id of the near file> <model id>" for each model Godot refused: not tried again until the file changes.
+REFUSED = os.path.join("tools", "model_import", "refused.txt")
+
+
+def model_of_file(name):
+    m = re.match(r"(.+)_(near|mid|far)\.glb$", name)
+    return (m.group(1), m.group(2)) if m else (name[:-4], None)
+
+
+def update_files(source, repo, shas, dry_run):
+    """Replaces game files that were repaired on drive/models. Returns (updated [(id, text)], refused [(id, why)], paths)."""
+    src, mine = owner_glbs(source), owner_glbs(repo)
+    groups, refused, updated, changed = {}, [], [], []
+    for rel in sorted(set(src) & set(mine)):
+        new, old = blob_id(src[rel]), blob_id(mine[rel])
+        if new == old:
+            shas[rel] = new
+        elif shas.get(rel) != new:
+            folder, name = rel.rsplit("/", 1)
+            groups.setdefault((folder, model_of_file(name)[0]), []).append((rel, new))
+    for (folder, model_id), files in sorted(groups.items()):
+        # Judged as the whole model would be after the change: the new files over the old ones.
+        with tempfile.TemporaryDirectory() as tmp:
+            for suffix in ("near", "mid", "far"):
+                rel = "%s/%s_%s.glb" % (folder, model_id, suffix)
+                pick = src.get(rel) if any(r == rel for r, _ in files) else mine.get(rel)
+                if pick:
+                    shutil.copy2(pick, os.path.join(tmp, "%s_%s.glb" % (model_id, suffix)))
+            problem = ""
+            if folder in BUILDING_FOLDERS and folder != "street_items" and os.path.exists(os.path.join(tmp, model_id + "_near.glb")):
+                problem = check_files(tmp, model_id)[1]
+            if not problem:
+                for rel, _ in files:
+                    try:
+                        read_glb(src[rel])
+                    except GlbError as e:
+                        problem = "%s: %s" % (rel, e)
+        if problem:
+            refused.append((model_id, "the repaired file is broken, the old one stays: " + problem))
+            continue
+        for rel, new in files:
+            shas[rel] = new
+            changed.append(os.path.join(OWNER, rel).replace(os.sep, "/"))
+            if not dry_run:
+                shutil.copy2(src[rel], mine[rel])
+        updated.append((model_id, "%d file(s) replaced" % len(files)))
+    return updated, refused, changed
+
+
+def add_animated(source, repo, is_allowed, dry_run, before):
+    """Animated versions (<id>_anim) are a look of <id>, not another building: they are put beside it and the game draws them
+    instead (see OwnerModels.building_files). Returns (added [(id, text)], refused [(id, why)], paths)."""
+    src, mine = owner_glbs(source), owner_glbs(repo)
+    have = {}
+    for rel in mine:
+        folder, name = rel.rsplit("/", 1)
+        mid, level = model_of_file(name)
+        if level == "near":
+            have[mid] = folder
+    added, refused, changed = [], [], []
+    for rel in sorted(src):
+        folder, name = rel.rsplit("/", 1)
+        anim_id, level = model_of_file(name)
+        if level != "near" or not anim_id.endswith(ANIM):
+            continue
+        base = anim_id[: -len(ANIM)]
+        if base not in have or anim_id in have:
+            continue  # the design itself is not in the game (its own line says why), or already done (update_files repairs it)
+        why = is_allowed(base)
+        if not why and before.get(anim_id) == blob_id(src[rel]):
+            why = "Godot refused this file before"
+        if why:
+            refused.append((anim_id, why))
+            continue
+        src_dir = os.path.dirname(src[rel])
+        problem = check_files(src_dir, anim_id)[1]
+        if problem:
+            refused.append((anim_id, problem))
+            continue
+        for lv in ("near", "mid", "far"):
+            f = "%s_%s.glb" % (anim_id, lv)
+            if os.path.exists(os.path.join(src_dir, f)):
+                out = os.path.join(OWNER, have[base], f).replace(os.sep, "/")
+                changed.append(out)
+                if not dry_run:
+                    shutil.copy2(os.path.join(src_dir, f), os.path.join(repo, out))
+        added.append((anim_id, "the moving version of `%s`" % base))
+    return added, refused, changed
+
+
 def dump_defs(path, defs):
     with open(path, "w", encoding="utf-8") as f:
         f.write("{\n")
@@ -264,6 +389,8 @@ def main():
     ap.add_argument("--repo", default=".", help="the game repository")
     ap.add_argument("--dry-run", action="store_true", help="say what would happen, change nothing")
     ap.add_argument("--regenerate", action="store_true", help="write the data entries of already imported buildings again (after a rule or number was changed)")
+    ap.add_argument("--ids-out", default="", help="write the ids of newly connected models here")
+    ap.add_argument("--changed-out", default="", help="write the paths of replaced and moving-version files here")
     ap.add_argument("--report", default=os.path.join("docs", "MODEL-IMPORT-REPORT.md"))
     args = ap.parse_args()
 
@@ -322,8 +449,9 @@ def main():
                     left_out.append((f[: -len("_far.glb")], "the near file is missing"))
                     candidates[f[: -len("_far.glb")]] = None
 
+    before = read_shas(os.path.join(repo, REFUSED))
     for model_id, folder in sorted(candidates.items()):
-        if folder is None:
+        if folder is None or model_id.endswith(ANIM):
             continue
         if model_id in have or model_id in known_models or model_id in known_defs:
             continue  # already in the game: skipped quietly (duplicates)
@@ -338,6 +466,9 @@ def main():
             left_out.append((model_id, "not on the list of approved models (docs/APPROVED-MODELS.md)"))
             continue
         src_dir = os.path.join(src_owner, folder)
+        if before.get(model_id) == blob_id(os.path.join(src_dir, model_id + "_near.glb")):
+            left_out.append((model_id, "Godot refused this file before"))
+            continue
         info, problem = check_files(src_dir, model_id)
         if problem:
             left_out.append((model_id, problem))
@@ -421,7 +552,34 @@ def main():
             target[model_id] = entry
             added["defs"].append((model_id, "%s on the \"%s\" menu, %d x %d tiles, cost %s, upkeep %s (like the %s)" % ("service" if where == "services" else "utility building", menu, footprint_tiles[0], footprint_tiles[1], entry.get("cost"), entry.get("upkeep"), template.get("name", tmpl))))
 
+    def refusal(model_id):
+        why = next((w for pat, w in denied if fnmatch.fnmatch(model_id, pat)), None)
+        if why is not None:
+            return "not approved yet: " + why
+        if allow and not is_approved(model_id):
+            return "not on the list of approved models (docs/APPROVED-MODELS.md)"
+        return ""
+
+    shas = read_shas(os.path.join(repo, SHAS))
+    updated, bad_updates, changed = update_files(source, repo, shas, args.dry_run)
+    moving, bad_moving, moving_paths = add_animated(source, repo, refusal, args.dry_run, before)
+    left_out += bad_updates + bad_moving
+    changed += moving_paths
+
     if not args.dry_run:
+        # Remember what was taken from drive/models for everything the game now has.
+        mine = owner_glbs(repo)
+        for rel, path in owner_glbs(source).items():
+            if rel in mine and blob_id(mine[rel]) == blob_id(path):
+                shas[rel] = blob_id(path)
+        with open(os.path.join(repo, SHAS), "w", encoding="utf-8") as fh:
+            fh.write("".join("%s %s\n" % (shas[k], k) for k in sorted(shas)))
+        if args.ids_out:
+            with open(args.ids_out, "w") as fh:
+                fh.write("".join(i + "\n" for i, _ in added["zone"] + added["defs"] + added["files"]))
+        if args.changed_out:
+            with open(args.changed_out, "w") as fh:
+                fh.write("".join(p + "\n" for p in changed))
         os.makedirs(os.path.join(repo, "data", "imported"), exist_ok=True)
         dump_defs(os.path.join(repo, "data", "imported", "services.json"), imp_services)
         dump_defs(os.path.join(repo, "data", "imported", "utilities.json"), imp_utilities)
@@ -431,6 +589,10 @@ def main():
     lines += ["- `%s`: %s" % (i, t) for i, t in added["zone"] + added["defs"]] or ["- nothing new"]
     lines += ["", "## Added as files only (%d)" % len(added["files"])]
     lines += ["- `%s`: %s" % (i, t) for i, t in added["files"]] or ["- nothing"]
+    lines += ["", "## Repaired or redone, old file replaced (%d)" % len(updated)]
+    lines += ["- `%s`: %s" % (i, t) for i, t in updated] or ["- nothing"]
+    lines += ["", "## Moving versions connected (%d)" % len(moving)]
+    lines += ["- `%s`: %s" % (i, t) for i, t in moving] or ["- nothing"]
     lines += ["", "## Left out (%d)" % len(left_out)]
     lines += ["- `%s`: %s" % (i, w) for i, w in left_out] or ["- nothing"]
     text = "\n".join(lines) + "\n"

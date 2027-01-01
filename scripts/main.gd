@@ -1457,6 +1457,7 @@ func _step_visual_clock(delta: float) -> float:
 		speed = seconds_per_day(timing, 1) / day_seconds
 	car_sampler.animation_speed = speed
 	world_host.weather_view.set_animation_speed(speed)
+	MovingParts.speed = speed
 	utility_view.advance_turbines(delta * speed)
 	if farm_view != null:
 		farm_view.animation_speed = speed

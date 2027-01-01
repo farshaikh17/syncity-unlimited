@@ -28,6 +28,10 @@ const TREE_SPECIES: Array[Dictionary] = [
 	{"near": "trees/street_tree_round_2500.glb", "mid": "trees/street_tree_round_500.glb", "height": 8.5},
 ]
 
+## The suffix of a moving version of a model.
+const ANIM: String = "_anim"
+const MAX_MOVING_PIECES: int = 12
+
 static var _building_cache: Dictionary = {} # building_id -> {"near", "mid", "far", "base_size"}
 static var _info_cache: Dictionary = {} # building_id -> see building_info
 static var _tree_cache: Dictionary = {} # key -> {"near", "mid"}
@@ -93,7 +97,12 @@ static func building_info(building_id: String) -> Dictionary:
 static func building_detail(building_id: String) -> Dictionary:
 	if _building_cache.has(building_id):
 		var full: Dictionary = _building_cache[building_id] as Dictionary
-		return {} if full.is_empty() else {"near": full["near"], "mid": full["mid"], "near_tris": full["near_tris"], "mid_tris": full["mid_tris"]}
+		if full.is_empty():
+			return {}
+		var kept: Dictionary = {"near": full["near"], "mid": full["mid"], "near_tris": full["near_tris"], "mid_tris": full["mid_tris"]}
+		if full.has("motion"):
+			kept["motion"] = full["motion"]
+		return kept
 	var info: Dictionary = building_info(building_id)
 	var paths: Dictionary = building_files(building_id)
 	if info.is_empty() or paths.is_empty():
@@ -112,7 +121,12 @@ static func building_detail(building_id: String) -> Dictionary:
 	if (folder == "street_buildings" or folder == "towers") and not building_id.begins_with("Street_"):
 		for mesh: ArrayMesh in [near_mesh, mid_mesh]:
 			OwnerBuildingBake.add_roof_props(mesh, info["base_size"] as Vector3, building_id.hash())
-	return {"near": near_mesh, "mid": mid_mesh, "near_tris": triangle_count(near_mesh), "mid_tris": triangle_count(mid_mesh)}
+	var out: Dictionary = {"near": near_mesh, "mid": mid_mesh, "near_tris": triangle_count(near_mesh), "mid_tris": triangle_count(mid_mesh)}
+	if str(paths["near"]).ends_with(ANIM + "_near.glb"):
+		var motion: Dictionary = load_motion(str(paths["near"]), xf)
+		if not motion.is_empty():
+			out["motion"] = motion
+	return out
 
 
 ## {"near", "mid", "far", "folder"}: the model's files, or {} when the near or far one is missing.
@@ -120,6 +134,10 @@ static func building_files(building_id: String) -> Dictionary:
 	if building_id.is_empty():
 		return {}
 	var folder: String = model_folder(building_id)
+	# A moving version of the design (<id>_anim, beside it) is the look of the building when there is one.
+	var animated: String = "%s%s/%s%s_near.glb" % [ROOT, folder, building_id, ANIM]
+	if ResourceLoader.exists(animated) and ResourceLoader.exists("%s%s/%s%s_far.glb" % [ROOT, folder, building_id, ANIM]):
+		building_id += ANIM
 	var far_path: String = "%s%s/%s_far.glb" % [ROOT, folder, building_id]
 	var mid_path: String = "%s%s/%s_mid.glb" % [ROOT, folder, building_id]
 	var near_path: String = "%s%s/%s_near.glb" % [ROOT, folder, building_id]
@@ -308,6 +326,91 @@ static func _load_transformed_mesh(full_path: String, extra_xf: Transform3D) -> 
 	if nodes.is_empty():
 		root.free()
 		return null
+	var merged: ArrayMesh = _merge_nodes(nodes, root, extra_xf)
+	root.free()
+	return merged
+
+
+## The animated pieces of a model file: {"still": mesh of what never moves, "parts": [{"mesh", "frames"}], "length": seconds},
+## or {} when nothing in it moves. Every frame of every moving piece is worked out here, so drawing them is only a lookup.
+static func load_motion(full_path: String, extra_xf: Transform3D) -> Dictionary:
+	var scene: PackedScene = ResourceLoader.load(full_path) as PackedScene
+	if scene == null:
+		return {}
+	var root: Node = scene.instantiate()
+	var players: Array[Node] = root.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		root.free()
+		return {}
+	var player: AnimationPlayer = players[0] as AnimationPlayer
+	var names: PackedStringArray = player.get_animation_list()
+	var anim: Animation = null
+	for n: String in names:
+		if n != "RESET":
+			anim = player.get_animation(n)
+			break
+	var base_node: Node = player.get_node_or_null(player.root_node)
+	if anim == null or base_node == null:
+		root.free()
+		return {}
+	var tracks: Array = [] # [track, node]
+	var movers: Dictionary = {} # Node -> true
+	for t: int in range(anim.get_track_count()):
+		var kind: int = anim.track_get_type(t)
+		if kind != Animation.TYPE_POSITION_3D and kind != Animation.TYPE_ROTATION_3D and kind != Animation.TYPE_SCALE_3D:
+			continue
+		var node: Node3D = base_node.get_node_or_null(NodePath(anim.track_get_path(t).get_concatenated_names())) as Node3D
+		if node == null or anim.track_get_key_count(t) == 0:
+			continue
+		tracks.append([t, node])
+		movers[node] = true
+	var nodes: Array[MeshInstance3D] = []
+	_collect_meshes(root, nodes)
+	var still: Array[MeshInstance3D] = []
+	var moving: Array[MeshInstance3D] = []
+	for mi: MeshInstance3D in nodes:
+		var cur: Node = mi
+		while cur != null and not movers.has(cur):
+			cur = cur.get_parent()
+		if cur != null and moving.size() < MAX_MOVING_PIECES:
+			moving.append(mi)
+		else:
+			still.append(mi)
+	if moving.is_empty():
+		root.free()
+		return {}
+	var parts: Array = []
+	for mi: MeshInstance3D in moving:
+		var one: Array[MeshInstance3D] = [mi]
+		var mesh: ArrayMesh = _merge_nodes(one, mi, Transform3D.IDENTITY)
+		if mesh != null:
+			parts.append({"node": mi, "mesh": OwnerBuildingBake.bake(mesh), "frames": [] as Array[Transform3D]})
+	var length: float = maxf(0.1, anim.length)
+	var count: int = clampi(roundi(length * 12.0), 2, 120)
+	for f: int in range(count):
+		var time: float = length * float(f) / float(count)
+		for entry: Array in tracks:
+			var t: int = int(entry[0])
+			var node: Node3D = entry[1] as Node3D
+			match anim.track_get_type(t):
+				Animation.TYPE_POSITION_3D:
+					node.position = anim.position_track_interpolate(t, time)
+				Animation.TYPE_ROTATION_3D:
+					node.quaternion = anim.rotation_track_interpolate(t, time)
+				Animation.TYPE_SCALE_3D:
+					# Never quite zero: a flat piece cannot be turned back into a transform.
+					node.scale = anim.scale_track_interpolate(t, time).maxf(0.001)
+		for part: Dictionary in parts:
+			(part["frames"] as Array[Transform3D]).append(extra_xf * _relative_transform(part["node"] as Node3D, root))
+	for part: Dictionary in parts:
+		part.erase("node")
+	var body: ArrayMesh = _merge_nodes(still, root, extra_xf) if not still.is_empty() else null
+	root.free()
+	return {"still": OwnerBuildingBake.bake(body) if body != null else ArrayMesh.new(), "parts": parts, "length": length}
+
+
+## Joins the meshes of some nodes into one, as seen from root and then moved by extra_xf.
+static func _merge_nodes(nodes: Array[MeshInstance3D], root: Node, extra_xf: Transform3D) -> ArrayMesh:
 	var out: ArrayMesh = ArrayMesh.new()
 	# Files with hundreds of little parts (the suburban houses with their grass and fences) are joined per material,
 	# because one mesh holds at most 256 surfaces.
@@ -366,7 +469,6 @@ static func _load_transformed_mesh(full_path: String, extra_xf: Transform3D) -> 
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, joined)
 		if mat_key != null:
 			out.surface_set_material(idx, mat_key)
-	root.free()
 	return out if out.get_surface_count() > 0 else null
 
 
