@@ -37,8 +37,16 @@ Found and fixed:
   covered by `tools/sample_check.gd`, which opens all 7 sample cities and plays 12 months.
 - First Roads click: in the early runs (np, np2, np3) the first click on the Roads rail button was ignored and the second worked. In all
   six later runs on the merged branch the first click opened the drawer. Not reproduced, cause not found; the script still clicks twice.
-- Real-mouse save, Menu, Return to Region, load again: ran through on the merged branch. The region map shows the saved city, and the
-  reload reopened the same city (people count matched; in that run the city had 0 people, see the next item).
+- Real-mouse run on the merged branch, street starting on the highway: 6 months 46 people, 24 months 56 people and 17 buildings,
+  money $40,338 to $40,058 (steady). Save, Menu, Return to Region worked and the region map shows "Quick Town 4 · 56" with a
+  Continue button (picture `first-hour/back-to-region.png`). Reloading by `_load_city` worked in an earlier run (same city back, but
+  with 0 people); in the run with 56 people the software renderer was still drawing after 15 minutes and I stopped it: reload of a
+  city WITH people is not confirmed by mouse, only headless (`tools/sample_check.gd`, save/load tests).
+- Run notes: my scripted runs that put the street one tile from the highway, or put power beside the highway, grew 0 people for 5
+  years and ended near $0 with the game's warnings on screen ("Not connected to the highway", "Fire Station is not connected", "Money
+  may run out in 1 month"). The warnings are clear, but the game does not say HOW to connect to the highway (drag the road ONTO the
+  highway edge). Not fixed.
+- For the region map's owner: the heading "Region map" and the hint line at the bottom of the region map have squeezed letters.
 - Real-mouse findings (player traps, each clearly explained by the game, none fixed): a street that starts one tile away from the
   starting highway is "Not connected to the highway" and nothing grows; the preview of a power plant or service beside the highway
   says it is fine, but afterwards the game says "Not connected. Build a road right beside it" because the highway does not carry
