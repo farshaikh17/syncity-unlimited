@@ -181,7 +181,7 @@ func _run() -> void:
 			for i: int in range(1, 17):
 				for s: int in range(-3, 4):
 					var q: Vector2i = t + d * i + Vector2i(d.y, d.x) * s
-					if not _world.terrain.in_tile_bounds(q.x, q.y) or _world.terrain.is_water_tile(q.x, q.y) or (i > 1 and _world.road_graph.has_road(q)) or (q != t and _world.transit.is_historic_rail(q)):
+					if not _world.terrain.in_tile_bounds(q.x, q.y) or _world.terrain.is_water_tile(q.x, q.y) or _world.terrain.is_outside_limits(q.x, q.y) or (i > 1 and _world.road_graph.has_road(q)) or (q != t and _world.transit.is_historic_rail(q)):
 						clear = false
 						break
 				if not clear:
