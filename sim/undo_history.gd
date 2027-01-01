@@ -14,6 +14,8 @@ const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.
 	CommandBus.CommandType.SANCTUARY,
 	CommandBus.CommandType.WATERFRONT,
 	CommandBus.CommandType.PLANT_TREES, CommandBus.CommandType.FURNISH, CommandBus.CommandType.BRIDGE_STYLE,
+	CommandBus.CommandType.SET_JUNCTION, CommandBus.CommandType.FLIP_ONE_WAY, CommandBus.CommandType.TRUCK_BAN,
+	CommandBus.CommandType.BUS_LANE, CommandBus.CommandType.TOLL, CommandBus.CommandType.SIDEWALK,
 	CommandBus.CommandType.BULLDOZE]
 
 var _world: SimWorld
@@ -208,6 +210,18 @@ static func _label(cmd: Dictionary) -> String:
 			return "waterfront"
 		CommandBus.CommandType.PLANT_TREES:
 			return "planted trees"
+		CommandBus.CommandType.SET_JUNCTION:
+			return "junction control"
+		CommandBus.CommandType.FLIP_ONE_WAY:
+			return "one-way change"
+		CommandBus.CommandType.TRUCK_BAN:
+			return "truck ban"
+		CommandBus.CommandType.BUS_LANE:
+			return "bus lane"
+		CommandBus.CommandType.TOLL:
+			return "toll"
+		CommandBus.CommandType.SIDEWALK:
+			return "footpath"
 		CommandBus.CommandType.ZONE_AREA:
 			return "zone"
 		CommandBus.CommandType.BULLDOZE:
