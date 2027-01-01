@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cholsmgcvfqgf"
-path="res://.godot/imported/farm_coconut_grove_mid_6.png-7ad86eabcb085f2403a0907efc6534af.ctex"
+path.bptc="res://.godot/imported/farm_coconut_grove_mid_6.png-7ad86eabcb085f2403a0907efc6534af.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fe48113f987a76e8226f513bb0b31e2c"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_coconut_grove_mid_6.png"
-dest_files=["res://.godot/imported/farm_coconut_grove_mid_6.png-7ad86eabcb085f2403a0907efc6534af.ctex"]
+dest_files=["res://.godot/imported/farm_coconut_grove_mid_6.png-7ad86eabcb085f2403a0907efc6534af.bptc.ctex"]
 
 [params]
 

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1ha5ssuqqurx"
-path="res://.godot/imported/farm_mango_orchard_mid_5.png-450a10a3fe4a0a994de2d447019ef327.ctex"
+path.bptc="res://.godot/imported/farm_mango_orchard_mid_5.png-450a10a3fe4a0a994de2d447019ef327.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e44f6cf9c3ea2344af161b0d9992c0d6"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_mango_orchard_mid_5.png"
-dest_files=["res://.godot/imported/farm_mango_orchard_mid_5.png-450a10a3fe4a0a994de2d447019ef327.ctex"]
+dest_files=["res://.godot/imported/farm_mango_orchard_mid_5.png-450a10a3fe4a0a994de2d447019ef327.bptc.ctex"]
 
 [params]
 

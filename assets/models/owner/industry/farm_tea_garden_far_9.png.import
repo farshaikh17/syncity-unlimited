@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://chpkr651k5j4o"
-path="res://.godot/imported/farm_tea_garden_far_9.png-52b040a561a453be335c568618b3695a.ctex"
+path.bptc="res://.godot/imported/farm_tea_garden_far_9.png-52b040a561a453be335c568618b3695a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "47e4638cc263e85a4b7fa60a88d96598"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_tea_garden_far_9.png"
-dest_files=["res://.godot/imported/farm_tea_garden_far_9.png-52b040a561a453be335c568618b3695a.ctex"]
+dest_files=["res://.godot/imported/farm_tea_garden_far_9.png-52b040a561a453be335c568618b3695a.bptc.ctex"]
 
 [params]
 

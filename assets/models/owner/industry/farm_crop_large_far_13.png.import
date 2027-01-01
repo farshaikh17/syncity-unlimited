@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jrl18bc8qg6s"
-path="res://.godot/imported/farm_crop_large_far_13.png-af6088d556a66e575e3dddbc492c4eae.ctex"
+path.bptc="res://.godot/imported/farm_crop_large_far_13.png-af6088d556a66e575e3dddbc492c4eae.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bc524fd5d223c47ae64bcd71bfe5c6be"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_crop_large_far_13.png"
-dest_files=["res://.godot/imported/farm_crop_large_far_13.png-af6088d556a66e575e3dddbc492c4eae.ctex"]
+dest_files=["res://.godot/imported/farm_crop_large_far_13.png-af6088d556a66e575e3dddbc492c4eae.bptc.ctex"]
 
 [params]
 

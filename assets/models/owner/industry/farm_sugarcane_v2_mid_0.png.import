@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctx68eeirhs2n"
-path="res://.godot/imported/farm_sugarcane_v2_mid_0.png-77da2d00c85746c3625b48e12bfd2f8e.ctex"
+path.bptc="res://.godot/imported/farm_sugarcane_v2_mid_0.png-77da2d00c85746c3625b48e12bfd2f8e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e5fc9cb1d2152dd3547e9873219c074f"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_sugarcane_v2_mid_0.png"
-dest_files=["res://.godot/imported/farm_sugarcane_v2_mid_0.png-77da2d00c85746c3625b48e12bfd2f8e.ctex"]
+dest_files=["res://.godot/imported/farm_sugarcane_v2_mid_0.png-77da2d00c85746c3625b48e12bfd2f8e.bptc.ctex"]
 
 [params]
 

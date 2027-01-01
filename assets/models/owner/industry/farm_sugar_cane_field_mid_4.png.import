@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://5l0kg8idgsus"
-path="res://.godot/imported/farm_sugar_cane_field_mid_4.png-b015332ef50dbd03d1cd0bceae454ec0.ctex"
+path.bptc="res://.godot/imported/farm_sugar_cane_field_mid_4.png-b015332ef50dbd03d1cd0bceae454ec0.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5c1b9a52d6763681aa5f8004290901b7"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_sugar_cane_field_mid_4.png"
-dest_files=["res://.godot/imported/farm_sugar_cane_field_mid_4.png-b015332ef50dbd03d1cd0bceae454ec0.ctex"]
+dest_files=["res://.godot/imported/farm_sugar_cane_field_mid_4.png-b015332ef50dbd03d1cd0bceae454ec0.bptc.ctex"]
 
 [params]
 

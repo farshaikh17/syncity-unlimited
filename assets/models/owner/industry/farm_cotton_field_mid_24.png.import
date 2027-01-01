@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://yadtxuj20gxd"
-path="res://.godot/imported/farm_cotton_field_mid_24.png-6690f475c6431f8c16021b5d5df22c62.ctex"
+path.bptc="res://.godot/imported/farm_cotton_field_mid_24.png-6690f475c6431f8c16021b5d5df22c62.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "085c1555f7a04c202f9312fdb5135d32"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_cotton_field_mid_24.png"
-dest_files=["res://.godot/imported/farm_cotton_field_mid_24.png-6690f475c6431f8c16021b5d5df22c62.ctex"]
+dest_files=["res://.godot/imported/farm_cotton_field_mid_24.png-6690f475c6431f8c16021b5d5df22c62.bptc.ctex"]
 
 [params]
 

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl5lj8pw62kr2"
-path="res://.godot/imported/corner_shop_06_near_23.jpg-e3471ba6b0022cc34f1a2e9cc8a5e74d.ctex"
+path.bptc="res://.godot/imported/corner_shop_06_near_23.jpg-e3471ba6b0022cc34f1a2e9cc8a5e74d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "869adfe85a327deacca9ecae285ebd4c"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/corner_shop_06_near_23.jpg"
-dest_files=["res://.godot/imported/corner_shop_06_near_23.jpg-e3471ba6b0022cc34f1a2e9cc8a5e74d.ctex"]
+dest_files=["res://.godot/imported/corner_shop_06_near_23.jpg-e3471ba6b0022cc34f1a2e9cc8a5e74d.bptc.ctex"]
 
 [params]
 

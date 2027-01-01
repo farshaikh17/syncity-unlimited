@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dded1qo0b8ome"
-path="res://.godot/imported/farm_vineyard_01_near_21.jpg-a1deeda5dfb105054415a032b78e1fee.ctex"
+path.bptc="res://.godot/imported/farm_vineyard_01_near_21.jpg-a1deeda5dfb105054415a032b78e1fee.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6591e3d3d2c23a8b50c047a54119b98c"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_vineyard_01_near_21.jpg"
-dest_files=["res://.godot/imported/farm_vineyard_01_near_21.jpg-a1deeda5dfb105054415a032b78e1fee.ctex"]
+dest_files=["res://.godot/imported/farm_vineyard_01_near_21.jpg-a1deeda5dfb105054415a032b78e1fee.bptc.ctex"]
 
 [params]
 

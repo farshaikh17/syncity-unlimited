@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvifu5jvntdxw"
-path="res://.godot/imported/farm_corn_v2_mid_14.png-743c4094102b6d096baa08dfc9ab1502.ctex"
+path.bptc="res://.godot/imported/farm_corn_v2_mid_14.png-743c4094102b6d096baa08dfc9ab1502.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9eaff1cbeadcbc4c0a27bb5b3f178bb5"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_corn_v2_mid_14.png"
-dest_files=["res://.godot/imported/farm_corn_v2_mid_14.png-743c4094102b6d096baa08dfc9ab1502.ctex"]
+dest_files=["res://.godot/imported/farm_corn_v2_mid_14.png-743c4094102b6d096baa08dfc9ab1502.bptc.ctex"]
 
 [params]
 

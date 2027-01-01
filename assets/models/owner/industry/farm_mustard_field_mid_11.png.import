@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://h00kwx4i0are"
-path="res://.godot/imported/farm_mustard_field_mid_11.png-abae2d5c43ff9877fa1e493f11759599.ctex"
+path.bptc="res://.godot/imported/farm_mustard_field_mid_11.png-abae2d5c43ff9877fa1e493f11759599.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c2f8360106372b31ff990a9e00e9a3f1"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_mustard_field_mid_11.png"
-dest_files=["res://.godot/imported/farm_mustard_field_mid_11.png-abae2d5c43ff9877fa1e493f11759599.ctex"]
+dest_files=["res://.godot/imported/farm_mustard_field_mid_11.png-abae2d5c43ff9877fa1e493f11759599.bptc.ctex"]
 
 [params]
 

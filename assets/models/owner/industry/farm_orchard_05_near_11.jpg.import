@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://iwlxm8ihxroc"
-path="res://.godot/imported/farm_orchard_05_near_11.jpg-701ea8701bca34cc7f7e2e2d5b5030f3.ctex"
+path.bptc="res://.godot/imported/farm_orchard_05_near_11.jpg-701ea8701bca34cc7f7e2e2d5b5030f3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fc8d52a126e53275f3c4bf85a7d14fd9"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_orchard_05_near_11.jpg"
-dest_files=["res://.godot/imported/farm_orchard_05_near_11.jpg-701ea8701bca34cc7f7e2e2d5b5030f3.ctex"]
+dest_files=["res://.godot/imported/farm_orchard_05_near_11.jpg-701ea8701bca34cc7f7e2e2d5b5030f3.bptc.ctex"]
 
 [params]
 

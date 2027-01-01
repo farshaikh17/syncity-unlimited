@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cyopl0jrxillc"
-path="res://.godot/imported/farm_vegetable_05_near_5.jpg-fab59c4a8f265c9b0de79dba35c9724b.ctex"
+path.bptc="res://.godot/imported/farm_vegetable_05_near_5.jpg-fab59c4a8f265c9b0de79dba35c9724b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "72b5eae43cb284966992ad410db947c8"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_vegetable_05_near_5.jpg"
-dest_files=["res://.godot/imported/farm_vegetable_05_near_5.jpg-fab59c4a8f265c9b0de79dba35c9724b.ctex"]
+dest_files=["res://.godot/imported/farm_vegetable_05_near_5.jpg-fab59c4a8f265c9b0de79dba35c9724b.bptc.ctex"]
 
 [params]
 
