@@ -7,6 +7,8 @@ const STROKE: float = 1.8
 var icon_id: String = ""
 var tint: Color = UiTheme.TEXT
 var menu_texture: Texture2D
+## Takes the current text colour whenever it is drawn, so it stays visible after a dark/light switch.
+var follows_text: bool = false
 
 
 static func create(p_id: String, p_size: float, p_tint: Color = UiTheme.TEXT) -> ToolIcon:
@@ -37,6 +39,8 @@ func _draw() -> void:
 		var scaled: Vector2 = menu_texture.get_size() * minf(size.x / menu_texture.get_width(), size.y / menu_texture.get_height())
 		draw_texture_rect(menu_texture, Rect2((size - scaled) * 0.5, scaled), false)
 		return
+	if follows_text:
+		tint = UiTheme.TEXT
 	var s: float = minf(size.x, size.y) / 24.0
 	draw_set_transform((size - Vector2(24.0, 24.0) * s) * 0.5, 0.0, Vector2(s, s))
 	match icon_id:

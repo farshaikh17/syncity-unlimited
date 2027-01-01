@@ -683,6 +683,13 @@ static func apply_frost(panel: PanelContainer, radius: int = RADIUS_PANEL, is_wi
 		if b != null and p != null:
 			mat.set_shader_parameter("rect_size", p.size)
 	panel.resized.connect(sync_size)
+	# A PanelContainer squeezes its children inside the padding; the glass must cover the whole panel.
+	panel.sort_children.connect(func() -> void:
+		var b: Control = backing_ref.get_ref() as Control
+		var p: Control = panel_ref.get_ref() as Control
+		if b != null and p != null:
+			b.position = Vector2.ZERO
+			b.size = p.size)
 	var entry: Dictionary = {"mat": mat, "panel": panel, "radius": radius, "window": is_window}
 	_frost_materials.append(entry)
 	_update_frost_entry(entry)
@@ -852,6 +859,7 @@ static func attach_motion(control: Control, lift: bool = true) -> void:
 
 static func close_button(action: Callable) -> Button:
 	var b: Button = icon_button("close", "Close", action, "Close (Esc)", false, 18.0)
+	(b.get_child(0) as ToolIcon).follows_text = true
 	flat(b)
 	b.custom_minimum_size = Vector2(CLOSE_SIZE, CLOSE_SIZE)
 	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -910,7 +918,10 @@ static func button(text: String, action: Callable, tip: String = "") -> Button:
 static func enable_keyboard(control: Control) -> void:
 	control.focus_mode = Control.FOCUS_ALL
 	control.add_theme_stylebox_override("focus", focus_ring(RADIUS_BUTTON))
-	if control is Button:
+	if control is Button and control.theme_type_variation == &"PremiumPrimary":
+		control.add_theme_color_override("font_focus_color", ON_PICKED)
+	# Premium buttons already have the right focused text colour in the theme.
+	if control is Button and not String(control.theme_type_variation).begins_with("Premium"):
 		var btn: Button = control as Button
 		var keep: Color = btn.get_theme_color("font_color") if btn.has_theme_color_override("font_color") else TEXT
 		btn.add_theme_color_override("font_focus_color", keep)
