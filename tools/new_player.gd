@@ -259,12 +259,22 @@ func _run() -> void:
 
 ## A free tile for a building, close to the street, the way a person looks for a spot beside the road.
 func _spot(id: String, from: Vector2i, dir: Vector2i, side: Vector2i) -> Vector2i:
+	var def: Dictionary = _world.utilities.get_def(id) if _world.utilities.has_def(id) else _world.services.get_def(id)
+	var sz: Array = def.get("size", [1, 1]) as Array
 	for i: int in range(2, 17):
-		for s: int in [-8, 5, -10, 7, -6, 4]:
+		for s: int in [-8, -7, -6, -5, -4, -3, 3, 4, 5, 6, 7, 8]:
 			var t: Vector2i = from + dir * i + side * s
-			if _world.get_placement_problem(id, t) == "":
+			if _world.get_placement_problem(id, t) != "":
+				continue
+			var beside: bool = false
+			for y: int in range(t.y - 1, t.y + int(sz[1]) + 1):
+				for x: int in range(t.x - 1, t.x + int(sz[0]) + 1):
+					var q: Vector2i = Vector2i(x, y)
+					if _world.road_graph.has_road(q) and not _world.road_graph.extras.historic.has(q):
+						beside = true
+			if beside:
 				return t
-	_say("no free spot found for %s" % id)
+	_say("no free spot beside the street for %s" % id)
 	return from + dir * 8 + side * 8
 
 
