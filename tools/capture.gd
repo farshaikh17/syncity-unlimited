@@ -12,7 +12,6 @@ var _preset: GameSettings.QualityPreset = GameSettings.QualityPreset.HIGH
 var _block_theme: String = ""
 var _showcase_art: bool = false
 var _showcase_maps: bool = false
-var _ui_mode: String = ""
 var _out_png_dir: String = ""
 var _out_jpg_dir: String = ""
 var _vp: SubViewport
@@ -41,11 +40,8 @@ func _init() -> void:
 		_preset = maxi(0, ["low", "medium", "high", "ultra"].find(user_args[3])) as GameSettings.QualityPreset
 	if user_args.size() > 4:
 		_block_theme = user_args[4]
-	if user_args.size() > 5 and user_args[5] in ["dark", "light"]:
-		_ui_mode = user_args[5]
-	else:
-		_showcase_art = user_args.size() > 5 and user_args[5] in ["shape", "after"]
-		_showcase_maps = user_args.size() > 5 and user_args[5] == "after" and _preset != GameSettings.QualityPreset.LOW
+	_showcase_art = user_args.size() > 5 and user_args[5] in ["shape", "after"]
+	_showcase_maps = user_args.size() > 5 and user_args[5] == "after" and _preset != GameSettings.QualityPreset.LOW
 	_out_png_dir = ProjectSettings.globalize_path("res://captures/%s" % _task_id)
 	_out_jpg_dir = ProjectSettings.globalize_path("res://docs/captures/%s" % _task_id)
 	DirAccess.make_dir_recursive_absolute(_out_png_dir)
@@ -87,8 +83,6 @@ func _run_captures() -> void:
 	gs.auto_performance = false
 	_main.set("settings", gs)
 	_main.call("bind_world", _world)
-	if not _ui_mode.is_empty():
-		UiTheme.set_dark_mode(_ui_mode == "dark")
 	if _showcase_art and _block_theme.is_empty():
 		printerr("[CAPTURE] Showcase art needs a block theme")
 		quit(1)
@@ -131,9 +125,6 @@ func _run_captures() -> void:
 		{"name": "night_street", "focus": Vector3(68.0 * ts, 3.0, 62.0 * ts), "dist": 60.0, "yaw": -22.0, "pitch": 22.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "night_overview", "focus": Vector3(64.0 * ts, 2.0, 64.0 * ts), "dist": 700.0, "yaw": -32.0, "pitch": 44.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_build", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
-		{"name": "premium_playing", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
-		{"name": "premium_main_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
-		{"name": "premium_popup", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_service_tray", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_demand", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_settings_sizes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
@@ -201,10 +192,8 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_transport_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_report", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_fares", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-		shots.append({"name": "ui_transport_edit", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_demand", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_game_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-		shots.append({"name": "ui_photo_mode", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_turning_lanes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_guide", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_guide_replay", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
@@ -221,9 +210,6 @@ func _run_captures() -> void:
 			shots.append({"name": "sample_city_" + tier.to_lower(), "sample": SaveFiles.SAMPLE_CITIES[tier], "focus": Vector3.ZERO, "dist": 200.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
-	if _block_theme.is_empty():
-		shots.append({"name": "ui_loading_progress", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-
 	# The normal UI screenshot run includes both docks and every build-menu group.
 	if _block_theme.is_empty() and (_only.is_empty() or _only.has("ui_service_tray")):
 		var insert_index: int = 13 # directly after ui_service_tray, before changing to the region screen
@@ -233,6 +219,16 @@ func _run_captures() -> void:
 			insert_index += 1
 			if not _only.is_empty():
 				_only.append(shot_name)
+
+	# Premium sample shots requested by docs/UI-PREMIUM.md. These use the real
+	# shipped menu, toolbar and service tray; no mock UI is drawn for review.
+	if _only.has("premium_main_menu") or _only.has("premium_playing") or _only.has("premium_popup"):
+		shots = [
+			{"name": "premium_main_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+			{"name": "premium_playing", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+			{"name": "premium_popup", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		]
+
 	var report: Dictionary = {
 		"task_id": _task_id,
 		"block_theme": _block_theme,
@@ -248,7 +244,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_photo_mode", "ui_loading_progress", "ui_turning_lanes", "ui_guide", "ui_guide_replay", "ui_demand", "ui_taxes", "ui_graphs", "ui_graphs_right", "ui_graphs_happiness", "ui_graphs_traffic", "ui_taxes_right", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_settings_window", "ui_settings_camera", "ui_new_city", "ui_save_load", "ui_controls", "ui_city_news", "ui_city_names", "ui_street_name", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_transport_edit", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote", "ui_warnings"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_turning_lanes", "ui_guide", "ui_guide_replay", "ui_demand", "ui_taxes", "ui_graphs", "ui_graphs_right", "ui_graphs_happiness", "ui_graphs_traffic", "ui_taxes_right", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_settings_window", "ui_settings_camera", "ui_new_city", "ui_save_load", "ui_controls", "ui_city_news", "ui_city_names", "ui_street_name", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote", "ui_warnings"])):
 			continue
 		if shot.has("sample") and not _load_sample_for_capture(shot):
 			printerr("[CAPTURE] Could not open sample " + str(shot["sample"]))
@@ -261,8 +257,22 @@ func _run_captures() -> void:
 		_apply_shot(shot)
 		var demand: DemandPanel = _main.get_node("DemandPanel") as DemandPanel
 		demand.close()
-		(_main.get_node("MainMenu") as MainMenu).close()
-		if str(shot["name"]) == "ui_build":
+		var shot_name: String = str(shot["name"])
+		if shot_name != "premium_main_menu":
+			(_main.get_node("MainMenu") as MainMenu).close()
+		if shot_name == "premium_main_menu":
+			(_main.get_node("MainMenu") as MainMenu).show_start(true)
+		elif shot_name == "premium_playing":
+			_toolbar.set_dock_right(false)
+			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(false)
+			_toolbar.press_category("roads")
+		elif shot_name == "premium_popup":
+			_toolbar.open_category("services")
+			for card: Button in _toolbar._cards:
+				if str(card.get_meta("label")) == "Fire Station":
+					card.mouse_entered.emit()
+					break
+		if shot_name == "ui_build":
 			_toolbar.set_dock_right(false)
 			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(false)
 			_toolbar.press_category("roads")
@@ -271,14 +281,12 @@ func _run_captures() -> void:
 			_toolbar.set_dock_right(category == "services_right")
 			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(category == "services_right")
 			_toolbar.press_category("services" if category == "services_right" else category)
-		elif str(shot["name"]) in ["ui_service_tray", "premium_popup"]:
+		elif str(shot["name"]) == "ui_service_tray":
 			_toolbar.open_category("services")
 			for card: Button in _toolbar._cards:
 				if str(card.get_meta("label")) == "Fire Station":
 					card.mouse_entered.emit()
 					break
-		elif str(shot["name"]) == "premium_main_menu":
-			(_main.get_node("MainMenu") as MainMenu).show_start(true)
 		elif str(shot["name"]) == "ui_demand":
 			(_main.get_node("TopBar") as TopBar)._demand_button.pressed.emit()
 		elif str(shot["name"]) == "ui_settings_sizes":
@@ -391,23 +399,9 @@ func _run_captures() -> void:
 			var limit: int = Time.get_ticks_msec() + 30000
 			while fare_panel._fare_task != null and Time.get_ticks_msec() < limit:
 				await process_frame
-		if str(shot["name"]) == "ui_loading_progress":
-			_capture_loading_fixture()
-			var deadline: int = Time.get_ticks_msec() + 120000
-			while Time.get_ticks_msec() < deadline:
-				var overlay: LoadingOverlay = _main.get("_loading_overlay") as LoadingOverlay
-				if overlay != null and overlay.is_loading() and overlay._progress.value >= 5.0:
-					break
-				await process_frame
-			if Time.get_ticks_msec() >= deadline:
-				printerr("[CAPTURE] Loading progress stage did not arrive")
-				quit(1)
-				return
-		else:
-			await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
+		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
 		await RenderingServer.frame_post_draw
 		var img: Image = _vp.get_texture().get_image()
-		var shot_name: String = str(shot["name"])
 		var png_path: String = _out_png_dir.path_join(shot_name + ".png")
 		if img == null or img.is_empty() or img.save_png(png_path) != OK:
 			printerr("[CAPTURE] Could not save %s" % png_path)
@@ -423,9 +417,7 @@ func _run_captures() -> void:
 		if shot_name == "ui_bulldoze_confirm":
 			(_main.get_node("ConsequenceCard") as ConsequenceCard).get_cancel_button().pressed.emit()
 			_toolbar.open_category("select")
-		if shot_name == "ui_photo_mode":
-			_main.set_ui_hidden(false)
-		if shot_name in ["premium_main_menu", "ui_game_menu", "ui_save_load", "ui_settings_window", "ui_settings_camera"] or shot_name.begins_with("ui_controls"):
+		if shot_name in ["ui_game_menu", "ui_save_load", "ui_settings_window", "ui_settings_camera"] or shot_name.begins_with("ui_controls"):
 			(_main.get_node("MainMenu") as MainMenu).close()
 		if shot_name in ["ui_taxes_right", "ui_graphs_right"]:
 			(_main.get("windows") as WindowKeeper).close_open()
@@ -472,13 +464,6 @@ func _run_captures() -> void:
 			extra,
 		])
 
-	var finish_deadline: int = Time.get_ticks_msec() + 120000
-	while bool(_main.get("_loading_in_progress")) and Time.get_ticks_msec() < finish_deadline:
-		await process_frame
-	if bool(_main.get("_loading_in_progress")):
-		printerr("[CAPTURE] Loading fixture did not finish")
-		quit(1)
-		return
 	if (report["shots"] as Dictionary).is_empty():
 		printerr("[CAPTURE] No requested shot names matched")
 		quit(1)
@@ -491,16 +476,6 @@ func _run_captures() -> void:
 	])
 	quit(0)
 
-
-
-
-## Exercise a real staged bind in the capture's private world; do not write a player save.
-func _capture_loading_fixture() -> void:
-	await _main.call("_show_wait", "Preparing the land...")
-	await _main.call("_loading_step", 1, "Creating the city...")
-	var fixture := SimWorld.new(42, 64, 64)
-	await _main.call("bind_world", fixture)
-	_main.call("_finish_loading")
 
 
 ## The capture's menu and map must refer to the same fixture region. Restore the
@@ -569,10 +544,6 @@ func _apply_shot(shot: Dictionary) -> void:
 		(_main.get("windows") as WindowKeeper).close_open()
 		_toolbar.open_category("select")
 		(_main.get_node("MainMenu") as MainMenu)._open("home")
-	elif str(shot["name"]) == "ui_photo_mode":
-		(_main.get("windows") as WindowKeeper).close_open()
-		(_main.get_node("MainMenu") as MainMenu).close()
-		_main.set_ui_hidden(true)
 	elif str(shot["name"]) == "ui_turning_lanes":
 		(_main.get("windows") as WindowKeeper).close_open()
 		(_main.get_node("MainMenu") as MainMenu).close()
@@ -691,19 +662,7 @@ func _apply_shot(shot: Dictionary) -> void:
 				ticker._process(0.0)
 				ticker.history_requested.emit()
 			"ui_city_names":
-				var panel: WorldPanel = (_main.get("world_host") as WorldHost).panel
-				var districts: DistrictsSystem = _world.wide.districts
-				if districts.districts.is_empty():
-					var created_id: int = districts.create("North District")
-					districts.paint(Rect2i(60, 60, 8, 8), created_id)
-				panel.show_page("Districts")
-				var id: int = int(districts.districts.keys()[0])
-				var box: VBoxContainer = panel._tab_boxes["Districts"]
-				var edit: LineEdit = box.find_child("DistrictName%d" % id, true, false) as LineEdit
-				var rename: Button = box.find_child("RenameDistrict%d" % id, true, false) as Button
-				if edit != null and rename != null:
-					edit.text = "Market District"
-					rename.pressed.emit()
+				(_main.get("world_host") as WorldHost).panel.show_page("Districts")
 			"ui_street_name":
 				var nearest: float = INF
 				var selected: Vector2i = Vector2i(-1, -1)
@@ -986,29 +945,6 @@ func _capture_transport(shot: String) -> void:
 	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
 	panel._hide()
 	var transit_panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
-	if shot == "ui_transport_edit":
-		(_main.get("windows") as WindowKeeper).close_open()
-		if not _world.transit.lines.values().any(func(line: Dictionary) -> bool: return str(line["mode"]) == "bus"):
-			_world.command_bus.build_transit_line("bus", [Vector2i(42, 60), Vector2i(86, 60)], 3)
-		if not transit_panel.is_open():
-			transit_panel.toggle_visible()
-		for id: int in _world.transit.lines:
-			if str(_world.transit.lines[id]["mode"]) == "bus":
-				var card: Node = transit_panel._list.get_node_or_null("Line%d" % id)
-				if card != null:
-					(card.find_child("EditStops", true, false) as Button).pressed.emit()
-					var line: Dictionary = _world.transit.lines[id]
-					var route: Array = line["path"]
-					var stops: Array = line["stops"]
-					var editor: Node = transit_panel._list.get_node("Line%d" % id).find_child("StopEditor", true, false)
-					if editor != null and stops.size() > 2:
-						(editor.find_child("DeleteStop", true, false) as Button).pressed.emit()
-					elif editor != null and route.size() > 12:
-						(editor.find_child("AddStop", true, false) as Button).pressed.emit()
-						transit_panel._accept_pick(route[route.size() >> 1])
-					return
-		push_warning("No bus line for the edit-stops screenshot")
-		return
 	if shot == "ui_transport_fares":
 		(_main.get("windows") as WindowKeeper).close_open()
 		# Use an actual built line on the showcase avenue, and the actual fare
