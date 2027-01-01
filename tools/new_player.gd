@@ -28,7 +28,7 @@ func _say(text: String) -> void:
 
 
 func _shot(name: String) -> void:
-	if OS.get_environment("NOSHOTS") == "1" and not name in ["07-power-water", "09-two-years", "12-reloaded"]:
+	if OS.get_environment("NOSHOTS") == "1" and not name in ["07-power-water", "09-two-years", "10-menu", "11-back-to-region", "12-reloaded"]:
 		return
 	RenderingServer.render_loop_enabled = true # needs --fixed-fps if waits are counted in frames; remove when the game gets GPU particles
 	await _wait(10)
@@ -248,7 +248,9 @@ func _run() -> void:
 	await _wait(10)
 	await _shot("11-back-to-region")
 	_main.call("_load_city", SaveFiles.path_for(_world.city_name))
-	await _wait(60)
+	for i: int in range(12):
+		await _wait(30)
+		_say("waiting for the city to load, step %d, sim_world %s" % [i, str(_main.get("sim_world") != null)])
 	var again: SimWorld = _main.get("sim_world") as SimWorld
 	_say("reloaded: same city %s, people %d vs %d" % [str(again != null and again.city_name == _world.city_name), again.demand_model.pop_total if again != null else -1, people])
 	await _shot("12-reloaded")
