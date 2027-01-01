@@ -160,6 +160,17 @@ static func _test_player_and_menu(check: Callable) -> void:
 	page._process(0.0)
 	check.call(settings.music_on and p.enabled and p.is_playing(), "Explicit Play re-enables music and starts a real track via the settings signal")
 	check.call(page._now.text.begins_with("Now playing:"), "Music screen shows an actual playing track")
+	var missing_track: Dictionary = song.duplicate()
+	missing_track["id"] = "missing_song"
+	missing_track["name"] = "Missing song"
+	missing_track["mood"] = MusicLibrary.OWN
+	missing_track["path"] = "user://no_such_music/missing.txt"
+	var included := CheckBox.new()
+	included.button_pressed = true
+	page._request_track(missing_track, included)
+	page._process(0.0)
+	check.call(page._feedback.visible and page._feedback.text.contains("Missing song"), "A failed Play request stays visible while the playback status updates")
+	included.free()
 	settings.music_volume = 0.0
 	var current: String = p.current_id
 	var ignored := CheckBox.new()

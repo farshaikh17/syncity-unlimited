@@ -2,6 +2,9 @@
 
 **The live board is the list of open pull requests: https://github.com/farshaikh17/syncity-unlimited/pulls** . This page is the picture of it on 25 December, 12:30 PM India time; the plan thread brings it up to date at each review.
 
+## CLAIMED by Claude (2 January, 00:35 IST): roads and traffic, do not do these
+Safar asked Claude to build road making and traffic: drawing and joining roads, the preview while dragging, junctions, bends, T-joins, road sizes, bridges, highway joins, grids, how cars drive, lanes and signals, and job 12 (cars driving through each other at junctions without lights). Road **panels and menus** stay with ChatGPT. Branch: `claude/project-thread-pxptcl`, merging into `claude/final`.
+
 ## Rules for every AI (Antigravity, ChatGPT/Codex, OpenCode, Goose)
 1. **Read before you start:** this page and the open pull requests. If an open pull request has your task's number, it belongs to its owner.
 2. **Sign before you work:** open a draft pull request at once, titled `[V3-000][AI, chat name] what it is` (for example `[V3-803][Codex 1] Change zones`). For an old pull request you take over, change its title the same way.

@@ -1,5 +1,7 @@
 # Antigravity list B: break it and fix it (every 3 hours)
 
+**Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
+
 **MOVED TO CHATGPT, 31 December. Antigravity and Sakshi's Claude: do not do any job in this list.** Unfinished jobs are now in `docs/CHATGPT-LIST-2.md`, and the speed job (14) is in `docs/ANTIGRAVITY-LIST-A.md`. Sakshi's Claude only combines finished branches. The list below is kept for the job details.
 
 **Read `docs/RULEBOOK.md` first, every run.**

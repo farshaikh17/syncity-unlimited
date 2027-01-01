@@ -89,6 +89,15 @@ func holder(where: int) -> int:
 	return _taken[where]
 
 
+## Who is on the same tile driving across the path of this place, or NOBODY. Cars going the same or the opposite way pass freely.
+func crossing_holder(where: int) -> int:
+	var first: int = (where >> 3) * 8 + (4 if ((where >> 1) & 3) < 2 else 0)
+	for k: int in range(first, first + 4):
+		if _taken[k] != NOBODY:
+			return _taken[k]
+	return NOBODY
+
+
 func take(where: int, who: int) -> void:
 	_taken[where] = who
 
