@@ -6,13 +6,17 @@
 
 Owner: Safar. Read this file from `main` at the start of every run.
 
-## DO FIRST (1 January): your five left-out batches are not in claude/final yet
-They were combined (with the new auto/models-import commit, textures of 512 px and up compressed like the rest) and tested on 1 January. The combined commit is ready: `git fetch origin pull/780/head` (commit 0c05e3b2). Start from it. These tests fail:
-1. "Every build card has a picture": the new designs from all five batches have no card picture (`tools/make_card_pictures.gd`).
-2. "counts as futuristic": Future Sky Tether, Future Mind Campus and Orbital Spaceport Center are missing from `CityOptions.FUTURE_KEYS`.
-3. "Both sewage choices are on one page" and "Sewage card is visible and selectable: sw_03_sewage_works" (`tests/test_mines_menu.gd`): the Sewage tab changed with the new sewage building. Every sewage choice must stay visible and selectable.
-4. "Every catalogue row resolves to an existing model image or explicit tool illustration".
-Also check three timing tests that failed on a busy 4-core machine ("20,000 picks stay quick" and the two "50k pop benchmark" ones). Never weaken or delete a test. When all tests pass, merge the result into `claude/final`. GitHub's checks now time out at 2 hours while importing the models, so run the tests yourself; running them all in one go also ran out of 15 GB memory at `test_transit.gd`, so run the rest from there in a second go.
+## DO FIRST (1 January, evening): repair the card pictures on `ag2/left-out-combined`
+**Do not merge that branch into `claude/final` until every new card is right.** This comes before everything else on this list.
+
+The sample `docs/captures/cards_preview_sample.png` (commit 68914b6) was checked and none of its nine pictures can be used as a build card:
+- The top three look like models with missing or inside-out surfaces, seen from the wrong angle (possibly from underneath; that is a guess). Open those three models too and check whether the model itself is broken. Write broken models in the Drive document SYNCITY MODEL FAULTS.
+- The cemetery also looks wrong.
+- The other five are shrunken review sheets with four views, some with caption text, instead of one picture of the building.
+
+Each card must show **one building**, from the same angle and in the same style as the cards already in the game (`assets/cards/`). Only that sample was looked at, so check **every** new card on the branch, not just these nine. Save a contact sheet of all new cards, with a line starting 👀 LOOK AT THIS.
+
+Then finish the branch: all tests pass (never weaken or delete one), and merge it into `claude/final`. GitHub's test run finishes again since 1 January: merge the latest `claude/final` into your branch to get it. It runs only for pull requests into `main`; on your own machine run `TEST_PART=1/3`, `2/3` and `3/3` one after the other, because all tests in one go ran out of memory.
 
 ## Rules
 - Start from `origin/claude/final`, not `main`. One branch `ag2/<job>` and one draft pull request (into `claude/final`) per job, titled "[hidden] <item>" for items from `docs/HIDDEN-AND-LATER.md`. The old `ag/` branches and their pull requests are not yours: do not push to them or repair them. Never merge, never force-push, never weaken or delete a test, keep old saved cities loading.
