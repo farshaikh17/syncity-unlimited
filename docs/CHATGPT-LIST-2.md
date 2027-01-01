@@ -27,6 +27,7 @@ Safar wants the new menus in before the next version. There are now two ChatGPT 
 Build from `docs/UI-PREMIUM.md` now, without waiting for anything. When a screen's spec is in `docs/ui-premium-screens/`, follow it. When `docs/SCREEN-REVIEW.md` exists, fix what it lists for your own chat's screens. Read both every run.
 
 ## Chat 1: do this, in this order, and push after each step (1 January, night)
+**CLAIMED by a Claude thread (2 January, 01:05 IST), not chat 1's any more: steps 4 and 5 below (the building pop-up, the warnings and notices over the map, and the main menu panels). Chat 1 keeps step 3 and everything else. The Claude thread builds on the theme from `gpt/style-b` and merges its work back into `gpt/style-b`, so merge that branch before you start a run.**
 **The three-screen picture sample is no longer your job. Nothing waits for it.** Claude takes the real game pictures after you push.
 1. Merge `claude/final` into `gpt/style-b`.
 2. The shared theme (dark and light mode), the fonts and the switch in Settings, as in `docs/UI-PREMIUM.md`. First, because chat 2 waits for it.
