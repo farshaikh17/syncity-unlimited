@@ -16,7 +16,10 @@ const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.
 	CommandBus.CommandType.PLANT_TREES, CommandBus.CommandType.FURNISH, CommandBus.CommandType.BRIDGE_STYLE,
 	CommandBus.CommandType.SET_JUNCTION, CommandBus.CommandType.FLIP_ONE_WAY, CommandBus.CommandType.TRUCK_BAN,
 	CommandBus.CommandType.BUS_LANE, CommandBus.CommandType.TOLL, CommandBus.CommandType.SIDEWALK,
+	CommandBus.CommandType.TRANSIT,
 	CommandBus.CommandType.BULLDOZE]
+## Transit commands that change lines or stops (a ticket price or transfer discount is a setting and is not undone).
+const TRANSIT_OPS: Array[String] = ["build_line", "set_line", "edit_stops", "remove_line", "bus_stop"]
 
 var _world: SimWorld
 var _undo: Array[Dictionary] = []
@@ -68,6 +71,11 @@ func _snapshot() -> Dictionary:
 
 func _on_about_to_run(cmd: Dictionary) -> void:
 	_before = _snapshot() if TYPES.has(int(cmd["type"])) else {}
+	if int(cmd["type"]) == CommandBus.CommandType.TRANSIT:
+		if TRANSIT_OPS.has(str((cmd.get("payload", {}) as Dictionary).get("op", ""))):
+			_before["transit"] = SaveLoad._dump_object(_world.transit)
+		else:
+			_before = {}
 	if int(cmd["type"]) == CommandBus.CommandType.SANCTUARY:
 		_before["sanctuary"] = _world.sanctuary_layer.to_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.WATERFRONT:
@@ -88,6 +96,9 @@ func _on_dispatched(cmd: Dictionary) -> void:
 		return
 	var b: Dictionary = _before
 	_before = {}
+	if int(cmd["type"]) == CommandBus.CommandType.TRANSIT:
+		_record_transit(cmd, b)
+		return
 	if int(cmd["type"]) == CommandBus.CommandType.BULLDOZE:
 		_record_bulldoze(cmd, b)
 		return
@@ -168,6 +179,24 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	entry["centers"] = old_extras.centers
 	entry["buildings"] = new_srv
 	entry["land"] = _world.last_land_change
+	_undo.append(entry)
+	while _undo.size() > MAX_STEPS:
+		_undo.pop_front()
+	if not _replaying:
+		_redo.clear()
+	changed.emit()
+
+
+## A transit command keeps the whole transit network as it was, because lines, stops and tracks all change together.
+func _record_transit(cmd: Dictionary, b: Dictionary) -> void:
+	var cost: int = int(b["funds"]) - _world.funds
+	var now: Dictionary = SaveLoad._dump_object(_world.transit)
+	var old: Dictionary = b["transit"] as Dictionary
+	if cost == 0 and str(now.get("lines")) == str(old.get("lines")) and str(now.get("pending_stops")) == str(old.get("pending_stops")):
+		return
+	var op: String = str((cmd.get("payload", {}) as Dictionary).get("op", ""))
+	var entry: Dictionary = {"cmd": cmd, "cost": cost, "label": "bus stop" if op == "bus_stop" else "transit line change",
+		"materials": {}, "zones": {}, "roads": {}, "centers": [], "buildings": [], "land": {}, "transit": old}
 	_undo.append(entry)
 	while _undo.size() > MAX_STEPS:
 		_undo.pop_front()
@@ -453,6 +482,11 @@ func undo() -> String:
 	if type != CommandBus.CommandType.BULLDOZE:
 		var zones: Dictionary = entry["zones"] as Dictionary
 		_restore_zones(zones)
+	if entry.has("transit"):
+		SaveLoad._restore_object(_world.transit, entry["transit"] as Dictionary)
+		_world.transit._access_cache.clear()
+		_world.transit.mark_stops(_world)
+		_world.traffic.dirty = true
 	if entry.has("sanctuary"):
 		_world.sanctuary_layer.from_bytes(entry["sanctuary"])
 	if entry.has("waterfront"):

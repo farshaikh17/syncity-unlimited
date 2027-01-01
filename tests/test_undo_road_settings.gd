@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	test_transit(assert_fn)
 	var w: SimWorld = SimWorld.new(21, 64, 64)
 	w.terrain.heights.fill(10.0)
 	w.funds = 5_000_000
@@ -59,3 +60,26 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(w.command_bus.set_junction(j, "lights") and u.undo_count() == steps + 1, "A junction control is an undo step (%s)" % w.last_action_error)
 	u.undo()
 	assert_fn.call(ex.tile_state(j) == j0, "Undo gives the junction its old control back")
+
+
+## A transit line can be undone: the money comes back and the line is gone; redo builds it again.
+static func test_transit(assert_fn: Callable) -> void:
+	var w: SimWorld = SimWorld.new(5, 64, 64)
+	w.milestones.unlock_all()
+	w.terrain.heights.fill(2.0)
+	w.funds = 5_000_000
+	w.command_bus.place_road(Vector2i(8, 10), Vector2i(40, 10), "road")
+	var u: UndoHistory = w.undo_history
+	var funds: int = w.funds
+	var lines: int = w.transit.lines.size()
+	var steps: int = u.undo_count()
+	assert_fn.call(w.command_bus.build_transit_line("bus", [Vector2i(10, 10), Vector2i(30, 10)]), "A bus line is built (%s)" % w.last_action_error)
+	assert_fn.call(w.transit.lines.size() == lines + 1 and u.undo_count() == steps + 1, "Building a line is an undo step")
+	u.undo()
+	assert_fn.call(w.transit.lines.size() == lines and w.funds == funds, "Undo removes the line and gives the money back")
+	u.redo()
+	assert_fn.call(w.transit.lines.size() == lines + 1, "Redo builds the line again")
+	u.undo()
+	assert_fn.call(w.command_bus.place_bus_stop(Vector2i(12, 10)) == (w.funds < funds or w.transit.pending_stops.size() > 0), "A lone bus stop is placed")
+	u.undo()
+	assert_fn.call(w.funds == funds and w.transit.pending_stops.is_empty(), "Undo takes the stop away")
