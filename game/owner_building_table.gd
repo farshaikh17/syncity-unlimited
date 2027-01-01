@@ -12,6 +12,7 @@ static var _rows: Array = []
 static var _by_slot: Dictionary = {} # Vector4i(zone, density, tier, corner) -> rows, so thousands of models stay quick
 static var _broken: Dictionary = {} # id -> true: its files are there but do not load
 static var _city_seed: int = 0
+static var _asked: Array = [] # [zone, density, tier, kind] of every building definition
 
 
 static func data() -> Dictionary:
@@ -37,13 +38,35 @@ static func catalogue() -> Dictionary:
 static func models() -> Array:
 	if _rows.is_empty():
 		var rows: Array = catalogue()["rows"] as Array
-		var limit: int = int((data().get("catalogue", {}) as Dictionary).get("max_models_in_a_city", 90))
+		var limit: int = int((data().get("catalogue", {}) as Dictionary).get("max_models_in_a_city", 0))
 		var required: Array = (data().get("catalogue", {}) as Dictionary).get("required_models", []) as Array
 		var active: Dictionary = ModelCatalogue.active_ids(rows, limit, _city_seed, required)
 		for row: Dictionary in rows:
 			if active.has(row["id"]) and not _broken.has(row["id"]):
-				_rows.append(row)
+				_rows.append(_reachable(row))
 	return _rows
+
+
+## A model made for a kind of plot that no building definition asks for (say, a farm of the highest wealth) would never be seen.
+## Its wealth, and failing that its density, is widened until at least one building can use it.
+static func _reachable(row: Dictionary) -> Dictionary:
+	if _asked.is_empty():
+		var zones: Dictionary = {"residential": 1, "commercial": 2, "industrial": 3}
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/buildings.json"))
+		if parsed is Array:
+			for def: Dictionary in parsed as Array:
+				_asked.append([int(zones.get(def.get("zone", ""), 0)), int(def.get("density", 1)), int(def.get("tier", 1)), str(def.get("kind", ""))])
+	var out: Dictionary = row.duplicate()
+	for widen: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2), Vector2i(1, 0), Vector2i(1, 1), Vector2i(1, 2), Vector2i(2, 2)]:
+		var d: Array = [int((row["density"] as Array)[0]) - widen.x, int((row["density"] as Array)[1]) + widen.x]
+		var t: Array = [int((row["tier"] as Array)[0]) - widen.y, int((row["tier"] as Array)[1]) + widen.y]
+		var kinds: Array = row.get("kinds", []) as Array
+		for q: Array in _asked:
+			if _has_int(row["zone"] as Array, q[0]) and q[1] >= d[0] and q[1] <= d[1] and q[2] >= t[0] and q[2] <= t[1] and (kinds.is_empty() or kinds.has(q[3])):
+				out["density"] = d
+				out["tier"] = t
+				return out
+	return out
 
 
 ## Different cities get a different share of a very large catalogue. No difference while everything fits.
@@ -157,7 +180,7 @@ static func pick_loadable(zone: int, density: int, tier: int, kind: String, corn
 		var id: String = pick(zone, density, tier, kind, corner, building_id, salt, height_m, plot_tiles)
 		if id.is_empty():
 			return id
-		var pack: Dictionary = OwnerModels.street_building(id)
+		var pack: Dictionary = OwnerModels.building_info(id)
 		var problem: String = "does not load (broken or empty GLB)" if pack.is_empty() else pack_problem(pack)
 		if problem.is_empty():
 			return id
@@ -170,8 +193,9 @@ static func pack_problem(pack: Dictionary) -> String:
 	var limits: Dictionary = data().get("catalogue", {}) as Dictionary
 	if int(pack.get("near_tris", 0)) > int(limits.get("max_near_triangles", 60000)):
 		return "the near file has %d triangles, too heavy to draw" % int(pack["near_tris"])
-	if OwnerModels.triangle_count(pack["far"] as Mesh) > int(limits.get("max_far_triangles", 2000)):
-		return "the far file has %d triangles; it has to be a simple box, it is drawn for every building" % OwnerModels.triangle_count(pack["far"] as Mesh)
+	var far_tris: int = int(pack["far_tris"]) if pack.has("far_tris") else OwnerModels.triangle_count(pack["far"] as Mesh)
+	if far_tris > int(limits.get("max_far_triangles", 2000)):
+		return "the far file has %d triangles; it has to be a simple box, it is drawn for every building" % far_tris
 	var size: Vector3 = pack["base_size"] as Vector3
 	if minf(size.x, size.z) < 1.0 or size.y < 1.0 or maxf(size.x, size.z) > 200.0 or size.y > 500.0:
 		return "it is %.1f x %.1f x %.1f m: export it in metres" % [size.x, size.y, size.z]

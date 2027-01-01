@@ -66,8 +66,11 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 ## One shared material per texture, tuned: rough, not metal, not glossy.
 static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
 	var key: String = "%s|%d|%.2f|%d" % [src.albedo_texture.resource_path, int(src.transparency), src.alpha_scissor_threshold, int(src.cull_mode)]
+	# Held weakly: when no mesh uses the material any more, it and its pictures are freed.
 	if _textured.has(key):
-		return _textured[key] as StandardMaterial3D
+		var alive: StandardMaterial3D = (_textured[key] as WeakRef).get_ref() as StandardMaterial3D
+		if alive != null:
+			return alive
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_texture = src.albedo_texture
 	# Leaf cards keep their cut-out shape (and are seen from both sides).
@@ -86,7 +89,7 @@ static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
 		m.normal_texture = src.normal_texture
 		m.normal_scale = 0.7
 	m.resource_name = src.albedo_texture.resource_path.get_file().get_basename()
-	_textured[key] = m
+	_textured[key] = weakref(m)
 	return m
 
 

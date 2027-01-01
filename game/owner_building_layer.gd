@@ -28,6 +28,10 @@ var _dirty: bool = false
 var _last_cam: Vector3 = Vector3(1e9, 1e9, 1e9)
 var _last_fwd: Vector3 = Vector3.ZERO
 var _force: bool = true
+## Near and middle meshes are loaded when a building first comes close, and at most max_detail_models models hold them at once:
+## video memory stays bounded however many different models the city uses. The rest wait as far boxes.
+var _refresh_no: int = 0
+var _pending: Dictionary = {} # model id -> the two files being read in the background
 var stats: Dictionary = {"near": 0, "mid": 0, "far": 0, "near_tris": 0, "mid_tris": 0}
 
 
@@ -76,7 +80,7 @@ func commit() -> void:
 			_slots.erase(id_v)
 	for id_v: Variant in by_model.keys():
 		var id: String = str(id_v)
-		var pack: Dictionary = OwnerModels.street_building(id)
+		var pack: Dictionary = OwnerModels.building_info(id)
 		if pack.is_empty():
 			continue
 		var slot: Dictionary = _slots.get(id, {}) as Dictionary
@@ -107,9 +111,111 @@ func _make_slot(id: String, pack: Dictionary) -> Dictionary:
 		slot["far"] = _make_mmi("OwnerFar_" + id, pack["far"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 		slot["shadow"] = _make_mmi("OwnerShadow_" + id, _shadow_mesh(pack), GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		(slot["shadow"] as MultiMeshInstance3D).visibility_range_end = SHADOW_RANGE_END
-	slot["mid"] = _make_mmi("OwnerMid_" + id, pack["mid"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	slot["near"] = _make_mmi("OwnerNear_" + id, pack["near"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	slot["used"] = 0
 	return slot
+
+
+## Loads the near and middle meshes of one group, now.
+func _load_detail(slot: Dictionary) -> void:
+	var id: String = str(slot["id"])
+	var detail: Dictionary = OwnerModels.building_detail(id)
+	if detail.is_empty():
+		push_warning("Building model drawn as a box only: %s: its near or middle file does not load" % id)
+		slot["broken"] = true
+		return
+	var heaviest: int = int((OwnerBuildingTable.data().get("catalogue", {}) as Dictionary).get("max_near_triangles", 60000))
+	if int(detail["near_tris"]) > heaviest:
+		push_warning("%s: the near file has %d triangles, too heavy to draw; the middle one is used" % [id, int(detail["near_tris"])])
+		detail["near"] = detail["mid"]
+		detail["near_tris"] = detail["mid_tris"]
+	slot["detail"] = detail
+	slot["mid"] = _make_mmi("OwnerMid_" + id, detail["mid"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	slot["near"] = _make_mmi("OwnerNear_" + id, detail["near"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	for key: String in ["mid", "near"]:
+		var mmi: MultiMeshInstance3D = slot[key] as MultiMeshInstance3D
+		mmi.multimesh.instance_count = (slot["parts"] as Array).size()
+		mmi.multimesh.visible_instance_count = 0
+		mmi.visible = false
+
+
+func _drop_detail(slot: Dictionary) -> void:
+	for key: String in ["mid", "near"]:
+		if slot.has(key):
+			(slot[key] as MultiMeshInstance3D).queue_free()
+			slot.erase(key)
+	slot.erase("detail")
+	slot["near_list"] = PackedInt32Array()
+	slot["mid_list"] = PackedInt32Array()
+
+
+## In a running game the files are read on another thread, and one model a frame is then made ready, so the camera does not stall.
+func _want_detail(slot: Dictionary) -> void:
+	var id: String = str(slot["id"])
+	if slot.has("detail") or slot.has("broken") or _pending.has(id):
+		return
+	if not is_inside_tree():
+		_load_detail(slot)
+		return
+	if _pending.size() >= 4:
+		return
+	var files: Dictionary = OwnerModels.building_files(id)
+	if files.is_empty():
+		slot["broken"] = true
+		return
+	var paths: Array[String] = [str(files["near"])]
+	if files["mid"] != files["near"]:
+		paths.append(str(files["mid"]))
+	for path: String in paths:
+		ResourceLoader.load_threaded_request(path)
+	_pending[id] = paths
+
+
+func _finish_one_load() -> void:
+	for id_v: Variant in _pending.keys():
+		var paths: Array[String] = _pending[id_v] as Array[String]
+		var waiting: bool = false
+		for path: String in paths:
+			waiting = waiting or ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+		if waiting:
+			continue
+		# Held until the meshes are made, so the files are not read a second time.
+		var held: Array[Resource] = []
+		for path: String in paths:
+			held.append(ResourceLoader.load_threaded_get(path))
+		_pending.erase(id_v)
+		if _slots.has(id_v):
+			_load_detail(_slots[id_v] as Dictionary)
+			_force = true
+		return
+
+
+## How many models hold their near and middle meshes now.
+func detail_count() -> int:
+	var n: int = 0
+	for slot: Dictionary in _slot_list:
+		n += int(slot.has("detail"))
+	return n
+
+
+func _max_detail_models() -> int:
+	return int((OwnerBuildingTable.data().get("catalogue", {}) as Dictionary).get("max_detail_models", 200))
+
+
+## Lets go of the models drawn longest ago, never one that is wanted now.
+func _trim_detail(wanted: Dictionary) -> void:
+	var spare: Array[Dictionary] = []
+	var held: int = 0
+	for si: int in range(_slot_list.size()):
+		if _slot_list[si].has("detail"):
+			held += 1
+			if not wanted.has(si):
+				spare.append(_slot_list[si])
+	var over: int = held - _max_detail_models()
+	if over <= 0:
+		return
+	spare.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["used"]) < int(b["used"]))
+	for i: int in range(mini(over, spare.size())):
+		_drop_detail(spare[i])
 
 
 ## The shared far boxes and shadows of the plain models: every building of every such model is one instance of the same unit box,
@@ -204,6 +310,8 @@ func _fill_slot(slot: Dictionary, parts: Array) -> void:
 			mm.set_instance_transform(i, xf)
 			mm.set_instance_color(i, p["col"] as Color)
 	for key: String in ["mid", "near"]:
+		if not slot.has(key):
+			continue
 		var mm: MultiMesh = (slot[key] as MultiMeshInstance3D).multimesh
 		mm.instance_count = parts.size()
 		mm.visible_instance_count = 0
@@ -219,6 +327,7 @@ func _free_slot(slot: Dictionary) -> void:
 func _process(_delta: float) -> void:
 	if _dirty:
 		commit()
+	_finish_one_load()
 	if _slot_list.is_empty():
 		return
 	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -289,9 +398,20 @@ func refresh(cam_pos: Vector3, cam_fwd: Vector3) -> void:
 	var mid_tris: float = 0.0
 	var n_near: int = 0
 	var n_mid: int = 0
+	_refresh_no += 1
+	var wanted: Dictionary = {} # slot index -> true: the models nearest the camera, at most max_detail_models
+	var most: int = _max_detail_models()
 	for f: Vector4 in found:
 		var si: int = int(f.y)
-		var pack: Dictionary = _slot_list[si]["pack"] as Dictionary
+		if not wanted.has(si):
+			if wanted.size() >= most:
+				continue
+			wanted[si] = true
+			_slot_list[si]["used"] = _refresh_no
+			_want_detail(_slot_list[si])
+		if not _slot_list[si].has("detail"):
+			continue
+		var pack: Dictionary = _slot_list[si]["detail"] as Dictionary
 		var nt: float = float(pack.get("near_tris", 6000))
 		var mt: float = float(pack.get("mid_tris", 3400))
 		var part: int = int(f.z)
@@ -308,7 +428,9 @@ func refresh(cam_pos: Vector3, cam_fwd: Vector3) -> void:
 	for si: int in range(_slot_list.size()):
 		var slot: Dictionary = _slot_list[si]
 		total += (slot["parts"] as Array).size()
-		_apply_slot(slot, near_lists[si], mid_lists[si])
+		if slot.has("detail"):
+			_apply_slot(slot, near_lists[si], mid_lists[si])
+	_trim_detail(wanted)
 	stats = {"near": n_near, "mid": n_mid, "far": total - n_near - n_mid, "near_tris": int(near_tris), "mid_tris": int(mid_tris)}
 
 

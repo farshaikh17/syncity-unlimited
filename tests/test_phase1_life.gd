@@ -189,7 +189,8 @@ static func _test_big_city_keeps_real_models(assert_fn: Callable) -> void:
 	if layer != null:
 		layer.commit()
 		for slot_v: Variant in layer._slots.values():
-			var pack: Dictionary = (slot_v as Dictionary)["pack"] as Dictionary
+			# The detail meshes are loaded when the camera comes near: load them the way the layer does.
+			var pack: Dictionary = OwnerModels.building_detail(str((slot_v as Dictionary)["id"]))
 			for level: String in ["near", "mid"]:
 				var mesh: Mesh = pack[level] as Mesh
 				var verts: int = 0

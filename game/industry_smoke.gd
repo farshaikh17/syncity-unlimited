@@ -103,9 +103,9 @@ static func chimney_tops(model_id: String) -> Array[Vector3]:
 	if _tops.has(model_id):
 		return _tops[model_id] as Array[Vector3]
 	var out: Array[Vector3] = []
-	var pack: Dictionary = OwnerModels.street_building(model_id)
-	if not pack.is_empty():
-		out = find_tops(pack["near"] as ArrayMesh, pack["base_size"] as Vector3)
+	var detail: Dictionary = OwnerModels.building_detail(model_id)
+	if not detail.is_empty():
+		out = find_tops(detail["near"] as ArrayMesh, OwnerModels.building_info(model_id)["base_size"] as Vector3)
 	_tops[model_id] = out
 	return out
 

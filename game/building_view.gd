@@ -322,7 +322,7 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 func _owner_model_for(b: Dictionary) -> String:
 	# A small home a disaster has damaged is drawn as the approved damaged cottage until somebody moves back in.
 	if use_owner_buildings and bool(b.get("damaged", false)) and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL and int(b.get("density", 1)) == 1 \
-			and not OwnerModels.street_building(DAMAGED_HOME).is_empty():
+			and not OwnerModels.building_info(DAMAGED_HOME).is_empty():
 		return DAMAGED_HOME
 	if not use_owner_buildings or bool(b.get("abandoned", false)) or not OwnerBuildingTable.theme_allowed(str(b.get("theme", ""))):
 		return ""
@@ -350,7 +350,7 @@ func construction_stage_of(b: Dictionary) -> int:
 ## The stage model to draw for a home still being built, or "" (draw the real building).
 func construction_model_for(b: Dictionary) -> String:
 	var stage: int = construction_stage_of(b)
-	if stage < 0 or OwnerModels.street_building(HOME_STAGES[stage]).is_empty():
+	if stage < 0 or OwnerModels.building_info(HOME_STAGES[stage]).is_empty():
 		return ""
 	_stage_drawn[int(b.get("id", -1))] = stage
 	return HOME_STAGES[stage]
@@ -410,7 +410,7 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 					break
 			if id.is_empty():
 				id = model_id
-		var pack: Dictionary = OwnerModels.street_building(id)
+		var pack: Dictionary = OwnerModels.building_info(id)
 		if pack.is_empty():
 			continue
 		var base: Vector3 = pack["base_size"] as Vector3
@@ -773,7 +773,7 @@ func _refresh_scaffolding() -> void:
 		var progress: float = clampf(float(now - start_day) / float(CONSTRUCTION_DAYS), 0.0, 1.0)
 		# Scaffolding rises from a small visible height to the full building height
 		var scaffold_h: float = maxf(1.0, progress * h)
-		if construction_stage_of(b) < 0 or OwnerModels.street_building(HOME_STAGES[0]).is_empty():
+		if construction_stage_of(b) < 0 or OwnerModels.building_info(HOME_STAGES[0]).is_empty():
 			var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, scaffold_h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
 			active.append(xf)
 		# One machine on the front (south) edge of the lot, turned a little differently for each site
