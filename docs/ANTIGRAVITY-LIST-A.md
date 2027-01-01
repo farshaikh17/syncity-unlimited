@@ -6,6 +6,14 @@
 
 Owner: Safar. Read this file from `main` at the start of every run.
 
+## DO FIRST (1 January): your five left-out batches are not in claude/final yet
+They were combined (with the new auto/models-import commit, textures of 512 px and up compressed like the rest) and tested on 1 January. The combined commit is ready: `git fetch origin pull/780/head` (commit 0c05e3b2). Start from it. These tests fail:
+1. "Every build card has a picture": the new designs from all five batches have no card picture (`tools/make_card_pictures.gd`).
+2. "counts as futuristic": Future Sky Tether, Future Mind Campus and Orbital Spaceport Center are missing from `CityOptions.FUTURE_KEYS`.
+3. "Both sewage choices are on one page" and "Sewage card is visible and selectable: sw_03_sewage_works" (`tests/test_mines_menu.gd`): the Sewage tab changed with the new sewage building. Every sewage choice must stay visible and selectable.
+4. "Every catalogue row resolves to an existing model image or explicit tool illustration".
+Also check three timing tests that failed on a busy 4-core machine ("20,000 picks stay quick" and the two "50k pop benchmark" ones). Never weaken or delete a test. When all tests pass, merge the result into `claude/final`. GitHub's checks now time out at 2 hours while importing the models, so run the tests yourself; running them all in one go also ran out of 15 GB memory at `test_transit.gd`, so run the rest from there in a second go.
+
 ## Rules
 - Start from `origin/claude/final`, not `main`. One branch `ag2/<job>` and one draft pull request (into `claude/final`) per job, titled "[hidden] <item>" for items from `docs/HIDDEN-AND-LATER.md`. The old `ag/` branches and their pull requests are not yours: do not push to them or repair them. Never merge, never force-push, never weaken or delete a test, keep old saved cities loading.
 - Claim first: look at the open pull requests and branches. If anyone already has a job, leave it.
