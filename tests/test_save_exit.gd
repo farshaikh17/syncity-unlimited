@@ -91,6 +91,25 @@ static func run(assert_fn: Callable) -> void:
 	main._request_manual_save(true)
 	main._overwrite_dialog.confirmed.emit()
 	assert_fn.call(main.save_calls == calls + 1, "Confirm overwrite triggers exactly one save")
+	main._overwrite_dialog.free()
+	var slot: String = main.sim_world.city_name
+	var named_path: String = SaveFiles.named_path(slot)
+	main.sim_world.funds = 13579
+	main._request_manual_save(true, slot)
+	var copy: SimWorld = SaveLoad.load_from_file(named_path)
+	assert_fn.call(copy != null and copy.city_name == slot and copy.funds == 13579, "Named copy keeps both the city identity and its saved funds")
+	assert_fn.call(named_path != path and SaveLoad.read_header(named_path).has("thumbnail"), "Named copy has its own path and stores the map thumbnail")
+	main.sim_world.funds = 24680
+	main._request_manual_save(true, slot)
+	assert_fn.call(main._overwrite_dialog != null and int(SaveLoad.read_header(named_path).get("funds", 0)) == 13579, "Replacing a named copy waits for confirmation")
+	main._overwrite_dialog.canceled.emit()
+	main._overwrite_dialog.free()
+	assert_fn.call(int(SaveLoad.read_header(named_path).get("funds", 0)) == 13579, "Cancel leaves the named copy intact")
+	main._request_manual_save(true, slot)
+	main._overwrite_dialog.confirmed.emit()
+	assert_fn.call(int(SaveLoad.read_header(named_path).get("funds", 0)) == 24680, "Confirm updates the selected named copy")
+	assert_fn.call(int(SaveLoad.read_header(path).get("funds", 0)) != 24680, "Named overwrite leaves the regular city save alone")
+	DirAccess.remove_absolute(named_path)
 	DirAccess.remove_absolute(path)
 
 	main._is_players_city = false
