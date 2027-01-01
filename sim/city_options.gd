@@ -5,21 +5,21 @@ extends RefCounted
 
 const GROWTH_NAMES: Array[String] = ["Slow", "Normal", "Fast"]
 ## When the buildings of the Future menu open.
-const FUTURE_MODES: Array[String] = ["later", "now", "never"]
-const FUTURE_NAMES: Array[String] = ["From 8,000 people", "Open from the start", "Never"]
+const FUTURE_MODES: Array[String] = ["now", "never"]
+const FUTURE_NAMES: Array[String] = ["Open from the start", "Never"]
 ## What counts as futuristic. New futuristic buildings and transport belong in this list.
 const FUTURE_KEYS: Array[String] = ["fusion_plant", "future_arcology_spire_redo", "future_biodome_lab_redo", "future_quantum_nexus_redo", "future_skyport_hub_redo", "holo_plaza", "skyspire", "skytrain", "sky_well", "zero_waste_tower", "med_spire", "learning_spire", "sky_tether",
 	"x8_geodesic_biodome_civic", "x8_orbital_ring_campus", "x8_sail_wave_cultural", "x8_sweeping_arch_transit", "x8_tiered_lotus_arcology", "x8_twisting_helix_tower"]
 ## Every option with its value in a new city. The first page of a new city shows these, so Start works at once.
 const DEFAULTS: Dictionary = {
-	"growth": 1, "future": "later", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
+	"growth": 1, "future": "now", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
 	"dam_failures": true,
-	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": true, "can_resign": true, "unlimited_money": false, "casinos": true, "smoke": true, "fires": true,
+	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": false, "can_resign": true, "unlimited_money": false, "casinos": true, "smoke": true, "fires": true,
 }
 
 ## 0 slow, 1 normal, 2 fast (see GrowthSystem.pick_lots).
 var growth: int = 1
-var future: String = "later"
+var future: String = "now"
 ## Off: mines and wells never empty the ground.
 var resources_run_out: bool = true
 ## Off: dam failures are switched off and dams never flood downstream.
@@ -41,7 +41,7 @@ var smoke: bool = true
 ## Off: no building catches fire, and fires now burning go out.
 var fires: bool = true
 ## On: tools the city has not grown into are left out of the menus, see Beginner.
-var beginner: bool = true
+var beginner: bool = false
 
 
 ## All options as they are now. The towns belong to the region, so the caller adds "computer_towns" when there is one.
@@ -61,7 +61,7 @@ static func set_value(world: SimWorld, key: String, value: Variant) -> void:
 		"growth":
 			world.options.growth = clampi(int(value), 0, 2)
 		"future":
-			world.options.future = str(value) if FUTURE_MODES.has(str(value)) else "later"
+			world.options.future = str(value) if FUTURE_MODES.has(str(value)) else "now"
 			world.rules_changed.emit()
 		"resources_run_out", "dam_failures", "small_streets", "homelessness", "slums":
 			world.options.set(key, bool(value))

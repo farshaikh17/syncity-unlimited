@@ -76,7 +76,7 @@ static func _plays_a_city(check: Callable) -> void:
 		world.tick()
 	check.call(world.demand_model.pop_total > 0 and int(tools.report()["people"]) == world.demand_model.pop_total, "People move into the AI's city (%d)" % world.demand_model.pop_total)
 	var locked: Dictionary = tools.call_tool("build", {"id": "nuclear_plant", "x": s.x, "y": s.y + 3})
-	check.call(str(locked.get("error", "")).contains("Locked"), "Locked buildings stay locked for an AI")
+	check.call(not str(locked.get("error", "")).contains("Locked"), "Nothing is locked for an AI either: no level, no unlock")
 	world.funds = 0
 	var poor: Dictionary = tools.call_tool("build", {"id": "coal_plant", "x": s.x - 4, "y": s.y + 1})
 	check.call(poor.has("error") and world.funds == 0, "Without money it can't build, and it hears why (%s)" % str(poor.get("error", "")))

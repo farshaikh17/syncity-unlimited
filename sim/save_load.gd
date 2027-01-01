@@ -191,7 +191,8 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.budget.bankruptcy_triggered = bool(b_data.get("bankruptcy_triggered", false))
 
 	var m_data: Dictionary = data.get("milestones", {}) as Dictionary
-	world.milestones.enforce_unlocks = bool(m_data.get("enforce_unlocks", true))
+	# Nothing is locked any more, so an old save that still says "enforce" opens everything too.
+	world.milestones.enforce_unlocks = false
 	world.milestones.unlocked_milestones.clear()
 	world.milestones.unlocked_keys.clear()
 	for mid_v: Variant in (m_data.get("unlocked_milestones", []) as Array):
@@ -420,6 +421,10 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
 	world.cheats.used = world.cheats.has_used()
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
+	# Levels and unlocking are gone: older saves that waited for people, or hid tools, now open everything.
+	world.options.beginner = false
+	if world.options.future == "later":
+		world.options.future = "now"
 	if world.waterfront != null:
 		_restore_object(world.waterfront, runtime.get("waterfront", {}) as Dictionary)
 		if world.waterfront.layer != null and not runtime.has("waterfront"):

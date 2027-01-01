@@ -165,12 +165,10 @@ static func _test_reward_buildings(assert_fn: Callable) -> void:
 	world.terrain.heights.fill(2.0)
 	world.funds = 100000
 	world.command_bus.place_road(Vector2i(5, 10), Vector2i(30, 10), "road")
-	assert_fn.call(not world.command_bus.place_service(Vector2i(8, 8), "mayor_house"), "The mayor's house has to be earned")
-	world.milestones.evaluate(1200)
-	world.civics.rating = 40.0
-	assert_fn.call(not world.special_building_problem("mayor_house").is_empty(), "An unpopular mayor gets no house")
-	world.civics.rating = 75.0
-	assert_fn.call(world.command_bus.place_service(Vector2i(8, 8), "mayor_house"), "A popular mayor of a big enough town does")
+	# No levels and no unlocking (31 Dec 2026): nothing has to be earned, not even by popularity or size.
+	world.civics.rating = 10.0
+	assert_fn.call(world.special_building_problem("mayor_house").is_empty(), "Nothing has to be earned: the mayor's house can be built from the start")
+	assert_fn.call(world.command_bus.place_service(Vector2i(8, 8), "mayor_house"), "Any mayor of any town can build it")
 	assert_fn.call(not world.command_bus.place_service(Vector2i(14, 8), "mayor_house"), "Reward buildings can only be built once")
 
 
