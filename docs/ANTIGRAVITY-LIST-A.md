@@ -1,5 +1,7 @@
 # Antigravity list A: the living city (every 2 hours)
 
+**Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
+
 **Active again when your limit resets. Order: FIRST job, SECOND job (model repairs), the 7x7 nuclear plant, then jobs 16 to 24, then the older jobs at the end.** Speed, pedestrian streets and freight (15) are no longer yours: Sakshi's Claude has them. Jobs 1 to 14 are done as far as you are concerned: they have pull requests, which Sakshi's Claude is bringing in.
 
 **Read `docs/RULEBOOK.md` first, every run.**
@@ -82,7 +84,7 @@ Model looks against previews, and shadows and daylight, are not yours: a separat
 When these are done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
 
 ## Last job: more maps (start only when the job lists are done and there is a build that can be played)
-Several more regions of different kinds in the approved map style, each with its own sample cities, and the existing Mumbai map (`assets/maps/mumbai.bin`) opened from the same region screen. Check first what already works and reuse it. Keep the approved map look as it is, and add little to the game size.
+**The first complete region and its sample cities moved to Sakshi's Claude on 1 January: not yours.** What stays here, for later: further regions of different kinds in the approved map style, each with its own sample cities, and the existing Mumbai map (`assets/maps/mumbai.bin`) opened from the same region screen. Check first what already works and reuse it. Keep the approved map look as it is, and add little to the game size.
 
 ## Fallback, so no run ends with nothing (about 40 hours)
 After the list: (1) play-test `claude/final` yourself, one system at a time (roads, zoning, services, money, transport, save and load, settings), and fix each fault with a test; (2) check the Drive folder REPAIRS again and bring in new repairs; (3) menu icons Gemini saves in Results 2 / ICONS: put them on the build menu entries that have no clear picture.

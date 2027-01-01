@@ -1,5 +1,9 @@
 # Syncity rulebook: every AI reads this first
 
+**Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
+
+**Testing:** read `docs/TESTED.md` before you test. Do not repeat a check that passed unless something it depends on has changed. Test the "Never tried" list next, only your own lines, and add a line to the page afterwards. GitHub's automatic tests still run on every change.
+
 A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", for AIs that read Drive. The two must stay the same. Only the coordinator (Claude) changes them. Last change: 31 December.
 
 ## Rules

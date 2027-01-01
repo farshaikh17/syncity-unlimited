@@ -1,5 +1,7 @@
 # ChatGPT list: two chats, each job has one owner
 
+**Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
+
 **Read `docs/RULEBOOK.md` first, every run.**
 
 ## NEW (1 January, evening): who does what. This wins over anything below.
@@ -12,6 +14,9 @@ Safar wants the new menus in before the next version. There are now two ChatGPT 
 **Moved to Sakshi's Claude (`docs/SAKSHI-LIST.md`), not yours:** S2, S4, 9, 10, Part 2 (levels and unlock gates), T3, T5, T6, T8, T9, T10 and L26.
 
 **Done:** S3 (the soundtrack fix is in `claude/final`; nobody has listened to it yet).
+
+## Both chats: screen specs and review (2 January)
+Build from `docs/UI-PREMIUM.md` now, without waiting for anything. When a screen's spec is in `docs/ui-premium-screens/`, follow it. When `docs/SCREEN-REVIEW.md` exists, fix what it lists for your own chat's screens. Read both every run.
 
 ## Chat 1: do this, in this order, and push after each step (1 January, night)
 **The three-screen picture sample is no longer your job. Nothing waits for it.** Claude takes the real game pictures after you push.
