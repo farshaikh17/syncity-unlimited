@@ -35,11 +35,28 @@ Found and fixed:
   after 24 months 93 people, 33 buildings, money $40,334 to $45,302 (+$326 a month). Save worked. The step "Menu, back to region, load
   again" did not finish in the script (it stopped after "Connecting the region"): NOT confirmed by mouse. Loading a saved city is
   covered by `tools/sample_check.gd`, which opens all 7 sample cities and plays 12 months.
-- Not explained: the first click on the Roads rail button after a city opens was ignored in 4 of 4 real-mouse runs; the second works.
+- First Roads click: in the early runs (np, np2, np3) the first click on the Roads rail button was ignored and the second worked. In all
+  six later runs on the merged branch the first click opened the drawer. Not reproduced, cause not found; the script still clicks twice.
+- Real-mouse save, Menu, Return to Region, load again: ran through on the merged branch. The region map shows the saved city, and the
+  reload reopened the same city (people count matched; in that run the city had 0 people, see the next item).
+- Real-mouse findings (player traps, each clearly explained by the game, none fixed): a street that starts one tile away from the
+  starting highway is "Not connected to the highway" and nothing grows; the preview of a power plant or service beside the highway
+  says it is fine, but afterwards the game says "Not connected. Build a road right beside it" because the highway does not carry
+  power or water (the preview counts the highway as a road; `game/tool_controller.gd` `_touches_network`); the guide step says
+  "Place a Wind Turbine right beside your road" while the first sample plan suggests a coal plant.
 - Freight paid far too much ($278,000 a month in Large Town against $58,000 of taxes). Income per load is now a tenth
   (`sim/freight.gd`). After the change `tools/sample_check.gd` shows Large Town +$37k a month (was +$281k) and City +$38k (was about +$350k); Town +$10k, Medium +$1k, Large about 0.
 - For ChatGPT (menus, not mine): the Build confirm dialog is the grey default Godot look; the New City page preview is a flat green
   square with a lot of empty space.
+
+### Undo (T8)
+Undo and redo now also cover one-way turn-round, truck ban, bus lane, toll booths, junction control, transit lines and bus stops
+(`sim/undo_history.gd`, test `tests/test_undo_road_settings.gd`). Not undone on purpose: ticket prices, transfer discount, toll price.
+
+### Test crash fixed (Part E)
+`test_daylight_ui` crashed the 3-part run (message queue overflow). Cause: `UiTheme._refresh_theme` made hundreds of separate theme
+changes and every control re-themed after each one. It now changes everything with signals blocked and announces once
+(`ui/ui_theme.gd`). The runner also frees nodes a test leaves behind. The three parts now run through: only the 50k speed check fails.
 
 ### Part B (read from code, most not played)
 1.2 pause stops animation, 1.3 edge pan on, 1.5 quit confirm, 8 way back to the region, 9 region map, 19 garbage, 20 interface sizes,
