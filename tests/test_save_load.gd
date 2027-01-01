@@ -86,6 +86,14 @@ static func _test_headers_and_old_saves(assert_fn: Callable) -> void:
 	file.store_string("this is not a city")
 	file.close()
 	assert_fn.call(SaveLoad.load_from_file(broken) == null and SaveLoad.read_header(broken).is_empty(), "A damaged save is refused instead of crashing")
+	file = FileAccess.open(broken, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"width": 32, "height": 32, "layers": {"terrain": Marshalls.raw_to_base64(PackedFloat32Array([12.0]).to_byte_array())}}))
+	file.close()
+	assert_fn.call(SaveLoad.load_from_file(broken) == null, "A truncated map layer is refused instead of entering the simulation")
+	file = FileAccess.open(broken, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"width": MapGrowth.MAX_TILES_NATURAL + 1, "height": 32}))
+	file.close()
+	assert_fn.call(SaveLoad.load_from_file(broken) == null, "An unsupported map size is refused before allocation")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(broken))
 
 

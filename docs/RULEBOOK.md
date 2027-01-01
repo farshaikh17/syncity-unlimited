@@ -1,5 +1,7 @@
 # Syncity rulebook: every AI reads this first
 
+**Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
+
 A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", for AIs that read Drive. The two must stay the same. Only the coordinator (Claude) changes them. Last change: 31 December.
 
 ## Rules

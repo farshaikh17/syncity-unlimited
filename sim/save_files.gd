@@ -3,6 +3,9 @@ extends RefCounted
 ## Where cities are kept on this computer, and the list the Load screen shows.
 
 const DIR: String = "user://saves"
+const NAMED_DIR: String = DIR + "/named"
+const SLOT_NAME_LIMIT: int = 60
+const SLOT_PREFIX: String = "slot-"
 const LAST_PLAYED: String = "user://last_played_city.cfg"
 const RESIDENTIAL_SAMPLE: String = "res://assets/showcase/sample_residential.city"
 const SAMPLE_CITIES: Dictionary = {
@@ -39,6 +42,15 @@ static func path_for(city_name: String) -> String:
 	if file_name.to_lower().ends_with(".auto"):
 		file_name += " city"
 	return DIR.path_join(file_name.strip_edges() + ".city")
+
+
+## A slot is a snapshot of the city, so its name never changes the city name
+## or competes for a path with the city's regular and automatic saves.
+static func named_path(slot: String) -> String:
+	var label: String = slot.strip_edges()
+	if label.is_empty() or label.length() > SLOT_NAME_LIMIT or label != label.validate_filename():
+		return ""
+	return NAMED_DIR.path_join(SLOT_PREFIX + label + ".city")
 
 
 ## Remember the save that the player actually opened or wrote. A recovery copy
@@ -257,6 +269,7 @@ static func trim_history(city_name: String) -> void:
 static func ensure_dir() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	DirAccess.make_dir_recursive_absolute(DEBT_RECOVERY_DIR)
+	DirAccess.make_dir_recursive_absolute(NAMED_DIR)
 
 
 ## Newest first. Every entry has path, name, population, funds, month, saved_at and is_auto.
@@ -272,9 +285,12 @@ static func list(dir: String = DIR) -> Array[Dictionary]:
 		entry["path"] = path
 		if dir == DEBT_RECOVERY_DIR:
 			entry["name"] = str(entry.get("name", "City")) + " (before the debt)"
-		entry["is_auto"] = file_name == "autosave.city" or file_name.ends_with(AUTO_ENDING)
+		if dir == NAMED_DIR:
+			entry["slot"] = file_name.trim_prefix(SLOT_PREFIX).trim_suffix(".city")
+		entry["is_auto"] = dir != NAMED_DIR and (file_name == "autosave.city" or file_name.ends_with(AUTO_ENDING))
 		out.append(entry)
 	if dir == DIR:
+		out.append_array(list(NAMED_DIR))
 		out.append_array(list(BEFORE_LOAD_DIR))
 		out.append_array(list(DIR.path_join(AUTOSAVE_HISTORY_FOLDER)))
 		for old_path: String in OLD_FILES:

@@ -35,6 +35,14 @@ static func run(check: Callable) -> void:
 	again.show_warning_at("Fire!", "Fire engines are on their way.", UiTheme.WARN, site)
 	again.show_warning_at("Fire!", "Fire engines are on their way.", UiTheme.WARN, site)
 	check.call(restored.history.warnings.filter(func(row: Dictionary) -> bool: return row["title"] == "Fire!").size() == 1, "Duplicate event warnings do not spam")
+	var toast_tiles: Array[Vector2i] = []
+	again.warning_location_requested.connect(func(tile: Vector2i) -> void: toast_tiles.append(tile))
+	var fire_toast: Node = again._box.get_child(-1)
+	var fire_action: Button = fire_toast.find_child("WarningLocation", true, false) as Button
+	check.call(fire_action != null and fire_action.text == "Go to location" and fire_action.focus_mode == Control.FOCUS_ALL, "Fire toast offers a keyboard-accessible location action")
+	if fire_action != null:
+		fire_action.pressed.emit()
+		check.call(toast_tiles == [site] and not (fire_toast as Control).visible, "Fire toast requests the exact tile and dismisses itself")
 	var graph: GraphPanel = GraphPanel.new()
 	graph.setup(restored)
 	var ticker: NewsTicker = NewsTicker.new()
@@ -51,6 +59,11 @@ static func run(check: Callable) -> void:
 	locate.pressed.emit()
 	check.call(seen == [site] and not graph.is_open(), "Warning button sends the real tile and closes the archive")
 	again.show_notice("Citywide issue", "A citywide problem", UiTheme.WARN)
+	var city_action: Button = again._box.get_child(-1).find_child("WarningLocation", true, false) as Button
+	check.call(city_action != null and city_action.text == "City-wide overview", "Citywide toast labels the overview action")
+	if city_action != null:
+		city_action.pressed.emit()
+		check.call(toast_tiles.back() == CityHistory.NO_WARNING_TILE, "Citywide toast requests the overview")
 	graph.open_warnings()
 	var overview: Button = graph.find_child("WarningLocation%d" % (restored.history.warnings.size() - 1), true, false) as Button
 	check.call(overview.text == "City-wide overview", "Citywide warnings are honestly labelled")
