@@ -32,6 +32,7 @@ signal city_option_changed(key: String, value: Variant)
 signal load_city_requested(path: String)
 signal checkpoint_requested(label: String)
 signal save_requested()
+signal named_save_requested(slot: String)
 signal photo_requested()
 signal photo_mode_requested()
 signal resume_guide_requested()
@@ -769,6 +770,7 @@ func _build_load_page() -> void:
 			_save_card(_body, current, "Current: " + str(current.get("name", _playing_name())), "Save City", func() -> void: save_requested.emit())
 		else:
 			_big_button("Save City", func() -> void: save_requested.emit())
+		_add_named_save_row()
 		_big_button("Checkpoints of this city", func() -> void: _open("checkpoints"))
 	if FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
 		_big_button("Open Alder Vale (sample city)", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
@@ -787,7 +789,34 @@ func _build_load_page() -> void:
 	for entry: Dictionary in entries:
 		var path: String = str(entry["path"])
 		var title: String = str(entry.get("name", "City")) + (" (auto)" if bool(entry["is_auto"]) else "")
+		if entry.has("slot"):
+			title = "%s · %s" % [entry["slot"], title]
 		_save_card(box, entry, title, "Load", func() -> void: load_city_requested.emit(path), "load")
+
+
+func _add_named_save_row() -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTheme.SPACE_8)
+	_body.add_child(row)
+	var slot: LineEdit = LineEdit.new()
+	slot.name = "SaveSlotName"
+	slot.placeholder_text = "Name for this save"
+	slot.max_length = SaveFiles.SLOT_NAME_LIMIT
+	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(slot)
+	var save: Button = UiTheme.button("Save named copy", func() -> void:
+		named_save_requested.emit(slot.text.strip_edges()))
+	save.name = "SaveNamedCopy"
+	save.disabled = true
+	save.tooltip_text = "Enter a save name using valid filename characters"
+	UiTheme.enable_keyboard(save)
+	row.add_child(save)
+	slot.text_changed.connect(func(value: String) -> void:
+		save.disabled = SaveFiles.named_path(value).is_empty()
+		save.tooltip_text = "Keep a snapshot under this name" if not save.disabled else "Enter a save name using valid filename characters")
+	slot.text_submitted.connect(func(_value: String) -> void:
+		if not save.disabled:
+			save.pressed.emit())
 
 
 ## The actual saved map, not a generic picture. Older files have no thumbnail

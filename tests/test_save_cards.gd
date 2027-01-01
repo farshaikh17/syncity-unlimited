@@ -17,6 +17,10 @@ static func run(check: Callable) -> void:
 	check.call(header.get("thumbnail") == png and int(header["funds"]) == 12345, "Thumbnail and real funds are in the lightweight save header")
 	var restored: SimWorld = SaveLoad.load_from_file(path)
 	check.call(restored != null and restored.funds == world.funds, "New header still loads the city normally")
+	var slot: String = world.city_name + " before bridge"
+	var named_path: String = SaveFiles.named_path(slot)
+	check.call(SaveFiles.named_path("../outside").is_empty(), "A slot name cannot create a path outside the saves folder")
+	check.call(SaveLoad.save_to_file(world, named_path, "", png), "Named copy fixture saves")
 	var menu: MainMenu = MainMenu.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(menu)
 	menu.setup(GameSettings.new())
@@ -24,7 +28,19 @@ static func run(check: Callable) -> void:
 	menu._open("load")
 	var card: Node = menu._body
 	check.call(_find(card, world.city_name) != null, "Saved city name is visible")
+	check.call(_find(card, "%s · %s" % [slot, world.city_name]) != null, "Load lists the slot name alongside the city name")
 	check.call(_has_picture(card), "Save page displays the actual stored map")
+	var requested: Array[String] = []
+	menu.named_save_requested.connect(func(name: String) -> void: requested.append(name))
+	var name_field: LineEdit = card.find_child("SaveSlotName", true, false) as LineEdit
+	var save_button: Button = card.find_child("SaveNamedCopy", true, false) as Button
+	check.call(save_button != null and save_button.disabled, "Save named copy starts disabled until the slot has a name")
+	if name_field != null and save_button != null:
+		name_field.text = slot
+		name_field.text_changed.emit(slot)
+		check.call(not save_button.disabled, "A valid slot enables the action")
+		name_field.text_submitted.emit(slot)
+		check.call(requested == [slot], "Enter submits the selected slot name")
 	menu._confirm_delete_save(path, world.city_name, "load")
 	var dialog: ConfirmationDialog = _dialog(menu)
 	check.call(dialog != null and FileAccess.file_exists(path), "Delete waits for confirmation")
@@ -35,6 +51,7 @@ static func run(check: Callable) -> void:
 	dialog = _dialog(menu)
 	dialog.confirmed.emit()
 	check.call(not FileAccess.file_exists(path), "Confirmed deletion removes the selected save")
+	DirAccess.remove_absolute(named_path)
 	menu.free()
 
 
