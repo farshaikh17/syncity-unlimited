@@ -66,6 +66,8 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"lots": _copy_items(world.lot_subdivider.lots),
 		"next_lot_id": world.lot_subdivider.get_next_id(),
 		"buildings": _copy_items(world.buildings),
+		# Saves without this were made before towers could decline (see tower_grace in growth.gd).
+		"tower_rules": 1,
 		"next_building_id": world.get_next_building_id(),
 		"utility_buildings": _copy_items(world.utilities.utility_buildings),
 		"next_utility_id": world.utilities.get_next_id(),
@@ -148,6 +150,11 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	if not b_bytes.is_empty():
 		world.tile_to_building = b_bytes.to_int32_array()
 	world.buildings = _restore_items(data.get("buildings", {}) as Dictionary)
+	if not data.has("tower_rules"):
+		for b_v: Variant in world.buildings.values():
+			var old: Dictionary = b_v as Dictionary
+			if int(old.get("density", 1)) >= 3:
+				old["tower_grace"] = true
 	world.set_next_building_id(int(data.get("next_building_id", 1)))
 
 	world.utilities.power_lines.from_bytes(_bytes(layers.get("power_lines")))
