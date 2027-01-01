@@ -12,6 +12,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_tower_recovery_when_transport_restored(assert_fn)
 	_test_tower_decline_on_low_land_value(assert_fn)
 	_test_save_load_preserves_tower_decline_state(assert_fn)
+	_test_towers_from_old_saves_stay(assert_fn)
 
 
 static func _test_tower_growth_and_query_blockers(assert_fn: Callable) -> void:
@@ -322,3 +323,21 @@ static func _test_save_load_preserves_tower_decline_state(assert_fn: Callable) -
 	assert_fn.call(bool(lb.get("declining", false)), "Loaded building retains declining == true")
 	assert_fn.call(str(lb.get("decline_reason", "")) == "traffic_jammed", "Loaded building retains decline_reason")
 	assert_fn.call(int(lb.get("decline_months", 0)) == 2, "Loaded building retains decline_months")
+
+
+static func _test_towers_from_old_saves_stay(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(333, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(20, 10), "road")
+	world.command_bus.zone_area(Rect2i(6, 8, 2, 2), Zones.Type.RESIDENTIAL_HIGH)
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(6, 8)
+	var def: Dictionary = world.building_registry.find_best_match(Zones.Category.RESIDENTIAL, 3, 1, Vector2i(2, 2), world.rng, "", 8)
+	var bid: int = world.spawn_building(int(lot["id"]), def, false)
+	var saved: Dictionary = SaveLoad.save_to_dict(world)
+	saved.erase("tower_rules")
+	var old_city: SimWorld = SaveLoad.load_from_dict(saved)
+	old_city.tick(old_city.ticks_per_month * 4)
+	var b: Dictionary = old_city.buildings.get(bid, {})
+	assert_fn.call(not b.is_empty() and not b.has("decline_reason") and not b.has("abandon_reason"), "A tower from an older city is not emptied by the new tower rules")

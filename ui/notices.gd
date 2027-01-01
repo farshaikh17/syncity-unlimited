@@ -2,6 +2,8 @@ class_name Notices
 extends CanvasLayer
 ## News on the right: goals reached, and early warnings before something goes wrong.
 
+signal warning_location_requested(tile: Vector2i)
+
 const SHOW_SECONDS: float = 9.0
 const MAX_SHOWN: int = 3
 ## Distance from the right side of the screen, or from the window that is open there.
@@ -47,12 +49,28 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 func show_warning_at(title: String, text: String, color: Color, tile: Vector2i, category: String = "") -> void:
 	if _world != null and not _world.history.record_warning(_world.month_count, "event:" + title, title, text, tile):
 		return
-	_show_card(title, text, color, category)
+	_show_warning_card(title, text, color, tile, category)
 
 
-func _show_card(title: String, text: String, color: Color, category: String = "") -> void:
+func _show_warning_card(title: String, text: String, color: Color, tile: Vector2i, category: String = "") -> void:
+	var content: VBoxContainer = _show_card(title, text, color, category, tile)
+	var panel: Control = content.get_parent().get_parent() as Control
+	var local: bool = _world != null and _world.terrain.in_tile_bounds(tile.x, tile.y)
+	var label: String = "Go to location" if local else "City-wide overview"
+	var locate: Button = UiTheme.button(label, func() -> void:
+		warning_location_requested.emit(tile if local else CityHistory.NO_WARNING_TILE)
+		panel.hide()
+		panel.queue_free())
+	locate.name = "WarningLocation"
+	locate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	UiTheme.enable_keyboard(locate)
+	content.add_child(locate)
+
+
+func _show_card(title: String, text: String, color: Color, category: String = "", site: Vector2i = CityHistory.NO_WARNING_TILE) -> VBoxContainer:
 	for shown: Node in _box.get_children():
-		if str(shown.get_meta("title", "")) == title and not shown.is_queued_for_deletion():
+		var same_warning: bool = shown.get_meta("title", "") == title and shown.get_meta("warning_tile", CityHistory.NO_WARNING_TILE) == site
+		if same_warning and not shown.is_queued_for_deletion():
 			_box.remove_child(shown)
 			shown.queue_free()
 	while _box.get_child_count() >= MAX_SHOWN:
@@ -66,14 +84,27 @@ func _show_card(title: String, text: String, color: Color, category: String = ""
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_meta("title", title)
 	panel.set_meta("category", category)
-	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_PANEL, UiTheme.SPACE_14)
-	look.border_width_left = 3
-	look.border_color = color
+	panel.set_meta("warning_tile", site)
+	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_RAIL, UiTheme.SPACE_12)
 	panel.add_theme_stylebox_override("panel", look)
-	UiTheme.apply_frost(panel, UiTheme.RADIUS_PANEL, false)
+	UiTheme.apply_frost(panel, UiTheme.RADIUS_RAIL, false)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTheme.ICON_LABEL_GAP)
+	panel.add_child(row)
+	var mark: MarginContainer = MarginContainer.new()
+	mark.add_theme_constant_override("margin_top", UiTheme.SPACE_6)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(mark)
+	var dot: Panel = Panel.new()
+	dot.custom_minimum_size = Vector2.ONE * UiTheme.WARNING_DOT_SIZE
+	dot.add_theme_stylebox_override("panel", UiTheme.box(color, UiTheme.RADIUS_BADGE, 0))
+	mark.add_child(dot)
+	for passive: Control in [row, mark, dot]:
+		passive.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", UiTheme.SPACE_2)
-	panel.add_child(col)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", UiTheme.SPACE_6)
+	row.add_child(col)
 	if not category.is_empty():
 		col.add_child(UiTheme.label(category, UiTheme.FONT_SMALL, UiTheme.MUTED))
 	var headline: Label = UiTheme.label(title, UiTheme.FONT_SECTION)
@@ -92,6 +123,7 @@ func _show_card(title: String, text: String, color: Color, category: String = ""
 		if not UiTheme.reduce_motion:
 			tween.tween_property(panel, "modulate:a", 0.0, 0.6)
 		tween.tween_callback(panel.queue_free)
+	return col
 
 
 func _show_city_event(title: String, text: String) -> void:
@@ -331,7 +363,7 @@ func _show_cash_if_due() -> bool:
 			_box.remove_child(shown)
 			shown.queue_free()
 	_world.history.record_warning(_world.month_count, str(warning["id"]) + ":" + str(level), str(warning["title"]), str(warning["text"]))
-	_show_card(str(warning["title"]), str(warning["text"]), UiTheme.WARN, "City finances")
+	_show_warning_card(str(warning["title"]), str(warning["text"]), UiTheme.WARN, CityHistory.NO_WARNING_TILE, "City finances")
 	return true
 
 
@@ -344,7 +376,8 @@ func _on_month(month: int, _tick: int) -> void:
 	var added: Array[Dictionary] = _world.history.record_warning_episodes(month, rows)
 	# Keep the toast calm; every other new warning is still available in the list.
 	if not cash_shown and not added.is_empty():
-		_show_card(str(added[0]["title"]), str(added[0]["text"]), UiTheme.WARN)
+		var first: Dictionary = added[0]
+		_show_warning_card(str(first["title"]), str(first["text"]), UiTheme.WARN, first.get("tile", CityHistory.NO_WARNING_TILE))
 
 
 ## Point to evidence, not a guessed building. Citywide warnings get an overview.

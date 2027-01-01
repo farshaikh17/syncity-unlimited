@@ -66,6 +66,8 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"lots": _copy_items(world.lot_subdivider.lots),
 		"next_lot_id": world.lot_subdivider.get_next_id(),
 		"buildings": _copy_items(world.buildings),
+		# Saves without this were made before towers could decline (see tower_grace in growth.gd).
+		"tower_rules": 1,
 		"next_building_id": world.get_next_building_id(),
 		"utility_buildings": _copy_items(world.utilities.utility_buildings),
 		"next_utility_id": world.utilities.get_next_id(),
@@ -148,6 +150,11 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	if not b_bytes.is_empty():
 		world.tile_to_building = b_bytes.to_int32_array()
 	world.buildings = _restore_items(data.get("buildings", {}) as Dictionary)
+	if not data.has("tower_rules"):
+		for b_v: Variant in world.buildings.values():
+			var old: Dictionary = b_v as Dictionary
+			if int(old.get("density", 1)) >= 3:
+				old["tower_grace"] = true
 	world.set_next_building_id(int(data.get("next_building_id", 1)))
 
 	world.utilities.power_lines.from_bytes(_bytes(layers.get("power_lines")))
@@ -314,7 +321,37 @@ static func _write_and_swap(header: Dictionary, data: Dictionary, path: String) 
 
 static func load_from_file(path: String) -> SimWorld:
 	var data: Dictionary = read_city_data(path)
-	return load_from_dict(data) if not data.is_empty() else null
+	if data.is_empty() or not _has_valid_map(data):
+		return null
+	return load_from_dict(data)
+
+
+## A damaged on-disk snapshot must not allocate a city or pass undersized
+## tile arrays to the simulation. Older saves can omit the layers entirely.
+static func _has_valid_map(data: Dictionary) -> bool:
+	var w: Variant = data.get("width", 256)
+	var h: Variant = data.get("height", 256)
+	for size: Variant in [w, h]:
+		if not (size is int or size is float):
+			return false
+		if float(size) < 1.0 or float(size) > MapGrowth.MAX_TILES_NATURAL or float(size) != floorf(float(size)):
+			return false
+	var layers: Variant = data.get("layers", {})
+	if not layers is Dictionary:
+		return false
+	var tile_bytes: int = int(w) * int(h) * 4
+	var vertex_bytes: int = (int(w) + 1) * (int(h) + 1) * 4
+	for key: String in ["terrain", "lots_grid", "buildings_grid", "utilities_grid", "services_grid"]:
+		var layer: Variant = layers.get(key)
+		if layer == null:
+			continue
+		if not (layer is String or layer is PackedByteArray):
+			return false
+		var unpacked: PackedByteArray = _bytes(layer)
+		var expected: int = vertex_bytes if key == "terrain" else tile_bytes
+		if not unpacked.is_empty() and unpacked.size() != expected:
+			return false
+	return true
 
 
 ## Read the stored snapshot without creating a simulation. Also supports JSON v1.

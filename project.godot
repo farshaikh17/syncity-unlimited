@@ -77,3 +77,7 @@ sky_sun_direction={
 "type": "vec3",
 "value": Vector3(0.3, 0.85, 0.4)
 }
+
+[memory]
+
+limits/message_queue/max_size_mb=256

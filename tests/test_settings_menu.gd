@@ -90,5 +90,13 @@ static func _test_preference_controls(check: Callable) -> void:
 	check.call(saved.camera_pan_percent == 200 and camera.effective_pan_speed() == 360.0, "Fast choice doubles the map's camera movement speed")
 	speed.item_selected.emit(0)
 	check.call(saved.camera_pan_percent == 50 and camera.effective_pan_speed() == 90.0, "Slow choice halves the base speed without compounding previous changes")
+	menu._settings_buttons["Interface"].pressed.emit()
+	var appearance: OptionButton = menu.find_child("PremiumAppearanceChoice", true, false) as OptionButton
+	check.call(appearance != null and appearance.item_count == 3, "Settings exposes automatic, light and dark premium modes")
+	if appearance != null:
+		appearance.item_selected.emit(2)
+		check.call(saved.menu_colours == "dark", "Selecting Obsidian commits dark preference")
+		appearance.item_selected.emit(1)
+		check.call(saved.menu_colours == "light", "Selecting Alabaster commits light preference")
 	camera.free()
 	menu.free()
