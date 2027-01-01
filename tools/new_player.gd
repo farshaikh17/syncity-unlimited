@@ -28,6 +28,8 @@ func _say(text: String) -> void:
 
 
 func _shot(name: String) -> void:
+	if OS.get_environment("NOSHOTS") == "1" and not name in ["07-power-water", "09-two-years", "12-reloaded"]:
+		return
 	RenderingServer.render_loop_enabled = true # needs --fixed-fps if waits are counted in frames; remove when the game gets GPU particles
 	await _wait(10)
 	await RenderingServer.frame_post_draw
@@ -84,7 +86,7 @@ func _click_at(p: Vector2) -> void:
 
 func _click_button(label: String) -> bool:
 	var found: Array[Button] = []
-	_find_button(_main, label, found)
+	_find_button(root, label, found)
 	if found.is_empty():
 		_say("NO BUTTON '%s' visible" % label)
 		return false
@@ -138,10 +140,22 @@ func _run() -> void:
 	root.add_child(_main)
 	await _wait(5)
 	await _shot("01-region")
-	await _click_button("New City")
-	await _wait(5)
-	await _shot("02-new-city-page")
-	await _click_button("Start Building")
+	if OS.get_environment("QUICK") == "1":
+		# Skips the menu clicks (already played in earlier runs) to get to the building part sooner.
+		var host: WorldHost = _main.get("world_host") as WorldHost
+		var plot: int = -1
+		for p: Dictionary in host.region.plots:
+			if str(p["status"]) == "free":
+				plot = int(p["id"])
+				break
+		(_main.get("main_menu") as MainMenu).close()
+		_main.call("bind_world", host.new_world_on_plot(plot, "Quick Town"))
+		_main.set("_is_players_city", true)
+	else:
+		await _click_button("New City")
+		await _wait(5)
+		await _shot("02-new-city-page")
+		await _click_button("Start Building")
 	await _wait(10)
 	_world = _main.get("sim_world") as SimWorld
 	_cam = _main.get_node("CameraRig") as CameraRig
@@ -249,6 +263,12 @@ func _place_card(category: String, label: String, tile: Vector2i) -> void:
 	var funds: int = _world.funds
 	await _click_at(_screen_of(tile))
 	await _wait(5)
-	if await _click_button("Build"):
-		await _wait(5)
+	await _wait(10)
+	var dialogs: Array[Node] = root.find_children("*", "AcceptDialog", true, false)
+	for d_v: Node in dialogs:
+		var d: AcceptDialog = d_v as AcceptDialog
+		if d.visible:
+			_say("dialog open: '%s' ok button '%s'" % [d.title, d.get_ok_button().text])
+			d.get_ok_button().pressed.emit()
+			await _wait(8)
 	_say("placed '%s' at %s: funds %d -> %d (error '%s')" % [label, str(tile), funds, _world.funds, _world.last_action_error])
