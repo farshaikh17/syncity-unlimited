@@ -384,7 +384,7 @@ func _shrink_later() -> void:
 		return
 	var viewport_height: float = get_viewport().get_visible_rect().size.y
 	var outer: float = float(UiTheme.metrics_for_window()["outer"])
-	var remaining: float = viewport_height - UiTheme.WINDOW_TOP - outer - 72.0 - _header.get_combined_minimum_size().y
+	var remaining: float = viewport_height - UiTheme.WINDOW_TOP - 110.0 - 2.0 * outer - 24.0 - _header.get_combined_minimum_size().y
 	if _growth_box.visible:
 		remaining -= _growth_box.get_combined_minimum_size().y + 8.0
 	_detail_scroll.custom_minimum_size = Vector2(maxf(_width, _detail_content.get_combined_minimum_size().x + 12.0),
