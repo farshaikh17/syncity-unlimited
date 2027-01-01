@@ -14,6 +14,13 @@ const MAX_WAITING: int = 40
 ## `turned` lets the streets run the other way. `waiting` is for a zone that was painted earlier.
 static func plan(world: SimWorld, area: Rect2i, zone_type: int, turned: bool = false, waiting: bool = false) -> Array[Array]:
 	var rect: Rect2i = area.intersection(Rect2i(0, 0, world.width, world.height))
+	# A zone dragged over a road is planned as the land on each side of it.
+	var halves: Array[Rect2i] = _split_at_road(world, rect)
+	if not halves.is_empty():
+		var both: Array[Array] = []
+		for half: Rect2i in halves:
+			both.append_array(plan(world, half, zone_type, turned, waiting))
+		return both
 	if zone_type == Zones.Type.NONE or mini(rect.size.x, rect.size.y) < 3 or not _touches_road(world, rect) or not _is_fresh(world, rect, zone_type if waiting else -1):
 		return []
 	var plot: int = 4 if zone_type == Zones.Type.INDUSTRIAL_LOW else PLOT_DEPTH[clampi(Zones.density_of(zone_type), 0, 3)]
@@ -56,6 +63,36 @@ static func plan(world: SimWorld, area: Rect2i, zone_type: int, turned: bool = f
 		_add_dry(world, line, lines, used)
 	_join_to_road(world, rect, lines, used)
 	return lines
+
+
+## The two parts of an area left and right, or above and below, of the row or column with the most road in it. Empty when no row or
+## column holds three tiles of road.
+static func _split_at_road(world: SimWorld, rect: Rect2i) -> Array[Rect2i]:
+	var rows: Dictionary = {}
+	var columns: Dictionary = {}
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			if world.road_graph.has_road(Vector2i(x, y)):
+				rows[y] = int(rows.get(y, 0)) + 1
+				columns[x] = int(columns.get(x, 0)) + 1
+	var most: int = 2
+	var at: int = 0
+	var across: bool = false
+	for y: int in rows:
+		if int(rows[y]) > most:
+			most = int(rows[y])
+			at = y
+			across = true
+	for x: int in columns:
+		if int(columns[x]) > most:
+			most = int(columns[x])
+			at = x
+			across = false
+	if most < 3:
+		return []
+	if across:
+		return [Rect2i(rect.position.x, rect.position.y, rect.size.x, at - rect.position.y), Rect2i(rect.position.x, at + 1, rect.size.x, rect.end.y - at - 1)]
+	return [Rect2i(rect.position.x, rect.position.y, at - rect.position.x, rect.size.y), Rect2i(at + 1, rect.position.y, rect.end.x - at - 1, rect.size.y)]
 
 
 ## Remembers a zone that no road reaches yet, so its streets come later.

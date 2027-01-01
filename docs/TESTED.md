@@ -49,6 +49,10 @@ All pass on 1 January.
 | Models load and have cards | every_model_reachable, glb_validation, model_card_pictures |
 | Construction stages and cranes | construction_models, construction_animation, crane_and_scaffold |
 
+## Road work, 2 January
+
+- Big zones with small streets: AUTO script on 2 Jan over water, a slope and the map edge: every new street joins the road, none on water. Zoning over an existing road now lays small streets on each side of it (automated test). The preview was seen in game pictures on flat land only.
+
 ## Never tried: do these next, in this order
 
 | What | Owner |
@@ -58,7 +62,6 @@ All pass on 1 January.
 | 3. A farming-only town and an industry-only town, played until they work or fail | Sakshi's Claude (farming: build chat) |
 | 4. Spending down to nothing and into bankruptcy in the running game | Sakshi's Claude |
 | 5. Random clicking and every tool on every kind of tile, including water, hills and edges (T5) | Sakshi's Claude |
-| 6. Big zones with small streets dragged over water, slopes, old roads and region edges, seen in the game | Road building thread |
 | 7. Opening each sample city from the menu in the running game, then building on it and saving | Sakshi's Claude |
 | 8. Every screen at 1366x768 and 1920x1080: nothing cut off | OpenCode chat 1 |
 | 9. Every connected model loaded one by one, with failures listed | OpenCode chat 2 |

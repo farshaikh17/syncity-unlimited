@@ -13,7 +13,11 @@ const CLEAN_KINDS: Array[String] = ["farming", "high_tech"]
 ## At most one redraw in this many seconds: a factory that is new may stand a moment without smoke.
 const REDRAW_S: float = 3.0
 
+## Game speed for everything that moves: 0 while paused. Set by main.gd.
+static var speed: float = 1.0
+
 var sim_world: SimWorld
+var _smoke_time: float = 0.0
 var building_view: BuildingView
 var _due: bool = true
 var _wait: float = 0.0
@@ -55,6 +59,9 @@ func _on_changed(id: int) -> void:
 
 func _process(delta: float) -> void:
 	_wait -= delta
+	_smoke_time += delta * minf(speed, 2.0)
+	if material_override != null:
+		(material_override as ShaderMaterial).set_shader_parameter("smoke_time", _smoke_time)
 	if _due and _wait <= 0.0 and sim_world != null and FrameShare.claim():
 		redraw()
 

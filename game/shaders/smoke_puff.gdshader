@@ -4,6 +4,8 @@ render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, diffus
 // INSTANCE_CUSTOM: x = phase 0..1, y = darkness 0..1, z = size scale, w = rise in meters
 uniform float cycle_seconds = 11.0;
 uniform vec2 wind = vec2(1.0, 0.35);
+// Seconds of smoking so far: stands still while the game is paused.
+uniform float smoke_time = 0.0;
 
 varying float v_life;
 varying float v_dark;
@@ -23,7 +25,7 @@ float noise2(vec2 p) {
 }
 
 void vertex() {
-	float t = fract(TIME / cycle_seconds + INSTANCE_CUSTOM.x);
+	float t = fract(smoke_time / cycle_seconds + INSTANCE_CUSTOM.x);
 	v_life = t;
 	v_dark = INSTANCE_CUSTOM.y;
 	v_seed = INSTANCE_CUSTOM.x * 37.0;

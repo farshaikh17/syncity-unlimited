@@ -137,6 +137,7 @@ func _process(delta: float) -> void:
 
 
 func _apply_level() -> void:
+	MovingParts.allowed = settings.quality_preset != GameSettings.QualityPreset.LOW
 	var high: bool = settings.quality_preset >= GameSettings.QualityPreset.HIGH
 	var fine: bool = high and governor.allows_fine_detail()
 	if _level.get("fine") != fine:
