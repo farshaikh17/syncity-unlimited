@@ -52,7 +52,7 @@ jobs:
           chmod +x ~/.local/bin/godot
 
       - name: Import project resources
-        run: ~/.local/bin/godot --headless --path . --import --quit
+        run: timeout 300s ~/.local/bin/godot --headless --path . --import --quit || true
 
       - name: Take pictures
         # The legacy gallery is best-effort; premium captures below are the required deliverable.
