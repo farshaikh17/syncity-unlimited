@@ -45,8 +45,8 @@ Gemini repairs faulty model files and saves them in the Drive folder "Syncity qu
 - Look at repaired models in the running game and save before and after with 👀 LOOK AT THIS. Repairs are approved: do not wait. In JOB FIX-015 to 018 (colour) only, leave out a copy whose colour plainly differs from the near file, and write it in SYNCITY MODEL FAULTS for Gemini to redo.
 - Gemini's Worker 4 keeps adding repairs. Check the folder again at the start of each run.
 
-## After the repairs: animated models
-Gemini is making animated versions of approved designs (clips inside the .glb; Drive "Syncity queue / Results 2 / ANIMATED", list in the document ANIMATION LIST). Connect them in the game, with fewer moving parts far away and at low settings. Add tests. Check the folder again on later runs.
+## Animated models and the automatic model import: not yours (Claude, 2 January)
+A Claude thread owns both now: making the animated models move in the game, and `tools/model_import/` with `.github/workflows/auto-models.yml` (new and repaired models from `drive/models` reach `claude/final` by themselves when the tests pass). Do not start either. The left-out designs and their card pictures stay yours.
 
 ## After the repairs: check that every model loads
 A check that loads every connected model and reports the ones that fail, with a test. Not started by anyone (it was OpenCode's).
