@@ -2,17 +2,44 @@
 
 **Read `docs/RULEBOOK.md` first, every run.**
 
-**A new look is coming (31 December).** New fonts, buttons, panels and pop-ups are being designed. Until Safar approves its picture, prepare the single shared theme file (L7) but do not restyle. This wins over any styling instruction further down.
+## ⛔ STOP: DO THIS BEFORE ANYTHING ELSE ⛔
+**1 January: the sample is NOT delivered.** The six 1366x768 pictures in commit `99ea1f4` on `gpt/for-safar` do not show the new menus:
+- the dark main menu and dark pop-up are the same file, a night view with no menus;
+- dark playing and light playing show no toolbar or menu at all;
+- the light main menu looks like the painted mock-up;
+- the light pop-up shows the normal playing screen with no pop-up open.
+
+Every capture must be taken from the running game, with the named screen open, in the right mode. Open every picture yourself and look at it before marking anything done. Meanwhile carry on with the menu code.
+
+**Your next run starts with the three-screen sample of the premium look, then restyles every other screen. Do not wait for Safar's yes.**
+1. Merge `claude/final` into `gpt/style-b` (Sakshi's Claude has merged your branch there, so do this now).
+2. Read `docs/UI-PREMIUM.md`. Build the shared theme with dark mode and light mode.
+3. Restyle only the main menu, the playing screen with one build menu open, and one pop-up.
+4. Save real screenshots from the running game, both modes, at 1920x1080 and 1366x768, for Safar as "How Safar sees pictures" below says. Do not put them only in your chat.
+
+At the top of your end-of-run report write either "SAMPLE SENT" or "SAMPLE NOT SENT" and why. If you cannot take screenshots, say so in that line and still push the theme. No pull request work, wording fix or speed fix counts until this is done. After sending it, go straight on to all the other screens, then the other jobs below.
+
+**The new look is approved (31 December): it is your first job.** See "FIRST: the premium look" below and `docs/UI-PREMIUM.md`. This wins over any styling instruction further down.
 
 **One chat (31 December).** You are the Style B chat, running every 1.5 hours, and the only ChatGPT schedule. The land and maps jobs from `docs/CHATGPT-LIST-4.md` are now in this list. Work on branch `gpt/style-b` with one draft pull request (618).
 
-**Once Sakshi's Claude has merged `gpt/style-b` into `claude/final`, merge `claude/final` into your branch before going on.** Jobs that need code found only in `claude/final` need that merge first.
+**Sakshi's Claude has merged `gpt/style-b` into `claude/final`: merge `claude/final` into your branch, and again whenever it changes.**
 
 **Safar, 28 December (late): technical work only.** Gemini designs every look (models, textures, screens, icons). Do not design visuals yourself; build the technical parts and wire in designs and models Safar has approved (`docs/APPROVED-MODELS.md`, `docs/mockups-approved/`). Approved models are connected to the game automatically; do not import them.
 
 **Safar, 28 December: basics first.** European streets and every other regional or extra theme are low priority. Do them only after all basic jobs are done.
 
 Read this file from `main` at the start of every run. Do the jobs in order, as many per run as you can finish and test. Mark nothing done that you have not tested. Claude adds jobs; the owner is Safar.
+
+## How Safar sees pictures (31 December)
+**Safar never opens your chat. A picture or question left there reaches nobody.** This replaces any line that says "in the chat", here or in `docs/UI-PREMIUM.md`.
+- Save every picture for Safar on the branch `gpt/for-safar` (make it from `main`; it only holds these files, never merge it), in `docs/for-safar/`, with a clear name such as `premium-dark-main-menu-1920.jpg`.
+- In the same commit add one line to `docs/for-safar/LOOK.md`: date | 👀 LOOK AT THIS | file names | what to look at | what to decide.
+- No Godot? Take the screenshots from GitHub's checks: the "Screenshots" check on pull request 618 puts them on the branch `screenshots`, folder `pr-618/`. Add the shots you need (main menu, playing screen with a build menu, pop-up, both modes, both sizes) to `tools/capture.gd` and `.github/workflows/screenshots.yml`. If no new pictures appear, merge `main` into your branch: a pull request with conflicts runs no checks.
+- Never wait for an answer in your chat. Safar's verdict comes back in this list, under "Safar's answers". Carry on with other jobs meanwhile.
+
+## Safar's answers
+None yet.
 
 ## Every run must commit
 Having no local Godot and no direct git is normal for you. It never blocks a run.
@@ -23,25 +50,32 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 
 ## Rules
 - Merge `main` into your branch each run without rewriting history. Never force-push, never weaken or delete a test, never remove a feature, keep old saved cities loading.
-- Do not merge your pull request: anything visible waits for Safar. Keep edits to shared files small, other chats work beside you.
+- Do not merge your pull request: Sakshi's Claude or Claude brings it in. Keep edits to shared files small, other chats work beside you.
 - If you could not see something move or be clicked, write "not seen".
-- Pictures: Safar, the owner, makes every visual judgment. No AI approves how something looks. Safar will not go looking for things. Whenever something needs a visual check, write a line that starts "👀 LOOK AT THIS", put the picture right in the chat, and say in one short sentence what to look at and what to decide. If the picture cannot be shown, give a direct link to it, marked just as clearly.
+- **Pictures (Safar, 31 December 21:13 IST):** you do not need Safar's approval for looks. Never wait for it. Still save a picture of anything new that can be seen, with a line starting 👀 LOOK AT THIS. Save it as "How Safar sees pictures" above says.
 - End each run with 4 short lines: Status, PR link, What changed, What is left.
 - Safar: no levels and no unlocking anywhere. Everything can be built from the start.
 
 ## Order
+0. The premium look (the FIRST section below).
 1. Unfinished menu and screen jobs (Part 1).
 2. Remove every level and unlock gate (Part 2).
 3. Testing and fixing (Part 3).
 4. The rest of the land jobs (Part 4).
-5. Living city jobs 15 to 24 (Part 5).
 
-**Not yours:** the region map and main menu (pull request 731, branch `claude/project-thread-pzx4kn`), and every `ag/` branch with its conflicts and failing tests (Sakshi's Claude). Speed is Sakshi's Claude's too.
+**Not yours:** the region map and main menu (pull request 731, branch `claude/project-thread-pzx4kn`), and every `ag/` branch with its conflicts and failing tests (Sakshi's Claude). Speed is Antigravity's. Living city jobs 15 to 24 are Antigravity's again (`docs/ANTIGRAVITY-LIST-A.md`, branches `ag2/`). The model checker is Gemini's.
+
+## FIRST: the premium look (Safar approved it, 31 December)
+Follow `docs/UI-PREMIUM.md` exactly. Both of Gemini's looks are approved: dark mode and light mode, switchable in Settings and remembered. What matters most to Safar is the feel in the running game: spacing, buttons and layout that look premium, not the colours alone.
+1. One shared theme file with both modes (this is L7).
+2. **Sample first:** restyle only the main menu, the playing screen with one build menu open, and one pop-up, in both modes. Save real screenshots at 1920x1080 and 1366x768 as "How Safar sees pictures" says, then go straight on (Safar, 31 December 21:13 IST: no waiting).
+3. Then every other screen, one by one: even spacing, aligned rows, clear normal, pointed-at, pressed and off button states, nothing clipped or crowded, and few steps to reach each tool.
+The approved side menu layout and the X4B icons stay. The region map's code stays as it is; only its panels get the look.
 
 ## Part 1: unfinished menu and screen jobs
 
-### FIRST: build the side menu (Safar approved it, 29 December)
-Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down and Space Grotesk; no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
+### After the sample: the side menu (Safar approved it, 29 December; check what is already built)
+Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down (fonts: `docs/UI-PREMIUM.md`); no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
 
 **Icons (Safar, 29 December): Gemini's first side menu icons (`x4_side_menu_3d_icons`) are rejected. Do not put them in the game.** The later X4B set is approved (see below); use that one.
 
@@ -54,12 +88,12 @@ You are the only owner of menus, screens and panels. Work as a professional UI d
 - Screenshots for Safar must be sharp and full size (1920x1080 or larger, no blur), and each must say in one line what the screen does.
 
 ### Then: screens
-The mock-up pictures of fonts, spacing and sizes are made by Gemini. Do not make your own. Restyle only after Safar approves them on the board. Known facts: the screens are stretched from a 1280x720 layout, so at 1920x1080 everything is 1.5 times big, and the size setting only goes up (`_apply_ui_scale` in `scripts/main.gd`, `max_ui_scale` in `sim/game_settings.gd`). Small must be possible.
+The approved design is `docs/UI-PREMIUM.md`; do not make your own. Known facts: the screens are stretched from a 1280x720 layout, so at 1920x1080 everything is 1.5 times big, and the size setting only goes up (`_apply_ui_scale` in `scripts/main.gd`, `max_ui_scale` in `sim/game_settings.gd`). Small must be possible.
 From `docs/PLAYTEST-2.md`, items 9, 11, 12, 14 to 21, 24 and 25 are yours.
 N1. Build-menu icons made from the real 3D models, so each button shows what will be built.
 N2. Hide every unfinished feature and building from the player until it works.
 
-### First: the earlier chat's open jobs
+### Then: the earlier chat's open jobs
 A. Everything in `docs/CHATGPT-JOBS.md` (bridges and transport, street lamps, Parks menu sports), on the branches it names.
 B. Then these menu jobs on `gpt/style-b` (pull request 618): trade page; ticket prices with expected riders and money; save and load page with pictures; controls page and small-screen check; city news and renaming; a walk through every screen as a new player.
 
@@ -68,7 +102,7 @@ The pictures are in `docs/mockups-approved/`: city-screen (playing screen), tool
 2. Playing screen as in city-screen, with one change: no power and water bars. Put a drop-down there showing demand (homes, shops, industry) and what people want.
 3. Tool tray and building pop-up as in tool-tray-and-popup.
 4. Settings with Small, Medium and Big sizes as in settings-sizes.
-Font approved on 29 December: Space Grotesk (open licence; add the font file and its licence to the repository), kept easy to swap. The demand drop-down is approved too: build it as in `docs/mockups-approved/demand-dropdown.jpg`. A services side list was rejected: every tool menu must work the same way, and a new menu design is coming from Gemini, so do not invent one. Do not restyle the money warning, "why is this not growing" or policies pop-ups yet; new mock-ups are coming.
+The fonts are now those in `docs/UI-PREMIUM.md` (they replace Space Grotesk). The demand drop-down is approved too: build it as in `docs/mockups-approved/demand-dropdown.jpg`. A services side list was rejected: every tool menu must work the same way. The money warning, "why is this not growing" and policies pop-ups take the new look too.
 
 ### Moved from list 3 (29 December; that chat is paused, you own these now)
 Order: S4, S3, S2, then 9, 10, 11. Check `claude/final` first: much of today's work is there and not yet in `main`.
@@ -99,10 +133,10 @@ L12. Call rubbish "garbage" everywhere the player can read it, and put coal and 
 L13. Notifications list: every warning can be clicked to move the camera to the place; no repeat spam.
 L14. First-city tutorial logic: short steps that tick themselves off, can be skipped and replayed.
 L15. Statistics history for graphs: population, money, happiness, jobs, pollution, traffic, saved with the city.
-L17. Now job 17 in Part 5; if you already pushed work on it, finish it there.
+L17. Money in depth is Antigravity's job 17; do not do it.
 L21. Bus, tram, train and metro line editing: add, move and delete stops; show riders and earnings; price slider per transport type.
 L22. Traffic controls logic: signals, turning lanes and signs chosen by the game, changeable by the player at a junction.
-L23. District names the player can change. Achievements and rewards are job 23 in Part 5.
+L23. District names the player can change. Achievements and rewards are Antigravity's job 23.
 L24. Photo mode: hide all panels, free camera, save a picture.
 L25. Loading screen with real progress, and no freeze when opening menus or starting a city.
 L26. Wire every approved screen's buttons to real actions; list any button that does nothing.
@@ -127,7 +161,6 @@ T3. Settings changes and first load never freeze the game: measure and fix the l
 T4. Hundreds of models in one city: find and fix errors and missing files. Do not lower looks. (Frame rate belongs to Sakshi's Claude.)
 T5. Random input test: every tool used on every kind of tile without errors.
 T6. Every button and menu item that does nothing: list them and fix those that are not menu design. Do this with L26, once.
-T7. Model checker: start from `tools/check_models.gd`. Every model has near, mid and far files, sits on the ground, faces the road, has textures and a sensible size; write a report.
 T8. Undo and redo for every tool, with tests.
 T9. Keyboard, mouse and camera faults: stuck keys, clicks passing through panels, camera going under ground.
 T10. Sound faults: missing, doubled or looping sounds; volume settings obeyed.
@@ -147,23 +180,10 @@ Checked in the code of `claude/final` and pull request 731 on 31 December (read,
 
 Done, do not redo: 3 (shaping land and planting forest is free before the city is founded) and 9 (buying land and extra road and rail exits; pull request 731 does it on the random maps).
 
-## Part 5: living city jobs 15 to 24
-Antigravity is out of limit; nobody else does these now. Job details are in `docs/ANTIGRAVITY-LIST-A.md`. Jobs 1 to 14 already have pull requests: do not redo them. Every `ag/` branch, its conflicts and its failing tests belong to Sakshi's Claude: do not touch them.
-
-**List A jobs 15 to 24**, on your branch `gpt/style-b`, one or more commits each. Check first what already exists, including pull requests 635 (services and road response, for 19) and 666 (density, for 16), both already in `claude/final`. Jobs 17 and 23 now include L17 and L23 of Part 1; if you already pushed those, build on them.
-15. Freight: stations, port and airport move goods and earn money.
-16. City grows by itself into towers where land value, demand and transport allow; decline and abandonment where they do not.
-17. Money in depth: income by zone and wealth, loans, bonds, bankruptcy and recovery.
-18. Electricity, water and sewage networks with capacity, shortages and pollution that spreads and can be fixed.
-19. Fire, police and health response by real road travel, and what happens when they are too slow.
-20. Education and its effect on jobs, wealth and industry type.
-21. Tourism: landmarks, airport and cruise port bring visitors and money.
-22. Time and events: seasons, weekends, rush hours and city events that change traffic and demand.
-23. City achievements and rewards that are recorded and saved. They unlock nothing.
-24. A short report each game month: what changed, why, and what to do, as data the screens can show.
-Build the working logic first; screens use the current plain look until the new one is approved.
-
 ## When everything above is done
 Take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule. Never end a run with nothing to do: test your own finished jobs again, fix what fails, and write what you checked.
 
 Parks, sports, new buildings, disasters and station and port upgrades (old L20) are built on `ag/parks-buildings`, which Sakshi's Claude owns.
+
+## Fallback, so no run ends with nothing (about 40 hours)
+After every job above: go through every screen and tool in the running game or its code, one per run: write what is broken, unclear or missing, fix it, add a test. Then start again from the first screen. Speed and pedestrian streets are Sakshi's Claude's.

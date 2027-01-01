@@ -180,10 +180,16 @@ static func _test_menu_is_complete(assert_fn: Callable) -> void:
 	for items_v: Variant in BottomToolbar.ITEMS.values():
 		for item: Dictionary in (items_v as Array):
 			in_menu[str(item.get("service", item.get("road", "")))] = true
+	# A building merged into another card as one of its looks is picked through that card
+	# (one 7x7 nuclear plant, one solar farm). Its own entry is only kept for old saves.
+	var looks: Dictionary = {}
+	for card_v: Variant in in_menu.keys():
+		for model: String in ModelDefs.models_of(str(card_v)):
+			looks[model] = true
 	var missing: Array[String] = []
 	var no_level: Array[String] = []
 	for id_v: Variant in world.services.defs.keys() + world.utilities.defs.keys():
-		if not in_menu.has(str(id_v)):
+		if not in_menu.has(str(id_v)) and not looks.has(ModelDefs.model_of(str(id_v))):
 			missing.append(str(id_v))
 		# Connected models have no levels: they are open from the start.
 		var found: bool = ModelDefs.is_always_open(str(id_v))

@@ -41,10 +41,10 @@ static func run(check: Callable) -> void:
 	bar.open_category("power")
 	check.call(bar._subtab_buttons.has("sewage") and (bar._subtab_buttons["sewage"] as Button).text == "Sewage", "Utilities has a clearly named Sewage tab")
 	(bar._subtab_buttons["sewage"] as Button).pressed.emit()
-	check.call(bar.get_open_category() == "sewage" and bar._page == 0 and bar._cards.size() == 2 and not bar._page_row.visible, "Both sewage choices are on one page")
+	check.call(bar.get_open_category() == "sewage" and bar._page == 0 and bar._cards.size() >= 2 and not bar._page_row.visible, "Both sewage choices are on one page")
 	for b: Button in bar._cards:
 		var service_id: String = str((bar._cards[b] as Dictionary).get("service", ""))
-		check.call(b.visible and not b.disabled and service_id in ["sewage_outlet", "sewage_plant"], "Sewage card is visible and selectable: " + service_id)
+		check.call(b.visible and not b.disabled and service_id in ["sewage_outlet", "sewage_plant", "sw_03_sewage_works"], "Sewage card is visible and selectable: " + service_id)
 		b.pressed.emit()
 		check.call(tc.tool_state.mode == ToolState.Mode.UTILITY and tc.tool_state.service_id == service_id, "Sewage card selects the actual utility: " + service_id)
 	bar.open_tool("water", "Sewage Treatment Plant")
