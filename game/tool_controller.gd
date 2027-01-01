@@ -33,6 +33,7 @@ var tool_state: ToolState = ToolState.new()
 var preview_building: Dictionary = {}
 var _highlight_mm: MultiMeshInstance3D
 var reach_ring: ReachRing = ReachRing.new()
+var road_ghost: RoadGhost = RoadGhost.new()
 var _highlight_mat: StandardMaterial3D
 var _right_press: Vector2 = Vector2.INF
 var _preview_ok: bool = true
@@ -456,6 +457,7 @@ func _ensure_highlight_mesh() -> void:
 	_highlight_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_highlight_mm)
 	add_child(reach_ring)
+	add_child(road_ghost)
 
 
 func _refresh_highlight() -> void:
@@ -475,9 +477,11 @@ func _refresh_highlight() -> void:
 	_zone_street_tiles.clear()
 	var text: String = _describe_preview(tiles, flyover_plan)
 	var mm: MultiMesh = _highlight_mm.multimesh
-	mm.instance_count = tiles.size()
+	# A road is drawn in its own shape, not as squares of ground.
+	_refresh_ghost(tiles)
+	mm.instance_count = 0 if road_ghost.visible else tiles.size()
 	_highlight_mat.albedo_color = _mode_color() if _preview_ok else BLOCKED_COLOR
-	for i: int in range(tiles.size()):
+	for i: int in range(mm.instance_count):
 		var t: Vector2i = tiles[i]
 		var pos: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
 		pos.y = maxf(pos.y, sim_world.terrain.sea_level) + 0.35
@@ -488,6 +492,24 @@ func _refresh_highlight() -> void:
 	if not tiles.is_empty() and tool_state.mode in [ToolState.Mode.SERVICE, ToolState.Mode.UTILITY] and not _is_line_tool():
 		preview_building = _building_def()
 	preview_changed.emit(text, _preview_ok)
+
+
+const GHOST_COLOR: Color = Color(0.30, 0.86, 1.0)
+
+
+func _refresh_ghost(tiles: Array[Vector2i]) -> void:
+	var drawing: bool = tool_state.mode == ToolState.Mode.ROAD or tool_state.mode == ToolState.Mode.ROUNDABOUT
+	if not drawing or tiles.is_empty() or tool_state.hovered_tile.x < 0:
+		road_ghost.clear()
+		return
+	var offsets: Dictionary = {}
+	var level: int = RoadGraph.LEVEL_GROUND
+	if tool_state.mode == ToolState.Mode.ROAD and tool_state.is_dragging:
+		var via: Vector2i = tool_state.bend_via if tool_state.bend_stage >= 2 else Vector2i(-1, -1)
+		offsets = RoadShapes.true_offsets(tool_state.road_shape, tool_state.drag_start, tiles[tiles.size() - 1], via, tiles)
+		level = _level_id(tiles)
+	var closed: bool = tool_state.mode == ToolState.Mode.ROUNDABOUT and tiles.size() > 2
+	road_ghost.show_road(sim_world, tiles, tool_state.road_type, GHOST_COLOR if _preview_ok else BLOCKED_COLOR, level, offsets, closed)
 
 
 ## All tiles where the currently selected Geothermal or Dam tool can build.
@@ -565,7 +587,11 @@ func _preview_tiles(bounds: Rect2i, flyover_plan: Dictionary = {}) -> Array[Vect
 		return _tree_preview_tiles(bounds)
 	var is_building: bool = (tool_state.mode == ToolState.Mode.SERVICE or tool_state.mode == ToolState.Mode.UTILITY) and not _is_line_tool()
 	if not is_building or not bounds.has_point(tool_state.hovered_tile):
-		return tool_state.get_preview_tiles(bounds)
+		var drawn: Array[Vector2i] = tool_state.get_preview_tiles(bounds)
+		var angled: bool = tool_state.road_shape == RoadShapes.Shape.FREE or tool_state.road_shape == RoadShapes.Shape.BEND
+		if tool_state.mode == ToolState.Mode.ROAD and tool_state.is_dragging and angled and (tool_state.road_level == "auto" or tool_state.road_level == "ground"):
+			return RoadShapes.meet(drawn, sim_world.road_graph)
+		return drawn
 	return _building_tiles(tool_state.hovered_tile, _building_def(), bounds)
 
 
