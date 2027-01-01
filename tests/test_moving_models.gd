@@ -29,3 +29,36 @@ static func run(assert_true: Callable) -> void:
 	node.set_buildings(where, PackedColorArray([Color.WHITE, Color.WHITE]))
 	assert_true.call(node.meshes().size() == parts.size() and node.meshes()[0].multimesh.visible_instance_count == 2, "one group per moving piece, one copy per building")
 	node.free()
+	_others(assert_true)
+
+
+## Pause stops people and animals, and scaffolding goes up and comes down again.
+static func _others(assert_true: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 40, 40)
+	world.terrain.heights.fill(2.0)
+	world.services.service_buildings[1] = {"id": 1, "def_id": "park", "category": "park", "origin": Vector2i(30, 30), "size": Vector2i(1, 1)}
+	var animals: AnimalView = AnimalView.new()
+	animals.setup(world)
+	for step: int in range(100):
+		animals._process(0.1)
+	assert_true.call(not animals._animals.is_empty(), "animals live by a park far from the map's corner")
+	var before: Array[Vector3] = []
+	for u: Dictionary in animals._animals:
+		before.append(u["pos"] as Vector3)
+	AnimalView.speed = 0.0
+	for step: int in range(50):
+		animals._process(0.1)
+	var after: Array[Vector3] = []
+	for u: Dictionary in animals._animals:
+		after.append(u["pos"] as Vector3)
+	AnimalView.speed = 1.0
+	assert_true.call(before == after, "animals stand still while the game is paused")
+	animals.free()
+	var walkers: PedestrianView = PedestrianView.new()
+	walkers._process(1.0)
+	PedestrianView.speed = 0.0
+	walkers._process(1.0)
+	PedestrianView.speed = 1.0
+	assert_true.call(is_equal_approx(walkers._walk_time, 1.0), "people stand still while the game is paused")
+	walkers.free()
+	assert_true.call(BuildingView.scaffold_share(0.0) == 0.0 and BuildingView.scaffold_share(0.75) == 1.0 and BuildingView.scaffold_share(1.0) == 0.0, "scaffolding goes up and comes down")

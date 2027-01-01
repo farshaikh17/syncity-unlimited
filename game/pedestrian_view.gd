@@ -20,6 +20,9 @@ const TURN_M: float = 0.5
 ## Walkers turn round this far inside their tile.
 const END_M: float = 0.3
 
+## Game speed for everything that moves: 0 while paused. Set by main.gd.
+static var speed: float = 1.0
+
 var sim_world: SimWorld
 var _material: ShaderMaterial
 var _count: int = 0
@@ -49,7 +52,7 @@ func get_person_count() -> int:
 
 
 func _process(delta: float) -> void:
-	_walk_time += delta
+	_walk_time += delta * minf(speed, 2.0)
 	if _material != null:
 		_material.set_shader_parameter("walk_time", _walk_time)
 	if sim_world == null or (not _dirty and not _refreshing) or not FrameShare.claim():
