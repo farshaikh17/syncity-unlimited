@@ -19,6 +19,9 @@ static func place(world: SimWorld, payload: Dictionary) -> bool:
 	var shape: RoadShapes.Shape = RoadShapes.shape_from_name(str(payload.get("shape", "straight")))
 	var via: Vector2i = payload.get("via", Vector2i(-1, -1)) as Vector2i
 	var line: Array[Vector2i] = RoadShapes.tiles_for(shape, start, end, bounds, via)
+	# Only roads on the ground join what they run beside.
+	if (shape == RoadShapes.Shape.FREE or shape == RoadShapes.Shape.BEND) and level_name != "bridge" and level_name != "tunnel":
+		line = RoadShapes.meet(line, world.road_graph)
 	var level: int = resolve_level(world, line, road_type, level_name)
 	var locked: String = _locked_feature(world, road_type, level, bool(payload.get("one_way", false)))
 	if not locked.is_empty():
