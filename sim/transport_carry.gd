@@ -15,7 +15,12 @@ static func max_density(world: SimWorld, lot: Dictionary) -> int:
 	if not bool((world.tuning.get("growth", {}) as Dictionary).get("density_needs_transport", true)):
 		return 3
 	var origin: Vector2i = lot["origin"] as Vector2i
-	var size: Vector2i = lot.get("size", Vector2i.ONE) as Vector2i
+	var size: Vector2i = Vector2i.ONE
+	var sz_v: Variant = lot.get("size", Vector2i.ONE)
+	if sz_v is Vector2i:
+		size = sz_v
+	elif sz_v is Array and (sz_v as Array).size() >= 2:
+		size = Vector2i(int((sz_v as Array)[0]), int((sz_v as Array)[1]))
 	if not world.transit.nearby(world, origin).is_empty():
 		return 3
 	var full: float = fullness(world, origin, size)

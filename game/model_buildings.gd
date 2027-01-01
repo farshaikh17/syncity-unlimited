@@ -27,32 +27,34 @@ static func add(parent: Node3D, node_prefix: String, batches: Dictionary, sizes:
 	var mid_m: float = float(lod.get("mid_m", 120.0))
 	for id_v: Variant in batches.keys():
 		var id: String = str(id_v)
-		var pack: Dictionary = OwnerModels.street_building(id)
+		var model_id: String = id.split("|")[0]
+		var pack: Dictionary = OwnerModels.street_building(model_id)
 		var xforms: Array[Transform3D] = batches[id_v] as Array[Transform3D]
 		if pack.is_empty() or xforms.is_empty():
 			if pack.is_empty():
-				failed.append(id)
+				failed.append(model_id)
 			continue
 		var s: float = fit_scale(pack["base_size"] as Vector3, sizes.get(id, Vector2i(2, 2)) as Vector2i, tile_size)
 		var fitted: Array[Transform3D] = []
 		for xf: Transform3D in xforms:
 			fitted.append(Transform3D(xf.basis.scaled(Vector3.ONE * s), xf.origin))
-		if not _far_cache.has(id):
-			_far_cache[id] = OwnerBuildingBake.bake(pack["far"] as ArrayMesh)
+		if not _far_cache.has(model_id):
+			_far_cache[model_id] = OwnerBuildingBake.bake(pack["far"] as ArrayMesh)
 		var near_mesh: Variant = pack["near"]
 		if pack.has("motion"):
 			var motion: Dictionary = pack["motion"] as Dictionary
 			near_mesh = motion["still"]
 			var moving: MovingParts = MovingParts.new()
-			moving.setup(motion, "%s_%s_moving" % [node_prefix, id], false)
+			moving.setup(motion, "%s_%s_moving" % [node_prefix, id.replace("|", "_")], false)
 			moving.reach_m = near_m
 			parent.add_child(moving)
 			moving.set_buildings(fitted)
 			for piece: MultiMeshInstance3D in moving.meshes():
 				ViewScale.set_range(piece, 0.0, near_m)
-		var levels: Array = [["near", 0.0, near_m, near_mesh], ["mid", near_m, mid_m, pack["mid"]], ["far", mid_m, 0.0, _far_cache[id]]]
+		var levels: Array = [["near", 0.0, near_m, near_mesh], ["mid", near_m, mid_m, pack["mid"]], ["far", mid_m, 0.0, _far_cache[model_id]]]
 		for lv: Array in levels:
-			var mmi: MultiMeshInstance3D = UtilityView.fill_multimesh(parent, "%s_%s_%s" % [node_prefix, id, str(lv[0])], lv[3] as Mesh, null, fitted)
+			var node_name: String = "%s_%s_%s" % [node_prefix, id.replace("|", "_"), str(lv[0])]
+			var mmi: MultiMeshInstance3D = UtilityView.fill_multimesh(parent, node_name, lv[3] as Mesh, null, fitted)
 			mmi.material_override = null
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			ViewScale.set_range(mmi, float(lv[1]), float(lv[2]))
