@@ -178,6 +178,10 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 	var use: String = CAT_WORD[cat] if cat == Zones.Category.RESIDENTIAL else DemandModel.kind_of(b, cat).replace("_", " ")
 	rows.append(_row("Type", "%s %s, %s wealth" % [DENSITY[density], use, WEALTH[tier]]))
 	rows.append(_row("Growth level", str(int(b.get("stage", density * 2)))))
+	if declining:
+		rows.append(_row("Status", "In decline", UiTheme.WARN))
+	elif abandoned:
+		rows.append(_row("Status", "Abandoned", UiTheme.BAD))
 	rows.append(_row("City build / upkeep", "Private development; no direct city cost"))
 	if cat == Zones.Category.RESIDENTIAL:
 		rows.append(_row("People living here", str(int(b["residents"]))))
@@ -210,6 +214,11 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 		if carried < zoned:
 			var why: String = "traffic is jammed here" if carried == 1 else "needs an avenue or a stop nearby"
 			rows.append(_row("Cannot grow denser", why, UiTheme.WARN))
+	elif cat != Zones.Category.INDUSTRIAL and density >= 3:
+		var carried: int = TransportCarry.max_density(w, b)
+		if carried < density:
+			var why: String = "traffic is jammed here" if carried == 1 else "needs an avenue or a stop nearby"
+			rows.append(_row("Transport capacity", why, UiTheme.WARN))
 	if b.has("built_month"):
 		rows.append(_row("Age", age_text(w.month_count - int(b["built_month"]))))
 	var needed: float = _required(w, density, tier)
@@ -231,6 +240,26 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 	var verdict: PackedStringArray = PackedStringArray()
 	if abandoned:
 		verdict.append("Abandoned. People left because:")
+		var ab_reason: String = str(b.get("abandon_reason", ""))
+		if ab_reason == "traffic_jammed":
+			verdict.append("Traffic is jammed here; the road network cannot carry tower traffic.")
+		elif ab_reason == "needs_transit":
+			verdict.append("High-density towers need an avenue or transit stop nearby.")
+		elif ab_reason == "low_land_value":
+			verdict.append("Land value dropped too low to sustain a tower.")
+		elif ab_reason == "no_demand":
+			verdict.append("There is no demand for towers of this wealth level.")
+	elif declining:
+		verdict.append("In decline. Residents and businesses are leaving because:")
+		var dec_reason: String = str(b.get("decline_reason", ""))
+		if dec_reason == "traffic_jammed":
+			verdict.append("Traffic is jammed here; the road network cannot carry tower traffic.")
+		elif dec_reason == "needs_transit":
+			verdict.append("High-density towers need an avenue or transit stop nearby.")
+		elif dec_reason == "low_land_value":
+			verdict.append("Land value dropped too low to sustain a tower.")
+		elif dec_reason == "no_demand":
+			verdict.append("There is no demand for towers of this wealth level.")
 	if cat != Zones.Category.RESIDENTIAL and w.parking.short_at(o):
 		verdict.append("Not enough parking round here. Build a car park or garage, or bring public transport closer.")
 	if w.goods.cut_off.has(int(b.get("id", -1))):
@@ -392,6 +421,11 @@ static func land(w: SimWorld, tile: Vector2i) -> Dictionary:
 			reasons.append("No power reaches here. Connect it to a power plant.")
 		if density >= 2 and not w.lot_has_water(fx):
 			reasons.append("No water reaches here, and medium and large buildings need it.")
+		if cat != Zones.Category.INDUSTRIAL and density >= 3:
+			var carried: int = TransportCarry.max_density(w, lot) if not lot.is_empty() else 2
+			if carried < density:
+				var why: String = "traffic is jammed here" if carried == 1 else "needs an avenue or a transit stop nearby"
+				reasons.append("Cannot grow into towers: %s." % why)
 		var desir: float = GrowthSystem._sample_desirability(w, fx, cat)
 		var need: float = _required(w, density, 1)
 		split = _split(desirability_factors(w, fx, cat))
