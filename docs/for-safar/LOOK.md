@@ -16,3 +16,7 @@ Screenshot check result: the prior Screenshots run 53002172436 was cancelled whe
 2027-01-01 | 👀 LOOK AT THIS | real capture implementation | Premium shot names are now implemented against the shipped MainMenu, toolbar build menu and service popup; inspect the 12 images after the Screenshots check publishes them and decide whether the premium rules are met.
 
 2027-01-01 | 👀 LOOK AT THIS | artifact path fix | Premium captures now run under `ci/premium-*`, which is included in the uploaded artifact; inspect all 12 exact images once published and decide on the approved dark/light layout.
+
+2027-01-01 | 👀 LOOK AT THIS | exact live premium sample delivered in commit `99ea1f4b53644e7073418bcec73828709bc083d1` | Inspect the linked dark/light main menu, playing screen with build menu, and popup at 1920x1080 and 1366x768; decide whether surfaces, spacing, hierarchy, readability and clipping meet `UI-PREMIUM.md`.
+
+Exact files: `premium-dark-main-menu-1920.png`, `premium-dark-playing-1920.png`, `premium-dark-popup-1920.png`, `premium-light-main-menu-1920.png`, `premium-light-playing-1920.png`, `premium-light-popup-1920.png`, and the matching six `*-1366.png` files in this folder.
