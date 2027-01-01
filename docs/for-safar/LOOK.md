@@ -10,3 +10,5 @@ Screenshot check result: the prior Screenshots run 53002172436 was cancelled whe
 2027-01-01 | 👀 LOOK AT THIS | exact live capture rerun | The cancelled Screenshots job was manually rerun as job 164218056198 and is still in progress; decide only after its artifacts appear.
 
 2027-01-01 | 👀 LOOK AT THIS | exact live capture rerun 53049101848 | GitHub is still importing project resources before the premium capture; no new exact image artifact is available yet, so decide only after the 12 files appear.
+
+2027-01-01 | 👀 LOOK AT THIS | premium workflow fix | The successful run had only legacy captures because its publish step ignored nested premium folders; the new run now captures and publishes all four mode/size sets, so decide after those 12 exact images appear.
