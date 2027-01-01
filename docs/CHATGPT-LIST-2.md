@@ -3,6 +3,14 @@
 **Read `docs/RULEBOOK.md` first, every run.**
 
 ## ⛔ STOP: DO THIS BEFORE ANYTHING ELSE ⛔
+**1 January: the sample is NOT delivered.** The six 1366x768 pictures in commit `99ea1f4` on `gpt/for-safar` do not show the new menus:
+- the dark main menu and dark pop-up are the same file, a night view with no menus;
+- dark playing and light playing show no toolbar or menu at all;
+- the light main menu looks like the painted mock-up;
+- the light pop-up shows the normal playing screen with no pop-up open.
+
+Every capture must be taken from the running game, with the named screen open, in the right mode. Open every picture yourself and look at it before marking anything done. Meanwhile carry on with the menu code.
+
 **Your next run starts with the three-screen sample of the premium look, then restyles every other screen. Do not wait for Safar's yes.**
 1. Merge `claude/final` into `gpt/style-b` (Sakshi's Claude has merged your branch there, so do this now).
 2. Read `docs/UI-PREMIUM.md`. Build the shared theme with dark mode and light mode.
