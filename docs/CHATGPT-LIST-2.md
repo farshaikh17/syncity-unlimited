@@ -21,6 +21,7 @@ Use chat 1's theme file and never make your own. Merge `gpt/style-b` into your b
 The **main menu panels**, the **building pop-up**, and the **warnings and notices over the map** belong to the Claude thread "Build the new main menu look". (The notifications list stays with chat 2.)
 
 **CLAIMED by a Claude thread (2 January, 01:05 IST), not chat 1's:** the warnings and notices over the map. The building pop-up and main menu panels, claimed with them, are **done** (pull request 810). **Merge `gpt/style-b` before you start a run.**
+**DONE (2 January, 02:00 IST):** all three are in `gpt/style-b` (pull requests 810 and the warning-banner one after it). Merge that branch before you start a run. Seen while testing, for chat 1: the news ticker at the bottom stays white and unreadable in dark mode.
 
 ## Every run, both chats
 1. **Continue where you stopped.** The two chats share one 5-hour limit and can be cut off without warning. Read your progress file (`docs/progress/style-b.md` or `docs/progress/screens.md`; start it if it is missing) and your branch's last commits. Finish the half-done piece first. If a job is marked done or taken, go to the next one. Do not redo or recheck what is pushed.
