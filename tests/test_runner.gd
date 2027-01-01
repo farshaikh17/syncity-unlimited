@@ -13,7 +13,7 @@ func _run_tests() -> void:
 	print("Running Syncity Unlimited tests...")
 	_test_project_settings()
 	_test_main_scene_loads_and_instantiates()
-	for file_name: String in _find_test_files():
+	for file_name: String in _part_of(_find_test_files()):
 		# A file that does not load must fail the run. Calling into it would stop
 		# this function before quit(), and Godot would then run for ever.
 		var script: GDScript = load("res://tests/" + file_name) as GDScript
@@ -28,6 +28,17 @@ func _run_tests() -> void:
 	else:
 		print("PASSED: All tests passed.")
 		quit(0)
+
+
+## TEST_PART="2/3" runs the second third of the files, so that one process does not
+## run out of memory. Without it every file runs.
+func _part_of(files: PackedStringArray) -> PackedStringArray:
+	var part: PackedStringArray = OS.get_environment("TEST_PART").split("/", false)
+	if part.size() != 2:
+		return files
+	var index: int = int(part[0])
+	var count: int = int(part[1])
+	return files.slice(files.size() * (index - 1) / count, files.size() * index / count)
 
 
 ## Every tests/test_*.gd is picked up by itself, so new tests need no entry here.
