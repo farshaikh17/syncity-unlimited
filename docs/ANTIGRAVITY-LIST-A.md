@@ -6,6 +6,21 @@
 
 Owner: Safar. Read this file from `main` at the start of every run.
 
+## CLAIMED by Claude (2 January, 00:15 IST): do not redo or merge these
+Claude is merging `ag2/repairs`, `ag2/nuclear-plant` and `ag2/tower-growth-decline` into `claude/final` and making the Windows build. **Do not merge them and do not redo them.** Carry on with the card pictures on `ag2/left-out-combined`, which stays yours.
+
+## DO FIRST (1 January, evening): repair the card pictures on `ag2/left-out-combined`
+**Do not merge that branch into `claude/final` until every new card is right.** This comes before everything else on this list.
+
+The sample `docs/captures/cards_preview_sample.png` (commit 68914b6) was checked and none of its nine pictures can be used as a build card:
+- The top three look like models with missing or inside-out surfaces, seen from the wrong angle (possibly from underneath; that is a guess). Open those three models too and check whether the model itself is broken. Write broken models in the Drive document SYNCITY MODEL FAULTS.
+- The cemetery also looks wrong.
+- The other five are shrunken review sheets with four views, some with caption text, instead of one picture of the building.
+
+Each card must show **one building**, from the same angle and in the same style as the cards already in the game (`assets/cards/`). Only that sample was looked at, so check **every** new card on the branch, not just these nine. Save a contact sheet of all new cards, with a line starting 👀 LOOK AT THIS.
+
+Then finish the branch: all tests pass (never weaken or delete one), and merge it into `claude/final`. GitHub's test run finishes again since 1 January: merge the latest `claude/final` into your branch to get it. It runs only for pull requests into `main`; on your own machine run `TEST_PART=1/3`, `2/3` and `3/3` one after the other, because all tests in one go ran out of memory.
+
 ## Rules
 - Start from `origin/claude/final`, not `main`. One branch `ag2/<job>` and one draft pull request (into `claude/final`) per job, titled "[hidden] <item>" for items from `docs/HIDDEN-AND-LATER.md`. The old `ag/` branches and their pull requests are not yours: do not push to them or repair them. Never merge, never force-push, never weaken or delete a test, keep old saved cities loading.
 - Claim first: look at the open pull requests and branches. If anyone already has a job, leave it.
@@ -33,11 +48,11 @@ Gemini repairs faulty model files and saves them in the Drive folder "Syncity qu
 - Look at repaired models in the running game and save before and after with 👀 LOOK AT THIS. Repairs are approved: do not wait. In JOB FIX-015 to 018 (colour) only, leave out a copy whose colour plainly differs from the near file, and write it in SYNCITY MODEL FAULTS for Gemini to redo.
 - Gemini's Worker 4 keeps adding repairs. Check the folder again at the start of each run.
 
-## After the repairs: animated models
-Gemini is making animated versions of approved designs (clips inside the .glb; Drive "Syncity queue / Results 2 / ANIMATED", list in the document ANIMATION LIST). Connect them in the game, with fewer moving parts far away and at low settings. Add tests. Check the folder again on later runs.
+## Animated models and the automatic model import: not yours (Claude, 2 January)
+A Claude thread owns both now: making the animated models move in the game, and `tools/model_import/` with `.github/workflows/auto-models.yml` (new and repaired models from `drive/models` reach `claude/final` by themselves when the tests pass). Do not start either. The left-out designs and their card pictures stay yours.
 
-## After the repairs: check that every model loads
-A check that loads every connected model and reports the ones that fail, with a test. Not started by anyone (it was OpenCode's).
+## Model load check: not yours
+Moved to OpenCode chat 2 on 1 January (`docs/OPENCODE-LIST.md`).
 
 ## THIRD job: one 7x7 nuclear plant (Safar agreed the size)
 The built-in plant is 7x7. The imported nuclear stations in `data/imported/utilities.json` are 4x3 and 5x5, cheaper and weaker, and on the same menu. Make their models looks for the one 7x7 plant, not separate smaller plants. Check the airport, the seaport and the other imported power and water buildings the same way.
