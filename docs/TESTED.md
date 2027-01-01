@@ -63,7 +63,7 @@ All pass on 1 January.
 | 8. Every screen at 1366x768 and 1920x1080: nothing cut off | OpenCode chat 1 |
 | 9. Every connected model loaded one by one, with failures listed | OpenCode chat 2 |
 | 10. People, cars, smoke and farm animals moving when zoomed in | Animated models thread |
-| 11. Building work visibly moving on a site | Nobody yet |
+| 11. Building work visibly moving on a site | Gemini Worker 3 makes the kit; nobody yet puts it in the game |
 | 12. Frame rate on the laptop with a big city (not a condition for the next version) | OpenCode chat 1 |
 
 ## After a test

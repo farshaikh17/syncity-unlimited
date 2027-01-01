@@ -15,6 +15,9 @@ Safar wants the new menus in before the next version. There are now two ChatGPT 
 
 **Done:** S3 (the soundtrack fix is in `claude/final`; nobody has listened to it yet).
 
+## Both chats: screen specs and review (2 January)
+Build from `docs/UI-PREMIUM.md` now, without waiting for anything. When a screen's spec is in `docs/ui-premium-screens/`, follow it. When `docs/SCREEN-REVIEW.md` exists, fix what it lists for your own chat's screens. Read both every run.
+
 ## Chat 1: do this, in this order, and push after each step (1 January, night)
 **The three-screen picture sample is no longer your job. Nothing waits for it.** Claude takes the real game pictures after you push.
 1. Merge `claude/final` into `gpt/style-b`.
