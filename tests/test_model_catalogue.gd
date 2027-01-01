@@ -88,16 +88,16 @@ static func _test_many(assert_fn: Callable) -> void:
 	var used: Dictionary = {}
 	for row: Dictionary in OwnerBuildingTable.models():
 		used[row["id"]] = true
-	var limit: int = int((OwnerBuildingTable.data().get("catalogue", {}) as Dictionary).get("max_models_in_a_city", 90))
-	assert_fn.call(used.size() == limit, "A city uses at most the configured %d of them (%d)" % [limit, used.size()])
+	assert_fn.call(used.size() == 3000, "Every model is in use in every city, however many there are (%d)" % used.size())
 	var covered: bool = true
 	for zone: int in range(1, 4):
 		for den: int in range(1, 4):
 			for tier: int in range(1, 4):
 				covered = covered and not OwnerBuildingTable.pick(zone, den, tier, "", false, 5).is_empty()
 	assert_fn.call(covered, "Every type, density and wealth still has a model")
-	var baseline: Dictionary = ModelCatalogue.active_ids(found["rows"], limit, 1, ["m0000", "missing"])
-	assert_fn.call(baseline.size() == limit and baseline.has("m0000") and not baseline.has("missing"), "A configured baseline counts toward the model cap; missing models stay excluded")
+	# A limit can still be set in data/owner_buildings.json; it is off by default.
+	var baseline: Dictionary = ModelCatalogue.active_ids(found["rows"], 90, 1, ["m0000", "missing"])
+	assert_fn.call(baseline.size() == 90 and baseline.has("m0000") and not baseline.has("missing"), "A configured baseline counts toward the model cap; missing models stay excluded")
 	var first: String = OwnerBuildingTable.pick(1, 2, 2, "", false, 41)
 	OwnerBuildingTable.use_catalogue(found)
 	assert_fn.call(first == OwnerBuildingTable.pick(1, 2, 2, "", false, 41), "The same city picks the same model again")
@@ -106,11 +106,7 @@ static func _test_many(assert_fn: Callable) -> void:
 		OwnerBuildingTable.pick(1 + bid % 3, 1 + bid % 3, 2, "", false, bid)
 	var pick_ms: int = Time.get_ticks_msec() - t1
 	assert_fn.call(pick_ms < 1500, "20,000 picks stay quick (%d ms)" % pick_ms)
-	OwnerBuildingTable.set_city_seed(2)
-	var other: Dictionary = {}
-	for row: Dictionary in OwnerBuildingTable.models():
-		other[row["id"]] = true
-	assert_fn.call(other.keys() != used.keys(), "Another city gets a different share")
+	assert_fn.call(ModelCatalogue.active_ids(found["rows"], 90, 1).keys() != ModelCatalogue.active_ids(found["rows"], 90, 2).keys(), "With a limit set, another city gets a different share")
 	OwnerBuildingTable.set_city_seed(0)
 	_wipe(DIR)
 
