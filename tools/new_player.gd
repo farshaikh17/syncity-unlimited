@@ -201,13 +201,18 @@ func _run() -> void:
 	await _drag(from + dir * 3 + side * 1, from + dir * 12 + side * 3)
 	await _drag(from + dir * 3 - side * 1, from + dir * 12 - side * 3)
 	_say("zoned homes; error '%s'" % _world.last_action_error)
-	await _click_button("Shops")
+	tb.open_tool("shops", "Small Shops")
+	await _wait(3)
 	await _drag(from + dir * 13 + side * 1, from + dir * 15 + side * 3)
-	await _click_button("Industry")
+	tb.open_tool("industry", "Workshops")
+	await _wait(3)
 	await _drag(from + dir * 13 - side * 1, from + dir * 15 - side * 3)
 	await _shot("06-zoned")
-	await _place_card("Utilities", "Coal Power Plant", from + dir * 6 + side * 7)
-	await _place_card("Utilities", "Water Tower", from + dir * 8 + side * 7)
+	await _place_card("Utilities", "Coal Plant", from + dir * 5 + side * 5)
+	await _place_card("Utilities", "Water Tower", from + dir * 10 + side * 5)
+	await _place_card("Services", "Police Station", from + dir * 15 + side * 5)
+	await _place_card("Services", "Fire Station", from + dir * 15 - side * 5)
+	await _place_card("Parks", "Park", from + dir * 10 - side * 5)
 	await _shot("07-power-water")
 	_say("funds now %d; days to run" % _world.funds)
 	for m: int in range(6):
@@ -237,11 +242,13 @@ func _run() -> void:
 
 
 func _place_card(category: String, label: String, tile: Vector2i) -> void:
+	var tb: BottomToolbar = _main.get_node("BottomToolbar") as BottomToolbar
 	await _click_button(category)
-	if not await _click_button(label):
-		_say("FINDING: no card '%s' in %s" % [label, category])
-		return
+	tb.open_tool(category.to_lower(), label)
+	await _wait(5)
 	var funds: int = _world.funds
 	await _click_at(_screen_of(tile))
-	await _wait(3)
+	await _wait(5)
+	if await _click_button("Build"):
+		await _wait(5)
 	_say("placed '%s' at %s: funds %d -> %d (error '%s')" % [label, str(tile), funds, _world.funds, _world.last_action_error])
