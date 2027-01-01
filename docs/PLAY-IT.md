@@ -1,13 +1,13 @@
 # How to play Syncity Unlimited on Windows
 
-The game is a **folder with two files**: `Syncity.exe` and `Syncity.pck`. Keep them side by side. (The data is in the `.pck` because one `.exe` over 4 GB will not start on Windows.) You need about 5 GB of free disk space and no installer.
+The game is a **folder with two files**: `Syncity.exe` and `Syncity.pck`. Keep them side by side. (The data is in the `.pck` because one `.exe` over 4 GB will not start on Windows.) You need about 10 GB of free disk space (the download is about 4.8 GB and it unpacks to about the same) and no installer.
 
 ## Get it from GitHub
 
 1. Open https://github.com/farshaikh17/syncity-unlimited/actions/workflows/windows-build.yml and sign in to GitHub.
 2. Click the newest run with a green tick (branch `claude/final` or `claude/playtest`).
-3. Scroll to **Artifacts** at the bottom and click **Syncity-Windows**. A zip downloads (about 2.5 to 3 GB, so it takes a while).
-4. No green run there? Click **Run workflow**, pick the branch `claude/final`, press the green button, wait about 40 minutes, then do step 2.
+3. Scroll to **Artifacts** at the bottom and click **Syncity-Windows**. A zip downloads (about 4.8 GB, so it takes a while). The newest green run that has this file is run 53056093362, built from the last commit of `claude/final`.
+4. No green run there? Click **Run workflow**, pick the branch `claude/final`, press the green button, wait about 2.5 hours (the first build after a texture change compresses thousands of textures), then do step 2.
 
 ## Start it
 
