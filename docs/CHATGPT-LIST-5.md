@@ -1,5 +1,7 @@
 # ChatGPT list 5: parks, new buildings and disasters (every 5 hours)
 
+**Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
+
 **PAUSED, 29 December: these jobs moved to Antigravity (`docs/ANTIGRAVITY-LIST-A.md`). ChatGPT: do not work on them.**
 
 **Read `docs/RULEBOOK.md` first, every run.**
