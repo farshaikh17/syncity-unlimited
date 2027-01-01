@@ -161,6 +161,24 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		b["bad_area"] = desir < req_desir
 		ok = ok and desir >= req_desir and not world.goods.cut_off.has(bid)
 
+		var is_tower: bool = density >= 3 and cat != Zones.Category.INDUSTRIAL
+		var tower_ok: bool = true
+		var decline_cause: String = ""
+		if is_tower:
+			var tower_req_desir: float = _required_desirability(density, 1, desir_cfg, crowding(world)) - float(desir_cfg.get("tower_keep_margin", 35.0))
+			var carried: int = TransportCarry.max_density(world, b)
+			var tier_d: float = world.demand_model.get_tier_demand(cat, int(b.get("tier", 1)))
+			var cat_d: float = world.demand_model.get_demand(cat)
+			if desir < tower_req_desir:
+				tower_ok = false
+				decline_cause = "low_land_value"
+			elif carried < density:
+				tower_ok = false
+				decline_cause = "traffic_jammed" if carried == 1 else "needs_transit"
+			elif tier_d < float(growth_cfg.get("tower_min_demand", -10.0)) and cat_d <= 0.0:
+				tower_ok = false
+				decline_cause = "no_demand"
+
 		if bool(b.get("abandoned", false)):
 			var prospective: int = int(b.get("resident_capacity", b["residents"]))
 			var tier: int = int(b.get("tier", 1))
@@ -170,11 +188,15 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			var returning_workers: int = world.aging.workers(int(arrivals["adults"]))
 			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= returning_workers * 0.5
 			b["fed_up"] = moving.is_fed_up(b)
-			if ok and jobs_ok and not bool(b["fed_up"]):
+			if ok and jobs_ok and not bool(b["fed_up"]) and (not is_tower or tower_ok):
 				var rec: int = int(b.get("recovery_months", 0)) + 1
 				b["recovery_months"] = rec
 				if rec >= recovery_months:
 					b["abandoned"] = false
+					b["declining"] = false
+					b["decline_months"] = 0
+					b.erase("decline_reason")
+					b.erase("abandon_reason")
 					b.erase("damaged")
 					if cat == Zones.Category.RESIDENTIAL:
 						world.aging.set_mix(b, arrivals)
@@ -221,6 +243,55 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			world.services.dirty = true
 			world.building_state_changed.emit(bid)
 			continue
+		if is_tower and not tower_ok:
+			# Tower conditions (land value, demand, transport) do not allow this tower to thrive.
+			# Step 1: Decline. If tier > 1, filter down in wealth tier first.
+			var current_tier: int = int(b.get("tier", 1))
+			if current_tier > 1:
+				var target_tier: int = current_tier - 1
+				var b_sz: Vector2i = b["size"] as Vector2i if b["size"] is Vector2i else Vector2i.ONE
+				var new_def: Dictionary = world.building_registry.find_best_match(cat, density, target_tier, b_sz, world.rng, str(b.get("kind", "")), int(b.get("stage", 8)))
+				if not new_def.is_empty():
+					b["tier"] = target_tier
+					b["def_id"] = str(new_def["id"])
+					b["name"] = str(new_def.get("name", new_def["id"]))
+					if new_def.has("residents"):
+						b["resident_capacity"] = int(new_def["residents"])
+						if int(b["residents"]) > int(b["resident_capacity"]):
+							b["residents"] = int(b["resident_capacity"])
+					if new_def.has("jobs"):
+						b["jobs"] = int(new_def["jobs"])
+			b["declining"] = true
+			b["decline_reason"] = decline_cause
+			var d_months: int = int(b.get("decline_months", 0)) + 1
+			b["decline_months"] = d_months
+			if cat == Zones.Category.RESIDENTIAL:
+				var res: int = int(b.get("residents", 0))
+				var leaving: int = maxi(1, res / 4)
+				b["residents"] = maxi(0, res - leaving)
+				world.traffic.dirty = true
+			elif int(b.get("jobs", 0)) > 0:
+				var j: int = int(b.get("jobs", 0))
+				var leaving_jobs: int = maxi(1, j / 4)
+				b["jobs"] = maxi(0, j - leaving_jobs)
+				world.traffic.dirty = true
+
+			if d_months >= abandon_months:
+				world.aging.vacate(b)
+				b["abandoned"] = true
+				b["declining"] = false
+				b["recovery_months"] = 0
+				b["abandon_reason"] = decline_cause
+				world.traffic.dirty = true
+				world.services.dirty = true
+				world.building_state_changed.emit(bid)
+				continue
+		elif is_tower and bool(b.get("declining", false)):
+			b["declining"] = false
+			b["decline_months"] = 0
+			b.erase("decline_reason")
+			world.building_state_changed.emit(bid)
+
 		if ok:
 			b["fail_months"] = 0
 			# A home with spare rooms can take newcomers even when there is no empty lot to develop.
