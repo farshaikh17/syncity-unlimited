@@ -287,7 +287,7 @@ static func interface_content_scale(window_size: Vector2, percent: int) -> float
 	if percent <= 75:
 		wanted = minf(wanted, fit * 0.75)
 	elif percent <= 100:
-		wanted = minf(wanted, fit * 0.9)
+		wanted = minf(wanted, fit * 0.99)
 	return minf(wanted / fit, 1.0)
 
 

@@ -1054,10 +1054,11 @@ func _build_settings_page() -> void:
 		settings.ui_scale_percent = 100
 		_commit_settings()))
 	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
-	_body.add_child(UiTheme.label("Menu colours", 14, UiTheme.MUTED))
+	_body.add_child(UiTheme.label("Menu appearance", 14, UiTheme.MUTED))
 	const MENU_MODES: Array[String] = ["auto", "light", "dark"]
-	const MENU_LABELS: Array[String] = ["Automatic", "Day charcoal", "Night graphite"]
+	const MENU_LABELS: Array[String] = ["Automatic (follows day/night)", "Alabaster Daylight (Light)", "Obsidian Glass (Dark)"]
 	var menu_pick: OptionButton = _options(MENU_LABELS, maxi(0, MENU_MODES.find(settings.menu_colours)))
+	menu_pick.name = "PremiumAppearanceChoice"
 	menu_pick.item_selected.connect(func(idx: int) -> void:
 		settings.menu_colours = MENU_MODES[idx]
 		_commit_settings())

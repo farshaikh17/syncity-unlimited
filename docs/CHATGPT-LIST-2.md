@@ -1,5 +1,7 @@
 # ChatGPT list: two chats, each job has one owner
 
+**Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
+
 **Read `docs/RULEBOOK.md` first, every run.**
 
 ## NEW (1 January, evening): who does what. This wins over anything below.

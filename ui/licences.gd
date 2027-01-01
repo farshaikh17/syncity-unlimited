@@ -5,7 +5,7 @@ extends RefCounted
 
 const OFL_PATH: String = "res://assets/fonts/OFL.txt"
 
-const OURS: String = "Syncity Unlimited\n\nThe buildings, textures, pictures, icon, music and streets of this game were made for it and are dedicated to the public domain (CC0 1.0).\nThe interface uses Space Grotesk by the Space Grotesk Project Authors, under the SIL Open Font License 1.1. Overpass and Figtree remain bundled under the same licence.\nThe game is built with the Godot Engine.\n\nTHE MUMBAI MAP\nProduced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30."
+const OURS: String = "Syncity Unlimited\n\nThe buildings, textures, pictures, icon, music and streets of this game were made for it and are dedicated to the public domain (CC0 1.0).\nThe interface uses Inter and Plus Jakarta Sans under the SIL Open Font License 1.1. Space Grotesk, Overpass and Figtree remain bundled under the same licence.\nThe game is built with the Godot Engine.\n\nTHE MUMBAI MAP\nProduced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30."
 
 
 static func text() -> String:
@@ -27,7 +27,7 @@ static func text() -> String:
 	var font: String = FileAccess.get_file_as_string(OFL_PATH)
 	if font != "":
 		out.append("\nOVERPASS FONT LICENCE\n" + font)
-	for path: String in ["res://assets/fonts/OFL-space-grotesk.txt", "res://assets/fonts/OFL-figtree.txt"]:
+	for path: String in ["res://assets/fonts/OFL-space-grotesk.txt", "res://assets/fonts/OFL-figtree.txt", "res://assets/fonts/OFL-inter.txt", "res://assets/fonts/OFL-plus-jakarta-sans.txt"]:
 		var additional: String = FileAccess.get_file_as_string(path)
 		if not additional.is_empty():
 			out.append("\n" + additional)

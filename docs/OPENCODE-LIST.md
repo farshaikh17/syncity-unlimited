@@ -1,5 +1,7 @@
 # OpenCode list (1 January evening, about one hour, on the laptop)
 
+**Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
+
 Read `docs/RULEBOOK.md` first. Start from `origin/claude/final`. Never merge, never force-push, never weaken or delete a test. Push what you have before the hour ends.
 
 ## Chat 1: screen check (branch `oc/screen-check`)
