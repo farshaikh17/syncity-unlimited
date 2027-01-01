@@ -12,4 +12,4 @@ Read this file from `main` at the start of every run. Do the jobs in order, as m
 3. (19) Fire, police and health response by real road travel, and what happens when they are too slow. See pull request 635.
 4. (20) Education and its effect on jobs, wealth and industry type.
 5. A farming town that works: a player who builds farms and no towers gets a town that grows, pays its way and has things to do.
-6. The hidden or half-built items in `docs/HIDDEN-AND-LATER.md`, starting with trade, then crop seasons, then policies.
+6. **Connect and test Gemini Worker 5's code; do not write it:** policies, trade, crop seasons and farm income, and building life (order 9 in the Drive document SYNCITY QUEUE 11; the code is saved in Drive, Syncity queue). If it is not there yet, wait. Then the other hidden or half-built items in `docs/HIDDEN-AND-LATER.md`.
