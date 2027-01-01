@@ -547,6 +547,7 @@ func _apply_premium_panel_shot(shot_name: String) -> void:
 		var notices: Notices = _main.get_node("Notices") as Notices
 		notices.show_warning_at("Not enough power", "Build another power plant beside a road.", UiTheme.WARN, CityHistory.NO_WARNING_TILE)
 		notices.show_notice("Goal reached: $5,000", "1,000 people live here", UiTheme.GOOD)
+		(_main.get_node("TopBar") as TopBar)._show_line("Not enough money to build that road.", UiTheme.WARN)
 
 
 func _apply_shot(shot: Dictionary) -> void:
