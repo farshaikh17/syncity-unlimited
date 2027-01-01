@@ -53,6 +53,7 @@ var lights_mult: float = 1.0
 var capacity_mult: float = 1.0
 ## Cars through each junction so far in the current traffic step (half of the traffic on its roads), set by the traffic system.
 var node_volumes: Dictionary = {}
+var revision: int = 0 # goes up when roads change, for anyone keeping something worked out from them; not saved
 var _turn_bans: Dictionary = {} # junction -> {arm: bits of the arms its cars may drive to}, only where the player's lanes forbid a turn
 var _special_roads: bool = false
 var _nbr_cache: Dictionary = {}
@@ -728,6 +729,7 @@ func load_from_bytes(bytes: PackedByteArray) -> void:
 
 
 func rebuild_graph() -> void:
+	revision += 1
 	_deck_cache.clear()
 	_slope_cache.clear()
 	# Most cities have only flat ordinary streets; then every neighbouring road tile connects and the checks can be skipped.
@@ -987,6 +989,7 @@ func _nbrs(tile: Vector2i) -> Array[Vector2i]:
 ## Brings the road graph up to date after a few tiles changed, redoing only the stretches next to them. The result is the same
 ## network as rebuild_graph() makes (the edge numbers and node numbers may differ).
 func update_local(changed: Array[Vector2i]) -> void:
+	revision += 1
 	if changed.is_empty():
 		return
 	if changed.size() > LOCAL_LIMIT or edges.is_empty():

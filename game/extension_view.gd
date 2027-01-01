@@ -5,6 +5,7 @@ extends Node3D
 var sim_world: SimWorld
 var facade_material: Material
 var _instance_count: int = 0
+var _level_count: int = 0
 var _last_key: int = 0
 
 
@@ -25,6 +26,11 @@ func get_count() -> int:
 	return _instance_count
 
 
+## How many buildings show the part that grows with their level.
+func get_level_count() -> int:
+	return _level_count
+
+
 ## The change signals also fire for zoning and growth, so nothing is rebuilt until an extension really changed.
 func rebuild() -> void:
 	if sim_world == null:
@@ -38,7 +44,13 @@ func rebuild() -> void:
 				if (e["tile"] as Vector2i).x < 0:
 					continue # stacked sections are part of the tower's own picture
 				found.append({"id": str(e["id"]), "tile": e["tile"], "origin": b["origin"], "size": b["size"]})
-	var key: int = hash(found) + 1
+	var levelled: Array[Dictionary] = []
+	for b_v: Variant in sim_world.services.service_buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		var level: int = Extensions.level_of(b)
+		if level > 0:
+			levelled.append({"category": str(b["category"]), "level": mini(level, LevelParts.STOPS_AT), "origin": b["origin"], "size": b["size"]})
+	var key: int = hash([found, levelled]) + 1
 	if key == _last_key:
 		return
 	_last_key = key
@@ -62,6 +74,28 @@ func rebuild() -> void:
 	for id_v: Variant in by_id.keys():
 		var mesh: ArrayMesh = LandmarkBuilder.get_mesh(str(id_v), Vector2i.ONE, ts)
 		UtilityView.fill_multimesh(self, "Extension_" + str(id_v), mesh, facade_material, by_id[id_v] as Array[Transform3D])
+	_add_level_parts(levelled, ts)
+
+
+func _add_level_parts(levelled: Array[Dictionary], ts: float) -> void:
+	_level_count = levelled.size()
+	var by_kind: Dictionary = {} # [category, level] -> Array[Transform3D]
+	for f: Dictionary in levelled:
+		var kind: Array = [f["category"], f["level"]]
+		if not by_kind.has(kind):
+			var fresh: Array[Transform3D] = []
+			by_kind[kind] = fresh
+		var origin: Vector2i = f["origin"] as Vector2i
+		var size: Vector2i = f["size"] as Vector2i
+		var yaw: float = UtilityView.yaw_toward_road(sim_world, origin, size)
+		var centre: Vector3 = Vector3((float(origin.x) + float(size.x) * 0.5) * ts, UtilityView.footprint_ground(sim_world, origin, size), (float(origin.y) + float(size.y) * 0.5) * ts)
+		# A back corner of the plot, so the doors and the yard stay clear.
+		var corner: Vector3 = Basis(Vector3.UP, yaw) * Vector3(float(size.x) * ts * 0.5 - LevelParts.WIDTH * 0.6, 0.0, -float(size.y) * ts * 0.5 + LevelParts.WIDTH * 0.6)
+		(by_kind[kind] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, yaw), centre + corner))
+	for kind_v: Variant in by_kind.keys():
+		var kind: Array = kind_v as Array
+		var node: String = "Level_%s_%d" % [str(kind[0]), int(kind[1])]
+		UtilityView.fill_multimesh(self, node, LevelParts.mesh(str(kind[0]), int(kind[1])), facade_material, by_kind[kind_v] as Array[Transform3D])
 
 
 func _touches_road(tile: Vector2i) -> bool:

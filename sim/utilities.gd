@@ -205,7 +205,7 @@ func plant_output(u: Dictionary, world: SimWorld) -> int:
 	var level: float = world.budget.get_funding(department)
 	var share: float = lerpf(1.0, 1.08, (level - 1.0) / 0.2) if level >= 1.0 else lerpf(0.6, 1.0, (level - 0.5) / 0.5)
 	var technology: float = world.research.capacity_factor("water") if department == "water" else 1.0
-	return roundi(float(int(u["capacity"])) * share * wear(u, world.month_count) * weather_share(u, world) * technology)
+	return roundi(float(int(u["capacity"])) * share * wear(u, world.month_count) * weather_share(u, world) * technology * ServicesSystem.strength(u))
 
 
 ## New weather: share the power out again, but only if the weather can decide who gets some. With enough power nobody notices,
@@ -304,7 +304,17 @@ func sum_field(field: String) -> float:
 	var total: float = 0.0
 	for u_v: Variant in utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
-		total += float(get_def(str(u["def_id"])).get(field, 0.0)) + Extensions.extra(u, field)
+		var given: float = float(get_def(str(u["def_id"])).get(field, 0.0)) + Extensions.extra(u, field)
+		total += given * (ServicesSystem.strength(u) if ServicesSystem.STAFFED_FIELDS.has(field) else 1.0)
+	return total
+
+
+## Like sum_flag, but a building short of staff counts for less.
+func staffed_flag(field: String) -> float:
+	var total: float = 0.0
+	for u_v: Variant in utility_buildings.values():
+		var u: Dictionary = u_v as Dictionary
+		total += ServicesSystem.strength(u) if bool(get_def(str(u["def_id"])).get(field, false)) else 0.0
 	return total
 
 
