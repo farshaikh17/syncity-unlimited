@@ -164,8 +164,8 @@ func _run() -> void:
 			if _world.road_graph.extras.historic.has(t + d):
 				continue
 			var clear: bool = true
-			for i: int in range(1, 24):
-				for s: int in range(-4, 5):
+			for i: int in range(1, 17):
+				for s: int in range(-3, 4):
 					var q: Vector2i = t + d * i + Vector2i(d.y, d.x) * s
 					if not _world.terrain.in_tile_bounds(q.x, q.y) or _world.terrain.is_water_tile(q.x, q.y) or (i > 1 and _world.road_graph.has_road(q)) or (q != t and _world.transit.is_historic_rail(q)):
 						clear = false
@@ -185,18 +185,20 @@ func _run() -> void:
 	await _click_button("Roads")
 	var tb: BottomToolbar = _main.get_node("BottomToolbar") as BottomToolbar
 	_say("after clicking Roads: open category '%s', tray open %s, tool mode %s" % [tb.get_open_category(), str(tb.is_tray_open()), str(_main.get_node("ToolController").tool_state.mode)])
+	if not tb.is_tray_open():
+		_say("FINDING: clicking Roads on the rail did not open the build drawer")
 	await _wait(10)
 	_say("10 frames later: open category '%s', tray open %s" % [tb.get_open_category(), str(tb.is_tray_open())])
 	await _shot("04-roads-open")
 	var before: int = _world.road_graph.road_tiles.size()
-	await _drag(from + dir * 1, from + dir * 20)
+	await _drag(from + dir * 1, from + dir * 16)
 	_say("road tiles built by dragging: %d (error: %s)" % [_world.road_graph.road_tiles.size() - before, _world.last_action_error])
 	await _shot("05-first-road")
 	await _click_button("Zones")
 	await _shot("06-zones-open")
 	var z_before: int = _world.zoning.size() if "zoning" in _world else -1
-	await _drag(from + dir * 3 + side * 2, from + dir * 12 + side * 4)
-	await _drag(from + dir * 3 - side * 2, from + dir * 12 - side * 4)
+	await _drag(from + dir * 3 + side * 2, from + dir * 12 + side * 3)
+	await _drag(from + dir * 3 - side * 2, from + dir * 12 - side * 3)
 	_say("zones after drags (error: %s) funds %d" % [_world.last_action_error, _world.funds])
 	await _shot("07-zoned")
 	await _click_button("Utilities")

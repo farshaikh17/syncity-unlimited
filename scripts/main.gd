@@ -686,7 +686,13 @@ func _load_city(path: String) -> void:
 	if path == SaveFiles.RESIDENTIAL_SAMPLE and world.wide.land_from_region:
 		await _warm_loading_region(world, world.wide.region_seed)
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
-		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
+		if world.wide.plot_id < 0 or world.wide.plot_id >= sample_region.plots.size():
+			# The sample was made on a bigger region than this version draws for its seed: play it as a city of its own
+			# (it used to stop with a script error here, and the player got no city).
+			world.wide.land_from_region = false
+			world.wide.plot_id = -1
+			sample_region = null
+		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", "")) if sample_region != null else ""
 		if not copy_path.is_empty():
 			for candidate: String in SaveFiles.newest_paths(copy_path):
 				var existing: SimWorld = SaveLoad.load_from_file(candidate)

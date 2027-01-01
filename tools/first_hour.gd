@@ -35,6 +35,15 @@ func _run() -> void:
 	MegaProjects.instant_build = false
 	print("[FH] variant=%s plot=%d size=%s start funds=%d" % [variant, plot, str(dims), world.funds])
 	var bus: CommandBus = world.command_bus
+	if variant == "idle":
+		# A new city left alone keeps its money (CHATGPT-LIST-2 job 9).
+		for m: int in range(months):
+			for d: int in range(30):
+				world.tick(1)
+			if (m + 1) % 6 == 0:
+				_report(world, m + 1)
+		quit()
+		return
 	var from: Vector2i = Vector2i(-1, -1)
 	var dir: Vector2i = Vector2i.ZERO
 	var bestd: float = INF
