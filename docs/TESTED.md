@@ -51,7 +51,7 @@ All pass on 1 January.
 
 ## Road work, 2 January
 
-- Big zones with small streets: AUTO script on 2 Jan over water, a slope and the map edge: every new street joins the road, none on water. Over an existing road no small streets are laid (open). The preview was seen in game pictures on flat land only.
+- Big zones with small streets: AUTO script on 2 Jan over water, a slope and the map edge: every new street joins the road, none on water. Zoning over an existing road now lays small streets on each side of it (automated test). The preview was seen in game pictures on flat land only.
 
 ## Never tried: do these next, in this order
 
