@@ -11,4 +11,6 @@ The full orders are in the Drive document **SYNCITY QUEUE 11**, order 7, which w
 | 3 | A moving construction kit, then demolition | Results 2 / CONSTRUCTION_KIT, with CONSTRUCTION KIT GUIDE |
 | 4 | Rebuild the weakest older models (repairs, names l to z) | Results 2 / REPAIRS |
 
+**Order 8 (2 January), added to the jobs above:** Worker 4 renders the 71 card pictures (256 x 152, same file names) into Results 2 / CARDS for Antigravity. Worker 1 writes the code and tests for jobs 21 and 22, Worker 4 for jobs 23 and 24, into Results 2 / GAME_CODE / JOB <number>, each with a CONNECT document. Antigravity connects and runs them.
+
 Gemini cannot push to GitHub. A Claude thread copies finished specs (with small pictures) into `docs/ui-premium-screens/` and the review into `docs/SCREEN-REVIEW.md`.
