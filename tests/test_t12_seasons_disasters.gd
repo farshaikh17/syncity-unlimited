@@ -21,6 +21,8 @@ static func run(check: Callable) -> void:
 	# A fixed residential load isolates the seasonal balance from how quickly zoning grows.
 	fixture["residents"] = 600
 	fixture["water_use"] = 87
+	# Not a tower: a tower on a plain road declines and empties, and this load has to stay.
+	fixture["density"] = 1
 	world.spawn_building(int(lot["id"]), fixture)
 
 	world.tick(world.ticks_per_month)
