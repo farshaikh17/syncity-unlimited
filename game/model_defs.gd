@@ -24,7 +24,22 @@ static func _load() -> void:
 			var def: Variant = merged[id_v]
 			if def is Dictionary and (def as Dictionary).has("model"):
 				var d: Dictionary = def as Dictionary
-				_by_def[str(id_v)] = {"model": str(d["model"]), "menu": str(d.get("menu", "")), "name": str(d.get("name", id_v)), "folder": str(d.get("folder", "")), "unlock": str(d.get("unlock", id_v)), "open": bool(d.get("always_open", false)), "text": str(d.get("text", ""))}
+				var models_arr: Array[String] = []
+				if d.has("models") and d["models"] is Array:
+					for m_v: Variant in d["models"] as Array:
+						models_arr.append(str(m_v))
+				elif not str(d.get("model", "")).is_empty():
+					models_arr.append(str(d["model"]))
+				_by_def[str(id_v)] = {
+					"model": str(d["model"]),
+					"models": models_arr,
+					"menu": str(d.get("menu", "")),
+					"name": str(d.get("name", id_v)),
+					"folder": str(d.get("folder", "")),
+					"unlock": str(d.get("unlock", id_v)),
+					"open": bool(d.get("always_open", false)),
+					"text": str(d.get("text", ""))
+				}
 
 
 static func _read(path: String) -> Dictionary:
@@ -45,10 +60,35 @@ static func merge(base: Dictionary, kind: String) -> Dictionary:
 	return out
 
 
-## The model id a definition is drawn from, or "" when it keeps its built-in shape.
+## The primary model id a definition is drawn from, or "" when it keeps its built-in shape.
 static func model_of(def_id: String) -> String:
 	_load()
 	return str((_by_def.get(def_id, {}) as Dictionary).get("model", ""))
+
+
+## All models (looks) a definition can be drawn from, or [model_of(def_id)] if only one.
+static func models_of(def_id: String) -> Array[String]:
+	_load()
+	var info: Dictionary = _by_def.get(def_id, {}) as Dictionary
+	if info.has("models") and info["models"] is Array:
+		var list: Array[String] = []
+		for m: Variant in info["models"] as Array:
+			list.append(str(m))
+		if not list.is_empty():
+			return list
+	var single: Array[String] = []
+	var m: String = model_of(def_id)
+	if not m.is_empty():
+		single.append(m)
+	return single
+
+
+## Pick one of the looks for a building, based on position or variant index.
+static func pick_model(def_id: String, variant: int) -> String:
+	var list: Array[String] = models_of(def_id)
+	if list.is_empty():
+		return model_of(def_id)
+	return list[posmod(variant, list.size())]
 
 
 ## The folder (under assets/models/owner/) of a model that is drawn for a definition, or "" when no definition uses it.
@@ -56,7 +96,9 @@ static func folder_of_model(model_id: String) -> String:
 	_load()
 	for info_v: Variant in _by_def.values():
 		var info: Dictionary = info_v as Dictionary
-		if str(info["model"]) == model_id:
+		if str(info.get("model", "")) == model_id:
+			return str(info["folder"])
+		if info.has("models") and (info["models"] as Array).has(model_id):
 			return str(info["folder"])
 	return ""
 

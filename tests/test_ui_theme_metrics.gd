@@ -7,6 +7,10 @@ static func run(check: Callable) -> void:
 	check.call(theme.default_font == UiTheme.FONT and theme.default_font_size == UiTheme.FONT_BODY, "Default UI font and size are the shared body typography")
 	var body: Label = UiTheme.label("Body")
 	var heading: Label = UiTheme.label("Heading", UiTheme.FONT_HEADING)
+	# A theme reaches a control only once it is in the scene.
+	var root: Window = (Engine.get_main_loop() as SceneTree).root
+	root.add_child(body)
+	root.add_child(heading)
 	check.call(body.get_theme_font_size("font_size") == UiTheme.FONT_BODY and body.get_theme_font("font") == UiTheme.FONT, "Body label inherits shared typography")
 	check.call(heading.get_theme_font_size("font_size") == UiTheme.FONT_HEADING and heading.get_theme_font("font") == UiTheme.FONT_BOLD, "Heading label uses the shared heading size and weight")
 	body.free()

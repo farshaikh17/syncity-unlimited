@@ -79,6 +79,11 @@ func _on_road_tiles_changed(tiles: Array[Vector2i]) -> void:
 	_find_broken()
 	var rg: RoadGraph = sim_world.road_graph
 	for t: Vector2i in tiles:
+		# A new junction changes the markings of the junction beside it, two tiles from what was built.
+		for d: Vector2i in [Vector2i(0, -2), Vector2i(2, 0), Vector2i(0, 2), Vector2i(-2, 0), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+			var far: Vector2i = t + d
+			if sim_world.terrain.in_tile_bounds(far.x, far.y):
+				dirty_chunks[Vector2i(far.x / cs, far.y / cs)] = true
 		for d: Vector2i in [Vector2i.ZERO, Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
 			var nt: Vector2i = t + d
 			if sim_world.terrain.in_tile_bounds(nt.x, nt.y):
@@ -297,7 +302,8 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	# Zebra crossings and stop lines. A junction of small streets has none, so quiet neighbourhoods stay quiet.
 	if deg >= 3 and not highway:
 		for i: int in range(4):
-			if widths[i] <= 0.0 or r_type == "street":
+			# Junction tiles that touch are one crossing: only its outer arms are painted.
+			if widths[i] <= 0.0 or r_type == "street" or _is_crossing(t + RoadGraph.DIRS[i]):
 				continue
 			var out: Vector2 = Vector2(RoadGraph.DIRS[i])
 			var left: Vector2 = Vector2(-out.y, out.x)
@@ -307,6 +313,11 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 				_add_strip(st, t, mid + out * 3.45 + left * float(k) * 0.75, out, 0.5, 0.2, mark_off, is_bridge, PAINT)
 			_add_strip(st, t, mid + out * 4.3 - left * widths[i] * 0.5, left, widths[i] * 0.45, 0.12, mark_off, is_bridge, PAINT)
 	_finish_tile(st, t, cx, cz, ts, mask, is_bridge, level)
+
+
+func _is_crossing(t: Vector2i) -> bool:
+	var mask: int = sim_world.road_graph.get_neighbor_mask(t) if sim_world.road_graph.has_road(t) else 0
+	return (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1) + ((mask >> 3) & 1) >= 3
 
 
 ## A recessed-looking cast-iron gutter grate, spaced 32 m apart on straight local roads.

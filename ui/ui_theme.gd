@@ -1,29 +1,29 @@
 class_name UiTheme
 extends RefCounted
-## Style B: translucent charcoal by day and deeper graphite by night.
-## Amber marks selection, with Space Grotesk labels and live colour-mode cross-fading.
+## Shared approved premium skin: Obsidian Glass (dark) and Alabaster Daylight (light).
+## See docs/UI-PREMIUM.md. Semantic map colours remain separate from the UI accent.
 ## Semantic map and accessibility colours are independent of the UI accent.
 
-const LIGHT_PANEL: Color = Color("#262824")
-const DARK_PANEL: Color = Color("#141719")
-const LIGHT_WINDOW: Color = Color("#282B27")
-const DARK_WINDOW: Color = Color("#171A1C")
-const LIGHT_CARD: Color = Color("#353831")
-const DARK_CARD: Color = Color("#25292B")
-const LIGHT_INK: Color = Color("#F3F1EB")
-const DARK_INK: Color = Color("#ECEDE8")
-const DARK_HEADLINE: Color = Color("#F7F5EE")
-const LIGHT_QUIET: Color = Color("#C0C1B9")
-const DARK_QUIET: Color = Color("#B1B8B9")
-const LIGHT_AMBER: Color = Color("#E8B768")
-const DARK_AMBER: Color = Color("#DFA45B")
-const LIGHT_AMBER_TEXT: Color = Color("#E8B768")
-const DARK_AMBER_TEXT: Color = Color("#F1C784")
-const LIGHT_HOVER: Color = Color(0.91, 0.72, 0.41, 0.14)
-const DARK_HOVER: Color = Color(0.87, 0.64, 0.36, 0.20)
-const DARK_HOVER_TEXT: Color = Color("#FFE0AB")
-const LIGHT_GOOD: Color = Color("#76D7A0")
-const DARK_GOOD: Color = Color("#5FD39A")
+const LIGHT_PANEL: Color = Color("#F7F6F2")
+const DARK_PANEL: Color = Color("#0F141A")
+const LIGHT_WINDOW: Color = Color("#FAF9F5")
+const DARK_WINDOW: Color = Color("#121820")
+const LIGHT_CARD: Color = Color("#F7F6F2")
+const DARK_CARD: Color = Color("#0F141A")
+const LIGHT_INK: Color = Color("#12161C")
+const DARK_INK: Color = Color("#F4F6F8")
+const DARK_HEADLINE: Color = Color("#F4F6F8")
+const LIGHT_QUIET: Color = Color("#525C68")
+const DARK_QUIET: Color = Color("#9EA9B5")
+const LIGHT_AMBER: Color = Color("#2563EB")
+const DARK_AMBER: Color = Color("#38BDF8")
+const LIGHT_AMBER_TEXT: Color = Color("#2563EB")
+const DARK_AMBER_TEXT: Color = Color("#38BDF8")
+const LIGHT_HOVER: Color = Color(Color("#0F172A"), 0.07)
+const DARK_HOVER: Color = Color(1, 1, 1, 0.10)
+const DARK_HOVER_TEXT: Color = Color("#FFFFFF")
+const LIGHT_GOOD: Color = Color("#059669")
+const DARK_GOOD: Color = Color("#34D399")
 const LIGHT_BAD: Color = Color("#FFAA89")
 const DARK_BAD: Color = Color("#FF9878")
 const LIGHT_HOME: Color = Color("#64D98B")
@@ -32,11 +32,11 @@ const LIGHT_SHOP: Color = Color("#75B8F0")
 const DARK_SHOP: Color = Color("#4A9BFF")
 const LIGHT_IND: Color = Color("#E8B768")
 const DARK_IND: Color = Color("#FFB524")
-const LIGHT_EDGE: Color = Color(0.90, 0.88, 0.80, 0.23)
+const LIGHT_EDGE: Color = Color(Color("#0F172A"), 0.08)
 const DARK_EDGE: Color = Color(1.0, 1.0, 1.0, 0.10)
-const DARK_TOP_EDGE: Color = Color(1.0, 1.0, 1.0, 0.18)
-const LIGHT_SHADOW: Color = Color(0.0, 0.0, 0.0, 0.35)
-const DARK_SHADOW: Color = Color(0.0, 0.0, 0.0, 0.40)
+const DARK_TOP_EDGE: Color = DARK_EDGE
+const LIGHT_SHADOW: Color = Color(Color("#0F172A"), 0.12)
+const DARK_SHADOW: Color = Color(0, 0, 0, 0.28)
 
 ## Blue and orange stay apart for people who can't tell red from green.
 const SAFE_GOOD: Color = Color(0.40, 0.70, 1.0)
@@ -46,13 +46,13 @@ const SAFE_BAD_DARK: Color = Color(1.0, 0.56, 0.12)
 const DEFAULT_GOOD: Color = LIGHT_GOOD
 const DEFAULT_BAD: Color = LIGHT_BAD
 
-## Shared logical-pixel typography and spacing. These preserve the existing
-## Style B values; replace them here when the next design is approved.
+## Shared metrics. Screen-specific legacy sizes remain available while the
+## owned screens migrate to the resolution-aware premium metrics below.
 const FONT_BADGE: int = 10
 const FONT_TINY: int = 11
 const FONT_CAPTION: int = 12
 const FONT_SMALL: int = 13
-const FONT_BODY: int = 14
+const FONT_BODY: int = 13
 const FONT_EMPHASIS: int = 15
 const FONT_SECTION: int = 16
 const FONT_SUBHEADING: int = 17
@@ -87,9 +87,9 @@ const DOCK_PADDING: float = float(SPACE_8)
 const CLOSE_SIZE: float = 36.0
 
 const RADIUS_START: int = 24
-const RADIUS_PANEL: int = 13
-const RADIUS_BUTTON: int = 9
-const RADIUS_CARD: int = 14
+const RADIUS_PANEL: int = 16
+const RADIUS_BUTTON: int = 8
+const RADIUS_CARD: int = 16
 const SCREEN_EDGE: float = 14.0
 
 ## Room taken by the bar at the top and the dock at the bottom.
@@ -99,10 +99,42 @@ const WINDOW_TOP: float = 90.0
 
 const CLEAR: Color = Color(1, 1, 1, 0)
 const AMBER: Color = Color("#E8B768")
-const WARN: Color = Color("#E8B768")
+const WARN: Color = Color("#D97706")
 
-const FONT_FILE: FontFile = preload("res://assets/fonts/SpaceGrotesk-Regular.ttf")
-const FONT_BOLD_FILE: FontFile = preload("res://assets/fonts/SpaceGrotesk-Bold.ttf")
+const INTER_FILE: FontFile = preload("res://assets/fonts/Inter.ttf")
+const JAKARTA_FILE: FontFile = preload("res://assets/fonts/PlusJakartaSans.ttf")
+const RADIUS_RAIL: int = 12
+const RADIUS_BADGE: int = 4
+const ICON_SIZE: int = 20
+const ICON_STROKE: float = 1.5
+const WARNING_DOT_SIZE: int = 8
+const ROW_GAP: int = 12
+const ICON_LABEL_GAP: int = 8
+const LIGHT_BASE: Color = Color("#0F172A")
+const LIGHT_DISABLED: Color = Color("#85909D")
+const DARK_DISABLED: Color = Color("#687482")
+const PANEL_SHADOW_CONTACT_LIGHT: Color = Color(LIGHT_BASE, 0.08)
+const PANEL_SHADOW_CONTACT_DARK: Color = Color(0, 0, 0, 0.35)
+const BAR_SHADOW_CONTACT_LIGHT: Color = Color(LIGHT_BASE, 0.05)
+const BAR_SHADOW_CONTACT_DARK: Color = Color(0, 0, 0, 0.30)
+
+## These are physical pixels at the normal interface scale; the existing game
+## cancels automatic 1280x720 stretch. Small/Big accessibility scale still applies.
+static func premium_metrics(window_size: Vector2) -> Dictionary:
+	var compact: bool = window_size.x < 1600.0 or window_size.y < 900.0
+	return {"title": 24 if compact else 28, "panel_title": 18 if compact else 20,
+		"section": 14 if compact else 15, "body": 13, "caption": 11,
+		"outer": 12 if compact else 16, "padding": 16 if compact else 20,
+		"top_height": 40 if compact else 44, "rail_width": 48 if compact else 52,
+		"drawer_width": 236 if compact else 260, "row_gap": ROW_GAP,
+		"icon_gap": ICON_LABEL_GAP, "rail_gap": 12,
+		"panel_line_height": 1.25, "section_line_height": 1.35, "caption_line_height": 1.3,
+		"title_tracking": 0.06 if is_dark else 0.04}
+
+static func metrics_for_window() -> Dictionary:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	return premium_metrics(Vector2(tree.root.size) if tree != null else Vector2(1366, 768))
+
 const FROST_SHADER: Shader = preload("res://ui/shaders/frosted_panel.gdshader")
 
 ## Live palette tokens updated smoothly whenever dark_blend (0 = light, 1 = dark) changes.
@@ -115,22 +147,22 @@ static var reduce_motion: bool = false
 static var PANEL: Color = LIGHT_PANEL
 static var WINDOW_BG: Color = LIGHT_WINDOW
 static var CARD: Color = LIGHT_CARD
-static var BAR_ALPHA: float = 0.80
-static var WINDOW_ALPHA: float = 0.95
-static var PANEL_LIGHT: Color = Color(1.0, 1.0, 1.0, 0.08)
+static var BAR_ALPHA: float = 0.88
+static var WINDOW_ALPHA: float = 0.92
+static var PANEL_LIGHT: Color = Color(LIGHT_BASE, 0.03)
 static var HOVER: Color = LIGHT_HOVER
-static var WELL: Color = Color(1.0, 1.0, 1.0, 0.08)
-static var HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.13)
+static var WELL: Color = Color(LIGHT_BASE, 0.03)
+static var HAIRLINE: Color = Color(LIGHT_BASE, 0.06)
 static var EDGE: Color = LIGHT_EDGE
 static var TOP_EDGE: Color = LIGHT_EDGE
 static var SHADOW: Color = LIGHT_SHADOW
 static var PICKED: Color = LIGHT_AMBER
-static var ON_PICKED: Color = Color("#20170C")
+static var ON_PICKED: Color = Color.WHITE
 static var ACCENT: Color = LIGHT_AMBER_TEXT
 static var TEXT: Color = LIGHT_INK
 static var HEADLINE: Color = LIGHT_INK
 static var MUTED: Color = LIGHT_QUIET
-static var HOVER_TEXT: Color = LIGHT_AMBER_TEXT
+static var HOVER_TEXT: Color = LIGHT_INK
 static var GOOD: Color = LIGHT_GOOD
 static var BAD: Color = LIGHT_BAD
 static var RESIDENTIAL: Color = LIGHT_HOME
@@ -138,7 +170,12 @@ static var COMMERCIAL: Color = LIGHT_SHOP
 static var INDUSTRIAL: Color = LIGHT_IND
 
 static var FONT: Font
+static var FONT_MEDIUM: Font
 static var FONT_BOLD: Font
+static var FONT_NUMBERS: Font
+static var DISABLED_TEXT: Color = LIGHT_DISABLED
+static var _font_dark: bool = false
+static var _font_cache: Dictionary = {}
 static var _theme: Theme
 static var _frost_materials: Array[Dictionary] = []
 static var _theme_listeners: Array[Callable] = []
@@ -149,11 +186,27 @@ static var _previous_good: Color
 static var _previous_bad: Color
 
 
+static func _weight(base: FontFile, weight: int, tabular: bool = false) -> FontVariation:
+	var face: FontVariation = FontVariation.new()
+	face.base_font = base
+	face.variation_opentype = {"wght": weight}
+	if tabular:
+		face.opentype_features = {"tnum": 1}
+	return face
+
+
 static func _ensure_fonts() -> void:
-	if FONT != null:
+	if FONT != null and _font_dark == is_dark:
 		return
-	FONT = FONT_FILE
-	FONT_BOLD = FONT_BOLD_FILE
+	_font_dark = is_dark
+	if not _font_cache.has(is_dark):
+		var base: FontFile = INTER_FILE if is_dark else JAKARTA_FILE
+		_font_cache[is_dark] = [_weight(base, 400), _weight(base, 500), _weight(base, 600), _weight(base, 500, true)]
+	var faces: Array = _font_cache[is_dark]
+	FONT = faces[0]
+	FONT_MEDIUM = faces[1]
+	FONT_BOLD = faces[2]
+	FONT_NUMBERS = faces[3]
 
 
 static func add_listener(callback: Callable) -> void:
@@ -174,13 +227,14 @@ static func _notify_listeners() -> void:
 	_theme_listeners = alive
 
 
-## Sets the theme blend factor (0.0 = daylight charcoal, 1.0 = night graphite) and refreshes live tokens.
+## Sets the premium palette blend (0 = Alabaster, 1 = Obsidian).
 static func set_dark_blend(blend: float) -> void:
 	var clamped: float = clampf(blend, 0.0, 1.0)
 	if is_equal_approx(clamped, dark_blend) and _theme != null:
 		return
 	dark_blend = clamped
 	is_dark = clamped >= 0.5
+	_ensure_fonts()
 	_apply_palette()
 	_refresh_theme()
 	_refresh_frost_materials()
@@ -265,22 +319,23 @@ static func _apply_palette() -> void:
 	PANEL = LIGHT_PANEL.lerp(DARK_PANEL, t)
 	WINDOW_BG = LIGHT_WINDOW.lerp(DARK_WINDOW, t)
 	CARD = LIGHT_CARD.lerp(DARK_CARD, t)
-	BAR_ALPHA = lerpf(0.80, 0.85, t)
-	WINDOW_ALPHA = 0.95
+	BAR_ALPHA = lerpf(0.88, 0.82, t)
+	WINDOW_ALPHA = lerpf(0.92, 0.86, t)
 	TEXT = LIGHT_INK.lerp(DARK_INK, t)
 	HEADLINE = LIGHT_INK.lerp(DARK_HEADLINE, t)
 	MUTED = LIGHT_QUIET.lerp(DARK_QUIET, t)
-	WELL = Color(LIGHT_INK, 0.07).lerp(Color(1.0, 1.0, 1.0, 0.09), t)
+	WELL = Color(LIGHT_BASE, 0.03).lerp(Color(1, 1, 1, 0.04), t)
 	PANEL_LIGHT = WELL
-	HAIRLINE = Color(LIGHT_INK, 0.11).lerp(Color(1.0, 1.0, 1.0, 0.12), t)
+	HAIRLINE = Color(LIGHT_BASE, 0.06).lerp(Color(1, 1, 1, 0.07), t)
 	EDGE = LIGHT_EDGE.lerp(DARK_EDGE, t)
 	TOP_EDGE = LIGHT_EDGE.lerp(DARK_TOP_EDGE, t)
 	SHADOW = LIGHT_SHADOW.lerp(DARK_SHADOW, t)
 	PICKED = LIGHT_AMBER.lerp(DARK_AMBER, t)
-	ON_PICKED = Color("#20170C")
+	ON_PICKED = Color.WHITE.lerp(Color("#081018"), t)
+	DISABLED_TEXT = LIGHT_DISABLED.lerp(DARK_DISABLED, t)
 	ACCENT = LIGHT_AMBER_TEXT.lerp(DARK_AMBER_TEXT, t)
 	HOVER = LIGHT_HOVER.lerp(DARK_HOVER, t)
-	HOVER_TEXT = LIGHT_AMBER_TEXT.lerp(DARK_HOVER_TEXT, t)
+	HOVER_TEXT = LIGHT_INK.lerp(DARK_HOVER_TEXT, t)
 	if colour_blind:
 		GOOD = SAFE_GOOD.lerp(SAFE_GOOD_DARK, t)
 		BAD = SAFE_BAD.lerp(SAFE_BAD_DARK, t)
@@ -310,18 +365,22 @@ static func _refresh_theme() -> void:
 	for type_name: String in ["Panel", "PopupPanel"]:
 		_theme.set_stylebox("panel", type_name, window_box())
 	for type_name: String in ["Button", "OptionButton", "ColorPickerButton"]:
-		_theme.set_stylebox("normal", type_name, box(WELL, RADIUS_BUTTON, BUTTON_PADDING))
-		_theme.set_stylebox("hover", type_name, box(HOVER, RADIUS_BUTTON, BUTTON_PADDING))
-		_theme.set_stylebox("pressed", type_name, box(PICKED, RADIUS_BUTTON, BUTTON_PADDING))
-		_theme.set_stylebox("hover_pressed", type_name, box(PICKED.lightened(0.08), RADIUS_BUTTON, BUTTON_PADDING))
-		_theme.set_stylebox("disabled", type_name, box(Color(TEXT, 0.04), RADIUS_BUTTON, BUTTON_PADDING))
-		_theme.set_stylebox("focus", type_name, focus_ring(RADIUS_BUTTON))
-		_theme.set_color("font_color", type_name, TEXT)
-		_theme.set_color("font_hover_color", type_name, HOVER_TEXT)
-		_theme.set_color("font_pressed_color", type_name, ON_PICKED)
-		_theme.set_color("font_hover_pressed_color", type_name, ON_PICKED)
-		_theme.set_color("font_disabled_color", type_name, Color(MUTED, 0.6))
-		_theme.set_color("font_focus_color", type_name, TEXT)
+		_apply_button_states(type_name, "secondary")
+	for variant: String in ["PremiumPrimary", "PremiumRail"]:
+		_theme.set_type_variation(variant, "Button")
+		_apply_button_states(variant, "primary" if variant == "PremiumPrimary" else "rail")
+	for variant: String in ["PremiumHeading", "PremiumMedium", "PremiumNumbers"]:
+		_theme.set_type_variation(variant, "Label")
+		_theme.set_font("font", variant, FONT_BOLD if variant == "PremiumHeading" else (FONT_NUMBERS if variant == "PremiumNumbers" else FONT_MEDIUM))
+	for weight: String in ["Regular", "Heading", "Medium"]:
+		for role: String in ["Secondary", "Disabled", "Accent"]:
+			var variant: String = "Premium" + weight + role
+			_theme.set_type_variation(variant, "Label")
+			_theme.set_font("font", variant, FONT_BOLD if weight == "Heading" else (FONT_MEDIUM if weight == "Medium" else FONT))
+			_theme.set_color("font_color", variant, MUTED if role == "Secondary" else (DISABLED_TEXT if role == "Disabled" else ACCENT))
+	_theme.set_constant("separation", "HBoxContainer", ROW_GAP)
+	_theme.set_constant("separation", "VBoxContainer", ROW_GAP)
+	_theme.set_constant("outline_size", "Label", 0)
 	# Explicitly theme mirrored drop-downs rather than falling back to engine grey.
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		_theme.set_stylebox(state + "_mirrored", "OptionButton", _theme.get_stylebox(state, "OptionButton"))
@@ -418,6 +477,93 @@ static func _refresh_theme() -> void:
 	_theme.set_color("font_color", "TooltipLabel", TEXT)
 
 
+## Every premium button state is generated here; screens choose a role, not colours.
+static func _button_ink(role: String, state: String) -> Color:
+	if role == "primary":
+		return DISABLED_TEXT if state == "disabled" else ON_PICKED
+	if role == "rail":
+		if state == "disabled":
+			return Color(Color("#94A3B8"), 0.45).lerp(Color(Color("#525E6B"), 0.40), dark_blend)
+		if state in ["pressed", "hover_pressed"]:
+			return ACCENT
+		return TEXT if state == "hover" else Color("#334155").lerp(Color("#C8D1DC"), dark_blend)
+	if state == "disabled":
+		return Color(LIGHT_DISABLED, 0.50).lerp(Color(DARK_DISABLED, 0.45), dark_blend)
+	return HOVER_TEXT if state in ["hover", "pressed", "hover_pressed"] else TEXT
+
+
+static func premium_button_box(role: String, state: String) -> StyleBoxFlat:
+	var t: float = dark_blend
+	var light: Color = LIGHT_BASE
+	var dark: Color = Color.WHITE
+	var border: Color = CLEAR
+	var fill: Color = CLEAR
+	var shadow: Color = CLEAR
+	var shadow_size: int = 0
+	var shadow_y: float = 0.0
+	var active: bool = state in ["pressed", "hover_pressed"]
+	if role == "primary":
+		if state == "disabled":
+			fill = Color(light, 0.06).lerp(Color(dark, 0.06), t)
+			border = Color(light, 0.06).lerp(Color(dark, 0.05), t)
+		elif active:
+			fill = Color("#1E40AF").lerp(Color("#0EA5E9"), t)
+		elif state == "hover":
+			fill = Color("#1D4ED8").lerp(Color("#5CC9FA"), t)
+			shadow = Color(Color("#2563EB"), 0.26).lerp(Color(Color("#38BDF8"), 0.25), t)
+			shadow_size = roundi(lerpf(10, 8, t)); shadow_y = lerpf(3, 2, t)
+		else:
+			fill = ACCENT
+			shadow = Color(Color("#2563EB"), 0.22).lerp(Color(0, 0, 0, 0.25), t)
+			shadow_size = roundi(lerpf(3, 2, t)); shadow_y = 1
+	elif role == "rail":
+		if active:
+			fill = Color(LIGHT_AMBER, 0.12).lerp(Color(DARK_AMBER, 0.16), t)
+			border = CLEAR.lerp(Color(DARK_AMBER, 0.35), t)
+			shadow = Color(LIGHT_AMBER, 0.20).lerp(CLEAR, t)
+			shadow_size = roundi(lerpf(6, 0, t)); shadow_y = lerpf(2, 0, t)
+		elif state == "hover":
+			fill = Color(light, 0.06).lerp(Color(dark, 0.08), t)
+	else:
+		if state == "disabled":
+			border = Color(light, 0.05).lerp(Color(dark, 0.05), t)
+		elif active:
+			fill = Color(light, 0.12).lerp(Color(dark, 0.15), t)
+			border = Color(light, 0.20).lerp(Color(dark, 0.22), t)
+		elif state == "hover":
+			fill = Color(light, 0.07).lerp(Color(dark, 0.10), t)
+			border = Color(light, 0.16).lerp(Color(dark, 0.18), t)
+		else:
+			fill = Color(light, 0.03).lerp(Color(dark, 0.04), t)
+			border = Color(light, 0.10).lerp(Color(dark, 0.10), t)
+	var sb: StyleBoxFlat = box(fill, RADIUS_BUTTON, BUTTON_PADDING)
+	sb.border_color = border
+	sb.set_border_width_all(1 if border.a > 0 else 0)
+	sb.shadow_color = shadow
+	sb.shadow_size = shadow_size
+	sb.shadow_offset = Vector2(0, shadow_y)
+	return sb
+
+
+static func _apply_button_states(type_name: String, role: String) -> void:
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		_theme.set_stylebox(state, type_name, premium_button_box(role, state))
+		var key: String = "font_color" if state == "normal" else "font_" + state + "_color"
+		_theme.set_color(key, type_name, _button_ink(role, state))
+		var icon_key: String = "icon_normal_color" if state == "normal" else "icon_" + state + "_color"
+		_theme.set_color(icon_key, type_name, _button_ink(role, state))
+	_theme.set_stylebox("focus", type_name, focus_ring(RADIUS_BUTTON))
+	_theme.set_color("font_focus_color", type_name, _button_ink(role, "normal"))
+	_theme.set_font("font", type_name, FONT_BOLD if role == "primary" else FONT_MEDIUM)
+	_theme.set_font_size("font_size", type_name, int(metrics_for_window()["section"]))
+
+
+static func premium_button(b: Button, role: String) -> void:
+	b.theme = get_theme()
+	b.theme_type_variation = &"PremiumPrimary" if role == "primary" else (&"PremiumRail" if role == "rail" else &"")
+	attach_motion(b, false)
+
+
 static func _check_icon(on: bool, disabled: bool = false) -> ImageTexture:
 	var n: int = 20
 	var img: Image = Image.create(n, n, false, Image.FORMAT_RGBA8)
@@ -487,24 +633,24 @@ static func box(color: Color, radius: int, margin: int) -> StyleBoxFlat:
 
 ## A large window (City Hall, Settings, etc.): opaque enough for comfortable reading.
 static func window_box(margin: int = WINDOW_PADDING) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = box(Color(WINDOW_BG, WINDOW_ALPHA if frosted_enabled else 0.97), RADIUS_PANEL, margin)
+	var sb: StyleBoxFlat = box(Color(WINDOW_BG, WINDOW_ALPHA), RADIUS_PANEL, margin)
 	sb.border_color = EDGE
 	sb.set_border_width_all(1)
 	sb.shadow_color = SHADOW
-	sb.shadow_size = int(lerpf(16.0, 24.0, dark_blend))
-	sb.shadow_offset = Vector2(0.0, lerpf(12.0, 18.0, dark_blend))
+	sb.shadow_size = roundi(lerpf(28.0, 24.0, dark_blend))
+	sb.shadow_offset = Vector2(0.0, lerpf(10.0, 8.0, dark_blend))
 	return sb
 
 
 ## Floating panel backing with shadow and padding (frost shader is attached separately via apply_frost).
 static func dock_box(radius: int = RADIUS_PANEL, margin: float = DOCK_PADDING) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = box(Color(PANEL, BAR_ALPHA if frosted_enabled else 0.97), radius, 0)
+	var sb: StyleBoxFlat = box(Color(PANEL, BAR_ALPHA), radius, 0)
 	sb.set_content_margin_all(margin)
 	sb.border_color = EDGE
 	sb.set_border_width_all(1)
 	sb.shadow_color = SHADOW
-	sb.shadow_size = int(lerpf(14.0, 22.0, dark_blend))
-	sb.shadow_offset = Vector2(0.0, lerpf(10.0, 16.0, dark_blend))
+	sb.shadow_size = roundi(lerpf(28.0, 24.0, dark_blend))
+	sb.shadow_offset = Vector2(0.0, lerpf(10.0, 8.0, dark_blend))
 	return sb
 
 
@@ -537,6 +683,13 @@ static func apply_frost(panel: PanelContainer, radius: int = RADIUS_PANEL, is_wi
 		if b != null and p != null:
 			mat.set_shader_parameter("rect_size", p.size)
 	panel.resized.connect(sync_size)
+	# A PanelContainer squeezes its children inside the padding; the glass must cover the whole panel.
+	panel.sort_children.connect(func() -> void:
+		var b: Control = backing_ref.get_ref() as Control
+		var p: Control = panel_ref.get_ref() as Control
+		if b != null and p != null:
+			b.position = Vector2.ZERO
+			b.size = p.size)
 	var entry: Dictionary = {"mat": mat, "panel": panel, "radius": radius, "window": is_window}
 	_frost_materials.append(entry)
 	_update_frost_entry(entry)
@@ -567,22 +720,22 @@ static func _update_frost_entry(entry: Dictionary) -> void:
 	if not is_instance_valid(panel) or mat == null:
 		return
 	var is_win: bool = bool(entry["window"])
-	var alpha: float = (WINDOW_ALPHA if is_win else BAR_ALPHA) if frosted_enabled else 0.97
+	var alpha: float = WINDOW_ALPHA if is_win else BAR_ALPHA
 	var base: Color = WINDOW_BG if is_win else PANEL
 	mat.set_shader_parameter("panel_color", Color(base.r, base.g, base.b, alpha))
 	mat.set_shader_parameter("border_color", EDGE)
-	mat.set_shader_parameter("top_edge_color", TOP_EDGE)
-	mat.set_shader_parameter("blur_radius", 22.0)
+	mat.set_shader_parameter("top_edge_color", EDGE)
+	mat.set_shader_parameter("blur_radius", 24.0 if is_win else lerpf(24.0, 20.0, dark_blend))
 	mat.set_shader_parameter("blur_strength", 1.0 if frosted_enabled else 0.0)
-	mat.set_shader_parameter("saturation", lerpf(1.3, 1.1, dark_blend))
+	mat.set_shader_parameter("saturation", 1.0)
 	var sb: StyleBoxFlat = panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if sb != null:
 		var copy: StyleBoxFlat = sb.duplicate() as StyleBoxFlat
-		copy.bg_color = Color(base.r, base.g, base.b, 0.0 if frosted_enabled else 0.97)
+		copy.bg_color = Color(base.r, base.g, base.b, 0.0 if frosted_enabled else alpha)
 		copy.border_color = Color.TRANSPARENT if frosted_enabled else EDGE
 		copy.shadow_color = SHADOW
-		copy.shadow_size = int(lerpf(12.0, 20.0, dark_blend))
-		copy.shadow_offset = Vector2(0.0, lerpf(8.0, 14.0, dark_blend))
+		copy.shadow_size = roundi(lerpf(28.0, 24.0, dark_blend))
+		copy.shadow_offset = Vector2(0.0, lerpf(10.0, 8.0, dark_blend))
 		panel.add_theme_stylebox_override("panel", copy)
 
 
@@ -595,21 +748,22 @@ static func _refresh_frost_materials() -> void:
 	_frost_materials = alive
 
 
-## The old top-bar stylebox (kept for any legacy caller).
+## Floating topbar/rail surface with compact shadow.
 static func bar_box() -> StyleBoxFlat:
-	var sb: StyleBoxFlat = box(Color(PANEL, BAR_ALPHA), 0, 0)
-	sb.border_color = HAIRLINE
-	sb.border_width_bottom = 1
+	var sb: StyleBoxFlat = dock_box(RADIUS_RAIL, 0)
+	sb.shadow_color = Color(LIGHT_BASE, 0.08).lerp(Color(0, 0, 0, 0.22), dark_blend)
+	sb.shadow_size = roundi(lerpf(16, 14, dark_blend))
+	sb.shadow_offset = Vector2(0, 4)
 	return sb
 
 
-## Active HUD tools use a warm tinted surface and an unmistakable amber outline.
+## Active HUD tools use the approved accent tint.
 static func hud_selection(hovered: bool = false) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = box(Color(PICKED, 0.24 if hovered else 0.16), RADIUS_BUTTON, 0)
+	var sb: StyleBoxFlat = premium_button_box("rail", "hover_pressed" if hovered else "pressed")
+	sb.set_content_margin_all(0)
+	# Map and legacy HUD controls retain an unmistakable selection outline.
 	sb.border_color = PICKED
 	sb.set_border_width_all(2)
-	sb.shadow_color = Color(PICKED, 0.25)
-	sb.shadow_size = 5
 	return sb
 
 
@@ -645,14 +799,14 @@ static func dock_button(b: Button, radius: int = RADIUS_PANEL) -> void:
 	for state: String in ["normal", "disabled"]:
 		b.add_theme_stylebox_override(state, dock_box(radius, 6.0))
 	var over: StyleBoxFlat = dock_box(radius, 6.0)
-	over.bg_color = Color(PANEL.lerp(PICKED, 0.12), BAR_ALPHA if frosted_enabled else 0.97)
+	over.bg_color = Color(PANEL.lerp(PICKED, 0.12), BAR_ALPHA)
 	b.add_theme_stylebox_override("hover", over)
 	b.add_theme_color_override("font_color", TEXT)
 	b.add_theme_color_override("font_hover_color", HOVER_TEXT)
 	attach_motion(b, true)
 
 
-## Hover rise (3 px, 120 ms ease-out) and press scale (97%, 60 ms). Respects reduce_motion.
+## Hover rise (3 px, 120 ms ease-out) and press scale (98%, 60 ms). Respects reduce_motion.
 static func attach_motion(control: Control, lift: bool = true) -> void:
 	if control.has_meta("daylight_motion"):
 		return
@@ -691,7 +845,7 @@ static func attach_motion(control: Control, lift: bool = true) -> void:
 				return
 			c.pivot_offset = c.size * 0.5
 			var tw: Tween = c.create_tween()
-			tw.tween_property(c, "scale", Vector2(0.97, 0.97), 0.06))
+			tw.tween_property(c, "scale", Vector2(0.98, 0.98), 0.06))
 		bb.button_up.connect(func() -> void:
 			var c: Control = cref.get_ref() as Control
 			if c == null or not c.is_inside_tree():
@@ -705,6 +859,7 @@ static func attach_motion(control: Control, lift: bool = true) -> void:
 
 static func close_button(action: Callable) -> Button:
 	var b: Button = icon_button("close", "Close", action, "Close (Esc)", false, 18.0)
+	(b.get_child(0) as ToolIcon).follows_text = true
 	flat(b)
 	b.custom_minimum_size = Vector2(CLOSE_SIZE, CLOSE_SIZE)
 	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -719,7 +874,7 @@ static func outline(color: Color, radius: int) -> StyleBoxFlat:
 	return sb
 
 
-## 2 px amber focus ring, 2 px outside the control.
+## 2 px accent focus ring, 2 px outside the control.
 static func focus_ring(radius: int) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = outline(PICKED, radius + 2)
 	sb.expand_margin_left = 2.0
@@ -733,12 +888,20 @@ static func label(text: String, font_size: int = FONT_BODY, color: Color = Color
 	_ensure_fonts()
 	var l: Label = Label.new()
 	l.text = text
+	l.theme = get_theme()
 	l.add_theme_font_size_override("font_size", font_size)
-	if font_size >= FONT_SECTION:
-		l.add_theme_font_override("font", FONT_BOLD)
+	var weight: String = "Heading" if font_size >= FONT_SECTION else "Regular"
+	if color.is_equal_approx(MUTED):
+		l.theme_type_variation = StringName("Premium" + weight + "Secondary")
+	elif color.is_equal_approx(DISABLED_TEXT):
+		l.theme_type_variation = StringName("Premium" + weight + "Disabled")
+	elif color.is_equal_approx(ACCENT):
+		l.theme_type_variation = StringName("Premium" + weight + "Accent")
 	else:
-		l.add_theme_font_override("font", FONT)
-	l.add_theme_color_override("font_color", TEXT if color.r < 0.0 else color)
+		if weight == "Heading":
+			l.theme_type_variation = &"PremiumHeading"
+		if color.r >= 0.0 and not color.is_equal_approx(TEXT) and not color.is_equal_approx(HEADLINE):
+			l.add_theme_color_override("font_color", color)
 	return l
 
 
@@ -748,13 +911,17 @@ static func button(text: String, action: Callable, tip: String = "") -> Button:
 	b.tooltip_text = tip
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(action)
+	attach_motion(b, false)
 	return b
 
 
 static func enable_keyboard(control: Control) -> void:
 	control.focus_mode = Control.FOCUS_ALL
 	control.add_theme_stylebox_override("focus", focus_ring(RADIUS_BUTTON))
-	if control is Button:
+	if control is Button and control.theme_type_variation == &"PremiumPrimary":
+		control.add_theme_color_override("font_focus_color", ON_PICKED)
+	# Premium buttons already have the right focused text colour in the theme.
+	if control is Button and not String(control.theme_type_variation).begins_with("Premium"):
 		var btn: Button = control as Button
 		var keep: Color = btn.get_theme_color("font_color") if btn.has_theme_color_override("font_color") else TEXT
 		btn.add_theme_color_override("font_focus_color", keep)

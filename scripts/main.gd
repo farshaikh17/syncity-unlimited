@@ -290,6 +290,8 @@ func _connect_ui() -> void:
 	main_menu.city_option_changed.connect(_set_city_option)
 	main_menu.save_requested.connect(func() -> void:
 		_request_manual_save(true))
+	main_menu.named_save_requested.connect(func(slot: String) -> void:
+		_request_manual_save(true, slot))
 	main_menu.current_save_info = func() -> Dictionary:
 		return SaveLoad.make_header(sim_world, "", CityMap.save_thumbnail(sim_world))
 	main_menu.photo_requested.connect(func() -> void:
@@ -324,10 +326,12 @@ func _connect_ui() -> void:
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
 	news_ticker.history_requested.connect(graph_panel.open_news)
 	news_ticker.warnings_requested.connect(graph_panel.open_warnings)
-	graph_panel.warning_location_requested.connect(func(tile: Vector2i) -> void:
+	var focus_warning: Callable = func(tile: Vector2i) -> void:
 		var local: bool = sim_world.terrain.in_tile_bounds(tile.x, tile.y)
 		var focus: Vector2i = tile if local else Notices.warning_overview_tile(sim_world)
-		camera_rig.look_at_point(sim_world.terrain.tile_to_world(focus.x, focus.y), 90.0 if local else maxf(400.0, sim_world.width * sim_world.terrain.tile_size * 0.65)))
+		camera_rig.look_at_point(sim_world.terrain.tile_to_world(focus.x, focus.y), 90.0 if local else maxf(400.0, sim_world.width * sim_world.terrain.tile_size * 0.65))
+	graph_panel.warning_location_requested.connect(focus_warning)
+	notices.warning_location_requested.connect(focus_warning)
 	top_bar.demand_toggled.connect(func() -> void:
 		demand_panel.set_anchor(top_bar._demand_button)
 		demand_panel.toggle_visible())
@@ -808,8 +812,11 @@ func _finish_loading(success: bool = true) -> void:
 
 
 func save_city() -> bool:
+	return _write_city_save(SaveFiles.path_for(sim_world.city_name))
+
+
+func _write_city_save(path: String) -> bool:
 	SaveFiles.ensure_dir()
-	var path: String = SaveFiles.path_for(sim_world.city_name)
 	var ok: bool = SaveLoad.save_to_file(sim_world, path, "", CityMap.save_thumbnail(sim_world))
 	if ok:
 		if _is_players_city:
@@ -822,33 +829,46 @@ func save_city() -> bool:
 ## recovery copies and the existing confirmed quit path remain independent.
 var _overwrite_dialog: ConfirmationDialog
 
-func _request_manual_save(from_menu: bool) -> void:
+func _request_manual_save(from_menu: bool, slot: String = "") -> void:
 	if is_instance_valid(_overwrite_dialog):
 		return
+	var path: String = SaveFiles.path_for(sim_world.city_name) if slot.is_empty() else SaveFiles.named_path(slot)
+	if path.is_empty():
+		main_menu.show_message("Enter a valid save name.")
+		return
+	var city: SimWorld = sim_world
 	var finish: Callable = func() -> void:
-		var message: String = "City saved." if save_city() else "Saving failed. Is the disk full?"
+		if sim_world != city:
+			return
+		var saved: bool = save_city() if slot.is_empty() else _write_city_save(path)
+		var message: String = "Saving failed. Is the disk full?"
+		if saved:
+			message = "City saved." if slot.is_empty() else "Saved “%s”." % slot
 		if from_menu:
 			main_menu.show_message(message)
 		else:
 			top_bar.show_status(message)
-	if not FileAccess.file_exists(SaveFiles.path_for(sim_world.city_name)):
+	if not FileAccess.file_exists(path):
 		finish.call()
 		return
 	var dialog: ConfirmationDialog = ConfirmationDialog.new()
 	_overwrite_dialog = dialog
 	dialog.title = "Replace saved city?"
 	dialog.dialog_text = "Replace the named save for %s with the city as it is now? Automatic copies and checkpoints are kept." % sim_world.city_name
+	if not slot.is_empty():
+		dialog.title = "Replace named copy?"
+		dialog.dialog_text = "Replace “%s” with the current city?" % slot
 	dialog.ok_button_text = "Replace save"
 	dialog.cancel_button_text = "Cancel"
+	dialog.exclusive = true
 	dialog.theme = UiTheme.get_theme()
 	add_child(dialog)
-	dialog.confirmed.connect(func() -> void:
-		dialog.hide()
-		dialog.queue_free()
-		finish.call())
 	var dismiss: Callable = func() -> void:
 		dialog.hide()
 		dialog.queue_free()
+	dialog.confirmed.connect(func() -> void:
+		dismiss.call()
+		finish.call())
 	dialog.canceled.connect(dismiss)
 	dialog.close_requested.connect(dismiss)
 	dialog.popup_centered(Vector2i(480, 0))

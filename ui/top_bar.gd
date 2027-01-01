@@ -116,7 +116,7 @@ func _show_line(reason: String, color: Color) -> void:
 	if _status_label == null or _status_panel == null:
 		return
 	_status_label.text = reason
-	_status_label.add_theme_color_override("font_color", color)
+	_banner_dot(_status_panel).add_theme_stylebox_override("panel", UiTheme.box(color, UiTheme.RADIUS_BADGE, 0))
 	_status_panel.visible = true
 	_status_timer = 4.0
 
@@ -329,11 +329,11 @@ func _build_ui() -> void:
 	banner_stack.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	banner_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(banner_stack)
-	_alarm_label = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.BAD)
+	_alarm_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_alarm_panel = _banner(banner_stack, _alarm_label)
-	_power_warning_label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.BAD)
+	_power_warning_label = UiTheme.label("", UiTheme.FONT_SMALL)
 	_power_warning_panel = _banner(banner_stack, _power_warning_label)
-	_status_label = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.WARN)
+	_status_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_status_panel = _banner(banner_stack, _status_label)
 
 	UiTheme.add_listener(_restyle)
@@ -411,9 +411,25 @@ func _banner(parent: Control, content: Label) -> PanelContainer:
 	panel.visible = false
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(content)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTheme.ICON_LABEL_GAP)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(row)
+	# A small warning dot, as on the notice cards; the words stay in the readable text colour.
+	var dot: Panel = Panel.new()
+	dot.custom_minimum_size = Vector2.ONE * UiTheme.WARNING_DOT_SIZE
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.WARN, UiTheme.RADIUS_BADGE, 0))
+	row.add_child(dot)
+	row.add_child(content)
+	panel.set_meta("dot", dot)
 	parent.add_child(panel)
 	return panel
+
+
+func _banner_dot(panel: PanelContainer) -> Panel:
+	return panel.get_meta("dot") as Panel
 
 
 func _build_speeds(parent: Control) -> void:
