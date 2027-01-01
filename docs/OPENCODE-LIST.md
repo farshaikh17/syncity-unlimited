@@ -4,6 +4,9 @@
 
 Read `docs/RULEBOOK.md` first. Start from `origin/claude/final`. Never merge, never force-push, never weaken or delete a test. Push what you have before the hour ends.
 
+## CLAIMED by Claude (2 January, 00:35 IST): roads and traffic, do not do these
+Safar asked Claude to build road making and traffic: drawing and joining roads, the preview while dragging, junctions, bends, T-joins, road sizes, bridges, highway joins, grids, how cars drive, lanes and signals, and job 12 (cars driving through each other at junctions without lights). Road **panels and menus** stay with ChatGPT. Branch: `claude/project-thread-pxptcl`, merging into `claude/final`.
+
 ## Chat 1: screen check (branch `oc/screen-check`)
 Open every screen of the game on the real laptop and list the faults, each with a picture. **Do not fix anything.** Start each picture with a line 👀 LOOK AT THIS and say what is wrong.
 

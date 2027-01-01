@@ -2,6 +2,9 @@
 
 **Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
 
+## CLAIMED by Claude (2 January, 00:35 IST): roads and traffic, do not do these
+Safar asked Claude to build road making and traffic: drawing and joining roads, the preview while dragging, junctions, bends, T-joins, road sizes, bridges, highway joins, grids, how cars drive, lanes and signals, and job 12 (cars driving through each other at junctions without lights). Road **panels and menus** stay with ChatGPT. Branch: `claude/project-thread-pxptcl`, merging into `claude/final`.
+
 ## NEW (1 January, evening): play the first hour. This wins over anything below.
 Work on branch `claude/first-hour`, started from `claude/final`, with one draft pull request into `claude/final`. Play the first hour as a new player and fix what breaks, each fix with a test. Also do the jobs below, moved from `docs/CHATGPT-LIST-2.md`. Check `claude/final` first; if something is already done, mark it done. **Do not style screens:** the two ChatGPT chats own how screens look. **Also yours: one complete region, with empty plots and sample cities in it, all playable from the start** (`docs/NEXT-VERSION.md`, point 1). It goes with S2 below. The Mumbai map and further regions are later and not part of it. The region has four kinds of sample city (small town, farming town, industrial city, big city), reusing what exists where it fits, and a new city opens paused (points 11 and 12).
 
