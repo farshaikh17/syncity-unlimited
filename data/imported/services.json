@@ -3417,5 +3417,312 @@
     "menu": "schools",
     "text": "Community research laboratory providing public science demonstrations and tests.",
     "always_open": true
+  },
+  "l4_23_civic_planetarium": {
+    "id": "l4_23_civic_planetarium",
+    "name": "Civic Planetarium",
+    "category": "landmark",
+    "cost": 62000,
+    "upkeep": 580,
+    "radius_tiles": 28,
+    "capacity": 400,
+    "size": [
+      4,
+      4
+    ],
+    "bonus": 28,
+    "education_bonus": 8,
+    "attraction": 20,
+    "model": "l4_23_civic_planetarium",
+    "folder": "services",
+    "menu": "parks",
+    "text": "Stargazing planetarium and dome cinema inspiring science and wonder.",
+    "always_open": true
+  },
+  "sc53_planetarium_observatory": {
+    "id": "sc53_planetarium_observatory",
+    "name": "Planetarium Observatory",
+    "category": "landmark",
+    "cost": 62000,
+    "upkeep": 580,
+    "radius_tiles": 28,
+    "capacity": 400,
+    "size": [
+      5,
+      4
+    ],
+    "bonus": 30,
+    "education_bonus": 8,
+    "attraction": 22,
+    "model": "sc53_planetarium_observatory",
+    "folder": "services",
+    "menu": "parks",
+    "text": "Astronomical telescope dome and exhibition gallery for celestial discovery.",
+    "always_open": true
+  },
+  "sc54_grand_civic_aquarium": {
+    "id": "sc54_grand_civic_aquarium",
+    "name": "Grand Civic Aquarium",
+    "category": "landmark",
+    "cost": 90000,
+    "upkeep": 880,
+    "radius_tiles": 32,
+    "capacity": 750,
+    "size": [
+      5,
+      4
+    ],
+    "bonus": 35,
+    "education_bonus": 6,
+    "attraction": 30,
+    "model": "sc54_grand_civic_aquarium",
+    "folder": "services",
+    "menu": "parks",
+    "text": "World-class oceanarium showcasing marine biodiversity and conservation.",
+    "always_open": true
+  },
+  "sc55_grand_civic_aquarium": {
+    "id": "sc55_grand_civic_aquarium",
+    "name": "Grand Civic Aquarium (Variant B)",
+    "category": "landmark",
+    "cost": 90000,
+    "upkeep": 880,
+    "radius_tiles": 32,
+    "capacity": 750,
+    "size": [
+      5,
+      4
+    ],
+    "bonus": 35,
+    "education_bonus": 6,
+    "attraction": 30,
+    "model": "sc55_grand_civic_aquarium",
+    "folder": "services",
+    "menu": "parks",
+    "text": "Sculptural waterfront aquarium complex drawing international tourists.",
+    "always_open": true
+  },
+  "sc56_science_planetarium": {
+    "id": "sc56_science_planetarium",
+    "name": "Science Discovery Planetarium",
+    "category": "landmark",
+    "cost": 62000,
+    "upkeep": 580,
+    "radius_tiles": 28,
+    "capacity": 400,
+    "size": [
+      5,
+      4
+    ],
+    "bonus": 28,
+    "education_bonus": 9,
+    "attraction": 20,
+    "model": "sc56_science_planetarium",
+    "folder": "services",
+    "menu": "schools",
+    "text": "Hands-on cosmic science theatre and public educational auditorium.",
+    "always_open": true
+  },
+  "m1_4_civic_visitor_centre": {
+    "id": "m1_4_civic_visitor_centre",
+    "name": "Civic Visitor Centre",
+    "category": "landmark",
+    "cost": 26000,
+    "upkeep": 280,
+    "radius_tiles": 24,
+    "capacity": 250,
+    "size": [
+      4,
+      3
+    ],
+    "bonus": 20,
+    "attraction": 16,
+    "model": "m1_4_civic_visitor_centre",
+    "folder": "services",
+    "menu": "parks",
+    "text": "Welcomes visiting tourists and provides local navigation, maps and exhibits.",
+    "always_open": true
+  },
+  "sc1_harbor_lighthouse": {
+    "id": "sc1_harbor_lighthouse",
+    "name": "Historic Harbor Lighthouse",
+    "category": "landmark",
+    "cost": 28000,
+    "upkeep": 190,
+    "radius_tiles": 30,
+    "capacity": 0,
+    "size": [
+      3,
+      3
+    ],
+    "bonus": 24,
+    "attraction": 22,
+    "requires_water": true,
+    "model": "sc1_harbor_lighthouse",
+    "folder": "services",
+    "menu": "parks",
+    "text": "Iconic coastal navigational beacon guiding ships and charming tourists.",
+    "always_open": true
+  },
+  "m1_6_future_sky_tether": {
+    "id": "m1_6_future_sky_tether",
+    "name": "Future Sky Tether",
+    "category": "landmark",
+    "cost": 450000,
+    "upkeep": 3200,
+    "radius_tiles": 40,
+    "capacity": 2000,
+    "size": [
+      6,
+      6
+    ],
+    "bonus": 50,
+    "attraction": 50,
+    "model": "m1_6_future_sky_tether",
+    "folder": "services",
+    "menu": "future",
+    "text": "Orbital space elevator anchor station anchoring carbon nanofibre transit to orbit.",
+    "always_open": true
+  },
+  "m1_7_future_mind_campus": {
+    "id": "m1_7_future_mind_campus",
+    "name": "Future Mind Campus",
+    "category": "landmark",
+    "cost": 320000,
+    "upkeep": 2400,
+    "radius_tiles": 38,
+    "capacity": 2500,
+    "size": [
+      6,
+      5
+    ],
+    "bonus": 45,
+    "education_bonus": 20,
+    "attraction": 35,
+    "model": "m1_7_future_mind_campus",
+    "folder": "services",
+    "menu": "future",
+    "text": "Next-generation cognitive architecture R&D hub accelerating technological breakthroughs.",
+    "always_open": true
+  },
+  "sc40_orbital_spaceport_center": {
+    "id": "sc40_orbital_spaceport_center",
+    "name": "Orbital Spaceport Center",
+    "category": "landmark",
+    "cost": 500000,
+    "upkeep": 4000,
+    "radius_tiles": 42,
+    "capacity": 2500,
+    "size": [
+      6,
+      5
+    ],
+    "bonus": 55,
+    "attraction": 55,
+    "model": "sc40_orbital_spaceport_center",
+    "folder": "services",
+    "menu": "future",
+    "text": "Commercial aerospace launch terminal connecting orbital payloads and passengers.",
+    "always_open": true
+  },
+  "l4_48_wonder_grand_railway_terminus": {
+    "id": "l4_48_wonder_grand_railway_terminus",
+    "name": "Grand Railway Terminus",
+    "category": "landmark",
+    "cost": 260000,
+    "upkeep": 1900,
+    "radius_tiles": 36,
+    "capacity": 3000,
+    "size": [
+      6,
+      5
+    ],
+    "bonus": 40,
+    "attraction": 35,
+    "model": "l4_48_wonder_grand_railway_terminus",
+    "folder": "services",
+    "menu": "rewards",
+    "text": "Monumental cathedral-arched central railway station celebrating intercity rail.",
+    "always_open": true
+  },
+  "sc49_emerald_dome_capitol": {
+    "id": "sc49_emerald_dome_capitol",
+    "name": "Emerald Dome Capitol",
+    "category": "landmark",
+    "cost": 180000,
+    "upkeep": 1400,
+    "radius_tiles": 36,
+    "capacity": 0,
+    "size": [
+      6,
+      5
+    ],
+    "bonus": 40,
+    "attraction": 28,
+    "model": "sc49_emerald_dome_capitol",
+    "folder": "services",
+    "menu": "rewards",
+    "text": "Grand classical capitol building anchoring legislative governance and civic pride.",
+    "always_open": true
+  },
+  "sc44_correctional_facility": {
+    "id": "sc44_correctional_facility",
+    "name": "Regional Correctional Facility",
+    "category": "police",
+    "cost": 65000,
+    "upkeep": 850,
+    "radius_tiles": 30,
+    "capacity": 400,
+    "size": [
+      5,
+      4
+    ],
+    "bad_radius": 3,
+    "bad_bonus": -8,
+    "model": "sc44_correctional_facility",
+    "folder": "services",
+    "menu": "services",
+    "text": "Secure correctional institution reducing recidivism and handling regional detention.",
+    "always_open": true
+  },
+  "sc7_multi_story_parking_garage": {
+    "id": "sc7_multi_story_parking_garage",
+    "name": "Multi-Story Parking Garage",
+    "category": "transit",
+    "cost": 24000,
+    "upkeep": 210,
+    "radius_tiles": 20,
+    "capacity": 450,
+    "size": [
+      4,
+      4
+    ],
+    "bonus": 15,
+    "model": "sc7_multi_story_parking_garage",
+    "folder": "services",
+    "menu": "services",
+    "text": "High-density structured parking relieving street congestion and feeding commercial shops.",
+    "always_open": true
+  },
+  "sc5_passenger_ferry_terminal": {
+    "id": "sc5_passenger_ferry_terminal",
+    "name": "Passenger Ferry Terminal",
+    "category": "transit",
+    "cost": 38000,
+    "upkeep": 440,
+    "radius_tiles": 28,
+    "capacity": 600,
+    "size": [
+      4,
+      4
+    ],
+    "bonus": 22,
+    "attraction": 15,
+    "requires_water": true,
+    "model": "sc5_passenger_ferry_terminal",
+    "folder": "services",
+    "menu": "services",
+    "text": "Modern waterfront passenger terminal linking maritime commuter routes and island transit.",
+    "always_open": true
   }
 }
