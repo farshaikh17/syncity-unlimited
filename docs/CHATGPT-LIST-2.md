@@ -1,8 +1,19 @@
-# ChatGPT list: one ordered list for the one ChatGPT chat
+# ChatGPT list: two chats, each job has one owner
 
 **Read `docs/RULEBOOK.md` first, every run.**
 
-## ⛔ STOP: DO THIS BEFORE ANYTHING ELSE ⛔
+## NEW (1 January, evening): who does what. This wins over anything below.
+Safar wants the new menus in before the next version. There are now two ChatGPT chats. Do only your own chat's jobs.
+
+**Chat 1 (branch `gpt/style-b`, pull request 618):** first the shared premium theme in dark and light mode, the main menu, the playing screen with its side menu and build menus, and the building pop-up. Then N1, N2 and the approved screens. Every job further down that is not given to chat 2 or moved away stays yours.
+
+**Chat 2 (new, branch `gpt/screens`, started from `gpt/style-b`, own draft pull request):** every other screen: City Hall and budget, graphs, advisers, guide, settings, save and load, music, trade, transport and lane panels, notices, map views and district names. Your jobs: L1 to L6, L13 to L15, L21 to L25, faults P14, P15, P16 and P20, and from "the earlier chat's open jobs" B: trade page, ticket prices, save and load page, controls page and small-screen check, city news and renaming. Use chat 1's theme file and never make your own. Until that theme is pushed, do the working logic.
+
+**Moved to Sakshi's Claude (`docs/SAKSHI-LIST.md`), not yours:** S2, S4, 9, 10, Part 2 (levels and unlock gates), T3, T5, T6, T8, T9, T10 and L26.
+
+**Done:** S3 (the soundtrack fix is in `claude/final`; nobody has listened to it yet).
+
+## ⛔ STOP (chat 1): DO THIS BEFORE ANYTHING ELSE ⛔
 **1 January: the sample is NOT delivered.** The six 1366x768 pictures in commit `99ea1f4` on `gpt/for-safar` do not show the new menus:
 - the dark main menu and dark pop-up are the same file, a night view with no menus;
 - dark playing and light playing show no toolbar or menu at all;
@@ -20,8 +31,6 @@ Every capture must be taken from the running game, with the named screen open, i
 At the top of your end-of-run report write either "SAMPLE SENT" or "SAMPLE NOT SENT" and why. If you cannot take screenshots, say so in that line and still push the theme. No pull request work, wording fix or speed fix counts until this is done. After sending it, go straight on to all the other screens, then the other jobs below.
 
 **The new look is approved (31 December): it is your first job.** See "FIRST: the premium look" below and `docs/UI-PREMIUM.md`. This wins over any styling instruction further down.
-
-**One chat (31 December).** You are the Style B chat, running every 1.5 hours, and the only ChatGPT schedule. The land and maps jobs from `docs/CHATGPT-LIST-4.md` are now in this list. Work on branch `gpt/style-b` with one draft pull request (618).
 
 **Sakshi's Claude has merged `gpt/style-b` into `claude/final`: merge `claude/final` into your branch, and again whenever it changes.**
 
@@ -59,11 +68,11 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 ## Order
 0. The premium look (the FIRST section below).
 1. Unfinished menu and screen jobs (Part 1).
-2. Remove every level and unlock gate (Part 2).
+2. (Part 2 moved to Sakshi's Claude.)
 3. Testing and fixing (Part 3).
 4. The rest of the land jobs (Part 4).
 
-**Not yours:** the region map and main menu (pull request 731, branch `claude/project-thread-pzx4kn`), and every `ag/` branch with its conflicts and failing tests (Sakshi's Claude). Speed is Antigravity's. Living city jobs 15 to 24 are Antigravity's again (`docs/ANTIGRAVITY-LIST-A.md`, branches `ag2/`). The model checker is Gemini's.
+**Not yours:** the region map's code (pull request 731), and every `ag/` branch with its conflicts and failing tests (Sakshi's Claude). Speed is Antigravity's. Living city jobs 15 to 24 are Antigravity's again (`docs/ANTIGRAVITY-LIST-A.md`, branches `ag2/`). The model checker is Gemini's.
 
 ## FIRST: the premium look (Safar approved it, 31 December)
 Follow `docs/UI-PREMIUM.md` exactly. Both of Gemini's looks are approved: dark mode and light mode, switchable in Settings and remembered. What matters most to Safar is the feel in the running game: spacing, buttons and layout that look premium, not the colours alone.
@@ -105,14 +114,10 @@ The pictures are in `docs/mockups-approved/`: city-screen (playing screen), tool
 The fonts are now those in `docs/UI-PREMIUM.md` (they replace Space Grotesk). The demand drop-down is approved too: build it as in `docs/mockups-approved/demand-dropdown.jpg`. A services side list was rejected: every tool menu must work the same way. The money warning, "why is this not growing" and policies pop-ups take the new look too.
 
 ### Moved from list 3 (29 December; that chat is paused, you own these now)
-Order: S4, S3, S2, then 9, 10, 11. Check `claude/final` first: much of today's work is there and not yet in `main`.
+Only 11 is still yours here. Check `claude/final` first: much of today's work is there and not yet in `main`.
 S1 (speed, part done) was merged in pull request 642; do not redo it. Speed and S0 belong to Sakshi's Claude.
 
-S2. Sample cities: ready-to-play finished cities that load from the New City screen, one small, one medium, one large, built by the game's own rules.
-S3. Music: there are 10 tracks in `assets/music`, but Safar heard no soundtrack when playing. Find why, fix it, and check the volume setting.
-S4. From `docs/PLAYTEST-2.md`, two technical faults are left: 5 (the view or panel turns when a new road is made) and 23. Faults 1 to 4, 6, 31 and 32 were seen fixed in code (`docs/TECHNICAL-FINISH.md` on `claude/final`).
-9. City start repair (pull request 626, already in `claude/final`; fix what is still wrong there): a new city left alone for 24 months keeps its money; the starting highway looks like a highway and, with the railway, avoids lakes and beaches; the guide does not count the starting road; fix `tests/test_border_isolation.gd` line 68.
-10. Kinds of farm: wheat, vegetable, rice paddy, orchard, vineyard, dairy, chosen when placing and changeable later. Models come in `assets/models/owner/farms` as `farm_TYPE_PIECE_near.glb`.
+S3. Done (see the top).
 11. Make the model textures lighter: turn on compression for model textures, measure graphics memory before and after, show three views.
 
 ### More jobs (29 December)
@@ -139,7 +144,6 @@ L22. Traffic controls logic: signals, turning lanes and signs chosen by the game
 L23. District names the player can change. Achievements and rewards are Antigravity's job 23.
 L24. Photo mode: hide all panels, free camera, save a picture.
 L25. Loading screen with real progress, and no freeze when opening menus or starting a city.
-L26. Wire every approved screen's buttons to real actions; list any button that does nothing.
 L27. A long unattended test: run 50 game years on the three sample cities with no errors, and report what broke.
 
 ### Added 29 December, night: faults from `docs/PLAYTEST-2.md` (yours, as UI owner)
@@ -151,19 +155,12 @@ L27. A long unattended test: run 50 game years on the three sample cities with n
 - P20: the player can change the size of menus and bars.
 - A way back from a city to the main menu.
 
-## Part 2: remove every level and unlock gate
-Remove every level and unlock gate, so all buildings, roads and tools are available from the start; update the tests to match. None of it is done yet. Leave the unlock line in `tools/model_import/import_models.py` to Sakshi's Claude.
+## Part 2: moved to Sakshi's Claude
 
 ## Part 3: testing and fixing (moved from Antigravity)
 **Check `claude/final` first.** If it already fixes something, note that and go on.
 
-T3. Settings changes and first load never freeze the game: measure and fix the longest stalls. Do this with L25, once.
 T4. Hundreds of models in one city: find and fix errors and missing files. Do not lower looks. (Frame rate belongs to Sakshi's Claude.)
-T5. Random input test: every tool used on every kind of tile without errors.
-T6. Every button and menu item that does nothing: list them and fix those that are not menu design. Do this with L26, once.
-T8. Undo and redo for every tool, with tests.
-T9. Keyboard, mouse and camera faults: stuck keys, clicks passing through panels, camera going under ground.
-T10. Sound faults: missing, doubled or looping sounds; volume settings obeyed.
 T11. Keep the Windows export working: check the export settings and that no file is missing. The last build was 1.53 GB, mostly imported model textures; say what can be made smaller without changing how anything looks.
 
 Already done, do not redo: the full test suite, long 20 to 30 year runs and their errors, and building stages (all on `claude/final`). Deposits under the cheat brush and save and load round trips are on `ag/` branches that Sakshi's Claude is bringing in.

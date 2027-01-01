@@ -51,8 +51,8 @@ Gemini repairs faulty model files and saves them in the Drive folder "Syncity qu
 ## Animated models and the automatic model import: not yours (Claude, 2 January)
 A Claude thread owns both now: making the animated models move in the game, and `tools/model_import/` with `.github/workflows/auto-models.yml` (new and repaired models from `drive/models` reach `claude/final` by themselves when the tests pass). Do not start either. The left-out designs and their card pictures stay yours.
 
-## After the repairs: check that every model loads
-A check that loads every connected model and reports the ones that fail, with a test. Not started by anyone (it was OpenCode's).
+## Model load check: not yours
+Moved to OpenCode chat 2 on 1 January (`docs/OPENCODE-LIST.md`).
 
 ## THIRD job: one 7x7 nuclear plant (Safar agreed the size)
 The built-in plant is 7x7. The imported nuclear stations in `data/imported/utilities.json` are 4x3 and 5x5, cheaper and weaker, and on the same menu. Make their models looks for the one 7x7 plant, not separate smaller plants. Check the airport, the seaport and the other imported power and water buildings the same way.
