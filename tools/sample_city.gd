@@ -16,6 +16,7 @@ const MAP_TYPES: Array[String] = [
 	"lakes",
 	"plains",
 	"mumbai",
+	"industrial",
 ]
 
 const SAMPLE_CITIES: Dictionary = {
@@ -67,6 +68,12 @@ const SAMPLE_CITIES: Dictionary = {
 		"is_region": false,
 		"seed": 8827,
 	},
+	"industrial": {
+		"name": "Ironworks District",
+		"file": "sample_industrial.city",
+		"is_region": false,
+		"seed": 8826,
+	},
 }
 
 
@@ -106,7 +113,29 @@ static func build_for_type(type_key: String) -> SimWorld:
 	var sample_info: Dictionary = SAMPLE_CITIES[type_key] as Dictionary
 	if bool(sample_info.get("is_region", false)):
 		return build_region_sample(int(sample_info.get("seed", REGION_SEED)), str(sample_info.get("name", CITY_NAME)))
+	if type_key == "industrial":
+		return build_industrial_sample(int(sample_info.get("seed", 8828)), str(sample_info.get("name", "Sample City")))
 	return build_generated_sample(type_key, int(sample_info.get("seed", 8820)), str(sample_info.get("name", "Sample City")))
+
+
+static func build_industrial_sample(base_seed: int, city_name: String) -> SimWorld:
+	for seed_offset: int in range(12):
+		var test_seed: int = base_seed + seed_offset
+		var world: SimWorld = SimWorld.new(test_seed, 128, 128)
+		LandGen.apply(world, "flat")
+		var site: Vector2i = _site(world.terrain)
+		if site == Vector2i(-1, -1):
+			continue
+		world.city_name = city_name
+		world.begin_in_spring()
+		if not _build_industrial_neighbourhood(world, site):
+			continue
+		world.tick(360)
+		if world.demand_model.pop_total <= 0 or world.funds <= 0 or world.budget.bankruptcy_triggered:
+			continue
+		return world
+	printerr("Failed to find suitable buildable site for industrial sample")
+	return null
 
 
 static func build_region_sample(region_seed: int = REGION_SEED, city_name: String = CITY_NAME) -> SimWorld:
@@ -270,3 +299,35 @@ static func _build_neighbourhood(world: SimWorld, site: Vector2i) -> bool:
 		if not bus.place_service(site + at, "water_tower"):
 			return false
 	return bus.place_service(site + Vector2i(1, 8), "park")
+
+
+static func _build_industrial_neighbourhood(world: SimWorld, site: Vector2i) -> bool:
+	var bus: CommandBus = world.command_bus
+	for y: int in [2, 7, 12]:
+		if not bus.place_road(site + Vector2i(2, y), site + Vector2i(23, y), "street"):
+			return false
+	for x: int in [2, 23]:
+		if not bus.place_road(site + Vector2i(x, 2), site + Vector2i(x, 12), "street"):
+			return false
+	# Industrial focus: more industrial zones, less residential
+	if not bus.zone_area(Rect2i(site + Vector2i(3, 3), Vector2i(20, 4)), Zones.Type.RESIDENTIAL_LOW):
+		return false
+	if not bus.zone_area(Rect2i(site + Vector2i(3, 8), Vector2i(20, 4)), Zones.Type.INDUSTRIAL_LOW):
+		return false
+	if not bus.zone_area(Rect2i(site + Vector2i(3, 13), Vector2i(8, 3)), Zones.Type.INDUSTRIAL_LOW):
+		return false
+	if not bus.zone_area(Rect2i(site + Vector2i(15, 13), Vector2i(8, 3)), Zones.Type.INDUSTRIAL_LOW):
+		return false
+	# Power and water for industry
+	for at: Vector2i in [Vector2i(5, 1), Vector2i(11, 1), Vector2i(17, 1), Vector2i(23, 1)]:
+		if not bus.place_service(site + at, "wind_turbine"):
+			return false
+	for at: Vector2i in [Vector2i(6, 1), Vector2i(18, 1)]:
+		if not bus.place_service(site + at, "water_tower"):
+			return false
+	# Basic services for workers (unlocked at start: park)
+	if not bus.place_service(site + Vector2i(1, 8), "park"):
+		return false
+	if not bus.place_service(site + Vector2i(1, 12), "park"):
+		return false
+	return bus.place_service(site + Vector2i(22, 8), "park")
