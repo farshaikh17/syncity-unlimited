@@ -13,24 +13,16 @@ Safar wants the new menus in before the next version. There are now two ChatGPT 
 
 **Done:** S3 (the soundtrack fix is in `claude/final`; nobody has listened to it yet).
 
-## ⛔ STOP (chat 1): DO THIS BEFORE ANYTHING ELSE ⛔
-**1 January: the sample is NOT delivered.** The six 1366x768 pictures in commit `99ea1f4` on `gpt/for-safar` do not show the new menus:
-- the dark main menu and dark pop-up are the same file, a night view with no menus;
-- dark playing and light playing show no toolbar or menu at all;
-- the light main menu looks like the painted mock-up;
-- the light pop-up shows the normal playing screen with no pop-up open.
+## Chat 1: do this, in this order, and push after each step (1 January, night)
+**The three-screen picture sample is no longer your job. Nothing waits for it.** Claude takes the real game pictures after you push.
+1. Merge `claude/final` into `gpt/style-b`.
+2. The shared theme (dark and light mode), the fonts and the switch in Settings, as in `docs/UI-PREMIUM.md`. First, because chat 2 waits for it.
+3. The playing screen, with its side menu and build menus.
+4. The building pop-up, and the warnings and notices that appear over the map. (The notifications list is chat 2's.)
+5. The main menu panels.
+6. N1, N2 and the approved screens.
 
-Every capture must be taken from the running game, with the named screen open, in the right mode. Open every picture yourself and look at it before marking anything done. Meanwhile carry on with the menu code.
-
-**Your next run starts with the three-screen sample of the premium look, then restyles every other screen. Do not wait for Safar's yes.**
-1. Merge `claude/final` into `gpt/style-b` (Sakshi's Claude has merged your branch there, so do this now).
-2. Read `docs/UI-PREMIUM.md`. Build the shared theme with dark mode and light mode.
-3. Restyle only the main menu, the playing screen with one build menu open, and one pop-up.
-4. Save real screenshots from the running game, both modes, at 1920x1080 and 1366x768, for Safar as "How Safar sees pictures" below says. Do not put them only in your chat.
-
-At the top of your end-of-run report write either "SAMPLE SENT" or "SAMPLE NOT SENT" and why. If you cannot take screenshots, say so in that line and still push the theme. No pull request work, wording fix or speed fix counts until this is done. After sending it, go straight on to all the other screens, then the other jobs below.
-
-**The new look is approved (31 December): it is your first job.** See "FIRST: the premium look" below and `docs/UI-PREMIUM.md`. This wins over any styling instruction further down.
+Remove old colours and sizes written directly into your screen files; they must come from the theme. Add a test that your screens fit at 1366x768 and 1920x1080.
 
 **Sakshi's Claude has merged `gpt/style-b` into `claude/final`: merge `claude/final` into your branch, and again whenever it changes.**
 
@@ -66,7 +58,7 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 - Safar: no levels and no unlocking anywhere. Everything can be built from the start.
 
 ## Order
-0. The premium look (the FIRST section below).
+0. The premium look (chat 1's order at the top).
 1. Unfinished menu and screen jobs (Part 1).
 2. (Part 2 moved to Sakshi's Claude.)
 3. Testing and fixing (Part 3).
@@ -77,13 +69,12 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 ## FIRST: the premium look (Safar approved it, 31 December)
 Follow `docs/UI-PREMIUM.md` exactly. Both of Gemini's looks are approved: dark mode and light mode, switchable in Settings and remembered. What matters most to Safar is the feel in the running game: spacing, buttons and layout that look premium, not the colours alone.
 1. One shared theme file with both modes (this is L7).
-2. **Sample first:** restyle only the main menu, the playing screen with one build menu open, and one pop-up, in both modes. Save real screenshots at 1920x1080 and 1366x768 as "How Safar sees pictures" says, then go straight on (Safar, 31 December 21:13 IST: no waiting).
-3. Then every other screen, one by one: even spacing, aligned rows, clear normal, pointed-at, pressed and off button states, nothing clipped or crowded, and few steps to reach each tool.
+2. Follow chat 1's order at the top. Every screen needs: even spacing, aligned rows, clear normal, pointed-at, pressed and off button states, nothing clipped or crowded, and few steps to reach each tool.
 The approved side menu layout and the X4B icons stay. The region map's code stays as it is; only its panels get the look.
 
 ## Part 1: unfinished menu and screen jobs
 
-### After the sample: the side menu (Safar approved it, 29 December; check what is already built)
+### The side menu (Safar approved it, 29 December; check what is already built)
 Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down (fonts: `docs/UI-PREMIUM.md`); no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
 
 **Icons (Safar, 29 December): Gemini's first side menu icons (`x4_side_menu_3d_icons`) are rejected. Do not put them in the game.** The later X4B set is approved (see below); use that one.
