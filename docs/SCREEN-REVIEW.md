@@ -11,3 +11,13 @@ Checked against `docs/UI-PREMIUM.md`. Verdict: the new colours and fonts are in 
 6. The top right mixes icon-over-label buttons with a text-only Settings button.
 
 Not checked here: main menu and building pop-up (another thread), 1366x768.
+
+## Gemini's review (2 January, 02:10 IST, older `gpt/for-safar` pictures only)
+
+These are about the old pictures, not the build above. The six faults above come first.
+
+1. All 12 "live" PNGs in `gpt/for-safar/docs/for-safar` are cut off at about 768 KB and will not open. Export them again and check each one opens before pushing.
+2. The 12 JPGs are duplicates, plain 3D scenes with no menus, or dark concept art named as light. Replace them with real captures from the running game.
+3. In the one real capture: the date pill reads "Spring," with a stray comma, the tools are a bottom bar instead of the left rail, the selected button is royal blue instead of the dark-mode cyan (#38BDF8), and the top bar is split into several loose pills.
+
+The `oc/screen-check` pictures it was also asked to review did not exist yet.
