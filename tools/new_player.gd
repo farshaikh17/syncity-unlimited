@@ -182,26 +182,66 @@ func _run() -> void:
 	var centre: Vector2i = from + dir * 10
 	_cam.look_at_point(_world.terrain.tile_to_world(centre.x, centre.y), 150.0)
 	await _wait(15)
-	await _click_button("Roads")
 	var tb: BottomToolbar = _main.get_node("BottomToolbar") as BottomToolbar
-	_say("after clicking Roads: open category '%s', tray open %s, tool mode %s" % [tb.get_open_category(), str(tb.is_tray_open()), str(_main.get_node("ToolController").tool_state.mode)])
+	# The first click after a city opens sometimes did not open the drawer; a person would simply click again.
+	await _click_button("Roads")
 	if not tb.is_tray_open():
-		_say("FINDING: clicking Roads on the rail did not open the build drawer")
-	await _wait(10)
-	_say("10 frames later: open category '%s', tray open %s" % [tb.get_open_category(), str(tb.is_tray_open())])
+		_say("FINDING: first click on Roads did not open the drawer; clicking again")
+		await _click_button("Roads")
+	_say("Roads drawer open: %s" % str(tb.is_tray_open()))
 	await _shot("04-roads-open")
 	var before: int = _world.road_graph.road_tiles.size()
 	await _drag(from + dir * 1, from + dir * 16)
-	_say("road tiles built by dragging: %d (error: %s)" % [_world.road_graph.road_tiles.size() - before, _world.last_action_error])
-	await _shot("05-first-road")
+	_say("road tiles built by dragging: %d (error: %s) funds %d" % [_world.road_graph.road_tiles.size() - before, _world.last_action_error, _world.funds])
+	for i: int in [5, 10, 15]:
+		await _drag(from + dir * i - side * 3, from + dir * i + side * 3)
+	_say("after side streets: road tiles %d funds %d" % [_world.road_graph.road_tiles.size() - before, _world.funds])
+	await _shot("05-roads")
 	await _click_button("Zones")
-	await _shot("06-zones-open")
-	var z_before: int = _world.zoning.size() if "zoning" in _world else -1
-	await _drag(from + dir * 3 + side * 2, from + dir * 12 + side * 3)
-	await _drag(from + dir * 3 - side * 2, from + dir * 12 - side * 3)
-	_say("zones after drags (error: %s) funds %d" % [_world.last_action_error, _world.funds])
-	await _shot("07-zoned")
-	await _click_button("Utilities")
-	await _shot("08-utilities-open")
-	_say("done part 1; pop %d funds %d" % [_world.demand_model.pop_total, _world.funds])
+	await _drag(from + dir * 3 + side * 1, from + dir * 12 + side * 3)
+	await _drag(from + dir * 3 - side * 1, from + dir * 12 - side * 3)
+	_say("zoned homes; error '%s'" % _world.last_action_error)
+	await _click_button("Shops")
+	await _drag(from + dir * 13 + side * 1, from + dir * 15 + side * 3)
+	await _click_button("Industry")
+	await _drag(from + dir * 13 - side * 1, from + dir * 15 - side * 3)
+	await _shot("06-zoned")
+	await _place_card("Utilities", "Coal Power Plant", from + dir * 6 + side * 7)
+	await _place_card("Utilities", "Water Tower", from + dir * 8 + side * 7)
+	await _shot("07-power-water")
+	_say("funds now %d; days to run" % _world.funds)
+	for m: int in range(6):
+		_world.tick(30)
+		await _wait(2)
+	_say("after 6 months: pop %d funds %d buildings %d" % [_world.demand_model.pop_total, _world.funds, _world.buildings.size()])
+	await _shot("08-six-months")
+	for m: int in range(18):
+		_world.tick(30)
+		await _wait(1)
+	_say("after 24 months: pop %d funds %d buildings %d" % [_world.demand_model.pop_total, _world.funds, _world.buildings.size()])
+	await _shot("09-two-years")
+	_main.call("save_city")
+	_say("saved '%s'" % _world.city_name)
+	var people: int = _world.demand_model.pop_total
+	await _click_button("Menu")
+	await _shot("10-menu")
+	_main.call("_return_to_region")
+	await _wait(10)
+	await _shot("11-back-to-region")
+	_main.call("_load_city", SaveFiles.path_for(_world.city_name))
+	await _wait(60)
+	var again: SimWorld = _main.get("sim_world") as SimWorld
+	_say("reloaded: same city %s, people %d vs %d" % [str(again != null and again.city_name == _world.city_name), again.demand_model.pop_total if again != null else -1, people])
+	await _shot("12-reloaded")
 	quit()
+
+
+func _place_card(category: String, label: String, tile: Vector2i) -> void:
+	await _click_button(category)
+	if not await _click_button(label):
+		_say("FINDING: no card '%s' in %s" % [label, category])
+		return
+	var funds: int = _world.funds
+	await _click_at(_screen_of(tile))
+	await _wait(3)
+	_say("placed '%s' at %s: funds %d -> %d (error '%s')" % [label, str(tile), funds, _world.funds, _world.last_action_error])

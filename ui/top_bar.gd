@@ -174,7 +174,11 @@ func _refresh_power_warning() -> void:
 	var unpowered: int = _sim_world.count_unpowered_zoned_tiles()
 	_power_warning_panel.visible = unpowered > 0
 	if unpowered > 0:
-		_power_warning_label.text = "No power on %d zoned tiles. Put a power plant beside a road that reaches them." % unpowered
+		var roads: Vector2i = _sim_world.count_unpowered_zoned_tiles_without_road()
+		if roads.x > 0 and roads.y * 2 > roads.x:
+			_power_warning_label.text = "%d zoned tiles have no road beside them. Nothing grows there until a road reaches them." % unpowered
+		else:
+			_power_warning_label.text = "No power on %d zoned tiles. Put a power plant beside a road that reaches them." % unpowered
 
 
 func _make_card(radius: int = UiTheme.RADIUS_PANEL, pad_x: float = 18.0, pad_y: float = 10.0) -> Array:
