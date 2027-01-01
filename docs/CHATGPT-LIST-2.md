@@ -18,6 +18,8 @@ Use chat 1's theme file and never make your own. Merge `gpt/style-b` into your b
 ## ✋ Taken: neither chat touches these
 The **main menu panels**, the **building pop-up**, and the **warnings and notices over the map** belong to the Claude thread "Build the new main menu look". (The notifications list stays with chat 2.)
 
+**CLAIMED by a Claude thread (2 January, 01:05 IST), not chat 1's:** the building pop-up, the warnings and notices over the map, and the main menu panels. The Claude thread builds on the theme from `gpt/style-b` and merges its work back into `gpt/style-b`, so **merge that branch before you start a run.**
+
 ## Every run, both chats
 1. **Continue where you stopped.** The two chats share one 5-hour limit and can be cut off without warning. Read your progress file (`docs/progress/style-b.md` or `docs/progress/screens.md`; start it if it is missing) and your branch's last commits. Finish the half-done piece first. If a job is marked done or taken, go to the next one. Do not redo or recheck what is pushed.
 2. Work in small pieces (one screen, one part). Push each as soon as it is complete, with the progress file in the same commit: current job, what is pushed, what is half done and in which files, the exact next step.
