@@ -138,7 +138,7 @@ jobs:
           }
           make_review_set ../shots "$DIR"
           make_review_set ../shots/block "$DIR/block"
-          for set in block-after block-low maple hatchback starter; do
+          for set in block-after block-low maple hatchback starter premium-dark-1920 premium-light-1920 premium-dark-1366 premium-light-1366; do
             if [ -d "../shots/$set" ]; then
               make_review_set "../shots/$set" "$DIR/$set"
             fi
