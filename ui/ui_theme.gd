@@ -359,6 +359,17 @@ static func get_theme() -> Theme:
 static func _refresh_theme() -> void:
 	if _theme == null:
 		return
+	# Hundreds of set_* calls would each tell every control in the game to re-theme itself;
+	# with a full city open that flooded the engine's message queue. Tell them once at the end.
+	_theme.set_block_signals(true)
+	_refresh_theme_items()
+	_theme.set_block_signals(false)
+	_theme.emit_changed()
+
+
+static func _refresh_theme_items() -> void:
+	if _theme == null:
+		return
 	_theme.default_font = FONT
 	_theme.default_font_size = FONT_BODY
 	_theme.set_stylebox("panel", "PanelContainer", window_box())
