@@ -14,3 +14,5 @@ Screenshot check result: the prior Screenshots run 53002172436 was cancelled whe
 2027-01-01 | 👀 LOOK AT THIS | premium workflow fix | The successful run had only legacy captures because its publish step ignored nested premium folders; the new run now captures and publishes all four mode/size sets, so decide after those 12 exact images appear.
 
 2027-01-01 | 👀 LOOK AT THIS | real capture implementation | Premium shot names are now implemented against the shipped MainMenu, toolbar build menu and service popup; inspect the 12 images after the Screenshots check publishes them and decide whether the premium rules are met.
+
+2027-01-01 | 👀 LOOK AT THIS | artifact path fix | Premium captures now run under `ci/premium-*`, which is included in the uploaded artifact; inspect all 12 exact images once published and decide on the approved dark/light layout.
