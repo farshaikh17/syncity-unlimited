@@ -2,9 +2,11 @@
 
 **Safar plays this evening. Every screen must be pushed by 2:00 PM IST on 2 January. The look first, extras later. Push each finished screen at once.**
 
+**Both chats: fetch first and start from the newest `gpt/style-b`.** The main menu panels and the building pop-up are **DONE** and merged into it (pull request 810), together with `gpt/screens` as it stood then.
+
 ## ▶ DO THIS NOW: chat 1 (branch `gpt/style-b`, pull request 618)
 1. ~~Theme, fonts and dark/light switch.~~ **DONE** (pushed 00:44 IST). Do not redo.
-2. The playing screen, with the side menu and every build menu.
+2. The playing screen, with the side menu and every build menu. **Fault to fix: in dark mode the news ticker at the bottom stays white and cannot be read.**
 3. The transport, road and lane panels, then map views and district names (taken over from chat 2).
 4. N1, N2 and the approved screens (details below).
 
@@ -18,7 +20,7 @@ Use chat 1's theme file and never make your own. Merge `gpt/style-b` into your b
 ## ✋ Taken: neither chat touches these
 The **main menu panels**, the **building pop-up**, and the **warnings and notices over the map** belong to the Claude thread "Build the new main menu look". (The notifications list stays with chat 2.)
 
-**CLAIMED by a Claude thread (2 January, 01:05 IST), not chat 1's:** the building pop-up, the warnings and notices over the map, and the main menu panels. The Claude thread builds on the theme from `gpt/style-b` and merges its work back into `gpt/style-b`, so **merge that branch before you start a run.**
+**CLAIMED by a Claude thread (2 January, 01:05 IST), not chat 1's:** the warnings and notices over the map. The building pop-up and main menu panels, claimed with them, are **done** (pull request 810). **Merge `gpt/style-b` before you start a run.**
 
 ## Every run, both chats
 1. **Continue where you stopped.** The two chats share one 5-hour limit and can be cut off without warning. Read your progress file (`docs/progress/style-b.md` or `docs/progress/screens.md`; start it if it is missing) and your branch's last commits. Finish the half-done piece first. If a job is marked done or taken, go to the next one. Do not redo or recheck what is pushed.
