@@ -6,6 +6,9 @@
 
 Owner: Safar. Read this file from `main` at the start of every run.
 
+## CLAIMED by Claude (2 January, 00:35 IST): roads and traffic, do not do these
+Safar asked Claude to build road making and traffic: drawing and joining roads, the preview while dragging, junctions, bends, T-joins, road sizes, bridges, highway joins, grids, how cars drive, lanes and signals, and job 12 (cars driving through each other at junctions without lights). Road **panels and menus** stay with ChatGPT. Branch: `claude/project-thread-pxptcl`, merging into `claude/final`.
+
 ## CLAIMED by Claude (2 January, 00:15 IST): do not redo or merge these
 Claude is merging `ag2/repairs`, `ag2/nuclear-plant` and `ag2/tower-growth-decline` into `claude/final` and making the Windows build. **Do not merge them and do not redo them.** Carry on with the card pictures on `ag2/left-out-combined`, which stays yours.
 
