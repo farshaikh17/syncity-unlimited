@@ -10,6 +10,8 @@ var _sim_world: SimWorld
 var _panel: PanelContainer
 var _title_label: Label
 var _body_label: Label
+var _facts: GridContainer
+var _width: float = 320.0
 var _farm_options: VBoxContainer
 var _farm_choice: OptionButton
 var _farm_stage: Label
@@ -98,16 +100,10 @@ func inspect_tile(tile: Vector2i) -> void:
 
 
 func _fill_rows(rows: Array) -> void:
-	for c: Node in _rows.get_children():
-		_rows.remove_child(c)
-		c.queue_free()
+	_clear_rows(_rows)
 	for r_v: Variant in rows:
 		var r: Dictionary = r_v as Dictionary
-		_rows.add_child(UiTheme.label(str(r["label"]), UiTheme.FONT_SMALL, UiTheme.MUTED))
-		var v: Label = UiTheme.label(str(r["value"]), UiTheme.FONT_SMALL, r["color"] as Color)
-		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.custom_minimum_size = Vector2(130, 0)
-		_rows.add_child(v)
+		_add_fact(_rows, str(r["label"]), str(r["value"]), r["color"] as Color)
 
 
 func _fill_factors(box: VBoxContainer, heading: String, factors: Array, color: Color) -> void:
@@ -120,10 +116,17 @@ func _fill_factors(box: VBoxContainer, heading: String, factors: Array, color: C
 	box.add_child(UiTheme.label(heading, UiTheme.FONT_SMALL, color))
 	for f_v: Variant in factors:
 		var f: Dictionary = f_v as Dictionary
-		var l: Label = UiTheme.label("%s %s  %s" % ["+" if float(f["points"]) > 0.0 else "-", str(f["text"]), "%+d" % roundi(float(f["points"]))], UiTheme.FONT_SMALL)
+		var row: HBoxContainer = HBoxContainer.new()
+		var l: Label = UiTheme.label(str(f["text"]), UiTheme.FONT_BODY)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(264, 0)
-		box.add_child(l)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.custom_minimum_size = Vector2(220, 0)
+		row.add_child(l)
+		var points: Label = UiTheme.label("%+d" % roundi(float(f["points"])), UiTheme.FONT_BODY, color)
+		points.theme_type_variation = &"PremiumNumbers"
+		points.add_theme_color_override("font_color", color)
+		row.add_child(points)
+		box.add_child(row)
 
 
 ## A road offers its changes first; the numbers wait behind "Road details".
@@ -139,6 +142,43 @@ func _show_road(tile: Vector2i, q: Dictionary) -> void:
 	_details.visible = not _rows.visible
 	_road_actions.show_for(_sim_world, tile)
 	route_changed.emit(q["route"] as Array)
+
+
+## "Label: value" lines become rows with the value on the right; sentences stay as text above them.
+func _show_facts(text: String) -> void:
+	var sentences: PackedStringArray = []
+	var rows: Array[PackedStringArray] = []
+	for line: String in text.split("\n", false):
+		var at: int = line.find(": ")
+		if at > 0 and at <= 24:
+			rows.append(PackedStringArray([line.left(at), line.substr(at + 2)]))
+		else:
+			sentences.append(line)
+	_body_label.text = "\n".join(sentences)
+	_body_label.visible = not sentences.is_empty()
+	for row: PackedStringArray in rows:
+		_add_fact(_facts, row[0], row[1], UiTheme.TEXT)
+	_facts.visible = not rows.is_empty()
+
+
+## One aligned row: a quiet name on the left, its value on the right.
+func _add_fact(grid: GridContainer, title: String, value: String, color: Color) -> void:
+	var name_label: Label = UiTheme.label(title, UiTheme.FONT_BODY, UiTheme.MUTED)
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	grid.add_child(name_label)
+	var value_label: Label = UiTheme.label(value, UiTheme.FONT_BODY, color)
+	value_label.theme_type_variation = &"PremiumNumbers"
+	value_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value_label.custom_minimum_size = Vector2(120, 0)
+	grid.add_child(value_label)
+
+
+func _clear_rows(grid: GridContainer) -> void:
+	for c: Node in grid.get_children():
+		grid.remove_child(c)
+		c.queue_free()
 
 
 ## Plants and services have running costs instead of residents.
@@ -168,7 +208,7 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	_fill_factors(_dislikes_box, "", [], UiTheme.BAD)
 	route_changed.emit([])
 	var building: Dictionary = Extensions.building_at(_sim_world, tile)
-	_body_label.text = _public_text(def, building)
+	_show_facts(_public_text(def, building))
 	_problem_label.text = "Damaged by a disaster. Repairs are pending." if building.has("broken") else ""
 	_problem_label.add_theme_color_override("font_color", UiTheme.WARN)
 	_problem_label.visible = not _problem_label.text.is_empty()
@@ -323,6 +363,8 @@ func _show(tile: Vector2i, title: String) -> void:
 	_panel.visible = true
 	_shrink_later()
 	_body_label.visible = false
+	_clear_rows(_facts)
+	_facts.visible = false
 	_farm_options.visible = false
 	_stop_label.visible = false
 	_extensions.visible = false
@@ -341,10 +383,11 @@ func _shrink_later() -> void:
 	if not is_instance_valid(_panel) or not _panel.visible:
 		return
 	var viewport_height: float = get_viewport().get_visible_rect().size.y
-	var remaining: float = viewport_height - UiTheme.WINDOW_TOP - UiTheme.DESK_HEIGHT - 50.0 - _header.get_combined_minimum_size().y
+	var outer: float = float(UiTheme.metrics_for_window()["outer"])
+	var remaining: float = viewport_height - UiTheme.WINDOW_TOP - outer - 72.0 - _header.get_combined_minimum_size().y
 	if _growth_box.visible:
 		remaining -= _growth_box.get_combined_minimum_size().y + 8.0
-	_detail_scroll.custom_minimum_size = Vector2(maxf(340.0, _detail_content.get_combined_minimum_size().x + 12.0),
+	_detail_scroll.custom_minimum_size = Vector2(maxf(_width, _detail_content.get_combined_minimum_size().x + 12.0),
 		minf(_detail_content.get_combined_minimum_size().y, maxf(80.0, remaining)))
 	_panel.size = Vector2.ZERO
 
@@ -378,30 +421,45 @@ func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
 	_panel.visible = false
+	var metrics: Dictionary = UiTheme.metrics_for_window()
+	_width = float(metrics["drawer_width"]) + 60.0
+	var surface: StyleBoxFlat = UiTheme.window_box(int(metrics["padding"]))
+	surface.set_content_margin_all(float(metrics["padding"]))
+	_panel.add_theme_stylebox_override("panel", surface)
+	UiTheme.apply_frost(_panel, UiTheme.RADIUS_PANEL, true)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_right = -10
+	_panel.offset_right = -float(metrics["outer"])
 	_panel.offset_top = UiTheme.WINDOW_TOP
 	add_child(_panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.custom_minimum_size = Vector2(340, 0)
+	vbox.custom_minimum_size = Vector2(_width, 0)
 	_panel.add_child(vbox)
 	var header: HBoxContainer = HBoxContainer.new()
 	_header = header
 	vbox.add_child(header)
-	_title_label = UiTheme.label("", UiTheme.FONT_HEADING)
+	_title_label = UiTheme.label("", int(metrics["panel_title"]))
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(_title_label)
 	header.add_child(UiTheme.close_button(_hide))
+	vbox.add_child(HSeparator.new())
 	# Keep the main diagnosis above the scrolling facts, even on a laptop.
 	_growth_box = VBoxContainer.new()
 	_growth_box.add_theme_constant_override("separation", UiTheme.SPACE_5)
 	_growth_box.visible = false
 	vbox.add_child(_growth_box)
-	_growth_box.add_child(UiTheme.label("Why isn't this growing?", UiTheme.FONT_EMPHASIS))
-	_growth_reason = UiTheme.label("", UiTheme.FONT_EMPHASIS)
+	var ask: HBoxContainer = HBoxContainer.new()
+	ask.add_theme_constant_override("separation", UiTheme.ICON_LABEL_GAP)
+	var dot: Panel = Panel.new()
+	dot.custom_minimum_size = Vector2.ONE * UiTheme.WARNING_DOT_SIZE
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.WARN, UiTheme.RADIUS_BADGE, 0))
+	ask.add_child(dot)
+	ask.add_child(UiTheme.label("Why isn't this growing?", int(metrics["section"])))
+	_growth_box.add_child(ask)
+	_growth_reason = UiTheme.label("", UiTheme.FONT_BODY)
 	_growth_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_growth_box.add_child(_growth_reason)
 	_growth_action = UiTheme.label("", UiTheme.FONT_BODY)
@@ -410,7 +468,7 @@ func _build_ui() -> void:
 	_growth_box.add_child(HSeparator.new())
 	_detail_scroll = ScrollContainer.new()
 	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_detail_scroll.custom_minimum_size = Vector2(340, 200)
+	_detail_scroll.custom_minimum_size = Vector2(_width, 200)
 	vbox.add_child(_detail_scroll)
 	_detail_content = VBoxContainer.new()
 	_detail_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -424,11 +482,17 @@ func _build_ui() -> void:
 	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_problem_label)
 	_picture = CardPicture.create("")
-	_picture.custom_minimum_size = Vector2(0, 104)
+	_picture.custom_minimum_size = Vector2(0, 128)
 	vbox.add_child(_picture)
 	_body_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_body_label)
+	_facts = GridContainer.new()
+	_facts.columns = 2
+	_facts.add_theme_constant_override("h_separation", 12)
+	_facts.add_theme_constant_override("v_separation", 8)
+	_facts.visible = false
+	vbox.add_child(_facts)
 	_farm_options = VBoxContainer.new()
 	_farm_options.add_child(UiTheme.label("Farm type", UiTheme.FONT_SMALL, UiTheme.MUTED))
 	_farm_choice = OptionButton.new()
@@ -450,7 +514,7 @@ func _build_ui() -> void:
 	_rows = GridContainer.new()
 	_rows.columns = 2
 	_rows.add_theme_constant_override("h_separation", 12)
-	_rows.add_theme_constant_override("v_separation", 2)
+	_rows.add_theme_constant_override("v_separation", 8)
 	vbox.add_child(_rows)
 	_road_actions = RoadActions.new()
 	_road_actions.visible = false

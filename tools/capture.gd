@@ -222,11 +222,15 @@ func _run_captures() -> void:
 
 	# Premium sample shots requested by docs/UI-PREMIUM.md. These use the real
 	# shipped menu, toolbar and service tray; no mock UI is drawn for review.
-	if _only.has("premium_main_menu") or _only.has("premium_playing") or _only.has("premium_popup"):
+	if Array(_only).any(func(n: String) -> bool: return n.begins_with("premium_")):
 		shots = [
 			{"name": "premium_main_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 			{"name": "premium_playing", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 			{"name": "premium_popup", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+			{"name": "premium_region_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+			{"name": "premium_building", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+			{"name": "premium_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+			{"name": "premium_pause", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		]
 
 	var report: Dictionary = {
@@ -260,6 +264,8 @@ func _run_captures() -> void:
 		var shot_name: String = str(shot["name"])
 		if shot_name != "premium_main_menu":
 			(_main.get_node("MainMenu") as MainMenu).close()
+		if shot_name.begins_with("premium_"):
+			_apply_premium_panel_shot(shot_name)
 		if shot_name == "premium_main_menu":
 			(_main.get_node("MainMenu") as MainMenu).show_start(true)
 		elif shot_name == "premium_playing":
@@ -517,6 +523,26 @@ func _load_sample_for_capture(shot: Dictionary) -> bool:
 	shot["focus"] = Vector3(centre.x * ts, 3.0, centre.y * ts)
 	shot["dist"] = maxf(150.0, maxf(float(whole.x), float(whole.y)) * ts * 1.2)
 	return true
+
+
+## The menu panels, building pop-up and warnings, drawn by the real game.
+func _apply_premium_panel_shot(shot_name: String) -> void:
+	var info: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	info.close()
+	if shot_name == "premium_region_menu":
+		_main.call("_show_region_home", true)
+	elif shot_name == "premium_pause":
+		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+		menu.visible = true
+		menu.toggle_visible()
+	elif shot_name == "premium_building":
+		for site: Dictionary in _world.services.service_buildings.values():
+			info.inspect_tile(site["origin"] as Vector2i)
+			break
+	elif shot_name == "premium_warning":
+		var notices: Notices = _main.get_node("Notices") as Notices
+		notices.show_warning_at("Not enough power", "Build another power plant beside a road.", UiTheme.WARN, CityHistory.NO_WARNING_TILE)
+		notices.show_notice("Goal reached: $5,000", "1,000 people live here", UiTheme.GOOD)
 
 
 func _apply_shot(shot: Dictionary) -> void:
