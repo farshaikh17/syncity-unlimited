@@ -12,3 +12,5 @@ Screenshot check result: the prior Screenshots run 53002172436 was cancelled whe
 2027-01-01 | 👀 LOOK AT THIS | exact live capture rerun 53049101848 | GitHub is still importing project resources before the premium capture; no new exact image artifact is available yet, so decide only after the 12 files appear.
 
 2027-01-01 | 👀 LOOK AT THIS | premium workflow fix | The successful run had only legacy captures because its publish step ignored nested premium folders; the new run now captures and publishes all four mode/size sets, so decide after those 12 exact images appear.
+
+2027-01-01 | 👀 LOOK AT THIS | real capture implementation | Premium shot names are now implemented against the shipped MainMenu, toolbar build menu and service popup; inspect the 12 images after the Screenshots check publishes them and decide whether the premium rules are met.
