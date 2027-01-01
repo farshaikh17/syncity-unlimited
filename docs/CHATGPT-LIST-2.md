@@ -1,5 +1,13 @@
 # ChatGPT list: two chats, each job has one owner
 
+## ⏯ FIRST, both chats: continue where you stopped (2 January)
+The two chats share one 5-hour limit and can be cut off in the middle of a job without warning.
+1. Keep one short progress file on your own branch: `docs/progress/style-b.md` (chat 1) or `docs/progress/screens.md` (chat 2). It says: the current job; what is finished and pushed; what is half done and in which files; the exact next step.
+2. Start every run by reading that file and the last commits on your branch. Finish the half-done job before starting a new one. Do not redo or recheck what is already pushed.
+3. Work in small pieces, such as one screen or one part of the theme. Push each piece as soon as it is complete, with the progress file updated in the same commit, so a sudden stop loses at most one piece.
+4. One job at a time. Start a new job only when the progress file says the last one is finished.
+
+
 **Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
 
 **Read `docs/RULEBOOK.md` first, every run.**
