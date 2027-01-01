@@ -36,7 +36,7 @@ static func _test_table(assert_fn: Callable) -> void:
 
 ## Homes the owner approved later and the importer connected with the density and wealth the owner gave (docs/APPROVED-MODELS.md).
 static func _approved_new(id: String) -> bool:
-	for p: String in ["g_h", "l2_", "m2_", "w14_"]:
+	for p: String in ["g_h", "l2_", "m2_", "w14_", "cn_home_", "eu_home_", "in_home_"]:
 		if id.begins_with(p):
 			return true
 	return false
@@ -71,9 +71,9 @@ static func _test_choice(assert_fn: Callable) -> void:
 	# A city shows a share of a very large catalogue (max_models_in_a_city), so ask for any tall model rather than one named one.
 	assert_fn.call(_ids(2, 3, 2, false, "offices").any(func(id: String) -> bool: return id.begins_with("Skyscraper") or id.begins_with("dt_")), "Offices downtown get a tall model")
 	assert_fn.call(not OwnerBuildingTable.candidates(2, 3, 2, "offices", false, 20.0).any(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("Skyscraper")), "A low plot does not get a skyscraper")
-	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner")), "Corner plots get corner models")
+	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner") or id.begins_with("corner_home_")), "Corner plots get corner models")
 	var corner_tower: String = OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3)
-	assert_fn.call(corner_tower.begins_with("Building-") or corner_tower.begins_with("Skyscraper") or corner_tower.begins_with("dt_"), "A dense corner plot with no corner tower falls back to a tower (%s)" % corner_tower)
+	assert_fn.call(corner_tower.begins_with("Building-") or corner_tower.begins_with("Skyscraper") or corner_tower.begins_with("dt_") or corner_tower.begins_with("corner_home_"), "A dense corner plot with no corner tower falls back to a tower (%s)" % corner_tower)
 	var ind_ok: bool = true
 	for den: int in range(1, 4):
 		for bid: int in range(20):

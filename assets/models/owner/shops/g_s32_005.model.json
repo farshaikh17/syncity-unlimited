@@ -1,0 +1,8 @@
+{
+  "type": "shops",
+  "density": 3,
+  "wealth": 2,
+  "kinds": [
+    "offices"
+  ]
+}
