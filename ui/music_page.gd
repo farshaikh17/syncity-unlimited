@@ -19,7 +19,7 @@ var _play_blocked_reason: String = ""
 func setup(settings: GameSettings, player: MusicPlayer) -> void:
 	_settings = settings
 	_player = player
-	add_theme_constant_override("separation", UiTheme.SPACE_8)
+	add_theme_constant_override("separation", UiTheme.ROW_GAP)
 	_music_toggle = CheckBox.new()
 	_music_toggle.text = "Play music"
 	_music_toggle.button_pressed = settings.music_on
@@ -28,7 +28,7 @@ func setup(settings: GameSettings, player: MusicPlayer) -> void:
 		_commit())
 	add_child(_music_toggle)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", UiTheme.SPACE_8)
+	row.add_theme_constant_override("separation", UiTheme.ROW_GAP)
 	add_child(row)
 	_now = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.MUTED)
 	_now.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -40,7 +40,7 @@ func setup(settings: GameSettings, player: MusicPlayer) -> void:
 			_player.skip())
 	UiTheme.enable_keyboard(_skip)
 	row.add_child(_skip)
-	_feedback = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.WARN)
+	_feedback = UiTheme.label("", UiTheme.FONT_SMALL)
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_feedback.hide()
 	add_child(_feedback)
@@ -58,15 +58,17 @@ func setup(settings: GameSettings, player: MusicPlayer) -> void:
 		_commit()
 		_fill())
 	add_child(choice)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_child(_list)
 	var open_folder: Button = UiTheme.button("Open my music folder", _open_music_folder)
+	open_folder.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	UiTheme.enable_keyboard(open_folder)
 	add_child(open_folder)
 	var tip: Label = UiTheme.label("Put MP3, OGG or WAV files there, then open this page again.", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(tip)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", UiTheme.SPACE_8)
+	add_child(_list)
 	_fill()
 	_process(0.0)
 
@@ -83,6 +85,8 @@ func _fill() -> void:
 		var here: Array[Dictionary] = all.filter(func(t: Dictionary) -> bool: return str(t["mood"]) == str(mood["id"]))
 		if here.is_empty() and _settings.music_choice == MusicLibrary.ALL:
 			continue
+		if _list.get_child_count() > 0:
+			_list.add_child(HSeparator.new())
 		_list.add_child(UiTheme.label(str(mood["name"]), UiTheme.FONT_EMPHASIS, UiTheme.TEXT))
 		if here.is_empty():
 			_list.add_child(UiTheme.label("There are no music files in your folder yet.", UiTheme.FONT_SMALL, UiTheme.MUTED))
@@ -93,6 +97,7 @@ func _fill() -> void:
 func _add_row(track: Dictionary) -> void:
 	var id: String = str(track["id"])
 	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTheme.ROW_GAP)
 	_list.add_child(row)
 	var box: CheckBox = CheckBox.new()
 	box.text = str(track["name"])
@@ -107,6 +112,7 @@ func _add_row(track: Dictionary) -> void:
 		_commit())
 	row.add_child(box)
 	var play: Button = UiTheme.button("Play", _request_track.bind(track, box))
+	play.custom_minimum_size.x = 64.0
 	play.disabled = not _play_blocked_reason.is_empty()
 	play.tooltip_text = _play_blocked_reason
 	UiTheme.enable_keyboard(play)

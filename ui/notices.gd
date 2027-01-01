@@ -54,7 +54,7 @@ func show_warning_at(title: String, text: String, color: Color, tile: Vector2i, 
 
 func _show_warning_card(title: String, text: String, color: Color, tile: Vector2i, category: String = "") -> void:
 	var content: VBoxContainer = _show_card(title, text, color, category, tile)
-	var panel: Control = content.get_parent() as Control
+	var panel: Control = content.get_parent().get_parent() as Control
 	var local: bool = _world != null and _world.terrain.in_tile_bounds(tile.x, tile.y)
 	var label: String = "Go to location" if local else "City-wide overview"
 	var locate: Button = UiTheme.button(label, func() -> void:
@@ -85,14 +85,26 @@ func _show_card(title: String, text: String, color: Color, category: String = ""
 	panel.set_meta("title", title)
 	panel.set_meta("category", category)
 	panel.set_meta("warning_tile", site)
-	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_PANEL, UiTheme.SPACE_14)
-	look.border_width_left = 3
-	look.border_color = color
+	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_RAIL, UiTheme.SPACE_12)
 	panel.add_theme_stylebox_override("panel", look)
-	UiTheme.apply_frost(panel, UiTheme.RADIUS_PANEL, false)
+	UiTheme.apply_frost(panel, UiTheme.RADIUS_RAIL, false)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTheme.ICON_LABEL_GAP)
+	panel.add_child(row)
+	var mark: MarginContainer = MarginContainer.new()
+	mark.add_theme_constant_override("margin_top", UiTheme.SPACE_6)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(mark)
+	var dot: Panel = Panel.new()
+	dot.custom_minimum_size = Vector2.ONE * UiTheme.WARNING_DOT_SIZE
+	dot.add_theme_stylebox_override("panel", UiTheme.box(color, UiTheme.RADIUS_BADGE, 0))
+	mark.add_child(dot)
+	for passive: Control in [row, mark, dot]:
+		passive.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", UiTheme.SPACE_2)
-	panel.add_child(col)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", UiTheme.SPACE_6)
+	row.add_child(col)
 	if not category.is_empty():
 		col.add_child(UiTheme.label(category, UiTheme.FONT_SMALL, UiTheme.MUTED))
 	var headline: Label = UiTheme.label(title, UiTheme.FONT_SECTION)

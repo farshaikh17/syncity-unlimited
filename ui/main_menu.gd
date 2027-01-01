@@ -222,13 +222,19 @@ func _show_page(page: String) -> void:
 	_page = page
 	var map_home: bool = region_home and _is_start and page == "home"
 	var settings_page: bool = page == "settings"
+	var premium_page: bool = page in ["load", "checkpoints", "music"]
+	var metrics: Dictionary = UiTheme.premium_metrics(_root.size)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE if map_home else Control.MOUSE_FILTER_STOP
 	_shade.visible = not map_home
 	# The approved region home uses a compact left card; other pages retain their layout.
 	var inset: float = 0.0 if page == "home" else PAGE_INSET
+	if premium_page:
+		inset = float(metrics["outer"])
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if map_home else (Control.PRESET_CENTER if settings_page else Control.PRESET_LEFT_WIDE))
 	var glass: StyleBoxFlat = UiTheme.window_box(16)
 	glass.set_content_margin_all(12.0 if map_home else 24.0)
+	if premium_page:
+		glass.set_content_margin_all(float(metrics["padding"]))
 	_panel.add_theme_stylebox_override("panel", glass)
 	_panel.offset_left = REGION_CARD_INSET if map_home else inset
 	_panel.offset_top = 0.0 if map_home else inset
@@ -237,6 +243,8 @@ func _show_page(page: String) -> void:
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER if page == "home" else BoxContainer.ALIGNMENT_BEGIN
 	# The home page has many lines, so they stand closer together and all fit on a 720 high screen.
 	_body.add_theme_constant_override("separation", 3 if page == "home" else 8)
+	if premium_page:
+		_body.add_theme_constant_override("separation", UiTheme.ROW_GAP)
 	for child: Node in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
@@ -271,7 +279,7 @@ func _show_page(page: String) -> void:
 			else:
 				_build_home_page()
 	if not _message.is_empty():
-		var note: Label = UiTheme.label(_message, 14, UiTheme.WARN)
+		var note: Label = UiTheme.label(_message, 14, UiTheme.TEXT if premium_page else UiTheme.WARN)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body.add_child(note)
 	# Once the old page is out, the panel shrinks to what the new one needs.
@@ -763,7 +771,7 @@ func _build_samples_page() -> void:
 
 
 func _build_load_page() -> void:
-	_head("Load City" if _is_start else "Save and Load City")
+	_head("Load City" if _is_start else "Save and Load City", "home", int(UiTheme.premium_metrics(_root.size)["panel_title"]))
 	if not _is_start:
 		if current_save_info.is_valid():
 			var current: Dictionary = current_save_info.call()
@@ -785,6 +793,7 @@ func _build_load_page() -> void:
 	_body.add_child(scroll)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", UiTheme.ROW_GAP)
 	scroll.add_child(box)
 	for entry: Dictionary in entries:
 		var path: String = str(entry["path"])
@@ -796,7 +805,7 @@ func _build_load_page() -> void:
 
 func _add_named_save_row() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", UiTheme.SPACE_8)
+	row.add_theme_constant_override("separation", UiTheme.ROW_GAP)
 	_body.add_child(row)
 	var slot: LineEdit = LineEdit.new()
 	slot.name = "SaveSlotName"
@@ -809,7 +818,8 @@ func _add_named_save_row() -> void:
 	save.name = "SaveNamedCopy"
 	save.disabled = true
 	save.tooltip_text = "Enter a save name using valid filename characters"
-	UiTheme.enable_keyboard(save)
+	UiTheme.premium_button(save, "primary")
+	save.focus_mode = Control.FOCUS_ALL
 	row.add_child(save)
 	slot.text_changed.connect(func(value: String) -> void:
 		save.disabled = SaveFiles.named_path(value).is_empty()
@@ -823,10 +833,12 @@ func _add_named_save_row() -> void:
 ## and deliberately show that fact instead of presenting an unrelated city.
 func _save_card(parent: VBoxContainer, entry: Dictionary, title: String, action: String, callback: Callable, remove_page: String = "") -> void:
 	var panel: PanelContainer = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.WINDOW_BG, 0, 8))
+	var surface: StyleBoxFlat = UiTheme.box(UiTheme.WELL, UiTheme.RADIUS_BUTTON, 0)
+	surface.set_content_margin_all(UiTheme.ROW_GAP)
+	panel.add_theme_stylebox_override("panel", surface)
 	parent.add_child(panel)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", UiTheme.ROW_GAP)
 	panel.add_child(row)
 	var picture: TextureRect = TextureRect.new()
 	picture.custom_minimum_size = Vector2(88, 72)
@@ -855,17 +867,23 @@ func _save_card(parent: VBoxContainer, entry: Dictionary, title: String, action:
 	words.add_child(name_label)
 	var details: String = _local_time(float(entry.get("saved_at", 0.0)))
 	if entry.has("population"):
-		words.add_child(UiTheme.label("%s people  ·  %s" % [UiTheme.number(int(entry["population"])), UiTheme.money(int(entry["funds"]))], 13, UiTheme.MUTED))
+		var stats: Label = UiTheme.label("%s people  ·  %s" % [UiTheme.number(int(entry["population"])), UiTheme.money(int(entry["funds"]))], UiTheme.FONT_BODY)
+		stats.theme_type_variation = &"PremiumNumbers"
+		words.add_child(stats)
 		details = "%s  ·  %s" % [UiTheme.date_text(int(entry.get("month", 0))), details]
-	var date: Label = UiTheme.label(details, 12, UiTheme.MUTED)
+	var date: Label = UiTheme.label(details, UiTheme.FONT_TINY, UiTheme.MUTED)
 	date.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.add_child(date)
 	var actions: VBoxContainer = VBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(actions)
-	actions.add_child(UiTheme.button(action, callback, action + " " + title))
+	var main_action: Button = UiTheme.button(action, callback, action + " " + title)
+	UiTheme.enable_keyboard(main_action)
+	actions.add_child(main_action)
 	if not remove_page.is_empty():
-		actions.add_child(UiTheme.button("Delete", func() -> void: _confirm_delete_save(str(entry["path"]), title, remove_page), "Delete " + title))
+		var remove: Button = UiTheme.button("Delete", func() -> void: _confirm_delete_save(str(entry["path"]), title, remove_page), "Delete " + title)
+		UiTheme.enable_keyboard(remove)
+		actions.add_child(remove)
 
 
 func _confirm_delete_save(path: String, title: String, page: String) -> void:
@@ -893,7 +911,7 @@ func _confirm_delete_save(path: String, title: String, page: String) -> void:
 
 ## Moments of the city being played that can be gone back to.
 func _build_checkpoints_page() -> void:
-	_head("Checkpoints", "load")
+	_head("Checkpoints", "load", int(UiTheme.premium_metrics(_root.size)["panel_title"]))
 	_body.add_child(_note("Keep this moment before a big change. The game also keeps one every 10 minutes of play, the last %d of them." % SaveFiles.HISTORY_KEPT))
 	var name_edit: LineEdit = LineEdit.new()
 	name_edit.placeholder_text = "A name, for example: before the new highway"
@@ -1133,9 +1151,9 @@ func _build_ai_page() -> void:
 
 
 func _build_music_page() -> void:
-	_head("Music", "settings")
+	_head("Music", "settings", int(UiTheme.premium_metrics(_root.size)["panel_title"]))
 	var page: MusicPage = MusicPage.new()
-	_support_card(_support_scroll(), "Playback and track selection").add_child(page)
+	_support_scroll(false).add_child(page)
 	page.setup(settings, music)
 	page.changed.connect(func() -> void: settings_changed.emit(settings))
 
@@ -1228,8 +1246,9 @@ func _refresh_controls_page() -> void:
 		_show_page("controls")
 
 
-func _support_scroll() -> VBoxContainer:
-	_update_support_surface()
+func _support_scroll(use_support_surface: bool = true) -> VBoxContainer:
+	if use_support_surface:
+		_update_support_surface()
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1297,12 +1316,12 @@ func _big_button(text: String, action: Callable, primary: bool = false) -> void:
 
 
 ## The top of a page: the way back, then its name.
-func _head(title: String, back_to: String = "home") -> void:
+func _head(title: String, back_to: String = "home", title_size: int = UiTheme.FONT_DISPLAY) -> void:
 	var row: HBoxContainer = _row()
 	var back: Button = UiTheme.icon_button("back", "Back", func() -> void: _open(back_to), "Back (Esc)")
 	back.custom_minimum_size = Vector2(36, 36)
 	row.add_child(back)
-	row.add_child(UiTheme.label(title, 26))
+	row.add_child(UiTheme.label(title, title_size))
 	_gap(6)
 
 
