@@ -3724,5 +3724,205 @@
     "menu": "services",
     "text": "Modern waterfront passenger terminal linking maritime commuter routes and island transit.",
     "always_open": true
+  },
+  "cem_01_classic_lawn": {
+    "id": "cem_01_classic_lawn",
+    "name": "Classic Lawn Cemetery",
+    "category": "health",
+    "cost": 12000,
+    "upkeep": 150,
+    "radius_tiles": 16,
+    "capacity": 0,
+    "size": [
+      3,
+      3
+    ],
+    "burial_capacity": 700,
+    "bonus": 3,
+    "model": "cem_01_classic_lawn",
+    "folder": "services",
+    "menu": "services",
+    "text": "Peaceful lawn memorial providing +700 deathcare capacity with open green landscaping.",
+    "always_open": true
+  },
+  "cem_02_victorian_garden": {
+    "id": "cem_02_victorian_garden",
+    "name": "Victorian Garden Cemetery",
+    "category": "health",
+    "cost": 12000,
+    "upkeep": 150,
+    "radius_tiles": 16,
+    "capacity": 0,
+    "size": [
+      3,
+      3
+    ],
+    "burial_capacity": 750,
+    "bonus": 5,
+    "model": "cem_02_victorian_garden",
+    "folder": "services",
+    "menu": "services",
+    "text": "Historic Victorian garden cemetery with manicured grounds and serenity aura.",
+    "always_open": true
+  },
+  "cem_03_memorial_park": {
+    "id": "cem_03_memorial_park",
+    "name": "Memorial Park Cemetery",
+    "category": "health",
+    "cost": 12000,
+    "upkeep": 150,
+    "radius_tiles": 16,
+    "capacity": 0,
+    "size": [
+      3,
+      3
+    ],
+    "burial_capacity": 800,
+    "bonus": 5,
+    "model": "cem_03_memorial_park",
+    "folder": "services",
+    "menu": "services",
+    "text": "Expansive memorial park offering dignified burial space and park-like visitor calm.",
+    "always_open": true
+  },
+  "cem_04_columbarium_wall": {
+    "id": "cem_04_columbarium_wall",
+    "name": "Columbarium Wall Cemetery",
+    "category": "health",
+    "cost": 18000,
+    "upkeep": 220,
+    "radius_tiles": 18,
+    "capacity": 0,
+    "size": [
+      3,
+      3
+    ],
+    "burial_capacity": 1000,
+    "bonus": 4,
+    "model": "cem_04_columbarium_wall",
+    "folder": "services",
+    "menu": "services",
+    "text": "Modern memorial wall with compact niches providing 1,000 burial capacity.",
+    "always_open": true
+  },
+  "cem_05_forest_burial": {
+    "id": "cem_05_forest_burial",
+    "name": "Forest Burial Cemetery",
+    "category": "health",
+    "cost": 12000,
+    "upkeep": 150,
+    "radius_tiles": 16,
+    "capacity": 0,
+    "size": [
+      3,
+      3
+    ],
+    "burial_capacity": 700,
+    "bonus": 4,
+    "model": "cem_05_forest_burial",
+    "folder": "services",
+    "menu": "services",
+    "text": "Natural woodland cemetery preserving native trees and serene natural shade.",
+    "always_open": true
+  },
+  "cem_06_modern_chapel": {
+    "id": "cem_06_modern_chapel",
+    "name": "Modern Chapel Cemetery",
+    "category": "health",
+    "cost": 18000,
+    "upkeep": 220,
+    "radius_tiles": 18,
+    "capacity": 0,
+    "size": [
+      3,
+      3
+    ],
+    "burial_capacity": 900,
+    "bonus": 6,
+    "model": "cem_06_modern_chapel",
+    "folder": "services",
+    "menu": "services",
+    "text": "Contemporary architectural memorial chapel with serene ceremony hall and burial grounds.",
+    "always_open": true
+  },
+  "v15_cemetery_coastal_chapel": {
+    "id": "v15_cemetery_coastal_chapel",
+    "name": "Coastal Chapel Cemetery",
+    "category": "health",
+    "cost": 18000,
+    "upkeep": 220,
+    "radius_tiles": 18,
+    "capacity": 0,
+    "size": [
+      3,
+      3
+    ],
+    "burial_capacity": 850,
+    "bonus": 6,
+    "model": "v15_cemetery_coastal_chapel",
+    "folder": "services",
+    "menu": "services",
+    "text": "Scenic coastal memorial chapel providing peaceful remembrance by the shoreline.",
+    "always_open": true
+  },
+  "v15_cemetery_garden_meadow": {
+    "id": "v15_cemetery_garden_meadow",
+    "name": "Garden Meadow Cemetery",
+    "category": "health",
+    "cost": 12000,
+    "upkeep": 150,
+    "radius_tiles": 16,
+    "capacity": 0,
+    "size": [
+      3,
+      3
+    ],
+    "burial_capacity": 700,
+    "bonus": 5,
+    "model": "v15_cemetery_garden_meadow",
+    "folder": "services",
+    "menu": "services",
+    "text": "Wildflower meadow cemetery providing peaceful burial grounds and natural beauty.",
+    "always_open": true
+  },
+  "v15_cemetery_memorial_columbarium": {
+    "id": "v15_cemetery_memorial_columbarium",
+    "name": "Memorial Columbarium",
+    "category": "health",
+    "cost": 18000,
+    "upkeep": 220,
+    "radius_tiles": 18,
+    "capacity": 0,
+    "size": [
+      3,
+      3
+    ],
+    "burial_capacity": 950,
+    "bonus": 5,
+    "model": "v15_cemetery_memorial_columbarium",
+    "folder": "services",
+    "menu": "services",
+    "text": "Dignified marble columbarium courtyard for remembrance and urn interment.",
+    "always_open": true
+  },
+  "sc48_intercity_coach_terminal": {
+    "id": "sc48_intercity_coach_terminal",
+    "name": "Intercity Coach Terminal",
+    "category": "transit",
+    "cost": 44000,
+    "upkeep": 520,
+    "radius_tiles": 28,
+    "capacity": 800,
+    "size": [
+      5,
+      4
+    ],
+    "bonus": 15,
+    "attraction": 12,
+    "model": "sc48_intercity_coach_terminal",
+    "folder": "services",
+    "menu": "services",
+    "text": "Intercity coach hub connecting regional transit visitors, cutting road congestion.",
+    "always_open": true
   }
 }
