@@ -784,6 +784,10 @@ func _update_demand_mods() -> void:
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
 	demand_model.mod_c = policies.factor("demand_c") + services.sum_bonus("demand_c")
 	demand_model.mod_i = policies.factor("demand_i")
+	var time_mods: Dictionary = TrafficClock.demand_multipliers(self)
+	demand_model.mod_r *= float(time_mods["r"])
+	demand_model.mod_c *= float(time_mods["c"])
+	demand_model.mod_i *= float(time_mods["i"])
 	var base: Dictionary = tuning.get("limits", {}) as Dictionary
 	var routes: float = float(demand_model.trade_routes)
 	for key: String in ["homes", "shops", "offices", "industry"]:

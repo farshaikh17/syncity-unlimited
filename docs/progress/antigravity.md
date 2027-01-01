@@ -1,0 +1,16 @@
+# Antigravity progress note
+
+## Current Job
+Job 22: Time and events — seasons, weekends, rush hours and city events that change traffic and demand.
+
+## Status
+- Files connected:
+  - `data/events.json`: extended existing events (`street_festival`, `concert`, `big_match`) with traffic/demand multipliers and preferred seasons; added seasonal/citywide event profiles (`winter_market`, `summer_carnival`, `tech_expo`).
+  - `sim/city_events.gd`: added event boosts (`traffic_boost`, `demand_c_boost`, `demand_r_boost`, `demand_i_boost`), preferred-season turnout multiplier (`season_turnout_mult`), and query methods (`traffic_mult`, `demand_mods`).
+  - `sim/traffic_clock.gd`: added weekend/weekday schedule (`day_of_week`, `is_weekend`, `day_name`, `weekend_share`), seasonal multipliers (`season_traffic_mult`, `season_demand_mods`), and world-aware query methods (`share_for_world`, `is_rush_hour_for_world`, `demand_multipliers`).
+  - `sim/sim_world.gd`: wired `TrafficClock.demand_multipliers(self)` into `_update_demand_mods()`.
+  - `game/car_sampler.gd`: updated car animation traffic density to use `TrafficClock.share_for_world` when `sim_world` is present.
+  - `tests/test_time_and_events.gd`: added integration test suite covering weekday/weekend curves, rush hours, seasonal demand and traffic shifts, weekend commercial/industrial effects, event execution and decay, and save/load backward compatibility.
+- What is pushed: this commit.
+- Half done: none (Job 22 fully connected and verified).
+- Exact next step: Push branch `ag2/time-and-events` and open draft pull request to `claude/final`.
