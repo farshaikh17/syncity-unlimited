@@ -2,6 +2,7 @@ class_name Travellers
 extends RefCounted
 ## The people who cross the edge of the city, as car trips on its roads: commuters both ways, shoppers from next door and visitors
 ## to the sights. They load the roads like any other trip, show as cars, and take public transport where a line serves them.
+## Extended for JOB 21 (Tourism): includes cruise port and airport visitor gateways, gateway-to-hotel arrivals, and hotel-to-sight loops.
 
 const KIND: String = "visit"
 const CARS_PER_COMMUTER: float = 0.6
@@ -10,6 +11,7 @@ const OWN_ACCORD_OUT: float = 0.03
 const OWN_ACCORD_IN: float = 0.05
 ## A few routes stand for many people, as with deliveries.
 const ROUTES: int = 12
+const VISITOR_GATEWAYS: Array[String] = ["airport", "cruise_port", "seaport"]
 
 
 static func trips(world: SimWorld) -> Array[Dictionary]:
@@ -62,25 +64,63 @@ static func coming_in(world: SimWorld) -> float:
 	return float(mini(n, world.wide.neighbour_seekers) if world.wide.neighbour_seekers >= 0 else n)
 
 
-## Visitors drive in from the nearest road out, airport or harbour to each sight, the grander sights drawing more of them.
-static func _visitors(world: SimWorld, out: Array[Dictionary]) -> void:
-	var cars: float = float(world.specialisations.amounts.get("tourism", 0.0)) * float((world.tuning.get("traffic", {}) as Dictionary).get("cars_per_visitor", 0.25))
+## Road tiles where visitors enter the city: border roads, airports, cruise ports, seaports, and rail stations.
+static func _visitor_gateways(world: SimWorld) -> Array[Vector2i]:
 	var ways: Array[Vector2i] = Freight.ways_out(world)
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if s.has("broken") or s.has("unfinished"):
+			continue
+		if VISITOR_GATEWAYS.has(str(s["def_id"])):
+			var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
+			if at.x >= 0 and not ways.has(at):
+				ways.append(at)
+	return ways
+
+
+## Visitors travel from the nearest border road, airport or cruise port to sights and hotels,
+## and overnight hotel guests also travel between hotels and sights. TrafficSystem automatically
+## shifts eligible "visit" trips onto public transport when a transit line serves the route.
+static func _visitors(world: SimWorld, out: Array[Dictionary]) -> void:
+	var total_visitors: float = float(world.specialisations.amounts.get("tourism", 0.0))
+	var cars_per: float = float((world.tuning.get("traffic", {}) as Dictionary).get("cars_per_visitor", 0.25))
+	var cars: float = total_visitors * cars_per
+	var ways: Array[Vector2i] = _visitor_gateways(world)
 	if cars <= 0.0 or ways.is_empty():
 		return
 	var sights: Array[Dictionary] = []
-	var total: float = 0.0
+	var total_attr: float = 0.0
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		var pull: float = float(world.services.get_def(str(s["def_id"])).get("attraction", 0.0))
+		var def_id: String = str(s["def_id"])
+		var pull: float = float(world.services.get_def(def_id).get("attraction", 0.0))
 		if pull > 0.0 and not s.has("broken") and not s.has("unfinished"):
 			sights.append(s)
-			total += pull
-	for s: Dictionary in sights:
-		var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
-		if at.x >= 0:
-			var share: float = float(world.services.get_def(str(s["def_id"])).get("attraction", 0.0)) / total
-			out.append({"src": _nearest(ways, at), "dst": at, "trucks": cars * share, "kind": KIND})
+			total_attr += pull
+	var hotel_roads: Array[Vector2i] = Hotels.hotel_tiles(world)
+	var guest_ratio: float = clampf(world.specialisations.guests(world) / maxf(1.0, total_visitors), 0.0, 0.6) if not hotel_roads.is_empty() else 0.0
+	var direct_cars: float = cars * (1.0 - guest_ratio * 0.5)
+	var hotel_cars: float = cars * (guest_ratio * 0.5)
+
+	if total_attr > 0.0:
+		for s: Dictionary in sights:
+			var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
+			if at.x >= 0:
+				var share: float = float(world.services.get_def(str(s["def_id"])).get("attraction", 0.0)) / total_attr
+				var gate: Vector2i = _nearest(ways, at)
+				if gate != at:
+					out.append({"src": gate, "dst": at, "trucks": direct_cars * share, "kind": KIND})
+				if hotel_cars > 0.0:
+					var hotel_tile: Vector2i = _nearest(hotel_roads, at)
+					if hotel_tile != at:
+						out.append({"src": hotel_tile, "dst": at, "trucks": hotel_cars * share, "kind": KIND})
+
+	if hotel_cars > 0.0:
+		var per_hotel: float = hotel_cars / float(hotel_roads.size())
+		for h_tile: Vector2i in hotel_roads:
+			var gate: Vector2i = _nearest(ways, h_tile)
+			if gate != h_tile:
+				out.append({"src": gate, "dst": h_tile, "trucks": per_hotel, "kind": KIND})
 
 
 static func _gates(world: SimWorld) -> Array[Vector2i]:

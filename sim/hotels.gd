@@ -1,17 +1,23 @@
 class_name Hotels
 extends RefCounted
-## Hotels that open by themselves on shop zones: where visitors have no bed, near a sight or the airport,
+## Hotels that open by themselves on shop zones: where visitors have no bed, near a sight, the airport or the cruise port,
 ## a hotel is worth more than one more shop or office, and takes the plot.
+## Extended for JOB 21 (Tourism): recognizes cruise_port and airport as hotel magnets and exposes hotel road tiles for visitor routing.
 
-const NEAR: int = 16 # tiles from a sight or the airport
+const NEAR: int = 16 # tiles from a sight, the airport or the cruise port
 const WANTED: float = 30.0 # beds missing before anyone builds
+const GATEWAYS: Array[String] = ["airport", "cruise_port"]
 
 
-## True where a sight or the airport is close by.
+## True where a sight, the airport, or the cruise port is close by.
 static func near_sight(world: SimWorld, tile: Vector2i) -> bool:
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if s.has("unfinished") or float(world.services.get_def(str(s["def_id"])).get("attraction", 0.0)) <= 0.0:
+		if s.has("unfinished") or s.has("broken"):
+			continue
+		var def_id: String = str(s["def_id"])
+		var attr: float = float(world.services.get_def(def_id).get("attraction", 0.0))
+		if attr <= 0.0 and not GATEWAYS.has(def_id):
 			continue
 		var from: Vector2i = s["origin"] as Vector2i
 		var to: Vector2i = from + (s["size"] as Vector2i) - Vector2i.ONE
@@ -19,6 +25,34 @@ static func near_sight(world: SimWorld, tile: Vector2i) -> bool:
 		if off.length_squared() <= NEAR * NEAR:
 			return true
 	return false
+
+
+## Road tiles beside every active hotel (both plopped landmark hotels and zoned commercial hotels).
+static func hotel_tiles(world: SimWorld) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if s.has("unfinished") or s.has("broken"):
+			continue
+		var beds: float = float(world.services.get_def(str(s["def_id"])).get("hotel_beds", 0.0))
+		if beds <= 0.0:
+			continue
+		var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
+		if at.x >= 0 and not out.has(at):
+			out.append(at)
+	var ids: Array = world.buildings.keys()
+	ids.sort()
+	for bid_v: Variant in ids:
+		var b: Dictionary = world.buildings[int(bid_v)] as Dictionary
+		if bool(b.get("abandoned", false)) or int(b.get("zone_cat", 0)) != Zones.Category.COMMERCIAL:
+			continue
+		var beds: float = float(world.building_registry.get_def(str(b["def_id"])).get("hotel_beds", 0.0))
+		if beds <= 0.0:
+			continue
+		var at: Vector2i = world.road_graph.nearest_road_tile(b["origin"] as Vector2i)
+		if at.x >= 0 and not out.has(at):
+			out.append(at)
+	return out
 
 
 ## Opens a hotel on this shop plot if one is wanted there. Returns true when it did.
