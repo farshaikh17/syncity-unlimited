@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/in_shop_003_near_19.jpg-4da272b5bb4f29ed039d7
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

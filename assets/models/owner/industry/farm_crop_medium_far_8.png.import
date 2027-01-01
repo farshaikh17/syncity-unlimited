@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/farm_crop_medium_far_8.png-c75e1897e8dbb8a349
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/farm_vineyard_02_near_22.jpg-009f5a6ca876c4f0
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

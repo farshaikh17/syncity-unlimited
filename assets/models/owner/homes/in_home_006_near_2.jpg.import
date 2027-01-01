@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/in_home_006_near_2.jpg-b3f4b2936d7e2a2d150672
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

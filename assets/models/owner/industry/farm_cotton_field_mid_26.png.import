@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/farm_cotton_field_mid_26.png-2c60088db2a8fa6b
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

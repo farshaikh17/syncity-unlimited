@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/farm_coconut_grove_mid_23.png-1e73bbe2a969b08
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

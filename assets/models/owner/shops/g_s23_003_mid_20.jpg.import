@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/g_s23_003_mid_20.jpg-4e6d8dc839848d18a828ddec
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

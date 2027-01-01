@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/farm_mustard_field_near_60.png-67b48ce3bf2d22
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

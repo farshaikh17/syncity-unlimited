@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/farm_vegetable_05_near_18.jpg-1d2a3259be1bd22
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

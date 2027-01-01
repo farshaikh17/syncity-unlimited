@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/farm_poultry_farm_mid_8.png-c171ece9bd44b99b3
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

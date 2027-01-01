@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/corner_home_20_near_7.jpg-5616a67c7599306e5e9
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/farm_corn_v2_near_21.png-0a3b5f16ba87480a3dd9
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

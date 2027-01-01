@@ -18,8 +18,8 @@ dest_files=["res://.godot/imported/g_s32_004_near_19.jpg-21df9a9216d4abef5c11b1a
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
