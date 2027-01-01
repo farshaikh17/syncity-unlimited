@@ -55,7 +55,7 @@ All pass on 1 January.
 |---|---|
 | 1. The Windows build opened and played on a real Windows machine | OpenCode chat 1 |
 | 2. The first ten minutes in one go on an empty region plot, in the running game | Sakshi's Claude |
-| 3. A farming-only town and an industry-only town, played until they work or fail | Sakshi's Claude |
+| 3. A farming-only town and an industry-only town, played until they work or fail | Sakshi's Claude (farming: build chat) |
 | 4. Spending down to nothing and into bankruptcy in the running game | Sakshi's Claude |
 | 5. Random clicking and every tool on every kind of tile, including water, hills and edges (T5) | Sakshi's Claude |
 | 6. Big zones with small streets dragged over water, slopes, old roads and region edges, seen in the game | Road building thread |
@@ -63,7 +63,7 @@ All pass on 1 January.
 | 8. Every screen at 1366x768 and 1920x1080: nothing cut off | OpenCode chat 1 |
 | 9. Every connected model loaded one by one, with failures listed | OpenCode chat 2 |
 | 10. People, cars, smoke and farm animals moving when zoomed in | Animated models thread |
-| 11. Building work visibly moving on a site | Gemini Worker 3 makes the kit; nobody yet puts it in the game |
+| 11. Building work visibly moving on a site | Gemini Worker 3 makes the kit; the "new models" thread puts it in the game |
 | 12. Frame rate on the laptop with a big city (not a condition for the next version) | OpenCode chat 1 |
 
 ## After a test
