@@ -148,6 +148,7 @@ jobs:
         if: steps.import.outputs.new == 'true'
         run: |
           git diff --name-only -z -- '*.import' | xargs -0 -r git checkout -q --
+          python3 tools/model_import/drop_stray_textures.py . /tmp/ids.txt /tmp/changed.txt
           python3 tools/model_import/set_bc7.py .
           find . -name '*.uid' -newer /tmp/import.txt -not -path './_drive/*' -not -path './.git/*' -delete || true
           git rev-parse HEAD > /tmp/base.txt
