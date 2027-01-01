@@ -1,5 +1,22 @@
 # Sakshi's Claude list: finish the combined version
 
+## NEW (1 January, evening): play the first hour. This wins over anything below.
+Work on branch `claude/first-hour`, started from `claude/final`, with one draft pull request into `claude/final`. Play the first hour as a new player and fix what breaks, each fix with a test. Also do the jobs below, moved from `docs/CHATGPT-LIST-2.md`. Check `claude/final` first; if something is already done, mark it done. **Do not style screens:** the two ChatGPT chats own how screens look. Never weaken or delete a test. Music (S3) was fixed but nobody has heard it: listen while you play.
+
+S2. Sample cities: ready-to-play finished cities that load from the New City screen, one small, one medium, one large, built by the game's own rules.
+S4. From `docs/PLAYTEST-2.md`, two technical faults are left: 5 (the view or panel turns when a new road is made) and 23. Faults 1 to 4, 6, 31 and 32 were seen fixed in code (`docs/TECHNICAL-FINISH.md` on `claude/final`).
+9. City start repair (pull request 626, already in `claude/final`; fix what is still wrong there): a new city left alone for 24 months keeps its money; the starting highway looks like a highway and, with the railway, avoids lakes and beaches; the guide does not count the starting road; fix `tests/test_border_isolation.gd` line 68.
+10. (The six kinds can already be chosen in `claude/final`; check their models show.) Kinds of farm: wheat, vegetable, rice paddy, orchard, vineyard, dairy, chosen when placing and changeable later. Models come in `assets/models/owner/farms` as `farm_TYPE_PIECE_near.glb`.
+T3. Settings changes and first load never freeze the game: measure and fix the longest stalls. Chat 2 owns the loading screen (L25).
+T5. Random input test: every tool used on every kind of tile without errors.
+T6. Every button and menu item that does nothing: list them and fix those that are not menu design. Do this with L26, once (both yours).
+T8. Undo and redo for every tool, with tests.
+T9. Keyboard, mouse and camera faults: stuck keys, clicks passing through panels, camera going under ground.
+T10. Sound faults: missing, doubled or looping sounds; volume settings obeyed.
+L26. Wire every approved screen's buttons to real actions; list any button that does nothing.
+Part 2. Remove every level and unlock gate, so all buildings, roads and tools are available from the start; update the tests to match. None of it is done yet. Leave the unlock line in `tools/model_import/import_models.py` to Sakshi's Claude.
+
+
 **31 December, night: your current task is the one-off prompt Safar pastes from the board** (finish combining, speed, pedestrian streets, full tests, Windows game, handoff note in docs/HANDOFF-FINISH.md). Where this list differs, the prompt wins.
 
 **Every model in every city: DONE on 1 January by a Claude thread (pull requests 770 and 771 into `claude/final`). Do not redo it.** The 200-model limit is gone, detail meshes load when a building comes close (at most 200 models at once), and the 434 new models are in. Part of your speed work: measure video memory, draw calls and frame rate in a big city, and the Windows build time and size, none of which were measured after this change. The automatic model import does not set BC7 on textures of 512 px and up; set it after each new batch, or add that step to the import.
