@@ -222,11 +222,11 @@ func _run() -> void:
 	await _wait(3)
 	await _drag(from + dir * 13 - side * 1, from + dir * 15 - side * 3)
 	await _shot("06-zoned")
-	await _place_card("Utilities", "Coal Plant", from + dir * 5 + side * 5)
-	await _place_card("Utilities", "Water Tower", from + dir * 10 + side * 5)
-	await _place_card("Services", "Police Station", from + dir * 15 + side * 5)
-	await _place_card("Services", "Fire Station", from + dir * 15 - side * 5)
-	await _place_card("Parks", "Park", from + dir * 10 - side * 5)
+	await _place_card("Utilities", "Coal Plant", _spot("coal_plant", from, dir, side))
+	await _place_card("Utilities", "Water Tower", _spot("water_tower", from, dir, side))
+	await _place_card("Services", "Police Station", _spot("police_station", from, dir, side))
+	await _place_card("Services", "Fire Station", _spot("fire_station", from, dir, side))
+	await _place_card("Parks", "Park", _spot("park", from, dir, side))
 	await _shot("07-power-water")
 	_say("funds now %d; days to run" % _world.funds)
 	for m: int in range(6):
@@ -255,6 +255,17 @@ func _run() -> void:
 	_say("reloaded: same city %s, people %d vs %d" % [str(again != null and again.city_name == _world.city_name), again.demand_model.pop_total if again != null else -1, people])
 	await _shot("12-reloaded")
 	quit()
+
+
+## A free tile for a building, close to the street, the way a person looks for a spot beside the road.
+func _spot(id: String, from: Vector2i, dir: Vector2i, side: Vector2i) -> Vector2i:
+	for i: int in range(2, 17):
+		for s: int in [-8, 5, -10, 7, -6, 4]:
+			var t: Vector2i = from + dir * i + side * s
+			if _world.get_placement_problem(id, t) == "":
+				return t
+	_say("no free spot found for %s" % id)
+	return from + dir * 8 + side * 8
 
 
 func _place_card(category: String, label: String, tile: Vector2i) -> void:
