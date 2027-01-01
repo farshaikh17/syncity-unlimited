@@ -70,6 +70,7 @@ var _result_note: Label
 var _page_title: Label
 var _amount_bars: Dictionary = {} # row name -> AmountBar
 var _tax_income_labels: Array[Label] = []
+var _utility_box: VBoxContainer
 var _dept_rows: Dictionary = {} # department -> {"slider", "cost", "pct"}
 var _loan_box: VBoxContainer
 var _rules_box: VBoxContainer
@@ -211,7 +212,27 @@ func _show_result(net: int) -> void:
 
 # ------------------------------------------------------------------ departments
 
+func _refresh_utility_report() -> void:
+	for c: Node in _utility_box.get_children():
+		_utility_box.remove_child(c)
+		c.queue_free()
+	var rep: Dictionary = UtilityReport.describe(_sim_world)
+	_utility_box.add_child(UiTheme.label("Power, water, sewage and air", UiTheme.FONT_EMPHASIS, UiTheme.GOOD if bool(rep["ok"]) else UiTheme.BAD))
+	for row_v: Variant in rep["rows"]:
+		var r: Dictionary = row_v as Dictionary
+		var line: String = "%s: OK" % r["label"]
+		if str(r["id"]) in ["power", "water", "sewage"] and (int(r["supply"]) > 0 or int(r["use"]) > 0):
+			line = "%s: %d made, %d used" % [r["label"], int(r["supply"]), int(r["use"])] if str(r["id"]) != "sewage" else "%s: %d treated, %d made" % [r["label"], int(r["supply"]), int(r["use"])]
+		if bool(r["short"]):
+			line = "%s: SHORT. %s" % [r["label"], " ".join(PackedStringArray(r["reasons"]))]
+		_utility_box.add_child(_wrapped(line, UiTheme.BAD if bool(r["short"]) else UiTheme.MUTED))
+		if bool(r["short"]) and not str(r["fix"]).is_empty():
+			_utility_box.add_child(_wrapped("What to do: " + str(r["fix"]), UiTheme.WARN))
+	_utility_box.add_child(HSeparator.new())
+
+
 func _refresh_departments() -> void:
+	_refresh_utility_report()
 	var b: BudgetSystem = _sim_world.budget
 	for d: String in BudgetSystem.DEPARTMENTS:
 		var row: Dictionary = _dept_rows[d] as Dictionary
@@ -1149,6 +1170,8 @@ func _gap(height: int) -> Control:
 
 
 func _build_departments(page: VBoxContainer) -> void:
+	_utility_box = VBoxContainer.new()
+	page.add_child(_utility_box)
 	page.add_child(_wrapped("How much to spend on each department. Less money saves cash but weakens the service. More money makes it work a little better.", UiTheme.MUTED))
 	for d: String in BudgetSystem.DEPARTMENTS:
 		page.add_child(_gap(2))

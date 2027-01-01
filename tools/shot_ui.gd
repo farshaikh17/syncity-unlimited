@@ -55,6 +55,16 @@ func _go() -> void:
 		var w2: SimWorld = main.get("sim_world") as SimWorld
 		w2.command_bus.take_loan(BudgetSystem.LOAN_SIZES[0])
 		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(int(page.substr(4)))
+	elif page == "utilities":
+		menu.close()
+		var wu: SimWorld = main.get("sim_world") as SimWorld
+		wu.cheats.unlimited_power = false
+		for b_v: Variant in wu.buildings.values():
+			(b_v as Dictionary)["has_power"] = false
+		wu.civics.sewage_warning = true
+		wu.civics.sewage_made = 2000.0
+		wu.civics.sewage_capacity = 1600.0
+		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(1)
 	elif page.begins_with("graphs"):
 		menu.close()
 		var w3: SimWorld = main.get("sim_world") as SimWorld
