@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cdio4f6eiji4g"
-path="res://.godot/imported/l4_15_civic_fire_watch_tower_near_34.png-39c1759c62219195b8aa22bdd510def5.ctex"
+path.bptc="res://.godot/imported/l4_15_civic_fire_watch_tower_near_34.png-39c1759c62219195b8aa22bdd510def5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "135f831b24c83767e495fc1717466f42"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_15_civic_fire_watch_tower_near_34.png"
-dest_files=["res://.godot/imported/l4_15_civic_fire_watch_tower_near_34.png-39c1759c62219195b8aa22bdd510def5.ctex"]
+dest_files=["res://.godot/imported/l4_15_civic_fire_watch_tower_near_34.png-39c1759c62219195b8aa22bdd510def5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

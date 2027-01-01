@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1w2w0ol7ldso"
-path="res://.godot/imported/indian_03_saree_emporium_near_4.png-890a942b782a13b11ca7c998c991e37e.ctex"
+path.bptc="res://.godot/imported/indian_03_saree_emporium_near_4.png-890a942b782a13b11ca7c998c991e37e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "08ea97b105253b9d0e110eea6dfbabac"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/indian_03_saree_emporium_near_4.png"
-dest_files=["res://.godot/imported/indian_03_saree_emporium_near_4.png-890a942b782a13b11ca7c998c991e37e.ctex"]
+dest_files=["res://.godot/imported/indian_03_saree_emporium_near_4.png-890a942b782a13b11ca7c998c991e37e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

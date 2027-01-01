@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4dlfu83rh5s8"
-path="res://.godot/imported/farm_goat_sheep_v2_near_36.png-9802ed7c484b0d02611461d88abc9883.ctex"
+path.bptc="res://.godot/imported/farm_goat_sheep_v2_near_36.png-9802ed7c484b0d02611461d88abc9883.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b698bc3480d460a04553c8fcd9eb6fbc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_goat_sheep_v2_near_36.png"
-dest_files=["res://.godot/imported/farm_goat_sheep_v2_near_36.png-9802ed7c484b0d02611461d88abc9883.ctex"]
+dest_files=["res://.godot/imported/farm_goat_sheep_v2_near_36.png-9802ed7c484b0d02611461d88abc9883.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

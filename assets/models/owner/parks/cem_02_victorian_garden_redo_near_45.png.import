@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c31twn5ucvfrn"
-path="res://.godot/imported/cem_02_victorian_garden_redo_near_45.png-f44a1a2ceb2609001f2e567aa3dac549.ctex"
+path.bptc="res://.godot/imported/cem_02_victorian_garden_redo_near_45.png-f44a1a2ceb2609001f2e567aa3dac549.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "88f109d35dfbfd1c9286d05cd8827a79"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/cem_02_victorian_garden_redo_near_45.png"
-dest_files=["res://.godot/imported/cem_02_victorian_garden_redo_near_45.png-f44a1a2ceb2609001f2e567aa3dac549.ctex"]
+dest_files=["res://.godot/imported/cem_02_victorian_garden_redo_near_45.png-f44a1a2ceb2609001f2e567aa3dac549.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

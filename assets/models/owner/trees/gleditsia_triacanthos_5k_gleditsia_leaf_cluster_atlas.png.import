@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brbcxtdkapirt"
-path="res://.godot/imported/gleditsia_triacanthos_5k_gleditsia_leaf_cluster_atlas.png-2e3faae92516b57a5ee2efc6e56a53af.ctex"
+path.bptc="res://.godot/imported/gleditsia_triacanthos_5k_gleditsia_leaf_cluster_atlas.png-2e3faae92516b57a5ee2efc6e56a53af.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1c62a05baa66e59278c7b28baa4cdca0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/trees/gleditsia_triacanthos_5k_gleditsia_leaf_cluster_atlas.png"
-dest_files=["res://.godot/imported/gleditsia_triacanthos_5k_gleditsia_leaf_cluster_atlas.png-2e3faae92516b57a5ee2efc6e56a53af.ctex"]
+dest_files=["res://.godot/imported/gleditsia_triacanthos_5k_gleditsia_leaf_cluster_atlas.png-2e3faae92516b57a5ee2efc6e56a53af.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c066ythvtvvjc"
-path="res://.godot/imported/v15_nightlife_beach_club_deck_mid_21.png-e5c51bfc08655bdcff2195c3547985bb.ctex"
+path.bptc="res://.godot/imported/v15_nightlife_beach_club_deck_mid_21.png-e5c51bfc08655bdcff2195c3547985bb.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b4dea3d3c1cbeabb748c232f96b286c8"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/v15_nightlife_beach_club_deck_mid_21.png"
-dest_files=["res://.godot/imported/v15_nightlife_beach_club_deck_mid_21.png-e5c51bfc08655bdcff2195c3547985bb.ctex"]
+dest_files=["res://.godot/imported/v15_nightlife_beach_club_deck_mid_21.png-e5c51bfc08655bdcff2195c3547985bb.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

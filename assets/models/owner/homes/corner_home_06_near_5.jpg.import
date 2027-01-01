@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://uu2l36avq7tj"
-path="res://.godot/imported/corner_home_06_near_5.jpg-92c7754803ad2243985459176725ce30.ctex"
+path.bptc="res://.godot/imported/corner_home_06_near_5.jpg-92c7754803ad2243985459176725ce30.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e63986b33960c3e89c71812138f1f611"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/homes/corner_home_06_near_5.jpg"
-dest_files=["res://.godot/imported/corner_home_06_near_5.jpg-92c7754803ad2243985459176725ce30.ctex"]
+dest_files=["res://.godot/imported/corner_home_06_near_5.jpg-92c7754803ad2243985459176725ce30.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

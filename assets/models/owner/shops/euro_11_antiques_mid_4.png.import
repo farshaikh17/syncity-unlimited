@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://k7xc75wl3lwy"
-path="res://.godot/imported/euro_11_antiques_mid_4.png-571d4b147e5e29d27ee4d9bd5c853fa6.ctex"
+path.bptc="res://.godot/imported/euro_11_antiques_mid_4.png-571d4b147e5e29d27ee4d9bd5c853fa6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c0751db17d95bfe0e84c1b8286b098e7"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_11_antiques_mid_4.png"
-dest_files=["res://.godot/imported/euro_11_antiques_mid_4.png-571d4b147e5e29d27ee4d9bd5c853fa6.ctex"]
+dest_files=["res://.godot/imported/euro_11_antiques_mid_4.png-571d4b147e5e29d27ee4d9bd5c853fa6.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

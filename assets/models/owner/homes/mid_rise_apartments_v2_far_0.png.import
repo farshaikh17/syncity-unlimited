@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bk04p7jgxxjp8"
-path="res://.godot/imported/mid_rise_apartments_v2_far_0.png-2d4473157fbc256a6678d1a13e7ce927.ctex"
+path.bptc="res://.godot/imported/mid_rise_apartments_v2_far_0.png-2d4473157fbc256a6678d1a13e7ce927.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b575c4ce63d1acc8c5908938aac1dd49"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/homes/mid_rise_apartments_v2_far_0.png"
-dest_files=["res://.godot/imported/mid_rise_apartments_v2_far_0.png-2d4473157fbc256a6678d1a13e7ce927.ctex"]
+dest_files=["res://.godot/imported/mid_rise_apartments_v2_far_0.png-2d4473157fbc256a6678d1a13e7ce927.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

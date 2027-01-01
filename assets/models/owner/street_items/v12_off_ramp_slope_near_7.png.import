@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqnl3ybgq2tq8"
-path="res://.godot/imported/v12_off_ramp_slope_near_7.png-cdf451c1a8f2a4f4a5d51d1f1fb596d8.ctex"
+path.bptc="res://.godot/imported/v12_off_ramp_slope_near_7.png-cdf451c1a8f2a4f4a5d51d1f1fb596d8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8a0be93b4fc29d1dc8923052e46a4cfb"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/v12_off_ramp_slope_near_7.png"
-dest_files=["res://.godot/imported/v12_off_ramp_slope_near_7.png-cdf451c1a8f2a4f4a5d51d1f1fb596d8.ctex"]
+dest_files=["res://.godot/imported/v12_off_ramp_slope_near_7.png-cdf451c1a8f2a4f4a5d51d1f1fb596d8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

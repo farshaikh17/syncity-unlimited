@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dton43dmnnv0o"
-path="res://.godot/imported/v12_straight_flyover_span_mid_9.png-2a3f860dcb250045ec2be07480afa7e6.ctex"
+path.bptc="res://.godot/imported/v12_straight_flyover_span_mid_9.png-2a3f860dcb250045ec2be07480afa7e6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d45e0eb727a8b7e767c5e3a1226c4644"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/v12_straight_flyover_span_mid_9.png"
-dest_files=["res://.godot/imported/v12_straight_flyover_span_mid_9.png-2a3f860dcb250045ec2be07480afa7e6.ctex"]
+dest_files=["res://.godot/imported/v12_straight_flyover_span_mid_9.png-2a3f860dcb250045ec2be07480afa7e6.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

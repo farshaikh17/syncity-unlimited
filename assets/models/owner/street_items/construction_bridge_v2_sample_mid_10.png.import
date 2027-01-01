@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpusueyuennu2"
-path="res://.godot/imported/construction_bridge_v2_sample_mid_10.png-f168981c8080ea24ae8f721f4712d3bc.ctex"
+path.bptc="res://.godot/imported/construction_bridge_v2_sample_mid_10.png-f168981c8080ea24ae8f721f4712d3bc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "52373c70b72e5a87d1c30b49c20087dc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/construction_bridge_v2_sample_mid_10.png"
-dest_files=["res://.godot/imported/construction_bridge_v2_sample_mid_10.png-f168981c8080ea24ae8f721f4712d3bc.ctex"]
+dest_files=["res://.godot/imported/construction_bridge_v2_sample_mid_10.png-f168981c8080ea24ae8f721f4712d3bc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

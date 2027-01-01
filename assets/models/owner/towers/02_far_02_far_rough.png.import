@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5r5lud86vbqu"
-path="res://.godot/imported/02_far_02_far_rough.png-d35407efdd6f544f4b3e6b05763d5a95.ctex"
+path.bptc="res://.godot/imported/02_far_02_far_rough.png-d35407efdd6f544f4b3e6b05763d5a95.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1e7820ed700d4366ddcb4b7f8ff5311a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/02_far_02_far_rough.png"
-dest_files=["res://.godot/imported/02_far_02_far_rough.png-d35407efdd6f544f4b3e6b05763d5a95.ctex"]
+dest_files=["res://.godot/imported/02_far_02_far_rough.png-d35407efdd6f544f4b3e6b05763d5a95.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

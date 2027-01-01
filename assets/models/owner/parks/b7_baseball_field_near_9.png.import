@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dht73kcyf35ju"
-path="res://.godot/imported/b7_baseball_field_near_9.png-d65ce1265c2fd6ce6f0321d073cb3d34.ctex"
+path.bptc="res://.godot/imported/b7_baseball_field_near_9.png-d65ce1265c2fd6ce6f0321d073cb3d34.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c95b3a7cf449759f83f3f3587d2c22b0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/b7_baseball_field_near_9.png"
-dest_files=["res://.godot/imported/b7_baseball_field_near_9.png-d65ce1265c2fd6ce6f0321d073cb3d34.ctex"]
+dest_files=["res://.godot/imported/b7_baseball_field_near_9.png-d65ce1265c2fd6ce6f0321d073cb3d34.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

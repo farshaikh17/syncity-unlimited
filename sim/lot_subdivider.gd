@@ -75,6 +75,8 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 	var bounds: Rect2i = Rect2i(0, 0, width, height)
 	var scan_rect: Rect2i = changed_rect.grow(4).intersection(bounds)
 	var removed_buildings: Array[int] = []
+	# Empty lots that reach out of the scanned area are cleared too, so the land they leave behind must be looked at again as well.
+	var rescan: Rect2i = scan_rect
 
 	# Validate existing lots and clear empty lots in scan_rect so they pack cleanly.
 	for lid: int in _lots_near(scan_rect):
@@ -101,6 +103,7 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 			if bid >= 0:
 				removed_buildings.append(bid)
 			_erase_lot(lid)
+			rescan = rescan.merge(lot_rect.intersection(bounds))
 		elif not road_graph.has_road(lot["road_tile"] as Vector2i):
 			_face_another_road(lot, lot_rect, road_graph)
 		elif lot.has("walk_front"):
@@ -111,8 +114,8 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 				lot["road_tile"] = now
 
 	# Greedily subdivide unassigned tiles adjacent to roads into 1x1..4x4 lots.
-	for y: int in range(scan_rect.position.y, scan_rect.end.y):
-		for x: int in range(scan_rect.position.x, scan_rect.end.x):
+	for y: int in range(rescan.position.y, rescan.end.y):
+		for x: int in range(rescan.position.x, rescan.end.x):
 			var t: Vector2i = Vector2i(x, y)
 			if tile_to_lot[y * width + x] >= 0:
 				continue
@@ -130,7 +133,7 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 					front = door
 					door = _road_for(door, road_graph)
 				_create_lot(best_rect, z_type, door, road_dir, front)
-	update_yards(scan_rect.grow(YARD_DEPTH), zone_layer, road_graph, terrain)
+	update_yards(rescan.grow(YARD_DEPTH), zone_layer, road_graph, terrain)
 	return removed_buildings
 
 

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dn44o3orcvxw0"
-path="res://.godot/imported/l5_52_sign_v1_monopole_billboard_near_11.png-9ef5f02b8f0dc33219e8edb334b8011b.ctex"
+path.bptc="res://.godot/imported/l5_52_sign_v1_monopole_billboard_near_11.png-9ef5f02b8f0dc33219e8edb334b8011b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d8cf12bcfb14e3bc5a4c577e28e08323"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/l5_52_sign_v1_monopole_billboard_near_11.png"
-dest_files=["res://.godot/imported/l5_52_sign_v1_monopole_billboard_near_11.png-9ef5f02b8f0dc33219e8edb334b8011b.ctex"]
+dest_files=["res://.godot/imported/l5_52_sign_v1_monopole_billboard_near_11.png-9ef5f02b8f0dc33219e8edb334b8011b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

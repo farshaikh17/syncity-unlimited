@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dg4khg0o1if7v"
-path="res://.godot/imported/farm_equipment_yard_v2_near_3.png-5c9b0ac0a28b3c1b2cdf439cfa17a96b.ctex"
+path.bptc="res://.godot/imported/farm_equipment_yard_v2_near_3.png-5c9b0ac0a28b3c1b2cdf439cfa17a96b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ec07ba3956fddcfe3f5197513eef0b59"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_equipment_yard_v2_near_3.png"
-dest_files=["res://.godot/imported/farm_equipment_yard_v2_near_3.png-5c9b0ac0a28b3c1b2cdf439cfa17a96b.ctex"]
+dest_files=["res://.godot/imported/farm_equipment_yard_v2_near_3.png-5c9b0ac0a28b3c1b2cdf439cfa17a96b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

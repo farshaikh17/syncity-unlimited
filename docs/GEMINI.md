@@ -1,5 +1,7 @@
 # Gemini's queue
 
+**Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.**
+
 One list for Gemini chats and a scheduled Gemini run. No pasted prompt is needed: read this and work.
 
 ## Rules

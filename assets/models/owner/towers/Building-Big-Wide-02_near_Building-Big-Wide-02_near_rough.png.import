@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c227wpt0y07mf"
-path="res://.godot/imported/Building-Big-Wide-02_near_Building-Big-Wide-02_near_rough.png-e6825281bf9c48bad99fb496f556aa55.ctex"
+path.bptc="res://.godot/imported/Building-Big-Wide-02_near_Building-Big-Wide-02_near_rough.png-e6825281bf9c48bad99fb496f556aa55.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "885d038064b0e8a8f0cc7e04ff509f1b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/Building-Big-Wide-02_near_Building-Big-Wide-02_near_rough.png"
-dest_files=["res://.godot/imported/Building-Big-Wide-02_near_Building-Big-Wide-02_near_rough.png-e6825281bf9c48bad99fb496f556aa55.ctex"]
+dest_files=["res://.godot/imported/Building-Big-Wide-02_near_Building-Big-Wide-02_near_rough.png-e6825281bf9c48bad99fb496f556aa55.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gyrmvglwbura"
-path="res://.godot/imported/logistics_depots_v2_crossdock_far_0.png-58b34e266d624c5ddf91302a1b3a8ebf.ctex"
+path.bptc="res://.godot/imported/logistics_depots_v2_crossdock_far_0.png-58b34e266d624c5ddf91302a1b3a8ebf.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "aedd5f6bbaca615306d16020ce441d8c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/logistics_depots_v2_crossdock_far_0.png"
-dest_files=["res://.godot/imported/logistics_depots_v2_crossdock_far_0.png-58b34e266d624c5ddf91302a1b3a8ebf.ctex"]
+dest_files=["res://.godot/imported/logistics_depots_v2_crossdock_far_0.png-58b34e266d624c5ddf91302a1b3a8ebf.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

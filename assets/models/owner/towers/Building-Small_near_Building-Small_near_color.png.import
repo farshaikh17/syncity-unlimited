@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bedhf5timrloy"
-path="res://.godot/imported/Building-Small_near_Building-Small_near_color.png-093c4052e3b1431036bc1f0034a83990.ctex"
+path.bptc="res://.godot/imported/Building-Small_near_Building-Small_near_color.png-093c4052e3b1431036bc1f0034a83990.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "decdc4055c1e0ab444a13f78521766dc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/Building-Small_near_Building-Small_near_color.png"
-dest_files=["res://.godot/imported/Building-Small_near_Building-Small_near_color.png-093c4052e3b1431036bc1f0034a83990.ctex"]
+dest_files=["res://.godot/imported/Building-Small_near_Building-Small_near_color.png-093c4052e3b1431036bc1f0034a83990.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

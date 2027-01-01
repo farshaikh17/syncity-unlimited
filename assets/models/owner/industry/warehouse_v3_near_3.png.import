@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c37sqa5ijjai6"
-path="res://.godot/imported/warehouse_v3_near_3.png-2c71f227a29957a4d8c0e8e3ef4b5a68.ctex"
+path.bptc="res://.godot/imported/warehouse_v3_near_3.png-2c71f227a29957a4d8c0e8e3ef4b5a68.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "dceb404f99d09ff44c920e9ffe752e2b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/warehouse_v3_near_3.png"
-dest_files=["res://.godot/imported/warehouse_v3_near_3.png-2c71f227a29957a4d8c0e8e3ef4b5a68.ctex"]
+dest_files=["res://.godot/imported/warehouse_v3_near_3.png-2c71f227a29957a4d8c0e8e3ef4b5a68.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

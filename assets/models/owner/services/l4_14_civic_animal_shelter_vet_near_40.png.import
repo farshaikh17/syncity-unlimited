@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bh6ce0n86vkoj"
-path="res://.godot/imported/l4_14_civic_animal_shelter_vet_near_40.png-65a211b876d20908c3aad30fceb02cc5.ctex"
+path.bptc="res://.godot/imported/l4_14_civic_animal_shelter_vet_near_40.png-65a211b876d20908c3aad30fceb02cc5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f08f3390f74389753ecc12aaa0239826"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_14_civic_animal_shelter_vet_near_40.png"
-dest_files=["res://.godot/imported/l4_14_civic_animal_shelter_vet_near_40.png-65a211b876d20908c3aad30fceb02cc5.ctex"]
+dest_files=["res://.godot/imported/l4_14_civic_animal_shelter_vet_near_40.png-65a211b876d20908c3aad30fceb02cc5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

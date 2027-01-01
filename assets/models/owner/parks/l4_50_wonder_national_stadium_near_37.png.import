@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwty2r27h2o10"
-path="res://.godot/imported/l4_50_wonder_national_stadium_near_37.png-964d600645a679fc5cda7881749c28a0.ctex"
+path.bptc="res://.godot/imported/l4_50_wonder_national_stadium_near_37.png-964d600645a679fc5cda7881749c28a0.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1d8f3a84ee8612b32ec885c5ec2d1edc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/l4_50_wonder_national_stadium_near_37.png"
-dest_files=["res://.godot/imported/l4_50_wonder_national_stadium_near_37.png-964d600645a679fc5cda7881749c28a0.ctex"]
+dest_files=["res://.godot/imported/l4_50_wonder_national_stadium_near_37.png-964d600645a679fc5cda7881749c28a0.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

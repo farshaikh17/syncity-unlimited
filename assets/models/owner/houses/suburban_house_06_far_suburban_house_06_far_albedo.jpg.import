@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bv0srqm6hnk8a"
-path="res://.godot/imported/suburban_house_06_far_suburban_house_06_far_albedo.jpg-a9e3dca683bb0c3b9b9978bb37bcd4b5.ctex"
+path.bptc="res://.godot/imported/suburban_house_06_far_suburban_house_06_far_albedo.jpg-a9e3dca683bb0c3b9b9978bb37bcd4b5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "50cfe8e555d316597f746e3e5aae56a5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/houses/suburban_house_06_far_suburban_house_06_far_albedo.jpg"
-dest_files=["res://.godot/imported/suburban_house_06_far_suburban_house_06_far_albedo.jpg-a9e3dca683bb0c3b9b9978bb37bcd4b5.ctex"]
+dest_files=["res://.godot/imported/suburban_house_06_far_suburban_house_06_far_albedo.jpg-a9e3dca683bb0c3b9b9978bb37bcd4b5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

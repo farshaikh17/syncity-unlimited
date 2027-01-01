@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rva3ag23qyuu"
-path="res://.godot/imported/shipyard_propulsion_mid_32.png-d0565ce5b5d676d153b0ff4253095f01.ctex"
+path.bptc="res://.godot/imported/shipyard_propulsion_mid_32.png-d0565ce5b5d676d153b0ff4253095f01.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "aeaf12e819019f694eeaa8ad80b695dc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/shipyard_propulsion_mid_32.png"
-dest_files=["res://.godot/imported/shipyard_propulsion_mid_32.png-d0565ce5b5d676d153b0ff4253095f01.ctex"]
+dest_files=["res://.godot/imported/shipyard_propulsion_mid_32.png-d0565ce5b5d676d153b0ff4253095f01.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

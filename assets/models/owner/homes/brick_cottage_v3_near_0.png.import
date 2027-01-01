@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://djvab7vgrb6h5"
-path="res://.godot/imported/brick_cottage_v3_near_0.png-aed7f91ddbb41b86a6804ebd96da69ca.ctex"
+path.bptc="res://.godot/imported/brick_cottage_v3_near_0.png-aed7f91ddbb41b86a6804ebd96da69ca.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "332ccd7f77e717461e08c8c3b027cd2a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/homes/brick_cottage_v3_near_0.png"
-dest_files=["res://.godot/imported/brick_cottage_v3_near_0.png-aed7f91ddbb41b86a6804ebd96da69ca.ctex"]
+dest_files=["res://.godot/imported/brick_cottage_v3_near_0.png-aed7f91ddbb41b86a6804ebd96da69ca.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

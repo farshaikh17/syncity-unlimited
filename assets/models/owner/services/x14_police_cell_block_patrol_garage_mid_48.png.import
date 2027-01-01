@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfy3cwpxtsvsa"
-path="res://.godot/imported/x14_police_cell_block_patrol_garage_mid_48.png-81785503a63d0c3319a26d56da26858d.ctex"
+path.bptc="res://.godot/imported/x14_police_cell_block_patrol_garage_mid_48.png-81785503a63d0c3319a26d56da26858d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4df7e9beb86c3ab598c43cd44cc7cbbf"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/x14_police_cell_block_patrol_garage_mid_48.png"
-dest_files=["res://.godot/imported/x14_police_cell_block_patrol_garage_mid_48.png-81785503a63d0c3319a26d56da26858d.ctex"]
+dest_files=["res://.godot/imported/x14_police_cell_block_patrol_garage_mid_48.png-81785503a63d0c3319a26d56da26858d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

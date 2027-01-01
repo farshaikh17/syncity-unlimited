@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://g3t4cmd0mg3i"
-path="res://.godot/imported/l4_24_park_small_pocket_park_sample_mid_25.png-362bac6c7ac684b905eb4d6b39143dfa.ctex"
+path.bptc="res://.godot/imported/l4_24_park_small_pocket_park_sample_mid_25.png-362bac6c7ac684b905eb4d6b39143dfa.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "68bac435beb504e3721580f0c8fe1b54"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/l4_24_park_small_pocket_park_sample_mid_25.png"
-dest_files=["res://.godot/imported/l4_24_park_small_pocket_park_sample_mid_25.png-362bac6c7ac684b905eb4d6b39143dfa.ctex"]
+dest_files=["res://.godot/imported/l4_24_park_small_pocket_park_sample_mid_25.png-362bac6c7ac684b905eb4d6b39143dfa.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

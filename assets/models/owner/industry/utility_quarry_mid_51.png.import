@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccog18v6kwd60"
-path="res://.godot/imported/utility_quarry_mid_51.png-a06f8b18aaa7ae27b5e3e55baa26625d.ctex"
+path.bptc="res://.godot/imported/utility_quarry_mid_51.png-a06f8b18aaa7ae27b5e3e55baa26625d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a240d5703569c84cd2af0f33269bef23"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/utility_quarry_mid_51.png"
-dest_files=["res://.godot/imported/utility_quarry_mid_51.png-a06f8b18aaa7ae27b5e3e55baa26625d.ctex"]
+dest_files=["res://.godot/imported/utility_quarry_mid_51.png-a06f8b18aaa7ae27b5e3e55baa26625d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

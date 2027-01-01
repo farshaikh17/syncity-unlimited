@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xfy63iinii8k"
-path="res://.godot/imported/euro_street_05_florist_far_0.png-8d939f578a88c9afb45b9ec8effeea22.ctex"
+path.bptc="res://.godot/imported/euro_street_05_florist_far_0.png-8d939f578a88c9afb45b9ec8effeea22.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ba4093b4343e4f81c9ebfebb2d4f1db5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_street_05_florist_far_0.png"
-dest_files=["res://.godot/imported/euro_street_05_florist_far_0.png-8d939f578a88c9afb45b9ec8effeea22.ctex"]
+dest_files=["res://.godot/imported/euro_street_05_florist_far_0.png-8d939f578a88c9afb45b9ec8effeea22.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

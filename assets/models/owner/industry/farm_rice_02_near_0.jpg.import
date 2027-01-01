@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfv4mqby6jwfx"
-path="res://.godot/imported/farm_rice_02_near_0.jpg-647555b041caef9c92505b3397635d15.ctex"
+path.bptc="res://.godot/imported/farm_rice_02_near_0.jpg-647555b041caef9c92505b3397635d15.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "772839b26cc038ce66e973fa52c620a5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_rice_02_near_0.jpg"
-dest_files=["res://.godot/imported/farm_rice_02_near_0.jpg-647555b041caef9c92505b3397635d15.ctex"]
+dest_files=["res://.godot/imported/farm_rice_02_near_0.jpg-647555b041caef9c92505b3397635d15.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

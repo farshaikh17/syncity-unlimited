@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bri4ebvynj6c1"
-path="res://.godot/imported/euro_street_01_bakery_far_4.png-ddc3afed9d4e76cc69e8ce86a026ddcd.ctex"
+path.bptc="res://.godot/imported/euro_street_01_bakery_far_4.png-ddc3afed9d4e76cc69e8ce86a026ddcd.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ac20368dbbb5047acd2db442e1aeab08"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_street_01_bakery_far_4.png"
-dest_files=["res://.godot/imported/euro_street_01_bakery_far_4.png-ddc3afed9d4e76cc69e8ce86a026ddcd.ctex"]
+dest_files=["res://.godot/imported/euro_street_01_bakery_far_4.png-ddc3afed9d4e76cc69e8ce86a026ddcd.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

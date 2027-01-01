@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bek26rcg1cqd7"
-path="res://.godot/imported/Fire_Small_near_sign_FIRE.jpg-a80662b8e152c48d3dccba022a050aa3.ctex"
+path.bptc="res://.godot/imported/Fire_Small_near_sign_FIRE.jpg-a80662b8e152c48d3dccba022a050aa3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "162949c1eb443e19d0ed3d91859306b4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Fire_Small_near_sign_FIRE.jpg"
-dest_files=["res://.godot/imported/Fire_Small_near_sign_FIRE.jpg-a80662b8e152c48d3dccba022a050aa3.ctex"]
+dest_files=["res://.godot/imported/Fire_Small_near_sign_FIRE.jpg-a80662b8e152c48d3dccba022a050aa3.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

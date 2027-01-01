@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckwtybbfdish0"
-path="res://.godot/imported/sc103_geothermal_experimental_rig_near_33.png-da713adadd39567e657851ffcfe0e08d.ctex"
+path.bptc="res://.godot/imported/sc103_geothermal_experimental_rig_near_33.png-da713adadd39567e657851ffcfe0e08d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a821a4545f2d16c0c547b4a1df061cd4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc103_geothermal_experimental_rig_near_33.png"
-dest_files=["res://.godot/imported/sc103_geothermal_experimental_rig_near_33.png-da713adadd39567e657851ffcfe0e08d.ctex"]
+dest_files=["res://.godot/imported/sc103_geothermal_experimental_rig_near_33.png-da713adadd39567e657851ffcfe0e08d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

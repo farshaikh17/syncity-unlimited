@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dexsi3cyfjfs2"
-path="res://.godot/imported/utility_iron_mine_mid_26.png-b13d3e1c6a49921750a3114979ce290e.ctex"
+path.bptc="res://.godot/imported/utility_iron_mine_mid_26.png-b13d3e1c6a49921750a3114979ce290e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "12f3509c0224dd489619e3cdcb449874"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/utility_iron_mine_mid_26.png"
-dest_files=["res://.godot/imported/utility_iron_mine_mid_26.png-b13d3e1c6a49921750a3114979ce290e.ctex"]
+dest_files=["res://.godot/imported/utility_iron_mine_mid_26.png-b13d3e1c6a49921750a3114979ce290e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://duyc7wn7sd6wb"
-path="res://.godot/imported/b7_volleyball_court_mid_8.png-eddd508a2035218246a9245d47128daf.ctex"
+path.bptc="res://.godot/imported/b7_volleyball_court_mid_8.png-eddd508a2035218246a9245d47128daf.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eb30868a3579ac0d5270bada802b305c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/b7_volleyball_court_mid_8.png"
-dest_files=["res://.godot/imported/b7_volleyball_court_mid_8.png-eddd508a2035218246a9245d47128daf.ctex"]
+dest_files=["res://.godot/imported/b7_volleyball_court_mid_8.png-eddd508a2035218246a9245d47128daf.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d23bqoao72h6w"
-path="res://.godot/imported/construction_small_home_s1_near_32.png-5a6f25add3c42f141a3da37b6778bf1d.ctex"
+path.bptc="res://.godot/imported/construction_small_home_s1_near_32.png-5a6f25add3c42f141a3da37b6778bf1d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c8ba737a51061f1f2f75c7c7ef239508"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/homes/construction_small_home_s1_near_32.png"
-dest_files=["res://.godot/imported/construction_small_home_s1_near_32.png-5a6f25add3c42f141a3da37b6778bf1d.ctex"]
+dest_files=["res://.godot/imported/construction_small_home_s1_near_32.png-5a6f25add3c42f141a3da37b6778bf1d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

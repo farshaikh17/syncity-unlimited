@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dncuy3ilit82o"
-path="res://.godot/imported/01_mid_01_mid_color.png-0c6c30a824a6726e26524ddbac54ef90.ctex"
+path.bptc="res://.godot/imported/01_mid_01_mid_color.png-0c6c30a824a6726e26524ddbac54ef90.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "438b95c53d860eea6849db37a6a294bc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/01_mid_01_mid_color.png"
-dest_files=["res://.godot/imported/01_mid_01_mid_color.png-0c6c30a824a6726e26524ddbac54ef90.ctex"]
+dest_files=["res://.godot/imported/01_mid_01_mid_color.png-0c6c30a824a6726e26524ddbac54ef90.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckrhuin67wayv"
-path="res://.godot/imported/sc73_robotics_assembly_hall_mid_38.png-ac44795264bdeaff4df1da8d92a6a328.ctex"
+path.bptc="res://.godot/imported/sc73_robotics_assembly_hall_mid_38.png-ac44795264bdeaff4df1da8d92a6a328.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fa6427437707c70c1c40de032df4ec27"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc73_robotics_assembly_hall_mid_38.png"
-dest_files=["res://.godot/imported/sc73_robotics_assembly_hall_mid_38.png-ac44795264bdeaff4df1da8d92a6a328.ctex"]
+dest_files=["res://.godot/imported/sc73_robotics_assembly_hall_mid_38.png-ac44795264bdeaff4df1da8d92a6a328.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

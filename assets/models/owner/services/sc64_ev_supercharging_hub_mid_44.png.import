@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dlrf2po1p0y0c"
-path="res://.godot/imported/sc64_ev_supercharging_hub_mid_44.png-8b3339e96cff126174749c31ed248e5a.ctex"
+path.bptc="res://.godot/imported/sc64_ev_supercharging_hub_mid_44.png-8b3339e96cff126174749c31ed248e5a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "adb66662e94e97acd70c690a5e5ad0f2"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc64_ev_supercharging_hub_mid_44.png"
-dest_files=["res://.godot/imported/sc64_ev_supercharging_hub_mid_44.png-8b3339e96cff126174749c31ed248e5a.ctex"]
+dest_files=["res://.godot/imported/sc64_ev_supercharging_hub_mid_44.png-8b3339e96cff126174749c31ed248e5a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

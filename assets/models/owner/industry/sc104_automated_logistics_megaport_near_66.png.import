@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://474pkrrh483i"
-path="res://.godot/imported/sc104_automated_logistics_megaport_near_66.png-29e53f5187dfc740e8b4b774002a243b.ctex"
+path.bptc="res://.godot/imported/sc104_automated_logistics_megaport_near_66.png-29e53f5187dfc740e8b4b774002a243b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f5ee02841066a641b61e155c9271c2b0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/sc104_automated_logistics_megaport_near_66.png"
-dest_files=["res://.godot/imported/sc104_automated_logistics_megaport_near_66.png-29e53f5187dfc740e8b4b774002a243b.ctex"]
+dest_files=["res://.godot/imported/sc104_automated_logistics_megaport_near_66.png-29e53f5187dfc740e8b4b774002a243b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

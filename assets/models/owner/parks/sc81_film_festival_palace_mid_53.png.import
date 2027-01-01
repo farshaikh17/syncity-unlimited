@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dahitc1fcg0rv"
-path="res://.godot/imported/sc81_film_festival_palace_mid_53.png-3e5e3315e921db73cd152c4133916a2a.ctex"
+path.bptc="res://.godot/imported/sc81_film_festival_palace_mid_53.png-3e5e3315e921db73cd152c4133916a2a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "069318240ad52294f275fe471e13899d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc81_film_festival_palace_mid_53.png"
-dest_files=["res://.godot/imported/sc81_film_festival_palace_mid_53.png-3e5e3315e921db73cd152c4133916a2a.ctex"]
+dest_files=["res://.godot/imported/sc81_film_festival_palace_mid_53.png-3e5e3315e921db73cd152c4133916a2a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

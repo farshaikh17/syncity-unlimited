@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bijh5o1e84cgd"
-path="res://.godot/imported/x8_sweeping_arch_transit_mid_1.png-145ab5a12b2cf6fbc81cbc1f95144470.ctex"
+path.bptc="res://.godot/imported/x8_sweeping_arch_transit_mid_1.png-145ab5a12b2cf6fbc81cbc1f95144470.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4f5f8e68f0420bb3e9b6856cebbf69c4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/x8_sweeping_arch_transit_mid_1.png"
-dest_files=["res://.godot/imported/x8_sweeping_arch_transit_mid_1.png-145ab5a12b2cf6fbc81cbc1f95144470.ctex"]
+dest_files=["res://.godot/imported/x8_sweeping_arch_transit_mid_1.png-145ab5a12b2cf6fbc81cbc1f95144470.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

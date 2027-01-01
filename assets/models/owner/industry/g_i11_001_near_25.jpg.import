@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2qoevkxmmcw7"
-path="res://.godot/imported/g_i11_001_near_25.jpg-6ca6ddcd639a15ac2cd08b44a292a613.ctex"
+path.bptc="res://.godot/imported/g_i11_001_near_25.jpg-6ca6ddcd639a15ac2cd08b44a292a613.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "73e49935b492f4f04a07ec8c32a8106d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/g_i11_001_near_25.jpg"
-dest_files=["res://.godot/imported/g_i11_001_near_25.jpg-6ca6ddcd639a15ac2cd08b44a292a613.ctex"]
+dest_files=["res://.godot/imported/g_i11_001_near_25.jpg-6ca6ddcd639a15ac2cd08b44a292a613.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

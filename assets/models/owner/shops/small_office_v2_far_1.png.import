@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clu03u1h46yex"
-path="res://.godot/imported/small_office_v2_far_1.png-80d508f7c0c2dd33a8fb6beb50c3b6cb.ctex"
+path.bptc="res://.godot/imported/small_office_v2_far_1.png-80d508f7c0c2dd33a8fb6beb50c3b6cb.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "89722276d6adf48e1591efdc455b667a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/small_office_v2_far_1.png"
-dest_files=["res://.godot/imported/small_office_v2_far_1.png-80d508f7c0c2dd33a8fb6beb50c3b6cb.ctex"]
+dest_files=["res://.godot/imported/small_office_v2_far_1.png-80d508f7c0c2dd33a8fb6beb50c3b6cb.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

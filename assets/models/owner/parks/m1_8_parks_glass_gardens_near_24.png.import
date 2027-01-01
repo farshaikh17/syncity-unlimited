@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://vh7chibufhlo"
-path="res://.godot/imported/m1_8_parks_glass_gardens_near_24.png-d4a751987aba29555e8edb53646727da.ctex"
+path.bptc="res://.godot/imported/m1_8_parks_glass_gardens_near_24.png-d4a751987aba29555e8edb53646727da.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "22b3534e561e62d8ab238e5124b43ab0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/m1_8_parks_glass_gardens_near_24.png"
-dest_files=["res://.godot/imported/m1_8_parks_glass_gardens_near_24.png-d4a751987aba29555e8edb53646727da.ctex"]
+dest_files=["res://.godot/imported/m1_8_parks_glass_gardens_near_24.png-d4a751987aba29555e8edb53646727da.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c066c88vjtyaw"
-path="res://.godot/imported/wind_turbine_far_3.png-968082c9f69dba65cb0bb1774cee7896.ctex"
+path.bptc="res://.godot/imported/wind_turbine_far_3.png-968082c9f69dba65cb0bb1774cee7896.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "66a9efac6ec4f0f8b7a37f23ef909060"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/wind_turbine_far_3.png"
-dest_files=["res://.godot/imported/wind_turbine_far_3.png-968082c9f69dba65cb0bb1774cee7896.ctex"]
+dest_files=["res://.godot/imported/wind_turbine_far_3.png-968082c9f69dba65cb0bb1774cee7896.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

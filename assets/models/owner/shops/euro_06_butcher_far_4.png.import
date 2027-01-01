@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://uwjayinova3q"
-path="res://.godot/imported/euro_06_butcher_far_4.png-6d4ad866d140a8e850bd1dc8c3800997.ctex"
+path.bptc="res://.godot/imported/euro_06_butcher_far_4.png-6d4ad866d140a8e850bd1dc8c3800997.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c0fa362ab76ce38165bf6db11d847efe"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_06_butcher_far_4.png"
-dest_files=["res://.godot/imported/euro_06_butcher_far_4.png-6d4ad866d140a8e850bd1dc8c3800997.ctex"]
+dest_files=["res://.godot/imported/euro_06_butcher_far_4.png-6d4ad866d140a8e850bd1dc8c3800997.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

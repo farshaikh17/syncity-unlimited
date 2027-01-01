@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dh7lv1cfc5mqx"
-path="res://.godot/imported/w16_ind_timber_mill_far_24.png-aaf5b006e829d13834b4e666dd4a8261.ctex"
+path.bptc="res://.godot/imported/w16_ind_timber_mill_far_24.png-aaf5b006e829d13834b4e666dd4a8261.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6e9b86911f902160cf96d38c5d95dfc2"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/w16_ind_timber_mill_far_24.png"
-dest_files=["res://.godot/imported/w16_ind_timber_mill_far_24.png-aaf5b006e829d13834b4e666dd4a8261.ctex"]
+dest_files=["res://.godot/imported/w16_ind_timber_mill_far_24.png-aaf5b006e829d13834b4e666dd4a8261.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

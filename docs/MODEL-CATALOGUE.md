@@ -35,9 +35,11 @@ A refused model is left out and the reason is printed; the game keeps running. A
 words, a missing near or far file, a GLB that does not load, more than 60,000 near or 2,000 far triangles, or a size that
 shows it was not exported in metres.
 
-One city shows at most 90 different models (`data/owner_buildings.json`, `catalogue`), because each one costs loading
-time, memory and draw calls (measured on the sample city, 1080p, Medium: 55 models 688 draw calls at the worst zoom,
-110 models 971, the budget is 1,000). With more than that, each city gets its own share, covering every type, density and wealth.
+Every model can appear in every city (`max_models_in_a_city` in `data/owner_buildings.json` is 0, meaning no limit). To keep
+video memory bounded, a model's near and middle meshes are read only when one of its buildings first comes close, and at most
+`max_detail_models` (200) models hold them at once; the ones drawn longest ago are let go. The rest show their far box.
+A model whose wealth or density no building asks for is widened until one does (`OwnerBuildingTable`), so none is left out.
+Draw calls grow with the number of different models in view; that has not been measured again since the limit was removed.
 
 Adding a model changes which model some plots show, also in saved cities (the choice is not stored in the save).
 This covers zone buildings only. Parks, services, trees, vehicles and street items are still named in code.

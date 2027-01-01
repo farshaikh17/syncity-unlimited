@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://deu4uekmuis78"
-path="res://.godot/imported/x2_nuclear_power_station_redo_far_14.png-d4136247dcadac1332509f757ab174ad.ctex"
+path.bptc="res://.godot/imported/x2_nuclear_power_station_redo_far_14.png-d4136247dcadac1332509f757ab174ad.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4616113196beb4430cc8b9c702c1a38f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/x2_nuclear_power_station_redo_far_14.png"
-dest_files=["res://.godot/imported/x2_nuclear_power_station_redo_far_14.png-d4136247dcadac1332509f757ab174ad.ctex"]
+dest_files=["res://.godot/imported/x2_nuclear_power_station_redo_far_14.png-d4136247dcadac1332509f757ab174ad.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

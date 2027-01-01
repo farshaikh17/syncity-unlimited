@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvksyw1ccymmd"
-path="res://.godot/imported/Police_Small_near_sign_POLICE.jpg-685f54a945921691a2e7159a5ca34299.ctex"
+path.bptc="res://.godot/imported/Police_Small_near_sign_POLICE.jpg-685f54a945921691a2e7159a5ca34299.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "66ea21129f3aa4586c06aafd43a7b53b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Police_Small_near_sign_POLICE.jpg"
-dest_files=["res://.godot/imported/Police_Small_near_sign_POLICE.jpg-685f54a945921691a2e7159a5ca34299.ctex"]
+dest_files=["res://.godot/imported/Police_Small_near_sign_POLICE.jpg-685f54a945921691a2e7159a5ca34299.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c41ccp48gjh1q"
-path="res://.godot/imported/l5_26_footbridge_curved_arch_mid_3.png-77173ea896ebded09f15d5c525c3ee9a.ctex"
+path.bptc="res://.godot/imported/l5_26_footbridge_curved_arch_mid_3.png-77173ea896ebded09f15d5c525c3ee9a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a0ffa3694d9f9a2552981d551ea1d6b1"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/l5_26_footbridge_curved_arch_mid_3.png"
-dest_files=["res://.godot/imported/l5_26_footbridge_curved_arch_mid_3.png-77173ea896ebded09f15d5c525c3ee9a.ctex"]
+dest_files=["res://.godot/imported/l5_26_footbridge_curved_arch_mid_3.png-77173ea896ebded09f15d5c525c3ee9a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

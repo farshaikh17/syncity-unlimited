@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwffj1653xywg"
-path="res://.godot/imported/w16_ind_freight_hub_near_33.png-ec31b539aa6994a20c1aa94d8135c889.ctex"
+path.bptc="res://.godot/imported/w16_ind_freight_hub_near_33.png-ec31b539aa6994a20c1aa94d8135c889.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6f8d56a53244dc64dba6164124491f51"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/w16_ind_freight_hub_near_33.png"
-dest_files=["res://.godot/imported/w16_ind_freight_hub_near_33.png-ec31b539aa6994a20c1aa94d8135c889.ctex"]
+dest_files=["res://.godot/imported/w16_ind_freight_hub_near_33.png-ec31b539aa6994a20c1aa94d8135c889.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

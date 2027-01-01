@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://55xrsk2xnkcp"
-path="res://.godot/imported/suburban_house_03_near_H3_RoofTerracotta_Tex.jpg-44bc7a801d157552af3f711a0af49d8b.ctex"
+path.bptc="res://.godot/imported/suburban_house_03_near_H3_RoofTerracotta_Tex.jpg-44bc7a801d157552af3f711a0af49d8b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f6fbffc7b738282645a99843395a9f3d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/houses/suburban_house_03_near_H3_RoofTerracotta_Tex.jpg"
-dest_files=["res://.godot/imported/suburban_house_03_near_H3_RoofTerracotta_Tex.jpg-44bc7a801d157552af3f711a0af49d8b.ctex"]
+dest_files=["res://.godot/imported/suburban_house_03_near_H3_RoofTerracotta_Tex.jpg-44bc7a801d157552af3f711a0af49d8b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

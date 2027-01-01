@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4eqrh81xjtsh"
-path="res://.godot/imported/Power_Coal_far_Power_Coal_far_albedo.jpg-5d18f92e99de4d8e20d085e4c94b31a4.ctex"
+path.bptc="res://.godot/imported/Power_Coal_far_Power_Coal_far_albedo.jpg-5d18f92e99de4d8e20d085e4c94b31a4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cc8930a4c256be9c149e6bf1caa45653"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Power_Coal_far_Power_Coal_far_albedo.jpg"
-dest_files=["res://.godot/imported/Power_Coal_far_Power_Coal_far_albedo.jpg-5d18f92e99de4d8e20d085e4c94b31a4.ctex"]
+dest_files=["res://.godot/imported/Power_Coal_far_Power_Coal_far_albedo.jpg-5d18f92e99de4d8e20d085e4c94b31a4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

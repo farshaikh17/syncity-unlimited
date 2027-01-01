@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cap5dsldsgc8c"
-path="res://.godot/imported/sc38_harbor_arch_monument_near_24.png-5ac95028f4ae123296cd5700f0b0456f.ctex"
+path.bptc="res://.godot/imported/sc38_harbor_arch_monument_near_24.png-5ac95028f4ae123296cd5700f0b0456f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "53501aea28371c3ba76d49a5e079e02c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc38_harbor_arch_monument_near_24.png"
-dest_files=["res://.godot/imported/sc38_harbor_arch_monument_near_24.png-5ac95028f4ae123296cd5700f0b0456f.ctex"]
+dest_files=["res://.godot/imported/sc38_harbor_arch_monument_near_24.png-5ac95028f4ae123296cd5700f0b0456f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

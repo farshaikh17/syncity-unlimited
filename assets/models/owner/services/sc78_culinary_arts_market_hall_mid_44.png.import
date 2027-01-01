@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6lc786x4w62p"
-path="res://.godot/imported/sc78_culinary_arts_market_hall_mid_44.png-9e8142b2cd638c010630773038c5bcb6.ctex"
+path.bptc="res://.godot/imported/sc78_culinary_arts_market_hall_mid_44.png-9e8142b2cd638c010630773038c5bcb6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "37ff0302f212073c6a04b7a5d7f1ed2d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc78_culinary_arts_market_hall_mid_44.png"
-dest_files=["res://.godot/imported/sc78_culinary_arts_market_hall_mid_44.png-9e8142b2cd638c010630773038c5bcb6.ctex"]
+dest_files=["res://.godot/imported/sc78_culinary_arts_market_hall_mid_44.png-9e8142b2cd638c010630773038c5bcb6.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

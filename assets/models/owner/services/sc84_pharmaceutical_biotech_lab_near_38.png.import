@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhdnluhgn410f"
-path="res://.godot/imported/sc84_pharmaceutical_biotech_lab_near_38.png-eff750a1be0c9e3469adfcfcdc9bfa78.ctex"
+path.bptc="res://.godot/imported/sc84_pharmaceutical_biotech_lab_near_38.png-eff750a1be0c9e3469adfcfcdc9bfa78.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "11934b8bc42637a4f918a125c382502a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc84_pharmaceutical_biotech_lab_near_38.png"
-dest_files=["res://.godot/imported/sc84_pharmaceutical_biotech_lab_near_38.png-eff750a1be0c9e3469adfcfcdc9bfa78.ctex"]
+dest_files=["res://.godot/imported/sc84_pharmaceutical_biotech_lab_near_38.png-eff750a1be0c9e3469adfcfcdc9bfa78.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

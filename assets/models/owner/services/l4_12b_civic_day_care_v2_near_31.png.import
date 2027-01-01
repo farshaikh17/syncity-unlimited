@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0qk34q0u5it7"
-path="res://.godot/imported/l4_12b_civic_day_care_v2_near_31.png-24f6bd4aa8beef6a6da137651c65ddef.ctex"
+path.bptc="res://.godot/imported/l4_12b_civic_day_care_v2_near_31.png-24f6bd4aa8beef6a6da137651c65ddef.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0b10e62e188dd38e31b3dd666bc7c65d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_12b_civic_day_care_v2_near_31.png"
-dest_files=["res://.godot/imported/l4_12b_civic_day_care_v2_near_31.png-24f6bd4aa8beef6a6da137651c65ddef.ctex"]
+dest_files=["res://.godot/imported/l4_12b_civic_day_care_v2_near_31.png-24f6bd4aa8beef6a6da137651c65ddef.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

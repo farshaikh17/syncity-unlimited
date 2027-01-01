@@ -96,17 +96,19 @@ static func ways_out(world: SimWorld) -> Array[Vector2i]:
 
 
 ## Returns what type of freight hub this road tile serves: "port", "airport", "station", "depot", or "border".
-static func hub_kind(world: SimWorld, tile: Vector2i) -> String:
+static func hub_kind(world: SimWorld, tile: Vector2i, table: Array = []) -> String:
+	if table.is_empty():
+		table = _hub_table(world)
 	var w: int = world.width
 	var h: int = world.height
 	if tile.x == 0 or tile.y == 0 or tile.x == w - 1 or tile.y == h - 1:
 		return "border"
-	for s_v: Variant in world.services.service_buildings.values():
-		var s: Dictionary = s_v as Dictionary
-		var def_id: String = str(s.get("def_id", ""))
-		var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
-		var o: Vector2i = s["origin"] as Vector2i
-		var sz: Vector2i = s["size"] as Vector2i
+	for entry_v: Variant in table:
+		var entry: Dictionary = entry_v as Dictionary
+		var def_id: String = str(entry["def_id"])
+		var at: Vector2i = entry["at"] as Vector2i
+		var o: Vector2i = entry["origin"] as Vector2i
+		var sz: Vector2i = entry["size"] as Vector2i
 		var beside: bool = tile.x >= o.x - 1 and tile.x <= o.x + sz.x and tile.y >= o.y - 1 and tile.y <= o.y + sz.y
 		if at == tile or (beside and at.x < 0):
 			if def_id == "airport":
@@ -126,6 +128,16 @@ static func hub_kind(world: SimWorld, tile: Vector2i) -> String:
 				if absi(stop.x - tile.x) + absi(stop.y - tile.y) <= 2:
 					return "station"
 	return ""
+
+
+## Every service building with the road tile beside it, worked out once (road_beside is slow, and a month asks for it many times).
+static func _hub_table(world: SimWorld) -> Array:
+	var out: Array = []
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		out.append({"def_id": str(s.get("def_id", "")), "origin": s["origin"], "size": s["size"],
+			"at": world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)})
+	return out
 
 
 ## A friendly name for the freight destination.
@@ -148,6 +160,7 @@ static func hub_name(world: SimWorld, tile: Vector2i) -> String:
 ## Calculates monthly goods moved and money earned across all hubs: stations, port, airport, trade depot, and border.
 static func monthly_report(world: SimWorld) -> Dictionary:
 	var plan_routes: Array[Dictionary] = plan(world)
+	var table: Array = _hub_table(world)
 	var hub_trucks: Dictionary = {
 		"station": 0.0,
 		"port": 0.0,
@@ -160,8 +173,8 @@ static func monthly_report(world: SimWorld) -> Dictionary:
 		var trucks: float = float(route.get("trucks", 0.0))
 		var src: Vector2i = route.get("src", Vector2i(-1, -1)) as Vector2i
 		var dst: Vector2i = route.get("dst", Vector2i(-1, -1)) as Vector2i
-		var src_kind: String = hub_kind(world, src)
-		var dst_kind: String = hub_kind(world, dst)
+		var src_kind: String = hub_kind(world, src, table)
+		var dst_kind: String = hub_kind(world, dst, table)
 		if not dst_kind.is_empty():
 			hub_trucks[dst_kind] = float(hub_trucks.get(dst_kind, 0.0)) + trucks
 		elif not src_kind.is_empty():

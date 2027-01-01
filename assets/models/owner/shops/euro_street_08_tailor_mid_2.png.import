@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjrduad724q7a"
-path="res://.godot/imported/euro_street_08_tailor_mid_2.png-bdd47ef78abbe126817cf6ed7fa78f7e.ctex"
+path.bptc="res://.godot/imported/euro_street_08_tailor_mid_2.png-bdd47ef78abbe126817cf6ed7fa78f7e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d66ada0c36d80dc88a898ec400fe0144"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_street_08_tailor_mid_2.png"
-dest_files=["res://.godot/imported/euro_street_08_tailor_mid_2.png-bdd47ef78abbe126817cf6ed7fa78f7e.ctex"]
+dest_files=["res://.godot/imported/euro_street_08_tailor_mid_2.png-bdd47ef78abbe126817cf6ed7fa78f7e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

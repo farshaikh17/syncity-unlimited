@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkhwok8gceg6"
-path="res://.godot/imported/euro_street_12_patisserie_far_1.png-761b004efd6e1d309f2b7e31ea5b26c2.ctex"
+path.bptc="res://.godot/imported/euro_street_12_patisserie_far_1.png-761b004efd6e1d309f2b7e31ea5b26c2.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "39c722a3e57d86b97fe252e522ebb37b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_street_12_patisserie_far_1.png"
-dest_files=["res://.godot/imported/euro_street_12_patisserie_far_1.png-761b004efd6e1d309f2b7e31ea5b26c2.ctex"]
+dest_files=["res://.godot/imported/euro_street_12_patisserie_far_1.png-761b004efd6e1d309f2b7e31ea5b26c2.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

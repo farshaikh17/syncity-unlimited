@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dovl6a1qcunx1"
-path="res://.godot/imported/Street_Row_03_mid_T_MetalConcrete_BaseColor.jpg-8a3f97e9db4245ab4c853f4323c71a95.ctex"
+path.bptc="res://.godot/imported/Street_Row_03_mid_T_MetalConcrete_BaseColor.jpg-8a3f97e9db4245ab4c853f4323c71a95.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d8141bd569884d97d587464751db0ae2"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_buildings/Street_Row_03_mid_T_MetalConcrete_BaseColor.jpg"
-dest_files=["res://.godot/imported/Street_Row_03_mid_T_MetalConcrete_BaseColor.jpg-8a3f97e9db4245ab4c853f4323c71a95.ctex"]
+dest_files=["res://.godot/imported/Street_Row_03_mid_T_MetalConcrete_BaseColor.jpg-8a3f97e9db4245ab4c853f4323c71a95.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

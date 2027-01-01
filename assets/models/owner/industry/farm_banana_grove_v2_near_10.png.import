@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6pbkrue8fwp7"
-path="res://.godot/imported/farm_banana_grove_v2_near_10.png-2b9d90c67a2d5ef7eaf733dba38fd4df.ctex"
+path.bptc="res://.godot/imported/farm_banana_grove_v2_near_10.png-2b9d90c67a2d5ef7eaf733dba38fd4df.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "79b8df04897d9a08ec33544cac417168"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_banana_grove_v2_near_10.png"
-dest_files=["res://.godot/imported/farm_banana_grove_v2_near_10.png-2b9d90c67a2d5ef7eaf733dba38fd4df.ctex"]
+dest_files=["res://.godot/imported/farm_banana_grove_v2_near_10.png-2b9d90c67a2d5ef7eaf733dba38fd4df.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

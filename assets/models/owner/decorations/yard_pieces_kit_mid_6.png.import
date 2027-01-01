@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://egbxiajwp4ac"
-path="res://.godot/imported/yard_pieces_kit_mid_6.png-a157f58dba3d37df6ce0f9d145b81c3b.ctex"
+path.bptc="res://.godot/imported/yard_pieces_kit_mid_6.png-a157f58dba3d37df6ce0f9d145b81c3b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a34b9984d36a58b84d159d5e694e0039"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/decorations/yard_pieces_kit_mid_6.png"
-dest_files=["res://.godot/imported/yard_pieces_kit_mid_6.png-a157f58dba3d37df6ce0f9d145b81c3b.ctex"]
+dest_files=["res://.godot/imported/yard_pieces_kit_mid_6.png-a157f58dba3d37df6ce0f9d145b81c3b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

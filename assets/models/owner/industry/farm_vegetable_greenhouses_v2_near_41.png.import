@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ci0g1nda74x5l"
-path="res://.godot/imported/farm_vegetable_greenhouses_v2_near_41.png-f1b595af1612507246834b66bcb689aa.ctex"
+path.bptc="res://.godot/imported/farm_vegetable_greenhouses_v2_near_41.png-f1b595af1612507246834b66bcb689aa.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f03f776d9d00d2166a1d80ffacd39219"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_vegetable_greenhouses_v2_near_41.png"
-dest_files=["res://.godot/imported/farm_vegetable_greenhouses_v2_near_41.png-f1b595af1612507246834b66bcb689aa.ctex"]
+dest_files=["res://.godot/imported/farm_vegetable_greenhouses_v2_near_41.png-f1b595af1612507246834b66bcb689aa.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

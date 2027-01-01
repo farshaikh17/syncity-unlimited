@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bkyvsbapq4b53"
-path="res://.godot/imported/damaged_home_cottage_sample_far_14.png-1231318f6e7f878c888841571047e60e.ctex"
+path.bptc="res://.godot/imported/damaged_home_cottage_sample_far_14.png-1231318f6e7f878c888841571047e60e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "022b8517d03586e2103f59c22d3a5e0b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/homes/damaged_home_cottage_sample_far_14.png"
-dest_files=["res://.godot/imported/damaged_home_cottage_sample_far_14.png-1231318f6e7f878c888841571047e60e.ctex"]
+dest_files=["res://.godot/imported/damaged_home_cottage_sample_far_14.png-1231318f6e7f878c888841571047e60e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

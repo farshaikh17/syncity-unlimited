@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1c4xbyoae6u"
-path="res://.godot/imported/shipyard_v2_drydock_near_9.png-13f993e7d6c53be9f9a8670f7b7e801d.ctex"
+path.bptc="res://.godot/imported/shipyard_v2_drydock_near_9.png-13f993e7d6c53be9f9a8670f7b7e801d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e419f7028d30005a1c1f57f90f99d98b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/shipyard_v2_drydock_near_9.png"
-dest_files=["res://.godot/imported/shipyard_v2_drydock_near_9.png-13f993e7d6c53be9f9a8670f7b7e801d.ctex"]
+dest_files=["res://.godot/imported/shipyard_v2_drydock_near_9.png-13f993e7d6c53be9f9a8670f7b7e801d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

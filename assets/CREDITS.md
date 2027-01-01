@@ -21,6 +21,7 @@ No assets, textures, meshes, or formats were copied from EA, Maxis, Paradox, or 
 | `assets/cards/*.png` | Pictures for the build menu, drawn from the game's own models by `tools/make_card_pictures.gd`; road cards use actual road meshes via `tools/make_road_card_pictures.gd`, transit and additional utility/landmark cards via `tools/make_transit_card_pictures.gd` | Syncity Unlimited | CC0 1.0 |
 | `assets/showcase/title.city` | The city behind the main menu, built with the game itself | Syncity Unlimited | CC0 1.0 |
 | `assets/showcase/sample_*.city` | Sample cities for every map type and Mumbai, built through the game command bus by `tools/sample_city.gd` | Syncity Unlimited | CC0 1.0 |
+| `assets/showcase/grown_*.city` | Sample cities grown by 20 years of automatic play (`tools/long_play.gd`, saved by `tools/save_grown_samples.gd`) | Syncity Unlimited | CC0 1.0 |
 | `assets/fonts/Overpass-*.ttf` | Overpass typeface, from github.com/RedHatOfficial/Overpass | Red Hat and the Overpass authors | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |
 
 ## Original procedural street art

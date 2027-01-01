@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfjuvg2bpduii"
-path="res://.godot/imported/Street_Row_04_far_Street_Row_04_far_albedo.jpg-2ed933a06102fd3f1f0dae928912cbd3.ctex"
+path.bptc="res://.godot/imported/Street_Row_04_far_Street_Row_04_far_albedo.jpg-2ed933a06102fd3f1f0dae928912cbd3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eb160dcfef7b946ac325df6031b4d27b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_buildings/Street_Row_04_far_Street_Row_04_far_albedo.jpg"
-dest_files=["res://.godot/imported/Street_Row_04_far_Street_Row_04_far_albedo.jpg-2ed933a06102fd3f1f0dae928912cbd3.ctex"]
+dest_files=["res://.godot/imported/Street_Row_04_far_Street_Row_04_far_albedo.jpg-2ed933a06102fd3f1f0dae928912cbd3.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

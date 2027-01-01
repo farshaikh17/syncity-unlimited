@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drl74jl7if3cq"
-path="res://.godot/imported/indian_08_tailor_studio_mid_4.png-ef3f7968657f6d461b3691c0f15aa0a8.ctex"
+path.bptc="res://.godot/imported/indian_08_tailor_studio_mid_4.png-ef3f7968657f6d461b3691c0f15aa0a8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "04e73c2b649a86e6834a673b384270f3"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/indian_08_tailor_studio_mid_4.png"
-dest_files=["res://.godot/imported/indian_08_tailor_studio_mid_4.png-ef3f7968657f6d461b3691c0f15aa0a8.ctex"]
+dest_files=["res://.godot/imported/indian_08_tailor_studio_mid_4.png-ef3f7968657f6d461b3691c0f15aa0a8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

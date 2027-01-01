@@ -29,6 +29,7 @@ const TREE_SPECIES: Array[Dictionary] = [
 ]
 
 static var _building_cache: Dictionary = {} # building_id -> {"near", "mid", "far", "base_size"}
+static var _info_cache: Dictionary = {} # building_id -> see building_info
 static var _tree_cache: Dictionary = {} # key -> {"near", "mid"}
 static var _mesh_cache: Dictionary = {} # key -> ArrayMesh
 
@@ -57,13 +58,67 @@ static func model_folder(building_id: String) -> String:
 	return "towers"
 
 
-## Returns {"near": ArrayMesh, "mid": ArrayMesh, "far": ArrayMesh, "base_size": Vector3}
+## Returns {"near": ArrayMesh, "mid": ArrayMesh, "far": ArrayMesh, "base_size": Vector3} and more: everything about a model, kept
+## in memory from then on. The city's buildings do not use this: they take building_info and load the detail only when near.
 ## centered in X/Z on the _far footprint with y = 0 at the base and front facade facing +Z.
 static func street_building(building_id: String) -> Dictionary:
-	if building_id.is_empty():
-		return {}
 	if _building_cache.has(building_id):
 		return _building_cache[building_id] as Dictionary
+	var pack: Dictionary = _make_info(building_id)
+	if not pack.is_empty():
+		var detail: Dictionary = building_detail(building_id)
+		if detail.is_empty():
+			pack = {}
+		else:
+			pack.merge(detail)
+	_building_cache[building_id] = pack
+	return pack
+
+
+## What is needed to place a model and draw it from far away: {"base_size", "far_tris", "generic_far", "far_colour", "offset"},
+## and "far" (the box mesh) unless the model is drawn with the shared plain box. The near and middle files are not read.
+## {} when a file is missing or the far file does not load.
+static func building_info(building_id: String) -> Dictionary:
+	if _info_cache.has(building_id):
+		return _info_cache[building_id] as Dictionary
+	var info: Dictionary = _make_info(building_id)
+	if bool(info.get("generic_far", false)):
+		info.erase("far")
+	_info_cache[building_id] = info
+	return info
+
+
+## The near and middle levels: {"near", "mid", "near_tris", "mid_tris"}, or {} when they do not load. Not kept here: the caller
+## holds them for as long as it draws the model, and the memory is freed when it lets them go.
+static func building_detail(building_id: String) -> Dictionary:
+	if _building_cache.has(building_id):
+		var full: Dictionary = _building_cache[building_id] as Dictionary
+		return {} if full.is_empty() else {"near": full["near"], "mid": full["mid"], "near_tris": full["near_tris"], "mid_tris": full["mid_tris"]}
+	var info: Dictionary = building_info(building_id)
+	var paths: Dictionary = building_files(building_id)
+	if info.is_empty() or paths.is_empty():
+		return {}
+	var xf: Transform3D = Transform3D(Basis.IDENTITY, info["offset"] as Vector3)
+	var near_raw: ArrayMesh = _load_transformed_mesh(str(paths["near"]), xf)
+	var mid_raw: ArrayMesh = _load_transformed_mesh(str(paths["mid"]), xf)
+	if near_raw == null or mid_raw == null:
+		return {}
+	# Few surfaces, shared calm materials (see OwnerBuildingBake). Shapes are untouched.
+	var near_mesh: ArrayMesh = OwnerBuildingBake.bake(near_raw)
+	var mid_mesh: ArrayMesh = OwnerBuildingBake.bake(mid_raw)
+	# Roof things (real boxes) on the tower models at the near and middle levels. The far box stays a plain box of 12 triangles;
+	# its roof gets its objects from the shader.
+	var folder: String = str(paths["folder"])
+	if (folder == "street_buildings" or folder == "towers") and not building_id.begins_with("Street_"):
+		for mesh: ArrayMesh in [near_mesh, mid_mesh]:
+			OwnerBuildingBake.add_roof_props(mesh, info["base_size"] as Vector3, building_id.hash())
+	return {"near": near_mesh, "mid": mid_mesh, "near_tris": triangle_count(near_mesh), "mid_tris": triangle_count(mid_mesh)}
+
+
+## {"near", "mid", "far", "folder"}: the model's files, or {} when the near or far one is missing.
+static func building_files(building_id: String) -> Dictionary:
+	if building_id.is_empty():
+		return {}
 	var folder: String = model_folder(building_id)
 	var far_path: String = "%s%s/%s_far.glb" % [ROOT, folder, building_id]
 	var mid_path: String = "%s%s/%s_mid.glb" % [ROOT, folder, building_id]
@@ -72,11 +127,17 @@ static func street_building(building_id: String) -> Dictionary:
 		# The suburban houses come as a near and a far file only: the near one serves as the middle level too.
 		mid_path = near_path
 	if not ResourceLoader.exists(near_path) or not ResourceLoader.exists(far_path):
-		_building_cache[building_id] = {}
 		return {}
-	var far_raw: ArrayMesh = _load_raw_mesh(far_path)
+	return {"near": near_path, "mid": mid_path, "far": far_path, "folder": folder}
+
+
+static func _make_info(building_id: String) -> Dictionary:
+	var paths: Dictionary = building_files(building_id)
+	if paths.is_empty():
+		return {}
+	var folder: String = str(paths["folder"])
+	var far_raw: ArrayMesh = _load_raw_mesh(str(paths["far"]))
 	if far_raw == null:
-		_building_cache[building_id] = {}
 		return {}
 	var far_box: AABB = far_raw.get_aabb()
 	var offset: Vector3 = Vector3(
@@ -84,16 +145,9 @@ static func street_building(building_id: String) -> Dictionary:
 		-far_box.position.y,
 		-(far_box.position.z + far_box.size.z * 0.5)
 	)
-	var xf: Transform3D = Transform3D(Basis.IDENTITY, offset)
-	var near_raw: ArrayMesh = _load_transformed_mesh(near_path, xf)
-	var mid_raw: ArrayMesh = _load_transformed_mesh(mid_path, xf)
-	var far_mesh: ArrayMesh = _load_transformed_mesh(far_path, xf)
-	if near_raw == null or mid_raw == null or far_mesh == null:
-		_building_cache[building_id] = {}
+	var far_mesh: ArrayMesh = _load_transformed_mesh(str(paths["far"]), Transform3D(Basis.IDENTITY, offset))
+	if far_mesh == null:
 		return {}
-	# Few surfaces, shared calm materials (see OwnerBuildingBake). Shapes are untouched.
-	var near_mesh: ArrayMesh = OwnerBuildingBake.bake(near_raw)
-	var mid_mesh: ArrayMesh = OwnerBuildingBake.bake(mid_raw)
 	for s: int in range(far_mesh.get_surface_count()):
 		var fm: BaseMaterial3D = far_mesh.surface_get_material(s) as BaseMaterial3D
 		if fm != null and fm.albedo_texture != null:
@@ -106,27 +160,18 @@ static func street_building(building_id: String) -> Dictionary:
 		var glass_tower: bool = building_id.begins_with("Skyscraper") or building_id.begins_with("Building-Big-Wide")
 		var hue: float = float(building_id.hash() % 3)
 		# The near and middle levels keep the model's own textured walls and glass (its preview look); the shader draws the far level.
-		for mesh: ArrayMesh in [far_mesh]:
-			OwnerBuildingBake.apply_facade(mesh, 1 if glass_tower else 0, far_box.size, hue)
-		# Roof things (real boxes) on the tower models at the near and middle levels. The far box stays a plain box of 12 triangles;
-		# its roof gets its objects from the shader.
-		if not building_id.begins_with("Street_"):
-			for mesh2: ArrayMesh in [near_mesh, mid_mesh]:
-				OwnerBuildingBake.add_roof_props(mesh2, far_box.size, building_id.hash())
-	# Plain models are drawn far away as one shared box in their average colour (one draw call for all of them together).
-	var plain: bool = folder != "street_buildings" and folder != "towers"
-	var pack: Dictionary = {
-		"near": near_mesh,
-		"mid": mid_mesh,
+		OwnerBuildingBake.apply_facade(far_mesh, 1 if glass_tower else 0, far_box.size, hue)
+	# Models whose far box has three or more surfaces (homes, shops, industry) are drawn far away as one shared box in their average colour:
+	# one draw call for all of them together. Houses and towers keep their own picture boxes (one surface each).
+	var plain: bool = folder != "street_buildings" and folder != "towers" and far_mesh.get_surface_count() >= 3
+	return {
 		"far": far_mesh,
+		"far_tris": triangle_count(far_mesh),
 		"generic_far": plain,
 		"far_colour": OwnerBuildingBake.far_average(far_mesh) if plain else Color.WHITE,
 		"base_size": far_box.size,
-		"near_tris": triangle_count(near_mesh),
-		"mid_tris": triangle_count(mid_mesh),
+		"offset": offset,
 	}
-	_building_cache[building_id] = pack
-	return pack
 
 
 static func triangle_count(mesh: Mesh) -> int:
