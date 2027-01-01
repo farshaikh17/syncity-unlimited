@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckt12yeg6t5p3"
-path="res://.godot/imported/euro_street_09_wine_bar_near_2.png-816e1cba2580a2cbda430c5c34c2a3db.ctex"
+path.bptc="res://.godot/imported/euro_street_09_wine_bar_near_2.png-816e1cba2580a2cbda430c5c34c2a3db.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "76632b272bbef59525ed544931540030"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_street_09_wine_bar_near_2.png"
-dest_files=["res://.godot/imported/euro_street_09_wine_bar_near_2.png-816e1cba2580a2cbda430c5c34c2a3db.ctex"]
+dest_files=["res://.godot/imported/euro_street_09_wine_bar_near_2.png-816e1cba2580a2cbda430c5c34c2a3db.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

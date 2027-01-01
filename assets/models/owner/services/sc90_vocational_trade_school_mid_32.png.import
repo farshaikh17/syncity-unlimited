@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3e3qtiadn851"
-path="res://.godot/imported/sc90_vocational_trade_school_mid_32.png-5d2727e78e96672992a1fc6c6e8f4683.ctex"
+path.bptc="res://.godot/imported/sc90_vocational_trade_school_mid_32.png-5d2727e78e96672992a1fc6c6e8f4683.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8cd38fac204f9639ce615b64ea54295b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc90_vocational_trade_school_mid_32.png"
-dest_files=["res://.godot/imported/sc90_vocational_trade_school_mid_32.png-5d2727e78e96672992a1fc6c6e8f4683.ctex"]
+dest_files=["res://.godot/imported/sc90_vocational_trade_school_mid_32.png-5d2727e78e96672992a1fc6c6e8f4683.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

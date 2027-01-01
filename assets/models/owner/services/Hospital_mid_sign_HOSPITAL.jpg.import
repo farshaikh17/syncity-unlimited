@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw83udy2a3e50"
-path="res://.godot/imported/Hospital_mid_sign_HOSPITAL.jpg-8f9ac181da9a03b76ab5e1b97e1283ea.ctex"
+path.bptc="res://.godot/imported/Hospital_mid_sign_HOSPITAL.jpg-8f9ac181da9a03b76ab5e1b97e1283ea.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d5739b8e8687bb481313d919d9549654"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Hospital_mid_sign_HOSPITAL.jpg"
-dest_files=["res://.godot/imported/Hospital_mid_sign_HOSPITAL.jpg-8f9ac181da9a03b76ab5e1b97e1283ea.ctex"]
+dest_files=["res://.godot/imported/Hospital_mid_sign_HOSPITAL.jpg-8f9ac181da9a03b76ab5e1b97e1283ea.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

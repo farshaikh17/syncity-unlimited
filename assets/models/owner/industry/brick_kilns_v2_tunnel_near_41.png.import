@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbjbu34i3pqws"
-path="res://.godot/imported/brick_kilns_v2_tunnel_near_41.png-f61ba60997fabcc5fe45ef33aab19275.ctex"
+path.bptc="res://.godot/imported/brick_kilns_v2_tunnel_near_41.png-f61ba60997fabcc5fe45ef33aab19275.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eb8bc03e1246e489a793a8773412e326"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/brick_kilns_v2_tunnel_near_41.png"
-dest_files=["res://.godot/imported/brick_kilns_v2_tunnel_near_41.png-f61ba60997fabcc5fe45ef33aab19275.ctex"]
+dest_files=["res://.godot/imported/brick_kilns_v2_tunnel_near_41.png-f61ba60997fabcc5fe45ef33aab19275.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

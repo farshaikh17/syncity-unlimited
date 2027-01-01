@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bw81npao48r2k"
-path="res://.godot/imported/farm_poultry_v2_near_36.png-a7d4a1d0699ab2f935d1b8d79eb7ba37.ctex"
+path.bptc="res://.godot/imported/farm_poultry_v2_near_36.png-a7d4a1d0699ab2f935d1b8d79eb7ba37.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ecf2e5a479d5e70b68b7f7b8ef237236"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/farm_poultry_v2_near_36.png"
-dest_files=["res://.godot/imported/farm_poultry_v2_near_36.png-a7d4a1d0699ab2f935d1b8d79eb7ba37.ctex"]
+dest_files=["res://.godot/imported/farm_poultry_v2_near_36.png-a7d4a1d0699ab2f935d1b8d79eb7ba37.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

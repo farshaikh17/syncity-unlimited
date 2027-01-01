@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6txvwyo7dxqo"
-path="res://.godot/imported/sc77_emergency_operations_center_mid_39.png-e1e8cd079af1c01b6262acd44ec0648e.ctex"
+path.bptc="res://.godot/imported/sc77_emergency_operations_center_mid_39.png-e1e8cd079af1c01b6262acd44ec0648e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2a8b1378c52eb8ea02ec0a4817ff4b99"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc77_emergency_operations_center_mid_39.png"
-dest_files=["res://.godot/imported/sc77_emergency_operations_center_mid_39.png-e1e8cd079af1c01b6262acd44ec0648e.ctex"]
+dest_files=["res://.godot/imported/sc77_emergency_operations_center_mid_39.png-e1e8cd079af1c01b6262acd44ec0648e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

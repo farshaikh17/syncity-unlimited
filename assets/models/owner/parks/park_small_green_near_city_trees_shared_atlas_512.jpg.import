@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://k5oydwrk7vre"
-path="res://.godot/imported/park_small_green_near_city_trees_shared_atlas_512.jpg-5385fd472b63d39a7c16ffa2c9e1d124.ctex"
+path.bptc="res://.godot/imported/park_small_green_near_city_trees_shared_atlas_512.jpg-5385fd472b63d39a7c16ffa2c9e1d124.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c9aa1826a44156b65c5529c21f2f467b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/park_small_green_near_city_trees_shared_atlas_512.jpg"
-dest_files=["res://.godot/imported/park_small_green_near_city_trees_shared_atlas_512.jpg-5385fd472b63d39a7c16ffa2c9e1d124.ctex"]
+dest_files=["res://.godot/imported/park_small_green_near_city_trees_shared_atlas_512.jpg-5385fd472b63d39a7c16ffa2c9e1d124.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

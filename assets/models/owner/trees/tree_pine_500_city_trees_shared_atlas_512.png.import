@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7c5nkownlpqw"
-path="res://.godot/imported/tree_pine_500_city_trees_shared_atlas_512.png-7ea204d2a92fb35513a90b74e3fcc7bf.ctex"
+path.bptc="res://.godot/imported/tree_pine_500_city_trees_shared_atlas_512.png-7ea204d2a92fb35513a90b74e3fcc7bf.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "53922369385da3499b964e5d8b4f4252"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/trees/tree_pine_500_city_trees_shared_atlas_512.png"
-dest_files=["res://.godot/imported/tree_pine_500_city_trees_shared_atlas_512.png-7ea204d2a92fb35513a90b74e3fcc7bf.ctex"]
+dest_files=["res://.godot/imported/tree_pine_500_city_trees_shared_atlas_512.png-7ea204d2a92fb35513a90b74e3fcc7bf.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

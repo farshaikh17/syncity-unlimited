@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://batfqytmf661p"
-path="res://.godot/imported/School_High_mid_sign_SCHOOL.jpg-41ec90f55ccf73140186048445d4e2da.ctex"
+path.bptc="res://.godot/imported/School_High_mid_sign_SCHOOL.jpg-41ec90f55ccf73140186048445d4e2da.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0bf5377bad9226ded5d3b264ccb94ab0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/School_High_mid_sign_SCHOOL.jpg"
-dest_files=["res://.godot/imported/School_High_mid_sign_SCHOOL.jpg-41ec90f55ccf73140186048445d4e2da.ctex"]
+dest_files=["res://.godot/imported/School_High_mid_sign_SCHOOL.jpg-41ec90f55ccf73140186048445d4e2da.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

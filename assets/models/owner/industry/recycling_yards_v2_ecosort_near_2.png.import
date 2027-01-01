@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce067iwdov884"
-path="res://.godot/imported/recycling_yards_v2_ecosort_near_2.png-b16ed24950a505ad5c77d6f5a3727c55.ctex"
+path.bptc="res://.godot/imported/recycling_yards_v2_ecosort_near_2.png-b16ed24950a505ad5c77d6f5a3727c55.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ec6fd9e68367b7828e7a0bd448a60e84"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/recycling_yards_v2_ecosort_near_2.png"
-dest_files=["res://.godot/imported/recycling_yards_v2_ecosort_near_2.png-b16ed24950a505ad5c77d6f5a3727c55.ctex"]
+dest_files=["res://.godot/imported/recycling_yards_v2_ecosort_near_2.png-b16ed24950a505ad5c77d6f5a3727c55.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -217,7 +217,7 @@ const BASE_ITEMS: Dictionary = {
 		{"label": "Research Institute", "service": "research_institute", "text": "High tech: new ideas. Needs schools."},
 		{"label": "Electronics Factory", "service": "chip_factory", "text": "High tech: turns ideas into machines."},
 		{"label": "Trade Depot", "service": "trade_depot", "text": "Trade: ships goods to neighbours."},
-		{"label": "Freight Rail Station", "service": "freight_station", "text": "Moves freight by rail: fewer lorries on the roads."},
+		{"label": "Freight Rail Station", "service": "freight_station", "picture": "train", "text": "Moves freight by rail: fewer lorries on the roads."},
 	],
 }
 

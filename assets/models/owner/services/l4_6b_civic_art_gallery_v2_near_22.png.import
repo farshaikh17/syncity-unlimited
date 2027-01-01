@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://q4b2cxvn2vll"
-path="res://.godot/imported/l4_6b_civic_art_gallery_v2_near_22.png-af3059506beb372c6922a4454dd5e52d.ctex"
+path.bptc="res://.godot/imported/l4_6b_civic_art_gallery_v2_near_22.png-af3059506beb372c6922a4454dd5e52d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "daf7d45f723d9de1ca39e7853f285e64"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_6b_civic_art_gallery_v2_near_22.png"
-dest_files=["res://.godot/imported/l4_6b_civic_art_gallery_v2_near_22.png-af3059506beb372c6922a4454dd5e52d.ctex"]
+dest_files=["res://.godot/imported/l4_6b_civic_art_gallery_v2_near_22.png-af3059506beb372c6922a4454dd5e52d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

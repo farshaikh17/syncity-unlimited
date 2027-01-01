@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6h80gq48tota"
-path="res://.godot/imported/v13_oil_refinery_plant_near_42.png-2913595c8a7cd2136671b96393b83c89.ctex"
+path.bptc="res://.godot/imported/v13_oil_refinery_plant_near_42.png-2913595c8a7cd2136671b96393b83c89.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b36926930057d30c0158d713e11bf3a5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/v13_oil_refinery_plant_near_42.png"
-dest_files=["res://.godot/imported/v13_oil_refinery_plant_near_42.png-2913595c8a7cd2136671b96393b83c89.ctex"]
+dest_files=["res://.godot/imported/v13_oil_refinery_plant_near_42.png-2913595c8a7cd2136671b96393b83c89.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

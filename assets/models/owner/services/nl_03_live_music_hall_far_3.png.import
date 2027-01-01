@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1ky0nt4sbbp2"
-path="res://.godot/imported/nl_03_live_music_hall_far_3.png-cdb1cadd5ee886b4c7cd8634a3af8636.ctex"
+path.bptc="res://.godot/imported/nl_03_live_music_hall_far_3.png-cdb1cadd5ee886b4c7cd8634a3af8636.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "81b8de8dd87b6adf845bdabe06320178"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/nl_03_live_music_hall_far_3.png"
-dest_files=["res://.godot/imported/nl_03_live_music_hall_far_3.png-cdb1cadd5ee886b4c7cd8634a3af8636.ctex"]
+dest_files=["res://.godot/imported/nl_03_live_music_hall_far_3.png-cdb1cadd5ee886b4c7cd8634a3af8636.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

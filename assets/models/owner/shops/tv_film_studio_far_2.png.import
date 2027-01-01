@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhw180blapho8"
-path="res://.godot/imported/tv_film_studio_far_2.png-6770847beff26d4bf1c47f5443d1a840.ctex"
+path.bptc="res://.godot/imported/tv_film_studio_far_2.png-6770847beff26d4bf1c47f5443d1a840.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0eabd9df5514d4ca9d69450ed093113d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/tv_film_studio_far_2.png"
-dest_files=["res://.godot/imported/tv_film_studio_far_2.png-6770847beff26d4bf1c47f5443d1a840.ctex"]
+dest_files=["res://.godot/imported/tv_film_studio_far_2.png-6770847beff26d4bf1c47f5443d1a840.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bo44ildfw86yg"
-path="res://.godot/imported/wheat_field_v3_far_8.png-b3b3185ab15741f5056f7b8856a41abd.ctex"
+path.bptc="res://.godot/imported/wheat_field_v3_far_8.png-b3b3185ab15741f5056f7b8856a41abd.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "655fa7da2d7c8ff4fba0d15688d895a8"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/wheat_field_v3_far_8.png"
-dest_files=["res://.godot/imported/wheat_field_v3_far_8.png-b3b3185ab15741f5056f7b8856a41abd.ctex"]
+dest_files=["res://.godot/imported/wheat_field_v3_far_8.png-b3b3185ab15741f5056f7b8856a41abd.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

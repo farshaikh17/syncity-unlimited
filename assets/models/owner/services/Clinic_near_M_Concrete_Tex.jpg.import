@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1al0lewq23c8"
-path="res://.godot/imported/Clinic_near_M_Concrete_Tex.jpg-1851e6c517735f91e0d765176c15f2e1.ctex"
+path.bptc="res://.godot/imported/Clinic_near_M_Concrete_Tex.jpg-1851e6c517735f91e0d765176c15f2e1.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a48472fabaa6b10ba00fcbd7a7ab3f88"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Clinic_near_M_Concrete_Tex.jpg"
-dest_files=["res://.godot/imported/Clinic_near_M_Concrete_Tex.jpg-1851e6c517735f91e0d765176c15f2e1.ctex"]
+dest_files=["res://.godot/imported/Clinic_near_M_Concrete_Tex.jpg-1851e6c517735f91e0d765176c15f2e1.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

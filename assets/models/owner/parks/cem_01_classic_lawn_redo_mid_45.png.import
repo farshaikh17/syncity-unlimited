@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bd7hms7ltc18e"
-path="res://.godot/imported/cem_01_classic_lawn_redo_mid_45.png-51fb263994e302d2d57be56a52d55b96.ctex"
+path.bptc="res://.godot/imported/cem_01_classic_lawn_redo_mid_45.png-51fb263994e302d2d57be56a52d55b96.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "21e6920e435b794df292f5a4d87ce4d7"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/cem_01_classic_lawn_redo_mid_45.png"
-dest_files=["res://.godot/imported/cem_01_classic_lawn_redo_mid_45.png-51fb263994e302d2d57be56a52d55b96.ctex"]
+dest_files=["res://.godot/imported/cem_01_classic_lawn_redo_mid_45.png-51fb263994e302d2d57be56a52d55b96.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

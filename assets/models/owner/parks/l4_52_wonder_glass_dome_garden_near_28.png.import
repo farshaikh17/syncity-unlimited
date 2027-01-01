@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bk2r4pjshlubv"
-path="res://.godot/imported/l4_52_wonder_glass_dome_garden_near_28.png-e4c3565070b44929932a4b02e5a8eb06.ctex"
+path.bptc="res://.godot/imported/l4_52_wonder_glass_dome_garden_near_28.png-e4c3565070b44929932a4b02e5a8eb06.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "209c38f6bd619d6e386c97839e32b0f9"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/l4_52_wonder_glass_dome_garden_near_28.png"
-dest_files=["res://.godot/imported/l4_52_wonder_glass_dome_garden_near_28.png-e4c3565070b44929932a4b02e5a8eb06.ctex"]
+dest_files=["res://.godot/imported/l4_52_wonder_glass_dome_garden_near_28.png-e4c3565070b44929932a4b02e5a8eb06.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

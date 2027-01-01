@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cc3jv6tfjjfov"
-path="res://.godot/imported/shipyard_boatbuilding_mid_45.png-da99b02649916f1393e3679f75e6c5c7.ctex"
+path.bptc="res://.godot/imported/shipyard_boatbuilding_mid_45.png-da99b02649916f1393e3679f75e6c5c7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f622fd37169bf1266265c25fbdbe43e4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/shipyard_boatbuilding_mid_45.png"
-dest_files=["res://.godot/imported/shipyard_boatbuilding_mid_45.png-da99b02649916f1393e3679f75e6c5c7.ctex"]
+dest_files=["res://.godot/imported/shipyard_boatbuilding_mid_45.png-da99b02649916f1393e3679f75e6c5c7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

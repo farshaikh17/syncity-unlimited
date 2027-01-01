@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8gyk2p3cf3bl"
-path="res://.godot/imported/furniture_workshops_v2_joinery_mid_43.png-55c2596d8e30a26b45746d984875ac02.ctex"
+path.bptc="res://.godot/imported/furniture_workshops_v2_joinery_mid_43.png-55c2596d8e30a26b45746d984875ac02.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4dcd41e8e710cc21ce476f10a0c693c1"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/furniture_workshops_v2_joinery_mid_43.png"
-dest_files=["res://.godot/imported/furniture_workshops_v2_joinery_mid_43.png-55c2596d8e30a26b45746d984875ac02.ctex"]
+dest_files=["res://.godot/imported/furniture_workshops_v2_joinery_mid_43.png-55c2596d8e30a26b45746d984875ac02.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

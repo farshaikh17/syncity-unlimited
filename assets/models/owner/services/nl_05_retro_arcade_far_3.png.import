@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ra7wbc7ej6hr"
-path="res://.godot/imported/nl_05_retro_arcade_far_3.png-333a858d784ad879c0716597e02c62f7.ctex"
+path.bptc="res://.godot/imported/nl_05_retro_arcade_far_3.png-333a858d784ad879c0716597e02c62f7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "73c900c9dc294bcef15bf63ce62201eb"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/nl_05_retro_arcade_far_3.png"
-dest_files=["res://.godot/imported/nl_05_retro_arcade_far_3.png-333a858d784ad879c0716597e02c62f7.ctex"]
+dest_files=["res://.godot/imported/nl_05_retro_arcade_far_3.png-333a858d784ad879c0716597e02c62f7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpembefyehq0d"
-path="res://.godot/imported/x8_sail_wave_cultural_near_2.png-14c1c61fd3026e3c8ea4edfcceed8adc.ctex"
+path.bptc="res://.godot/imported/x8_sail_wave_cultural_near_2.png-14c1c61fd3026e3c8ea4edfcceed8adc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9abf766960c58e8f551f71263ed6c942"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/x8_sail_wave_cultural_near_2.png"
-dest_files=["res://.godot/imported/x8_sail_wave_cultural_near_2.png-14c1c61fd3026e3c8ea4edfcceed8adc.ctex"]
+dest_files=["res://.godot/imported/x8_sail_wave_cultural_near_2.png-14c1c61fd3026e3c8ea4edfcceed8adc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ces322cjhkdtn"
-path="res://.godot/imported/l4_10b_civic_community_hall_v2_near_25.png-b8fa489bc6a74801bf55a107e5c8a08e.ctex"
+path.bptc="res://.godot/imported/l4_10b_civic_community_hall_v2_near_25.png-b8fa489bc6a74801bf55a107e5c8a08e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "10cd9da098db55712c87ea69eb5bd33b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_10b_civic_community_hall_v2_near_25.png"
-dest_files=["res://.godot/imported/l4_10b_civic_community_hall_v2_near_25.png-b8fa489bc6a74801bf55a107e5c8a08e.ctex"]
+dest_files=["res://.godot/imported/l4_10b_civic_community_hall_v2_near_25.png-b8fa489bc6a74801bf55a107e5c8a08e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

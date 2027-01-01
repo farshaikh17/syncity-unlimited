@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fhsurl2q8ixd"
-path="res://.godot/imported/euro_05_watchmaker_near_6.png-612fbe73147b3478ba6b946c0ffdec4f.ctex"
+path.bptc="res://.godot/imported/euro_05_watchmaker_near_6.png-612fbe73147b3478ba6b946c0ffdec4f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5018bef5862e15c506486af3262ae84f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_05_watchmaker_near_6.png"
-dest_files=["res://.godot/imported/euro_05_watchmaker_near_6.png-612fbe73147b3478ba6b946c0ffdec4f.ctex"]
+dest_files=["res://.godot/imported/euro_05_watchmaker_near_6.png-612fbe73147b3478ba6b946c0ffdec4f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

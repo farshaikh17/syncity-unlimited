@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://vkgt14oll43n"
-path="res://.godot/imported/w16_ind_electronics_plant_near_31.png-5b8e5d5fddaf123c0f67c531c211c32b.ctex"
+path.bptc="res://.godot/imported/w16_ind_electronics_plant_near_31.png-5b8e5d5fddaf123c0f67c531c211c32b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3197da6e99d162b9d610cf24a0fdfc8e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/w16_ind_electronics_plant_near_31.png"
-dest_files=["res://.godot/imported/w16_ind_electronics_plant_near_31.png-5b8e5d5fddaf123c0f67c531c211c32b.ctex"]
+dest_files=["res://.godot/imported/w16_ind_electronics_plant_near_31.png-5b8e5d5fddaf123c0f67c531c211c32b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

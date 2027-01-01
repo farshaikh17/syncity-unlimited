@@ -66,8 +66,11 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 ## One shared material per texture, tuned: rough, not metal, not glossy.
 static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
 	var key: String = "%s|%d|%.2f|%d" % [src.albedo_texture.resource_path, int(src.transparency), src.alpha_scissor_threshold, int(src.cull_mode)]
+	# Held weakly: when no mesh uses the material any more, it and its pictures are freed.
 	if _textured.has(key):
-		return _textured[key] as StandardMaterial3D
+		var alive: StandardMaterial3D = (_textured[key] as WeakRef).get_ref() as StandardMaterial3D
+		if alive != null:
+			return alive
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_texture = src.albedo_texture
 	# Leaf cards keep their cut-out shape (and are seen from both sides).
@@ -86,7 +89,7 @@ static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
 		m.normal_texture = src.normal_texture
 		m.normal_scale = 0.7
 	m.resource_name = src.albedo_texture.resource_path.get_file().get_basename()
-	_textured[key] = m
+	_textured[key] = weakref(m)
 	return m
 
 
@@ -112,9 +115,13 @@ static func far_average(mesh: Mesh) -> Color:
 		total += area
 	if total <= 0.0:
 		return Color(0.5, 0.5, 0.5, 1.0).srgb_to_linear()
-	return Color(sum.r / total, sum.g / total, sum.b / total, 1.0).srgb_to_linear()
+	# Averaging a painted texture washes the colour out; a little more colour brings back what the eye sees from far away.
+	var avg: Color = Color(sum.r / total, sum.g / total, sum.b / total, 1.0)
+	return Color.from_hsv(avg.h, minf(1.0, avg.s * FAR_SATURATION), minf(1.0, avg.v * FAR_VALUE)).srgb_to_linear()
 
 
+const FAR_SATURATION: float = 1.7
+const FAR_VALUE: float = 1.0
 static var _generic_box: ArrayMesh
 static var _generic_mat: StandardMaterial3D
 
@@ -142,7 +149,7 @@ static func generic_far_box() -> ArrayMesh:
 			n.append(f[0] as Vector3)
 			# Walls a little darker than the roof, as a lit box would look.
 			c.append(Color.WHITE if (f[0] as Vector3) == Vector3.UP else Color(0.86, 0.86, 0.86))
-		idx.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+		idx.append_array(PackedInt32Array([base, base + 2, base + 1, base, base + 3, base + 2])) # Godot draws the clockwise side
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v

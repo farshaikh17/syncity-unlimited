@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://g2lyko6c8f7l"
-path="res://.godot/imported/villa_with_garden_v2_near_5.png-22af1e3e2993bc155dbdf0621b179f78.ctex"
+path.bptc="res://.godot/imported/villa_with_garden_v2_near_5.png-22af1e3e2993bc155dbdf0621b179f78.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d19c134db61f2fbfc5c95edf6423c617"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/homes/villa_with_garden_v2_near_5.png"
-dest_files=["res://.godot/imported/villa_with_garden_v2_near_5.png-22af1e3e2993bc155dbdf0621b179f78.ctex"]
+dest_files=["res://.godot/imported/villa_with_garden_v2_near_5.png-22af1e3e2993bc155dbdf0621b179f78.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

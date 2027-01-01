@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bk7tt6ki8yc36"
-path="res://.godot/imported/euro_03_bookshop_mid_4.png-2bdf6912859b8477f0cf3ef22e725672.ctex"
+path.bptc="res://.godot/imported/euro_03_bookshop_mid_4.png-2bdf6912859b8477f0cf3ef22e725672.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b84f713585fbbf85052346229ff2e809"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_03_bookshop_mid_4.png"
-dest_files=["res://.godot/imported/euro_03_bookshop_mid_4.png-2bdf6912859b8477f0cf3ef22e725672.ctex"]
+dest_files=["res://.godot/imported/euro_03_bookshop_mid_4.png-2bdf6912859b8477f0cf3ef22e725672.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

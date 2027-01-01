@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://3l7clhc4har5"
-path="res://.godot/imported/sc74_japanese_zen_garden_near_51.png-f6a77e6a23f8ed6c1ba45273d1f5b9b3.ctex"
+path.bptc="res://.godot/imported/sc74_japanese_zen_garden_near_51.png-f6a77e6a23f8ed6c1ba45273d1f5b9b3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ae1b92d7720dfe8e5c2309bbd17b33e6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc74_japanese_zen_garden_near_51.png"
-dest_files=["res://.godot/imported/sc74_japanese_zen_garden_near_51.png-f6a77e6a23f8ed6c1ba45273d1f5b9b3.ctex"]
+dest_files=["res://.godot/imported/sc74_japanese_zen_garden_near_51.png-f6a77e6a23f8ed6c1ba45273d1f5b9b3.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

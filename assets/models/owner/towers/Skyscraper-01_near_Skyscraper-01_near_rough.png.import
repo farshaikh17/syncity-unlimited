@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctvh6u8j3vo8j"
-path="res://.godot/imported/Skyscraper-01_near_Skyscraper-01_near_rough.png-6a2bb7000613ad0a9b8d25fab2c4d78b.ctex"
+path.bptc="res://.godot/imported/Skyscraper-01_near_Skyscraper-01_near_rough.png-6a2bb7000613ad0a9b8d25fab2c4d78b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d3000b4aa4609ea826e8222ef67bf4a5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/Skyscraper-01_near_Skyscraper-01_near_rough.png"
-dest_files=["res://.godot/imported/Skyscraper-01_near_Skyscraper-01_near_rough.png-6a2bb7000613ad0a9b8d25fab2c4d78b.ctex"]
+dest_files=["res://.godot/imported/Skyscraper-01_near_Skyscraper-01_near_rough.png-6a2bb7000613ad0a9b8d25fab2c4d78b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

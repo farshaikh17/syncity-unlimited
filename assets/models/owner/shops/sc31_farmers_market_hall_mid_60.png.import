@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2aj7alum31k3"
-path="res://.godot/imported/sc31_farmers_market_hall_mid_60.png-affc168a34296bcca553763db4dad20e.ctex"
+path.bptc="res://.godot/imported/sc31_farmers_market_hall_mid_60.png-affc168a34296bcca553763db4dad20e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6f81cc005b0bbbdee3bdebad51b0d73e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/sc31_farmers_market_hall_mid_60.png"
-dest_files=["res://.godot/imported/sc31_farmers_market_hall_mid_60.png-affc168a34296bcca553763db4dad20e.ctex"]
+dest_files=["res://.godot/imported/sc31_farmers_market_hall_mid_60.png-affc168a34296bcca553763db4dad20e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

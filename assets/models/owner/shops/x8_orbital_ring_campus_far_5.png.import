@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5xyoc43c5wbn"
-path="res://.godot/imported/x8_orbital_ring_campus_far_5.png-8f1ead346da6bcfd15b5ba7c9c31f484.ctex"
+path.bptc="res://.godot/imported/x8_orbital_ring_campus_far_5.png-8f1ead346da6bcfd15b5ba7c9c31f484.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "df9340e0276af45223cabb2da5cd7f9b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/x8_orbital_ring_campus_far_5.png"
-dest_files=["res://.godot/imported/x8_orbital_ring_campus_far_5.png-8f1ead346da6bcfd15b5ba7c9c31f484.ctex"]
+dest_files=["res://.godot/imported/x8_orbital_ring_campus_far_5.png-8f1ead346da6bcfd15b5ba7c9c31f484.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

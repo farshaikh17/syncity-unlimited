@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dingd514byja1"
-path="res://.godot/imported/x24_l2_19_grocery_v2_general_store_mid_24.png-1821deac2496bf14493b2c7ae4828cfc.ctex"
+path.bptc="res://.godot/imported/x24_l2_19_grocery_v2_general_store_mid_24.png-1821deac2496bf14493b2c7ae4828cfc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d0fefd23e7d940ef55ac198653d0e7a1"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/x24_l2_19_grocery_v2_general_store_mid_24.png"
-dest_files=["res://.godot/imported/x24_l2_19_grocery_v2_general_store_mid_24.png-1821deac2496bf14493b2c7ae4828cfc.ctex"]
+dest_files=["res://.godot/imported/x24_l2_19_grocery_v2_general_store_mid_24.png-1821deac2496bf14493b2c7ae4828cfc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

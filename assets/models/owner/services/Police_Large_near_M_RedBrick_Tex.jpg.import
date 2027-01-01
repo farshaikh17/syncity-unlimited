@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bquigechqme6e"
-path="res://.godot/imported/Police_Large_near_M_RedBrick_Tex.jpg-78d9b1115d4e880b1dc1fcdb573ff3d8.ctex"
+path.bptc="res://.godot/imported/Police_Large_near_M_RedBrick_Tex.jpg-78d9b1115d4e880b1dc1fcdb573ff3d8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "06f48677f85c4c4dbc329a335a3c222a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Police_Large_near_M_RedBrick_Tex.jpg"
-dest_files=["res://.godot/imported/Police_Large_near_M_RedBrick_Tex.jpg-78d9b1115d4e880b1dc1fcdb573ff3d8.ctex"]
+dest_files=["res://.godot/imported/Police_Large_near_M_RedBrick_Tex.jpg-78d9b1115d4e880b1dc1fcdb573ff3d8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

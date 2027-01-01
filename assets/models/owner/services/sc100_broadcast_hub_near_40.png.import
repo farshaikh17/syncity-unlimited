@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7shf2b8hlvw2"
-path="res://.godot/imported/sc100_broadcast_hub_near_40.png-4296c2bb4c62117979560e7ec883ec16.ctex"
+path.bptc="res://.godot/imported/sc100_broadcast_hub_near_40.png-4296c2bb4c62117979560e7ec883ec16.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "58d4764796da7c93463aa43033a4d19d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc100_broadcast_hub_near_40.png"
-dest_files=["res://.godot/imported/sc100_broadcast_hub_near_40.png-4296c2bb4c62117979560e7ec883ec16.ctex"]
+dest_files=["res://.godot/imported/sc100_broadcast_hub_near_40.png-4296c2bb4c62117979560e7ec883ec16.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

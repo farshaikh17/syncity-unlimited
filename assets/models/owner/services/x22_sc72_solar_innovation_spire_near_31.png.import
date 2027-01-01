@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d8arq75l8d0"
-path="res://.godot/imported/x22_sc72_solar_innovation_spire_near_31.png-87435942608fdfb4749d0d6143d8432e.ctex"
+path.bptc="res://.godot/imported/x22_sc72_solar_innovation_spire_near_31.png-87435942608fdfb4749d0d6143d8432e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ed0928cd65fbf73db09ee85b69fc4ce0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/x22_sc72_solar_innovation_spire_near_31.png"
-dest_files=["res://.godot/imported/x22_sc72_solar_innovation_spire_near_31.png-87435942608fdfb4749d0d6143d8432e.ctex"]
+dest_files=["res://.godot/imported/x22_sc72_solar_innovation_spire_near_31.png-87435942608fdfb4749d0d6143d8432e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

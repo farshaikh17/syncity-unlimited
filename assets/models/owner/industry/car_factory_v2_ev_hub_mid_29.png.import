@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkab6onkm7y8l"
-path="res://.godot/imported/car_factory_v2_ev_hub_mid_29.png-90d0341deeb805d9804d19ea260205cf.ctex"
+path.bptc="res://.godot/imported/car_factory_v2_ev_hub_mid_29.png-90d0341deeb805d9804d19ea260205cf.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4d0c7ae290f851c797f72e0f1b535098"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/car_factory_v2_ev_hub_mid_29.png"
-dest_files=["res://.godot/imported/car_factory_v2_ev_hub_mid_29.png-90d0341deeb805d9804d19ea260205cf.ctex"]
+dest_files=["res://.godot/imported/car_factory_v2_ev_hub_mid_29.png-90d0341deeb805d9804d19ea260205cf.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

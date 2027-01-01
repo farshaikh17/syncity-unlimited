@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bd1k5ab2f5pdr"
-path="res://.godot/imported/x2_oil_power_station_redo_far_15.png-71e1345344198d8292e6f5c3af4ae6ac.ctex"
+path.bptc="res://.godot/imported/x2_oil_power_station_redo_far_15.png-71e1345344198d8292e6f5c3af4ae6ac.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a47e7f7349bb92995a4dce7718eb93e8"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/x2_oil_power_station_redo_far_15.png"
-dest_files=["res://.godot/imported/x2_oil_power_station_redo_far_15.png-71e1345344198d8292e6f5c3af4ae6ac.ctex"]
+dest_files=["res://.godot/imported/x2_oil_power_station_redo_far_15.png-71e1345344198d8292e6f5c3af4ae6ac.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

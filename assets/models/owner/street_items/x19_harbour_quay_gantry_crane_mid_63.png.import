@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgar8xwsv7x1t"
-path="res://.godot/imported/x19_harbour_quay_gantry_crane_mid_63.png-448218fa44a91be77fdb07d6149e8ac4.ctex"
+path.bptc="res://.godot/imported/x19_harbour_quay_gantry_crane_mid_63.png-448218fa44a91be77fdb07d6149e8ac4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d5fd65e52f21fd2711f17dd66e30fdc6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/x19_harbour_quay_gantry_crane_mid_63.png"
-dest_files=["res://.godot/imported/x19_harbour_quay_gantry_crane_mid_63.png-448218fa44a91be77fdb07d6149e8ac4.ctex"]
+dest_files=["res://.godot/imported/x19_harbour_quay_gantry_crane_mid_63.png-448218fa44a91be77fdb07d6149e8ac4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

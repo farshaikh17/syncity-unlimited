@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtl0s8fkssbv"
-path="res://.godot/imported/utility_water_tower_near_12.png-c5b2d505dc15f9e6f6ad2dede46497e2.ctex"
+path.bptc="res://.godot/imported/utility_water_tower_near_12.png-c5b2d505dc15f9e6f6ad2dede46497e2.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "de80afa4b0a389a7599b5b1536adb35b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_water_tower_near_12.png"
-dest_files=["res://.godot/imported/utility_water_tower_near_12.png-c5b2d505dc15f9e6f6ad2dede46497e2.ctex"]
+dest_files=["res://.godot/imported/utility_water_tower_near_12.png-c5b2d505dc15f9e6f6ad2dede46497e2.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

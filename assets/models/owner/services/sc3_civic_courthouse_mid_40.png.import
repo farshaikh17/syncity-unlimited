@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsquo724gd5u1"
-path="res://.godot/imported/sc3_civic_courthouse_mid_40.png-2650dcd9f31bd2e070a0a58f8a72990c.ctex"
+path.bptc="res://.godot/imported/sc3_civic_courthouse_mid_40.png-2650dcd9f31bd2e070a0a58f8a72990c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f46f9d0fcc701b687e538a01440bc96e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc3_civic_courthouse_mid_40.png"
-dest_files=["res://.godot/imported/sc3_civic_courthouse_mid_40.png-2650dcd9f31bd2e070a0a58f8a72990c.ctex"]
+dest_files=["res://.godot/imported/sc3_civic_courthouse_mid_40.png-2650dcd9f31bd2e070a0a58f8a72990c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

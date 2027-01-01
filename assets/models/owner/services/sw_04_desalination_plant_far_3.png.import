@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://57ick4w0nwhr"
-path="res://.godot/imported/sw_04_desalination_plant_far_3.png-02d359aca39808be97d645f47de59b28.ctex"
+path.bptc="res://.godot/imported/sw_04_desalination_plant_far_3.png-02d359aca39808be97d645f47de59b28.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "dc17ac5978ecc62ab013fa39e17ef4cc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sw_04_desalination_plant_far_3.png"
-dest_files=["res://.godot/imported/sw_04_desalination_plant_far_3.png-02d359aca39808be97d645f47de59b28.ctex"]
+dest_files=["res://.godot/imported/sw_04_desalination_plant_far_3.png-02d359aca39808be97d645f47de59b28.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cf0y2gdopjtd"
-path="res://.godot/imported/v15_nightlife_vinyl_lounge_far_12.png-57383f32aba1b0bff07b8e4910619d9c.ctex"
+path.bptc="res://.godot/imported/v15_nightlife_vinyl_lounge_far_12.png-57383f32aba1b0bff07b8e4910619d9c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ef3d84dbec6a16676ed44e7632e3bb4d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/v15_nightlife_vinyl_lounge_far_12.png"
-dest_files=["res://.godot/imported/v15_nightlife_vinyl_lounge_far_12.png-57383f32aba1b0bff07b8e4910619d9c.ctex"]
+dest_files=["res://.godot/imported/v15_nightlife_vinyl_lounge_far_12.png-57383f32aba1b0bff07b8e4910619d9c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

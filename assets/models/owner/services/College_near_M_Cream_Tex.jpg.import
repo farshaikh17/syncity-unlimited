@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3eyv7civisma"
-path="res://.godot/imported/College_near_M_Cream_Tex.jpg-c3b258bc777920b4cc638fb3e9a7fb12.ctex"
+path.bptc="res://.godot/imported/College_near_M_Cream_Tex.jpg-c3b258bc777920b4cc638fb3e9a7fb12.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0aeebcaf3a527b7ba65258b4824209c0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/College_near_M_Cream_Tex.jpg"
-dest_files=["res://.godot/imported/College_near_M_Cream_Tex.jpg-c3b258bc777920b4cc638fb3e9a7fb12.ctex"]
+dest_files=["res://.godot/imported/College_near_M_Cream_Tex.jpg-c3b258bc777920b4cc638fb3e9a7fb12.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

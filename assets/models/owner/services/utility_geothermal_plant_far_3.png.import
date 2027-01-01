@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drxmf3shsokio"
-path="res://.godot/imported/utility_geothermal_plant_far_3.png-a8b5d2eceb8fd6f3530854b1690174e6.ctex"
+path.bptc="res://.godot/imported/utility_geothermal_plant_far_3.png-a8b5d2eceb8fd6f3530854b1690174e6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e9f7f69bdf67ec64b857e563251089eb"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_geothermal_plant_far_3.png"
-dest_files=["res://.godot/imported/utility_geothermal_plant_far_3.png-a8b5d2eceb8fd6f3530854b1690174e6.ctex"]
+dest_files=["res://.godot/imported/utility_geothermal_plant_far_3.png-a8b5d2eceb8fd6f3530854b1690174e6.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

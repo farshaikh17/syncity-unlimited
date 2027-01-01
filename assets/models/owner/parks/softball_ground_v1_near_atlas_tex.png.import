@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mr14oot6q378"
-path="res://.godot/imported/softball_ground_v1_near_atlas_tex.png-e5c9f79213992f2df85d6be5231f744e.ctex"
+path.bptc="res://.godot/imported/softball_ground_v1_near_atlas_tex.png-e5c9f79213992f2df85d6be5231f744e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "aac8078608323f952b0647b99cceb086"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/softball_ground_v1_near_atlas_tex.png"
-dest_files=["res://.godot/imported/softball_ground_v1_near_atlas_tex.png-e5c9f79213992f2df85d6be5231f744e.ctex"]
+dest_files=["res://.godot/imported/softball_ground_v1_near_atlas_tex.png-e5c9f79213992f2df85d6be5231f744e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

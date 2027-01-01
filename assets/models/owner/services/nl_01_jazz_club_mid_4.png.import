@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cobmxg4731bob"
-path="res://.godot/imported/nl_01_jazz_club_mid_4.png-4a77640bbb084d50ac70e5931e12f820.ctex"
+path.bptc="res://.godot/imported/nl_01_jazz_club_mid_4.png-4a77640bbb084d50ac70e5931e12f820.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "99937f29befceb4393b0a6b38ca953e4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/nl_01_jazz_club_mid_4.png"
-dest_files=["res://.godot/imported/nl_01_jazz_club_mid_4.png-4a77640bbb084d50ac70e5931e12f820.ctex"]
+dest_files=["res://.godot/imported/nl_01_jazz_club_mid_4.png-4a77640bbb084d50ac70e5931e12f820.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

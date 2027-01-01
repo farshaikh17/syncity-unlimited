@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ch4jke8mxjamj"
-path="res://.godot/imported/cem_06_modern_chapel_redo_near_48.png-e46280e1167b8a36603c36c7cc10f2d1.ctex"
+path.bptc="res://.godot/imported/cem_06_modern_chapel_redo_near_48.png-e46280e1167b8a36603c36c7cc10f2d1.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "256bfd158e2df3a27763215054cf0c9a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/cem_06_modern_chapel_redo_near_48.png"
-dest_files=["res://.godot/imported/cem_06_modern_chapel_redo_near_48.png-e46280e1167b8a36603c36c7cc10f2d1.ctex"]
+dest_files=["res://.godot/imported/cem_06_modern_chapel_redo_near_48.png-e46280e1167b8a36603c36c7cc10f2d1.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

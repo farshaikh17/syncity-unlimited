@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ggt08lhweauj"
-path="res://.godot/imported/l4_19b_civic_fire_headquarters_v2_near_27.png-261843e3a48053701d0c19c3832e1b64.ctex"
+path.bptc="res://.godot/imported/l4_19b_civic_fire_headquarters_v2_near_27.png-261843e3a48053701d0c19c3832e1b64.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c0eed6beadddf854473e9aeb359ffad6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_19b_civic_fire_headquarters_v2_near_27.png"
-dest_files=["res://.godot/imported/l4_19b_civic_fire_headquarters_v2_near_27.png-261843e3a48053701d0c19c3832e1b64.ctex"]
+dest_files=["res://.godot/imported/l4_19b_civic_fire_headquarters_v2_near_27.png-261843e3a48053701d0c19c3832e1b64.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

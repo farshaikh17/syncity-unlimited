@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b028ohk76v18t"
-path="res://.godot/imported/b7_basketball_court_near_6.png-541e003d7dbcca498fd02e7afc8caa1e.ctex"
+path.bptc="res://.godot/imported/b7_basketball_court_near_6.png-541e003d7dbcca498fd02e7afc8caa1e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "259f7746ef030e1fe3035b770efb7209"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/b7_basketball_court_near_6.png"
-dest_files=["res://.godot/imported/b7_basketball_court_near_6.png-541e003d7dbcca498fd02e7afc8caa1e.ctex"]
+dest_files=["res://.godot/imported/b7_basketball_court_near_6.png-541e003d7dbcca498fd02e7afc8caa1e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

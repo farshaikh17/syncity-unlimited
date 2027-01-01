@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkplml5oxkpc5"
-path="res://.godot/imported/Library_near_M_Concrete_Tex.jpg-660ef39dce6443fb0609fe702c61bbe5.ctex"
+path.bptc="res://.godot/imported/Library_near_M_Concrete_Tex.jpg-660ef39dce6443fb0609fe702c61bbe5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a48472fabaa6b10ba00fcbd7a7ab3f88"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Library_near_M_Concrete_Tex.jpg"
-dest_files=["res://.godot/imported/Library_near_M_Concrete_Tex.jpg-660ef39dce6443fb0609fe702c61bbe5.ctex"]
+dest_files=["res://.godot/imported/Library_near_M_Concrete_Tex.jpg-660ef39dce6443fb0609fe702c61bbe5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

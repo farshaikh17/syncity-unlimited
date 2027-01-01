@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d26n5cpwv7jed"
-path="res://.godot/imported/suburban_house_01_near_H1_House_Brick_Tex.jpg-2a0be4020f59232629ed533dd1d8ebff.ctex"
+path.bptc="res://.godot/imported/suburban_house_01_near_H1_House_Brick_Tex.jpg-2a0be4020f59232629ed533dd1d8ebff.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2a046c2c0a986a29c53e2c1d632b23ef"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/houses/suburban_house_01_near_H1_House_Brick_Tex.jpg"
-dest_files=["res://.godot/imported/suburban_house_01_near_H1_House_Brick_Tex.jpg-2a0be4020f59232629ed533dd1d8ebff.ctex"]
+dest_files=["res://.godot/imported/suburban_house_01_near_H1_House_Brick_Tex.jpg-2a0be4020f59232629ed533dd1d8ebff.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

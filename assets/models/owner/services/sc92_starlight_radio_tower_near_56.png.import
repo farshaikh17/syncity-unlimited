@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://scklkj43lbq5"
-path="res://.godot/imported/sc92_starlight_radio_tower_near_56.png-8b2e4b7141d375823cb0fe10921ab79a.ctex"
+path.bptc="res://.godot/imported/sc92_starlight_radio_tower_near_56.png-8b2e4b7141d375823cb0fe10921ab79a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "069318240ad52294f275fe471e13899d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/sc92_starlight_radio_tower_near_56.png"
-dest_files=["res://.godot/imported/sc92_starlight_radio_tower_near_56.png-8b2e4b7141d375823cb0fe10921ab79a.ctex"]
+dest_files=["res://.godot/imported/sc92_starlight_radio_tower_near_56.png-8b2e4b7141d375823cb0fe10921ab79a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

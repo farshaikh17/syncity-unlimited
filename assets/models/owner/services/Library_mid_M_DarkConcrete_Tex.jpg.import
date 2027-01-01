@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dh5vjoytdsd7u"
-path="res://.godot/imported/Library_mid_M_DarkConcrete_Tex.jpg-34abbd3471c8344cdd1f0647bf013b2b.ctex"
+path.bptc="res://.godot/imported/Library_mid_M_DarkConcrete_Tex.jpg-34abbd3471c8344cdd1f0647bf013b2b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "916c7e16fdacbd686dcbd8427f272604"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Library_mid_M_DarkConcrete_Tex.jpg"
-dest_files=["res://.godot/imported/Library_mid_M_DarkConcrete_Tex.jpg-34abbd3471c8344cdd1f0647bf013b2b.ctex"]
+dest_files=["res://.godot/imported/Library_mid_M_DarkConcrete_Tex.jpg-34abbd3471c8344cdd1f0647bf013b2b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

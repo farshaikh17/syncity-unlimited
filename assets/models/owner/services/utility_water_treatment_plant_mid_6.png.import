@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dftnbhct5x2il"
-path="res://.godot/imported/utility_water_treatment_plant_mid_6.png-90476eeedfb00f90057314430d15e56c.ctex"
+path.bptc="res://.godot/imported/utility_water_treatment_plant_mid_6.png-90476eeedfb00f90057314430d15e56c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6b28603a27be717e08841ff4e3b0c26e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_water_treatment_plant_mid_6.png"
-dest_files=["res://.godot/imported/utility_water_treatment_plant_mid_6.png-90476eeedfb00f90057314430d15e56c.ctex"]
+dest_files=["res://.godot/imported/utility_water_treatment_plant_mid_6.png-90476eeedfb00f90057314430d15e56c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

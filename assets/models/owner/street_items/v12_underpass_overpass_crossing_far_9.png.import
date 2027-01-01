@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5wp2k8go35vl"
-path="res://.godot/imported/v12_underpass_overpass_crossing_far_9.png-85cae1c4a78ca0328afc3124ed5cee3a.ctex"
+path.bptc="res://.godot/imported/v12_underpass_overpass_crossing_far_9.png-85cae1c4a78ca0328afc3124ed5cee3a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "20be2bf3b7bc06c0be85a334130272cf"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_items/v12_underpass_overpass_crossing_far_9.png"
-dest_files=["res://.godot/imported/v12_underpass_overpass_crossing_far_9.png-85cae1c4a78ca0328afc3124ed5cee3a.ctex"]
+dest_files=["res://.godot/imported/v12_underpass_overpass_crossing_far_9.png-85cae1c4a78ca0328afc3124ed5cee3a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://342v7nvm7voe"
-path="res://.godot/imported/indian_11_handicrafts_mid_4.png-e0a8d6499930effb89381d2ba06bdc59.ctex"
+path.bptc="res://.godot/imported/indian_11_handicrafts_mid_4.png-e0a8d6499930effb89381d2ba06bdc59.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7ec4b09617cc109eb0c57d39237024ad"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/indian_11_handicrafts_mid_4.png"
-dest_files=["res://.godot/imported/indian_11_handicrafts_mid_4.png-e0a8d6499930effb89381d2ba06bdc59.ctex"]
+dest_files=["res://.godot/imported/indian_11_handicrafts_mid_4.png-e0a8d6499930effb89381d2ba06bdc59.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

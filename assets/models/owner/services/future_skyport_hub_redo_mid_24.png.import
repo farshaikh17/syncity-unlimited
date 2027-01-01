@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2avss263jw1v"
-path="res://.godot/imported/future_skyport_hub_redo_mid_24.png-4e2a3d937a45eae09419a94e8780e2b7.ctex"
+path.bptc="res://.godot/imported/future_skyport_hub_redo_mid_24.png-4e2a3d937a45eae09419a94e8780e2b7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6788186476181a33b52dd6768eb8da94"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/future_skyport_hub_redo_mid_24.png"
-dest_files=["res://.godot/imported/future_skyport_hub_redo_mid_24.png-4e2a3d937a45eae09419a94e8780e2b7.ctex"]
+dest_files=["res://.godot/imported/future_skyport_hub_redo_mid_24.png-4e2a3d937a45eae09419a94e8780e2b7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

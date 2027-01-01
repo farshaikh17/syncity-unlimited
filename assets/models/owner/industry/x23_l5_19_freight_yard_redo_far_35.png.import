@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7ts5f133r8f6"
-path="res://.godot/imported/x23_l5_19_freight_yard_redo_far_35.png-bbd71c66ddd539aae58dd9ce06dfa3d4.ctex"
+path.bptc="res://.godot/imported/x23_l5_19_freight_yard_redo_far_35.png-bbd71c66ddd539aae58dd9ce06dfa3d4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ab5f91b46b7c2e5acd58470a5ef3f864"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/x23_l5_19_freight_yard_redo_far_35.png"
-dest_files=["res://.godot/imported/x23_l5_19_freight_yard_redo_far_35.png-bbd71c66ddd539aae58dd9ce06dfa3d4.ctex"]
+dest_files=["res://.godot/imported/x23_l5_19_freight_yard_redo_far_35.png-bbd71c66ddd539aae58dd9ce06dfa3d4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

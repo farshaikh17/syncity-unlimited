@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfppuumkdfu1h"
-path="res://.godot/imported/w16_ind_bottling_plant_near_35.png-aa3aee0ee33c22ee33f2b5cc84ed913c.ctex"
+path.bptc="res://.godot/imported/w16_ind_bottling_plant_near_35.png-aa3aee0ee33c22ee33f2b5cc84ed913c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8df4255d576c37fadab810c6d2e26acc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/w16_ind_bottling_plant_near_35.png"
-dest_files=["res://.godot/imported/w16_ind_bottling_plant_near_35.png-aa3aee0ee33c22ee33f2b5cc84ed913c.ctex"]
+dest_files=["res://.godot/imported/w16_ind_bottling_plant_near_35.png-aa3aee0ee33c22ee33f2b5cc84ed913c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

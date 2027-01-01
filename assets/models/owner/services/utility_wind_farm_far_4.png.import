@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbbhlt0lhnfq7"
-path="res://.godot/imported/utility_wind_farm_far_4.png-7a18278bd9b51930dbc9a175542cb7e7.ctex"
+path.bptc="res://.godot/imported/utility_wind_farm_far_4.png-7a18278bd9b51930dbc9a175542cb7e7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bd52a17b55ffebe005ab97e80db7d5d7"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_wind_farm_far_4.png"
-dest_files=["res://.godot/imported/utility_wind_farm_far_4.png-7a18278bd9b51930dbc9a175542cb7e7.ctex"]
+dest_files=["res://.godot/imported/utility_wind_farm_far_4.png-7a18278bd9b51930dbc9a175542cb7e7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

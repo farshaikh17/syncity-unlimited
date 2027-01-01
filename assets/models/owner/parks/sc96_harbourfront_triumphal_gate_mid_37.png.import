@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tftmo6bksg61"
-path="res://.godot/imported/sc96_harbourfront_triumphal_gate_mid_37.png-ff67cf6c7879d53b0099a09f4ce4bf24.ctex"
+path.bptc="res://.godot/imported/sc96_harbourfront_triumphal_gate_mid_37.png-ff67cf6c7879d53b0099a09f4ce4bf24.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c588ce2dfd69dd873cef2742f366dc33"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc96_harbourfront_triumphal_gate_mid_37.png"
-dest_files=["res://.godot/imported/sc96_harbourfront_triumphal_gate_mid_37.png-ff67cf6c7879d53b0099a09f4ce4bf24.ctex"]
+dest_files=["res://.godot/imported/sc96_harbourfront_triumphal_gate_mid_37.png-ff67cf6c7879d53b0099a09f4ce4bf24.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

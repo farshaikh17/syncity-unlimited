@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp8ed6a637k5k"
-path="res://.godot/imported/l2_42_shop_growth_s3_retail_tower_near_21.png-1c94bda6f675b4c50daa68cbdd662839.ctex"
+path.bptc="res://.godot/imported/l2_42_shop_growth_s3_retail_tower_near_21.png-1c94bda6f675b4c50daa68cbdd662839.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "703d6faeba64907bc4e902af50fcd001"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/l2_42_shop_growth_s3_retail_tower_near_21.png"
-dest_files=["res://.godot/imported/l2_42_shop_growth_s3_retail_tower_near_21.png-1c94bda6f675b4c50daa68cbdd662839.ctex"]
+dest_files=["res://.godot/imported/l2_42_shop_growth_s3_retail_tower_near_21.png-1c94bda6f675b4c50daa68cbdd662839.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

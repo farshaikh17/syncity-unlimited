@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://yvxc1rwfb2u1"
-path="res://.godot/imported/l4_3_city_jail_near_39.png-48de7471f0fc3f9a749ef79a0944d54c.ctex"
+path.bptc="res://.godot/imported/l4_3_city_jail_near_39.png-48de7471f0fc3f9a749ef79a0944d54c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c3a9a0d6c47f05580afbf10e2b20d333"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_3_city_jail_near_39.png"
-dest_files=["res://.godot/imported/l4_3_city_jail_near_39.png-48de7471f0fc3f9a749ef79a0944d54c.ctex"]
+dest_files=["res://.godot/imported/l4_3_city_jail_near_39.png-48de7471f0fc3f9a749ef79a0944d54c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

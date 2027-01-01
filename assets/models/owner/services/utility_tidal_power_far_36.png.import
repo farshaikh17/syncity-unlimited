@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brmmqhvcbj68h"
-path="res://.godot/imported/utility_tidal_power_far_36.png-52c14915c2933dcc6537a93cac9fbcd5.ctex"
+path.bptc="res://.godot/imported/utility_tidal_power_far_36.png-52c14915c2933dcc6537a93cac9fbcd5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5975a11a62b56ff81ce53e5d1e35f8b0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/utility_tidal_power_far_36.png"
-dest_files=["res://.godot/imported/utility_tidal_power_far_36.png-52c14915c2933dcc6537a93cac9fbcd5.ctex"]
+dest_files=["res://.godot/imported/utility_tidal_power_far_36.png-52c14915c2933dcc6537a93cac9fbcd5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgkwehr1jbhlo"
-path="res://.godot/imported/euro_04_pharmacy_near_6.png-ba87bb050faa214969b99f955fe73ddd.ctex"
+path.bptc="res://.godot/imported/euro_04_pharmacy_near_6.png-ba87bb050faa214969b99f955fe73ddd.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "02e1b55bb93ee41060a4935cabd86476"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/euro_04_pharmacy_near_6.png"
-dest_files=["res://.godot/imported/euro_04_pharmacy_near_6.png-ba87bb050faa214969b99f955fe73ddd.ctex"]
+dest_files=["res://.godot/imported/euro_04_pharmacy_near_6.png-ba87bb050faa214969b99f955fe73ddd.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

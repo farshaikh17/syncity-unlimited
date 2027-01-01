@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3a7jyw4mvvbq"
-path="res://.godot/imported/l4_7b_civic_post_office_v2_near_31.png-515ca0484328725abd19893398a9e60e.ctex"
+path.bptc="res://.godot/imported/l4_7b_civic_post_office_v2_near_31.png-515ca0484328725abd19893398a9e60e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "62f098c344851c6584fc3b746e6a87ef"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_7b_civic_post_office_v2_near_31.png"
-dest_files=["res://.godot/imported/l4_7b_civic_post_office_v2_near_31.png-515ca0484328725abd19893398a9e60e.ctex"]
+dest_files=["res://.godot/imported/l4_7b_civic_post_office_v2_near_31.png-515ca0484328725abd19893398a9e60e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

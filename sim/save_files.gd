@@ -9,6 +9,11 @@ const SAMPLE_CITIES: Dictionary = {
 	"Small": RESIDENTIAL_SAMPLE,
 	"Medium": "res://assets/showcase/sample_medium.city",
 	"Large": "res://assets/showcase/sample_large.city",
+	# Grown by 20 years of tools/long_play.gd (see tools/save_grown_samples.gd), in order of size.
+	"Town": "res://assets/showcase/grown_eldermark.city",
+	"Large Town": "res://assets/showcase/grown_kesar_nagar.city",
+	"City": "res://assets/showcase/grown_crystal_reach.city",
+	"Big City": "res://assets/showcase/grown_union_harbor.city",
 }
 
 const DEBT_RECOVERY_DIR: String = DIR + "/debt-recovery"

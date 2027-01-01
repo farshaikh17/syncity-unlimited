@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ble578trbaeur"
-path="res://.godot/imported/x8_geodesic_biodome_civic_mid_2.png-244505c5638b800efca7e9d5dabbb93f.ctex"
+path.bptc="res://.godot/imported/x8_geodesic_biodome_civic_mid_2.png-244505c5638b800efca7e9d5dabbb93f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "76c72d15bedd09469fccdcd0d39d9997"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/x8_geodesic_biodome_civic_mid_2.png"
-dest_files=["res://.godot/imported/x8_geodesic_biodome_civic_mid_2.png-244505c5638b800efca7e9d5dabbb93f.ctex"]
+dest_files=["res://.godot/imported/x8_geodesic_biodome_civic_mid_2.png-244505c5638b800efca7e9d5dabbb93f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

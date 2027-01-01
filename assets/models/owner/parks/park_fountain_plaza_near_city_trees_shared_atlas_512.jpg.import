@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cimq4pakutoht"
-path="res://.godot/imported/park_fountain_plaza_near_city_trees_shared_atlas_512.jpg-f7decd506421744a6badac4cdf69fed5.ctex"
+path.bptc="res://.godot/imported/park_fountain_plaza_near_city_trees_shared_atlas_512.jpg-f7decd506421744a6badac4cdf69fed5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c9aa1826a44156b65c5529c21f2f467b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/park_fountain_plaza_near_city_trees_shared_atlas_512.jpg"
-dest_files=["res://.godot/imported/park_fountain_plaza_near_city_trees_shared_atlas_512.jpg-f7decd506421744a6badac4cdf69fed5.ctex"]
+dest_files=["res://.godot/imported/park_fountain_plaza_near_city_trees_shared_atlas_512.jpg-f7decd506421744a6badac4cdf69fed5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

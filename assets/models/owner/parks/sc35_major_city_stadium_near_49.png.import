@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdq8g0g1b760n"
-path="res://.godot/imported/sc35_major_city_stadium_near_49.png-72cff48171bd5e9c18ebc931b48eae34.ctex"
+path.bptc="res://.godot/imported/sc35_major_city_stadium_near_49.png-72cff48171bd5e9c18ebc931b48eae34.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5cb16c947ea0d378a6536b0ae7f5a2ea"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/sc35_major_city_stadium_near_49.png"
-dest_files=["res://.godot/imported/sc35_major_city_stadium_near_49.png-72cff48171bd5e9c18ebc931b48eae34.ctex"]
+dest_files=["res://.godot/imported/sc35_major_city_stadium_near_49.png-72cff48171bd5e9c18ebc931b48eae34.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

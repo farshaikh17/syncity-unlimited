@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dco3pjc5ghwrg"
-path="res://.godot/imported/gleditsia_triacanthos_1k_gleditsia triacanthos bark a1.jpg-2bc3b61edc344adc9c84d40dce7f0ece.ctex"
+path.bptc="res://.godot/imported/gleditsia_triacanthos_1k_gleditsia triacanthos bark a1.jpg-2bc3b61edc344adc9c84d40dce7f0ece.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "691b3adab7c3ef3d5ab33aa872d03f4d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/trees/gleditsia_triacanthos_1k_gleditsia triacanthos bark a1.jpg"
-dest_files=["res://.godot/imported/gleditsia_triacanthos_1k_gleditsia triacanthos bark a1.jpg-2bc3b61edc344adc9c84d40dce7f0ece.ctex"]
+dest_files=["res://.godot/imported/gleditsia_triacanthos_1k_gleditsia triacanthos bark a1.jpg-2bc3b61edc344adc9c84d40dce7f0ece.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

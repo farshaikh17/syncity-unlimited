@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bt3ocghgudiu6"
-path="res://.godot/imported/l4_11_civic_old_age_home_near_24.png-676df5a6353f72744f57755d9cc849cf.ctex"
+path.bptc="res://.godot/imported/l4_11_civic_old_age_home_near_24.png-676df5a6353f72744f57755d9cc849cf.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "43b14083c870b1d271df93e424d8b3d3"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_11_civic_old_age_home_near_24.png"
-dest_files=["res://.godot/imported/l4_11_civic_old_age_home_near_24.png-676df5a6353f72744f57755d9cc849cf.ctex"]
+dest_files=["res://.godot/imported/l4_11_civic_old_age_home_near_24.png-676df5a6353f72744f57755d9cc849cf.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

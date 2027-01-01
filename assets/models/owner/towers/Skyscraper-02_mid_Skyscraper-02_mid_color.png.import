@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cq4tn484dkd5d"
-path="res://.godot/imported/Skyscraper-02_mid_Skyscraper-02_mid_color.png-c1c6c4a4ab39fd773c04349e3f2fac95.ctex"
+path.bptc="res://.godot/imported/Skyscraper-02_mid_Skyscraper-02_mid_color.png-c1c6c4a4ab39fd773c04349e3f2fac95.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "46fb1792df7262da1a56de642a7c7dc6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/towers/Skyscraper-02_mid_Skyscraper-02_mid_color.png"
-dest_files=["res://.godot/imported/Skyscraper-02_mid_Skyscraper-02_mid_color.png-c1c6c4a4ab39fd773c04349e3f2fac95.ctex"]
+dest_files=["res://.godot/imported/Skyscraper-02_mid_Skyscraper-02_mid_color.png-c1c6c4a4ab39fd773c04349e3f2fac95.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

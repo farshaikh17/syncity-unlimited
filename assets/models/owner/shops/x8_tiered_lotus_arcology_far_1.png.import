@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b86bj3o7l7t1b"
-path="res://.godot/imported/x8_tiered_lotus_arcology_far_1.png-9e32e015c45519b4bba25c9b86d5e300.ctex"
+path.bptc="res://.godot/imported/x8_tiered_lotus_arcology_far_1.png-9e32e015c45519b4bba25c9b86d5e300.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "509b5af45ec8ef42a620c24a4caf1cde"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/shops/x8_tiered_lotus_arcology_far_1.png"
-dest_files=["res://.godot/imported/x8_tiered_lotus_arcology_far_1.png-9e32e015c45519b4bba25c9b86d5e300.ctex"]
+dest_files=["res://.godot/imported/x8_tiered_lotus_arcology_far_1.png-9e32e015c45519b4bba25c9b86d5e300.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

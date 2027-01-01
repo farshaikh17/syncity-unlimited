@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4g0j8f8b0x0e"
-path="res://.godot/imported/cement_plant_v2_kiln_far_14.png-f1ef910a4e9fca6a4e2c1af689e2e706.ctex"
+path.bptc="res://.godot/imported/cement_plant_v2_kiln_far_14.png-f1ef910a4e9fca6a4e2c1af689e2e706.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1810a31443af4fc6b09c4c3e8f4c1ad9"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/cement_plant_v2_kiln_far_14.png"
-dest_files=["res://.godot/imported/cement_plant_v2_kiln_far_14.png-f1ef910a4e9fca6a4e2c1af689e2e706.ctex"]
+dest_files=["res://.godot/imported/cement_plant_v2_kiln_far_14.png-f1ef910a4e9fca6a4e2c1af689e2e706.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqj0f1hde6ekd"
-path="res://.godot/imported/Police_Small_far_Police_Small_far_albedo.jpg-eec4e5ebadd4061332059dc7518439ab.ctex"
+path.bptc="res://.godot/imported/Police_Small_far_Police_Small_far_albedo.jpg-eec4e5ebadd4061332059dc7518439ab.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b619435fcc0df3560f15f079c2ce5e4c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Police_Small_far_Police_Small_far_albedo.jpg"
-dest_files=["res://.godot/imported/Police_Small_far_Police_Small_far_albedo.jpg-eec4e5ebadd4061332059dc7518439ab.ctex"]
+dest_files=["res://.godot/imported/Police_Small_far_Police_Small_far_albedo.jpg-eec4e5ebadd4061332059dc7518439ab.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

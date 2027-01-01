@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd14bsy6hdyun"
-path="res://.godot/imported/cem_03_memorial_park_redo_near_40.png-58efaf58d6734e6cc08ed94f152f8928.ctex"
+path.bptc="res://.godot/imported/cem_03_memorial_park_redo_near_40.png-58efaf58d6734e6cc08ed94f152f8928.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b722d48bc9391d2ea516c3bed2bbd559"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/parks/cem_03_memorial_park_redo_near_40.png"
-dest_files=["res://.godot/imported/cem_03_memorial_park_redo_near_40.png-58efaf58d6734e6cc08ed94f152f8928.ctex"]
+dest_files=["res://.godot/imported/cem_03_memorial_park_redo_near_40.png-58efaf58d6734e6cc08ed94f152f8928.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

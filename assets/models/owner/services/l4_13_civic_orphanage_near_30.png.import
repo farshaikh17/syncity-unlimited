@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ba7m3k0py2gmt"
-path="res://.godot/imported/l4_13_civic_orphanage_near_30.png-b2997c977c19dc01a7d548ae6b79b823.ctex"
+path.bptc="res://.godot/imported/l4_13_civic_orphanage_near_30.png-b2997c977c19dc01a7d548ae6b79b823.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "63a5b3358ad29e52834d57be2b3040a0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/l4_13_civic_orphanage_near_30.png"
-dest_files=["res://.godot/imported/l4_13_civic_orphanage_near_30.png-b2997c977c19dc01a7d548ae6b79b823.ctex"]
+dest_files=["res://.godot/imported/l4_13_civic_orphanage_near_30.png-b2997c977c19dc01a7d548ae6b79b823.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

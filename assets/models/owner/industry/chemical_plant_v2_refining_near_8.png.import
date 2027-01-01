@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://61lcvf8ikyk2"
-path="res://.godot/imported/chemical_plant_v2_refining_near_8.png-19345412cc548d0607ff35833115cd11.ctex"
+path.bptc="res://.godot/imported/chemical_plant_v2_refining_near_8.png-19345412cc548d0607ff35833115cd11.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "02647670cf64c9f2a3f994630ad54b34"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/industry/chemical_plant_v2_refining_near_8.png"
-dest_files=["res://.godot/imported/chemical_plant_v2_refining_near_8.png-19345412cc548d0607ff35833115cd11.ctex"]
+dest_files=["res://.godot/imported/chemical_plant_v2_refining_near_8.png-19345412cc548d0607ff35833115cd11.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
