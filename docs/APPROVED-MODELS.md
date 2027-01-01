@@ -1482,3 +1482,29 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: x8_twisting_helix_tower_anim | folder: shops | catalogue: none
 - APPROVE: x9_lotus_observatory_anim | folder: parks | catalogue: none
 - APPROVE: zero_waste_tower_anim | folder: services | catalogue: none
+
+## Construction kit (2 January)
+
+Gemini Worker 3, Drive folder "Syncity queue / Results 2 / CONSTRUCTION_KIT". Used by the game for building sites and demolition.
+
+- APPROVE: ck_scaffold_bay_4m | folder: street_items | catalogue: none
+- APPROVE: ck_scaffold_corner | folder: street_items | catalogue: none
+- APPROVE: ck_scaffold_stair_bay | folder: street_items | catalogue: none
+- APPROVE: crane_mobile_city | folder: street_items | catalogue: none
+- APPROVE: crane_tower_short | folder: street_items | catalogue: none
+- APPROVE: crane_tower_medium | folder: street_items | catalogue: none
+- APPROVE: crane_tower_tall | folder: street_items | catalogue: none
+- APPROVE: ck_digger_excavator | folder: street_items | catalogue: none
+- APPROVE: ck_cement_mixer | folder: street_items | catalogue: none
+- APPROVE: ck_tipper_truck | folder: street_items | catalogue: none
+- APPROVE: ck_material_piles | folder: street_items | catalogue: none
+- APPROVE: ck_site_fence_4m | folder: street_items | catalogue: none
+- APPROVE: ck_site_gate_4m | folder: street_items | catalogue: none
+- APPROVE: ck_site_office | folder: street_items | catalogue: none
+- APPROVE: ck_worker_walk | folder: street_items | catalogue: none
+- APPROVE: ck_worker_hammer | folder: street_items | catalogue: none
+- APPROVE: ck_worker_carry | folder: street_items | catalogue: none
+- APPROVE: ck_demo_dust | folder: street_items | catalogue: none
+- APPROVE: ck_demo_falling_wall | folder: street_items | catalogue: none
+- APPROVE: ck_demo_rubble | folder: street_items | catalogue: none
+- APPROVE: ck_demo_clearing_loader | folder: street_items | catalogue: none
