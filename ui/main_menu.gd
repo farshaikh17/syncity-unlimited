@@ -51,7 +51,7 @@ const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple
 const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 680.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
 const COLUMN_GAP: int = 24
 const PAGE_INSET: float = 20.0
-const REGION_CARD_WIDTH: float = 264.0
+const REGION_CARD_WIDTH: float = 300.0
 const REGION_CARD_INSET: float = 20.0
 ## Tiles along one side -> what the New City page calls it.
 const MAP_SIZES: Dictionary = {
@@ -214,6 +214,7 @@ func _build_ui() -> void:
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)
 	_panel.add_child(_body)
+	UiTheme.apply_frost(_panel, UiTheme.RADIUS_PANEL, true)
 
 
 func _show_page(page: String) -> void:
@@ -224,18 +225,21 @@ func _show_page(page: String) -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE if map_home else Control.MOUSE_FILTER_STOP
 	_shade.visible = not map_home
 	# The approved region home uses a compact left card; other pages retain their layout.
-	var inset: float = 0.0 if page == "home" else PAGE_INSET
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if map_home else (Control.PRESET_CENTER if settings_page else Control.PRESET_LEFT_WIDE))
+	# Both home pages are floating cards, as tall as their contents.
+	var metrics: Dictionary = UiTheme.metrics_for_window()
+	var card_home: bool = page == "home"
+	var inset: float = float(metrics["outer"]) if card_home else PAGE_INSET
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if card_home else (Control.PRESET_CENTER if settings_page else Control.PRESET_LEFT_WIDE))
 	var glass: StyleBoxFlat = UiTheme.window_box(16)
-	glass.set_content_margin_all(12.0 if map_home else 24.0)
+	glass.set_content_margin_all(float(metrics["padding"]))
 	_panel.add_theme_stylebox_override("panel", glass)
 	_panel.offset_left = REGION_CARD_INSET if map_home else inset
-	_panel.offset_top = 0.0 if map_home else inset
-	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH if map_home or settings_page else Control.GROW_DIRECTION_END
+	_panel.offset_top = 0.0 if card_home else inset
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH if card_home or settings_page else Control.GROW_DIRECTION_END
 	_panel.custom_minimum_size.x = REGION_CARD_WIDTH if map_home else minf(float(PAGE_WIDTHS.get(page, 560.0)), _root.size.x - 2.0 * inset) if _root.size.x > 0.0 else float(PAGE_WIDTHS.get(page, 560.0))
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER if page == "home" else BoxContainer.ALIGNMENT_BEGIN
-	# The home page has many lines, so they stand closer together and all fit on a 720 high screen.
-	_body.add_theme_constant_override("separation", 3 if page == "home" else 8)
+	# The home page has many lines, so they stand closer together and all fit on a 768 high screen.
+	_body.add_theme_constant_override("separation", 4 if page == "home" else 8)
 	for child: Node in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
@@ -278,7 +282,7 @@ func _show_page(page: String) -> void:
 		_center_settings_page.call_deferred()
 	else:
 		_panel.set_deferred("offset_right", REGION_CARD_INSET + REGION_CARD_WIDTH if map_home else inset)
-		_panel.set_deferred("offset_bottom", 0.0 if map_home else -inset)
+		_panel.set_deferred("offset_bottom", 0.0 if card_home else -inset)
 	if changed and is_inside_tree():
 		if _page_fade != null:
 			_page_fade.kill()
@@ -315,20 +319,15 @@ func _keyboard_controls(node: Node) -> Control:
 ## Do not invent cities or population figures from the illustrative mock-up.
 func _build_region_home_page() -> void:
 	var card: VBoxContainer = VBoxContainer.new()
-	card.add_theme_constant_override("separation", 7)
+	card.add_theme_constant_override("separation", 8)
 	_body.add_child(card)
-	var brand: Label = UiTheme.label("SYNCITY", 30)
-	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card.add_child(brand)
-	var subtitle: Label = UiTheme.label("U N L I M I T E D", 16, UiTheme.MUTED)
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card.add_child(subtitle)
-	var region_label: Label = UiTheme.label("REGION SELECT · " + ("MUMBAI" if _active_region().land_version == RegionLand.MUMBAI_VERSION else "REGION MAP"), 13, UiTheme.MUTED)
+	_brand(card, HORIZONTAL_ALIGNMENT_CENTER)
+	var region_label: Label = _caption("REGION SELECT · " + ("MUMBAI" if _active_region().land_version == RegionLand.MUMBAI_VERSION else "REGION MAP"))
 	region_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	card.add_child(region_label)
 	card.add_child(HSeparator.new())
 	if FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
-		card.add_child(UiTheme.label("SAMPLE CITIES", 13, UiTheme.MUTED))
+		card.add_child(_caption("SAMPLE CITIES"))
 		var sample: Button = _region_action(card, "Alder Vale", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
 		sample.tooltip_text = "Play Alder Vale (sample city)"
 		if _sample_preview == null:
@@ -338,8 +337,9 @@ func _build_region_home_page() -> void:
 		if _sample_preview != null:
 			sample.icon = _sample_preview
 			sample.expand_icon = true
-			sample.add_theme_constant_override("icon_max_width", 60)
-		sample.custom_minimum_size.y = 54
+			sample.add_theme_constant_override("icon_max_width", 64)
+		sample.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		sample.custom_minimum_size.y = 60
 		card.add_child(HSeparator.new())
 	if _has_city:
 		var resume: Button = _region_action(card, "Continue " + _playing_name(), close)
@@ -349,11 +349,7 @@ func _build_region_home_page() -> void:
 		var older: Button = _region_action(card, "Continue " + older_city, func() -> void: load_city_requested.emit(SaveFiles.path_for(older_city)))
 		older.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		older.tooltip_text = "Continue " + older_city
-	var new_button: Button = _region_action(card, "New City", _open_new_city)
-	new_button.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 12))
-	new_button.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), 5, 12))
-	new_button.add_theme_color_override("font_color", UiTheme.ON_PICKED)
-	new_button.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
+	UiTheme.premium_button(_region_action(card, "New City", _open_new_city), "primary")
 	_region_action(card, "Load City", func() -> void: _open("load"))
 	if _active_region().layout != "mumbai":
 		_region_action(card, "New random map", func() -> void: random_map_requested.emit())
@@ -369,11 +365,31 @@ func _build_region_home_page() -> void:
 	for i: int in range(pages.size()):
 		popup.add_item(labels[i], i)
 	popup.id_pressed.connect(func(id: int) -> void: _open(pages[id]))
-	card.add_child(UiTheme.label("Version " + CrashLog.version(), 12, UiTheme.MUTED))
+	card.add_child(_caption("Version " + CrashLog.version()))
 	if crashed_last_time:
 		var crash: Label = _note("The game did not close properly last time. Your last saved city is safe.")
 		card.add_child(crash)
 		_region_action(card, "Show the report", CrashLog.open_folder)
+
+
+## The game's name: capitals with a little air between the letters, as the approved look asks.
+func _brand(parent: Container, align: HorizontalAlignment) -> void:
+	var metrics: Dictionary = UiTheme.metrics_for_window()
+	var size: int = int(metrics["title"])
+	var names: VBoxContainer = VBoxContainer.new()
+	names.add_theme_constant_override("separation", 0)
+	parent.add_child(names)
+	for line: Array in [["SYNCITY", size, float(metrics["title_tracking"]), UiTheme.TEXT], ["UNLIMITED", int(metrics["section"]), 0.34, UiTheme.MUTED]]:
+		var label: Label = UiTheme.label(str(line[0]), int(line[1]), line[3] as Color)
+		var face: FontVariation = (UiTheme.FONT_BOLD as FontVariation).duplicate() as FontVariation
+		face.spacing_glyph = roundi(float(line[1]) * float(line[2]))
+		label.add_theme_font_override("font", face)
+		label.horizontal_alignment = align
+		names.add_child(label)
+
+
+func _caption(text: String) -> Label:
+	return UiTheme.label(text, int(UiTheme.metrics_for_window()["caption"]), UiTheme.MUTED)
 
 
 func _region_action(bar: BoxContainer, title: String, action: Callable) -> Button:
@@ -398,11 +414,8 @@ func _open_new_city() -> void:
 
 
 func _build_home_page() -> void:
-	var title: Label = UiTheme.label("Syncity", 46)
-	title.add_theme_constant_override("line_spacing", 0)
-	_body.add_child(title)
-	_body.add_child(UiTheme.label("Unlimited", 16, UiTheme.MUTED))
-	_gap(22)
+	_brand(_body, HORIZONTAL_ALIGNMENT_LEFT)
+	_body.add_child(HSeparator.new())
 	if not _is_start:
 		_big_button("Back to " + _playing_name(), close, true)
 		_big_button("Return to Region", func() -> void: region_requested.emit())
@@ -435,14 +448,14 @@ func _playing_name() -> String:
 
 
 func _add_version_and_crash_note() -> void:
-	_gap(10)
+	_body.add_child(HSeparator.new())
 	if crashed_last_time and _is_start:
 		var note: Label = UiTheme.label("The game didn't close properly last time. Your last saved city is safe. A report is in last_crash.txt.", 13, UiTheme.WARN)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size = Vector2(240, 0)
 		_body.add_child(note)
 		_body.add_child(UiTheme.button("Show the report", CrashLog.open_folder))
-	_body.add_child(UiTheme.label("Version " + CrashLog.version(), 12, UiTheme.MUTED))
+	_body.add_child(_caption("Version " + CrashLog.version()))
 
 
 ## Everything there is to choose stands next to each other: the land, the look and how the city works.
@@ -675,10 +688,7 @@ func _build_new_page() -> void:
 		new_city_requested.emit(_seed, _map_size, _city_name))
 	start.custom_minimum_size = Vector2(240, 44)
 	start.add_theme_font_override("font", UiTheme.FONT_BOLD)
-	start.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 14))
-	start.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), 5, 14))
-	start.add_theme_color_override("font_color", UiTheme.ON_PICKED)
-	start.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
+	UiTheme.premium_button(start, "primary")
 	actions.add_child(start)
 	var samples: Button = UiTheme.button("Play a ready-built sample city", func() -> void: _open("samples"))
 	samples.name = "SampleCities"
@@ -1248,22 +1258,14 @@ func _row() -> HBoxContainer:
 	return row
 
 
-## A line of the menu. The first one, which most people want, is filled.
+## A line of the menu. The first one, which most people want, is filled. The theme supplies every button state.
 func _big_button(text: String, action: Callable, primary: bool = false) -> void:
 	var b: Button = UiTheme.button(text, action)
-	b.custom_minimum_size = Vector2(0, 36)
+	b.custom_minimum_size = Vector2(240, 34)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 17)
 	if primary:
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		b.add_theme_font_override("font", UiTheme.FONT_BOLD)
-		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 14))
-		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), 5, 14))
-		b.add_theme_color_override("font_color", UiTheme.ON_PICKED)
-		b.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
-	else:
-		UiTheme.flat(b, 14)
-		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.HOVER, 5, 14))
+		UiTheme.premium_button(b, "primary")
 	_body.add_child(b)
 
 
@@ -1273,8 +1275,8 @@ func _head(title: String, back_to: String = "home") -> void:
 	var back: Button = UiTheme.icon_button("back", "Back", func() -> void: _open(back_to), "Back (Esc)")
 	back.custom_minimum_size = Vector2(36, 36)
 	row.add_child(back)
-	row.add_child(UiTheme.label(title, 26))
-	_gap(6)
+	row.add_child(UiTheme.label(title, int(UiTheme.metrics_for_window()["panel_title"])))
+	_body.add_child(HSeparator.new())
 
 
 func _note(text: String) -> Label:
