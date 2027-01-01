@@ -169,7 +169,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			var tower_req_desir: float = _required_desirability(density, 1, desir_cfg, crowding(world)) - float(tower_cfg.get("tower_keep_margin", 35.0))
 			var carried: int = TransportCarry.max_density(world, b)
 			var tier_d: float = world.demand_model.get_tier_demand(cat, int(b.get("tier", 1)))
-			var cat_d: float = world.demand_model.get_demand(cat)
+			var cat_d: float = world.demand_model.raw_r if cat == Zones.Category.RESIDENTIAL else world.demand_model.raw_c
 			if desir < tower_req_desir:
 				tower_ok = false
 				decline_cause = "low_land_value"

@@ -297,12 +297,14 @@ static func _test_tower_decline_on_low_land_value(assert_fn: Callable) -> void:
 
 static func _test_save_load_preserves_tower_decline_state(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(333, 48, 48)
+	world.milestones.unlock_all()
 	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
 	world.command_bus.place_road(Vector2i(4, 10), Vector2i(20, 10), "avenue")
-	world.command_bus.zone_area(Rect2i(6, 11, 2, 2), Zones.Type.RESIDENTIAL_HIGH)
+	world.command_bus.zone_area(Rect2i(6, 8, 2, 2), Zones.Type.RESIDENTIAL_HIGH)
 	world.utilities.recompute(world)
 
-	var lot: Dictionary = world.lot_subdivider.get_lot_at(6, 11)
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(6, 8)
 	var tower_def: Dictionary = world.building_registry.find_best_match(
 		Zones.Category.RESIDENTIAL, 3, 1, Vector2i(2, 2), world.rng, "", 8)
 	var bid: int = world.spawn_building(int(lot["id"]), tower_def, false)
@@ -311,9 +313,9 @@ static func _test_save_load_preserves_tower_decline_state(assert_fn: Callable) -
 	b["decline_reason"] = "traffic_jammed"
 	b["decline_months"] = 2
 
-	var saved: Dictionary = SaveLoad.serialize(world)
-	var loaded_world: SimWorld = SimWorld.new(1, 48, 48)
-	assert_fn.call(SaveLoad.deserialize(loaded_world, saved), "SaveLoad deserialize succeeds")
+	var saved: Dictionary = SaveLoad.save_to_dict(world)
+	var loaded_world: SimWorld = SaveLoad.load_from_dict(saved)
+	assert_fn.call(loaded_world != null, "SaveLoad loads the saved city")
 
 	assert_fn.call(loaded_world.buildings.has(bid), "Loaded world contains building")
 	var lb: Dictionary = loaded_world.buildings[bid] as Dictionary

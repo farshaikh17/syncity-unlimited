@@ -76,8 +76,11 @@ static func models_of(def_id: String) -> Array[String]:
 			list.append(str(m))
 		if not list.is_empty():
 			return list
+	var single: Array[String] = []
 	var m: String = model_of(def_id)
-	return [m] if not m.is_empty() else []
+	if not m.is_empty():
+		single.append(m)
+	return single
 
 
 ## Pick one of the looks for a building, based on position or variant index.

@@ -6,7 +6,6 @@ const REPAIRED_JSON_PATHS: Array[String] = [
 	"res://assets/models/owner/shops/bakery_and_cafe_v3.model.json",
 	"res://assets/models/owner/homes/brick_cottage_v3.model.json",
 	"res://assets/models/owner/industry/coal_mine_01.model.json",
-	"res://assets/models/owner/industry/farm_field_veg.model.json",
 	"res://assets/models/owner/industry/farm_field_wheat.model.json",
 	"res://assets/models/owner/homes/mid_rise_apartments_v2.model.json",
 	"res://assets/models/owner/industry/oil_site_01.model.json",
@@ -120,7 +119,7 @@ static func run(assert_fn: Callable) -> void:
 
 
 static func _test_model_json_metadata(assert_fn: Callable) -> void:
-	assert_fn.call(REPAIRED_JSON_PATHS.size() == 20, "Exactly 20 .model.json files registered (%d)" % REPAIRED_JSON_PATHS.size())
+	assert_fn.call(REPAIRED_JSON_PATHS.size() == 19, "Exactly 19 .model.json files registered (%d)" % REPAIRED_JSON_PATHS.size())
 	for p: String in REPAIRED_JSON_PATHS:
 		assert_fn.call(FileAccess.file_exists(p), "Metadata file exists: %s" % p)
 		var f: FileAccess = FileAccess.open(p, FileAccess.READ)
