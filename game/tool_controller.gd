@@ -21,6 +21,10 @@ signal confirm_service(service_id: String, tile: Vector2i, result: Dictionary)
 const CLICK_SLOP_PX: float = 6.0
 const STREET_SHADE: Color = Color(0.12, 0.12, 0.13, 1.6)
 const BLOCKED_COLOR: Color = Color(1.0, 0.28, 0.22, 0.55)
+const GHOST_OK_COLOR: Color = Color(0.24, 0.86, 0.42, 0.52)
+const GHOST_BAD_COLOR: Color = Color(0.96, 0.24, 0.20, 0.58)
+const GHOST_OK_EMISSION: Color = Color(0.18, 0.72, 0.34)
+const GHOST_BAD_EMISSION: Color = Color(0.88, 0.20, 0.16)
 
 var sim_world: SimWorld
 var camera_rig: CameraRig
@@ -29,6 +33,12 @@ var preview_building: Dictionary = {}
 var _highlight_mm: MultiMeshInstance3D
 var reach_ring: ReachRing = ReachRing.new()
 var _highlight_mat: StandardMaterial3D
+## A see-through copy of the building under the mouse, coloured by whether it fits.
+var _ghost: MeshInstance3D
+var _ghost_mat: StandardMaterial3D
+## Scaffolding shown on ghost during construction phase
+var _ghost_scaffolding: MultiMeshInstance3D
+var _ghost_scaffolding_mat: StandardMaterial3D
 var _right_press: Vector2 = Vector2.INF
 var _preview_ok: bool = true
 var _streets_off: bool = false
@@ -401,6 +411,46 @@ func _ensure_highlight_mesh() -> void:
 	add_child(_highlight_mm)
 	add_child(reach_ring)
 
+	_ghost_mat = StandardMaterial3D.new()
+	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	_ghost_mat.cull_mode = BaseMaterial3D.CULL_BACK
+	_ghost_mat.albedo_color = GHOST_OK_COLOR
+	_ghost_mat.emission_enabled = true
+	_ghost_mat.emission = GHOST_OK_EMISSION
+	_ghost_mat.emission_energy_multiplier = 0.35
+
+	_ghost = MeshInstance3D.new()
+	_ghost.name = "BuildingGhost"
+	_ghost.material_override = _ghost_mat
+	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ghost.visible = false
+	add_child(_ghost)
+
+	# Keep scaffolding node initialized safely for construction-phase visuals.
+	_ghost_scaffolding_mat = StandardMaterial3D.new()
+	_ghost_scaffolding_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_scaffolding_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ghost_scaffolding_mat.albedo_color = Color(0.7, 0.7, 0.7, 0.6)
+
+	_ghost_scaffolding = MultiMeshInstance3D.new()
+	_ghost_scaffolding.name = "GhostScaffolding"
+	var scaf_mm: MultiMesh = MultiMesh.new()
+	scaf_mm.transform_format = MultiMesh.TRANSFORM_3D
+	scaf_mm.mesh = _create_scaffolding_mesh()
+	_ghost_scaffolding.multimesh = scaf_mm
+	_ghost_scaffolding.material_override = _ghost_scaffolding_mat
+	_ghost_scaffolding.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ghost_scaffolding.visible = false
+	add_child(_ghost_scaffolding)
+
+
+## Create a simple scaffolding mesh (post) without invalid SurfaceTool calls.
+func _create_scaffolding_mesh() -> Mesh:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(0.2, 4.0, 0.2)
+	return box
+
 
 func _refresh_highlight() -> void:
 	if sim_world == null or _highlight_mm == null:
@@ -426,8 +476,12 @@ func _refresh_highlight() -> void:
 		mm.set_instance_color(i, STREET_SHADE if _zone_street_tiles.has(t) else Color.WHITE)
 	_refresh_reach()
 	preview_building = {}
-	if not tiles.is_empty() and tool_state.mode in [ToolState.Mode.SERVICE, ToolState.Mode.UTILITY] and not _is_line_tool():
+	var showing_building: bool = not tiles.is_empty() and tool_state.mode in [ToolState.Mode.SERVICE, ToolState.Mode.UTILITY] and not _is_line_tool() and bounds.has_point(tool_state.hovered_tile)
+	if showing_building:
 		preview_building = _building_def()
+		_place_ghost(tool_state.hovered_tile)
+	else:
+		_hide_ghost()
 	preview_changed.emit(text, _preview_ok)
 
 
@@ -458,6 +512,102 @@ func _refresh_reach() -> void:
 	var def: Dictionary = sim_world.services.get_def(tool_state.service_id)
 	var sz: Array = def.get("size", [1, 1]) as Array
 	reach_ring.show_definition(sim_world, tool_state.hovered_tile, Vector2i(int(sz[0]), int(sz[1])), def)
+
+
+func _hide_ghost() -> void:
+	if _ghost != null:
+		_ghost.visible = false
+		_ghost.mesh = null
+	if _ghost_scaffolding != null:
+		_ghost_scaffolding.visible = false
+
+
+func _place_ghost(tile: Vector2i) -> void:
+	if _ghost == null or _ghost_mat == null or sim_world == null:
+		return
+	var bounds: Rect2i = Rect2i(0, 0, sim_world.width, sim_world.height)
+	if not bounds.has_point(tile):
+		_hide_ghost()
+		return
+	var def: Dictionary = _building_def()
+	if def.is_empty():
+		_hide_ghost()
+		return
+	_ghost_mat.albedo_color = GHOST_OK_COLOR if _preview_ok else GHOST_BAD_COLOR
+	_ghost_mat.emission = GHOST_OK_EMISSION if _preview_ok else GHOST_BAD_EMISSION
+	var ts: float = sim_world.terrain.tile_size
+	var size: Array = def.get("size", [1, 1]) as Array
+	var sz: Vector2i = Vector2i(int(size[0]), int(size[1]))
+	var def_id: String = tool_state.service_id
+	var mesh: Mesh = LandmarkBuilder.get_mesh(def_id, sz, ts, 0)
+	if mesh == null or mesh.get_surface_count() == 0:
+		var fallback := BoxMesh.new()
+		fallback.size = Vector3(float(sz.x) * ts * 0.85, 6.0, float(sz.y) * ts * 0.85)
+		mesh = fallback
+	var pos: Vector3 = Vector3(
+		(float(tile.x) + float(sz.x) * 0.5) * ts,
+		UtilityView.footprint_ground(sim_world, tile, sz),
+		(float(tile.y) + float(sz.y) * 0.5) * ts
+	)
+	var yaw: float = 0.5 if def_id == "wind_turbine" else UtilityView.yaw_toward_road(sim_world, tile, sz)
+	_ghost.mesh = mesh
+	_ghost.transform = Transform3D(Basis(Vector3.UP, yaw), pos)
+	_ghost.visible = true
+	if _ghost_scaffolding != null:
+		_ghost_scaffolding.visible = false
+
+
+## Compute the yaw for a building based on adjacent roads
+func _compute_building_yaw(tile: Vector2i) -> float:
+	var ts: float = sim_world.terrain.tile_size
+	var sides: Array[Array] = [[Vector2i(0, 1), 0.0], [Vector2i(1, 0), PI * 0.5], [Vector2i(0, -1), PI], [Vector2i(-1, 0), -PI * 0.5]]
+	var best_score: int = 0
+	var best_yaw: float = 0.0
+	for side: Array in sides:
+		var dir: Vector2i = side[0] as Vector2i
+		var score: int = 0
+		for i: int in range(5):
+			var t: Vector2i = tile + dir * i
+			if sim_world.road_graph.has_road(t):
+				score += 1
+		if score > best_score:
+			best_score = score
+			best_yaw = float(side[1])
+	return best_yaw
+
+
+## Update scaffolding visibility for the ghost preview
+func _update_ghost_scaffolding(tile: Vector2i, sz: Vector2i, pos: Vector3) -> void:
+	if _ghost_scaffolding == null:
+		return
+	
+	# Scaffolding is always visible on ghost preview to indicate construction phase
+	# It appears for 12 months (CONSTRUCTION_DAYS)
+	_ghost_scaffolding.visible = true
+	
+	var ts: float = sim_world.terrain.tile_size
+	var gy: float = maxf(sim_world.terrain.get_tile_height(tile.x, tile.y), sim_world.terrain.sea_level)
+	
+	# Create scaffolding transforms around the building perimeter
+	var scaf_h: float = 3.0  # Scaffolding height in world units
+	var scaf_transforms: Array[Transform3D] = []
+	
+	# Add corner posts and perimeter beams
+	for ox: float in [-1.0, 1.0]:
+		for oz: float in [-1.0, 1.0]:
+			var p: Vector3 = Vector3(pos.x + ox * sz.x * ts * 0.4, gy + scaf_h * 0.5, pos.z + oz * sz.y * ts * 0.4)
+			var t: Transform3D = Transform3D(Basis.IDENTITY, p)
+			scaf_transforms.append(t)
+	
+	# Add center posts if building is large
+	if sz.x > 2 or sz.y > 2:
+		var center_pos: Vector3 = Vector3(pos.x, gy + scaf_h * 0.5, pos.z)
+		scaf_transforms.append(Transform3D(Basis.IDENTITY, center_pos))
+	
+	var mm: MultiMesh = _ghost_scaffolding.multimesh
+	mm.instance_count = scaf_transforms.size()
+	for i: int in range(scaf_transforms.size()):
+		mm.set_instance_transform(i, scaf_transforms[i])
 
 
 ## The circle of the service building the player has clicked on.
