@@ -120,10 +120,10 @@ static func far_average(mesh: Mesh) -> Color:
 	return Color.from_hsv(avg.h, minf(1.0, avg.s * FAR_SATURATION), minf(1.0, avg.v * FAR_VALUE)).srgb_to_linear()
 
 
-const FAR_SATURATION: float = 1.7
+const FAR_SATURATION: float = 1.25
 const FAR_VALUE: float = 1.0
 static var _generic_box: ArrayMesh
-static var _generic_mat: StandardMaterial3D
+static var _generic_mat: ShaderMaterial
 
 
 ## The one box that stands for every far building of the "plain" models (houses, homes, shops, industry): a unit footprint, one
@@ -162,15 +162,51 @@ static func generic_far_box() -> ArrayMesh:
 	return _generic_box
 
 
-static func generic_far_material() -> StandardMaterial3D:
+static func generic_far_material() -> ShaderMaterial:
 	if _generic_mat == null:
-		_generic_mat = StandardMaterial3D.new()
-		_generic_mat.vertex_color_use_as_albedo = true
-		_generic_mat.roughness = 1.0
-		_generic_mat.metallic = 0.0
-		_generic_mat.metallic_specular = 0.0
+		var shader: Shader = Shader.new()
+		shader.code = GENERIC_FAR_SHADER
+		_generic_mat = ShaderMaterial.new()
+		_generic_mat.shader = shader
 		_generic_mat.resource_name = "owner_far_generic"
 	return _generic_mat
+
+
+## Rows of windows on the walls and a darker, rimmed roof, so a far building does not read as a plain coloured box. The windows
+## are measured in metres in the world (one floor is 3 m), and fade out where they get too small to draw without shimmering.
+const GENERIC_FAR_SHADER: String = """
+shader_type spatial;
+render_mode specular_disabled;
+
+varying vec3 world_pos;
+varying vec3 world_normal;
+varying vec3 box_pos;
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	box_pos = VERTEX;
+}
+
+void fragment() {
+	vec3 colour = COLOR.rgb;
+	if (world_normal.y > 0.7) {
+		float edge = max(abs(box_pos.x), abs(box_pos.z));
+		colour = mix(colour, vec3(0.16, 0.16, 0.17), edge > 0.43 ? 0.2 : 0.55);
+	} else {
+		float along = abs(world_normal.x) > abs(world_normal.z) ? world_pos.z : world_pos.x;
+		vec2 cell = vec2(along / 2.4, world_pos.y / 3.0);
+		vec2 f = fract(cell);
+		float window = step(0.22, f.x) * step(f.x, 0.78) * step(0.28, f.y) * step(f.y, 0.78);
+		float detail = clamp(1.5 - max(fwidth(cell.x), fwidth(cell.y)) * 2.5, 0.0, 1.0);
+		// Where windows are too small to draw, keep their average darkness.
+		float dark = mix(0.28, window, detail);
+		colour = mix(colour, vec3(0.05, 0.08, 0.12), dark * 0.7);
+	}
+	ALBEDO = colour;
+	ROUGHNESS = 1.0;
+}
+"""
 
 
 static func flat_material() -> StandardMaterial3D:
