@@ -180,6 +180,13 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				tower_ok = false
 				decline_cause = "no_demand"
 
+		# A tower already standing in an older city keeps going until it has once met the new conditions,
+		# so that loading an old or ready-built city does not empty it.
+		if is_tower and bool(b.get("tower_grace", false)):
+			if tower_ok:
+				b.erase("tower_grace")
+			tower_ok = true
+
 		if bool(b.get("abandoned", false)):
 			var prospective: int = int(b.get("resident_capacity", b["residents"]))
 			var tier: int = int(b.get("tier", 1))
