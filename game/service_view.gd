@@ -59,14 +59,17 @@ func rebuild() -> void:
 			(park_batches[pk] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, UtilityView.yaw_toward_road(sim_world, origin, sz)).scaled(Vector3.ONE * fit_p), pos_p))
 			_instance_count += 1
 			continue
-		var model_id: String = ModelDefs.model_of(def_id)
+		var model_id: String = ModelDefs.pick_model(def_id, variant)
+		if model_id.is_empty():
+			model_id = ModelDefs.model_of(def_id)
 		if not model_id.is_empty() and not OwnerModels.street_building(model_id).is_empty():
-			if not model_batches.has(model_id):
+			var batch_key: String = "%s|%dx%d" % [model_id, sz.x, sz.y]
+			if not model_batches.has(batch_key):
 				var list_m: Array[Transform3D] = []
-				model_batches[model_id] = list_m
-				model_sizes[model_id] = sz
+				model_batches[batch_key] = list_m
+				model_sizes[batch_key] = sz
 			var pos_m: Vector3 = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, UtilityView.footprint_ground(sim_world, origin, sz), (float(origin.y) + float(sz.y) * 0.5) * ts)
-			(model_batches[model_id] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, UtilityView.yaw_toward_road(sim_world, origin, sz)), pos_m))
+			(model_batches[batch_key] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, UtilityView.yaw_toward_road(sim_world, origin, sz)), pos_m))
 			_instance_count += 1
 			continue
 		if not batches.has(key):
