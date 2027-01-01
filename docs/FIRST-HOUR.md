@@ -37,7 +37,7 @@ Found and fixed:
   covered by `tools/sample_check.gd`, which opens all 7 sample cities and plays 12 months.
 - Not explained: the first click on the Roads rail button after a city opens was ignored in 4 of 4 real-mouse runs; the second works.
 - Freight paid far too much ($278,000 a month in Large Town against $58,000 of taxes). Income per load is now a tenth
-  (`sim/freight.gd`). `tools/sample_check.gd` was NOT re-run after this change.
+  (`sim/freight.gd`). After the change `tools/sample_check.gd` shows Large Town +$37k a month (was +$281k) and City +$38k (was about +$350k); Town +$10k, Medium +$1k, Large about 0.
 - For ChatGPT (menus, not mine): the Build confirm dialog is the grey default Godot look; the New City page preview is a flat green
   square with a lot of empty space.
 
@@ -49,7 +49,11 @@ not reproduced, cause unknown. T8 undo covers roads, zones, services, bulldoze; 
 T10: only the 80-press `tools/click_through.gd` run (one error found and fixed); not otherwise checked.
 
 ### Part E
-Merged the newest claude/final (clean, no conflicts). Full test run on the merged branch: see the last section.
+Merged the newest claude/final (clean, no conflicts). Full test run on the merged branch, in 8 parts (`TEST_PART=n/8`): all pass except the known machine-speed check
+`50k pop benchmark: slowest whole day under 90 ms` (113 ms here; it also fails on old claude/final). With the usual 3 parts the
+run aborted in part 1: `test_daylight_ui` (claude/final's new theme code, `ui/ui_theme.gd` `_apply_button_states`) ran the engine out
+of message-queue memory after many earlier tests, a signal 11 crash. It passes alone. Not my change and not fixed: ChatGPT's theme
+code should not make every leftover control re-theme itself; splitting the run into 8 parts avoids it.
 
 ### Part D (first look)
 `tools/first_hour.gd` on a 256x256 plot, $50,000 start, one street off the starting highway, power, water, police, fire, clinic,
