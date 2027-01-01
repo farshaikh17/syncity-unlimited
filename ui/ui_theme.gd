@@ -910,7 +910,10 @@ static func button(text: String, action: Callable, tip: String = "") -> Button:
 static func enable_keyboard(control: Control) -> void:
 	control.focus_mode = Control.FOCUS_ALL
 	control.add_theme_stylebox_override("focus", focus_ring(RADIUS_BUTTON))
-	if control is Button:
+	if control is Button and control.theme_type_variation == &"PremiumPrimary":
+		control.add_theme_color_override("font_focus_color", ON_PICKED)
+	# Premium buttons already have the right focused text colour in the theme.
+	if control is Button and not String(control.theme_type_variation).begins_with("Premium"):
 		var btn: Button = control as Button
 		var keep: Color = btn.get_theme_color("font_color") if btn.has_theme_color_override("font_color") else TEXT
 		btn.add_theme_color_override("font_focus_color", keep)
