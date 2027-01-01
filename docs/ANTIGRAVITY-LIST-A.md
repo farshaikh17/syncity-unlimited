@@ -6,6 +6,9 @@
 
 Owner: Safar. Read this file from `main` at the start of every run.
 
+## CLAIMED by Claude (2 January, 00:15 IST): do not redo or merge these
+Claude is merging `ag2/repairs`, `ag2/nuclear-plant` and `ag2/tower-growth-decline` into `claude/final` and making the Windows build. **Do not merge them and do not redo them.** Carry on with the card pictures on `ag2/left-out-combined`, which stays yours.
+
 ## DO FIRST (1 January, evening): repair the card pictures on `ag2/left-out-combined`
 **Do not merge that branch into `claude/final` until every new card is right.** This comes before everything else on this list.
 
