@@ -231,13 +231,17 @@ func _rebuild_buildings() -> void:
 		# Turbines all face the same wind; everything else faces its road.
 		var yaw: float = 0.5 if def_id == "wind_turbine" else yaw_toward_road(sim_world, origin, sz)
 		var xf: Transform3D = Transform3D(Basis(Vector3.UP, yaw), pos)
-		var model_id: String = ModelDefs.model_of(def_id)
+		var variant: int = posmod(origin.x * 7 + origin.y * 13 + origin.x / 3, 100)
+		var model_id: String = ModelDefs.pick_model(def_id, variant)
+		if model_id.is_empty():
+			model_id = ModelDefs.model_of(def_id)
 		if not model_id.is_empty() and not OwnerModels.street_building(model_id).is_empty():
-			if not model_batches.has(model_id):
+			var batch_key: String = "%s|%dx%d" % [model_id, sz.x, sz.y]
+			if not model_batches.has(batch_key):
 				var list_m: Array[Transform3D] = []
-				model_batches[model_id] = list_m
-				model_sizes[model_id] = sz
-			(model_batches[model_id] as Array[Transform3D]).append(xf)
+				model_batches[batch_key] = list_m
+				model_sizes[batch_key] = sz
+			(model_batches[batch_key] as Array[Transform3D]).append(xf)
 			_landmark_count += 1
 			continue
 		if not by_def.has(def_id):

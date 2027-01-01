@@ -49,7 +49,30 @@ static func _building_issue(w: SimWorld, b: Dictionary) -> Dictionary:
 		return _poor_area(w, origin, cat, "The surroundings are too poor for this building to stay occupied.")
 	if MovingOut.has_had_enough(w, cat, origin, MovingOut.tax_at(w, origin, w.demand_model.tax_for(b))):
 		return _tax_answer(cat)
+	if bool(b.get("declining", false)):
+		var reason: String = str(b.get("decline_reason", ""))
+		match reason:
+			"traffic_jammed":
+				return _answer("traffic_jammed", "Traffic congestion is choking access to this tower.", "Widen roads, upgrade to avenues, or add mass transit.", false)
+			"needs_transit":
+				return _answer("needs_transit", "This tower needs an avenue or public transit stop nearby.", "Build an avenue or place a transit stop within reach.", false)
+			"low_land_value":
+				return _answer("land_value", "Surrounding land value has plunged too low to sustain a tower.", "Add parks, schools, and city services to raise land value.", false)
+			"no_demand":
+				return _answer("demand", "Demand for high-density space has dropped.", "Stimulate citywide or district demand.", false)
+			_:
+				return _answer("decline", "This building is experiencing decline.", "Improve local conditions and connections.", false)
 	if bool(b.get("abandoned", false)):
+		var ab_reason: String = str(b.get("abandon_reason", ""))
+		if ab_reason == "traffic_jammed" or ab_reason == "needs_transit":
+			var carried: int = TransportCarry.max_density(w, b)
+			if carried < int(b.get("density", 1)):
+				var why: String = "Traffic is jammed, so people cannot return to this tower." if carried == 1 else "This abandoned tower needs an avenue or transit stop nearby to recover."
+				return _answer("transit_carry", why, "Build an avenue or transit stop nearby.", false)
+		elif ab_reason == "low_land_value":
+			var tower_req: float = GrowthSystem._required_desirability(int(b.get("density", 1)), 1, cfg, GrowthSystem.crowding(w)) - float(cfg.get("tower_keep_margin", 35.0))
+			if GrowthSystem._sample_desirability(w, origin, cat) < tower_req:
+				return _poor_area(w, origin, cat, "Land value is still too low for this tower to recover.")
 		var growth: Dictionary = w.tuning.get("growth", {})
 		var d: DemandModel = w.demand_model
 		var free_jobs: int = d.jobs_c + d.jobs_i + d.landmark_jobs - d.worker_total
@@ -154,6 +177,8 @@ static func _lot(w: SimWorld, lot: Dictionary, b: Dictionary) -> Dictionary:
 	var area_ok: bool = false
 	var supply_wait: String = ""
 	for density: int in range(target, low - 1, -1):
+		if density >= 3 and cat != Zones.Category.INDUSTRIAL and TransportCarry.max_density(w, lot) < density:
+			continue
 		for tier: int in range(3, 0, -1):
 			var ease: float = float(cfg.get("commerce_ease", 0.75)) if cat == Zones.Category.COMMERCIAL else 1.0
 			if cat != Zones.Category.INDUSTRIAL and (d.get_tier_demand(cat, tier) <= 0.0 or desir < GrowthSystem._required_desirability(density, tier, cfg, GrowthSystem.crowding(w)) * ease):

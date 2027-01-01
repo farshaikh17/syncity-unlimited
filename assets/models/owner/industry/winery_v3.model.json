@@ -1,1 +1,5 @@
-﻿{"rows": [{"type": "industry", "density": 2, "wealth": 3, "weight": 3}]}
+{
+  "type": "industry",
+  "density": 1,
+  "wealth": 3
+}
