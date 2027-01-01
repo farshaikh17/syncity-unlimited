@@ -4250,5 +4250,26 @@
     "folder": "services",
     "menu": "services",
     "text": "Helicopter landing pad for swift executive and emergency airlift transport."
+  },
+  "sc86_data_center_campus_anim": {
+    "id": "sc86_data_center_campus_anim",
+    "name": "Data Center Campus Anim",
+    "category": "landmark",
+    "cost": 15000,
+    "upkeep": 480,
+    "radius_tiles": 10,
+    "capacity": 0,
+    "size": [
+      5,
+      4
+    ],
+    "bonus": 12,
+    "limit_shops": 400,
+    "attraction": 8,
+    "always_open": true,
+    "model": "sc86_data_center_campus_anim",
+    "folder": "services",
+    "menu": "rewards",
+    "text": "A public building that brings visitors."
   }
 }
