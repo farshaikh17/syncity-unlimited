@@ -161,11 +161,12 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		b["bad_area"] = desir < req_desir
 		ok = ok and desir >= req_desir and not world.goods.cut_off.has(bid)
 
+		var tower_cfg: Dictionary = world.tuning.get("growth", {}) as Dictionary
 		var is_tower: bool = density >= 3 and cat != Zones.Category.INDUSTRIAL
 		var tower_ok: bool = true
 		var decline_cause: String = ""
 		if is_tower:
-			var tower_req_desir: float = _required_desirability(density, 1, desir_cfg, crowding(world)) - float(desir_cfg.get("tower_keep_margin", 35.0))
+			var tower_req_desir: float = _required_desirability(density, 1, desir_cfg, crowding(world)) - float(tower_cfg.get("tower_keep_margin", 35.0))
 			var carried: int = TransportCarry.max_density(world, b)
 			var tier_d: float = world.demand_model.get_tier_demand(cat, int(b.get("tier", 1)))
 			var cat_d: float = world.demand_model.get_demand(cat)
@@ -175,7 +176,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			elif carried < density:
 				tower_ok = false
 				decline_cause = "traffic_jammed" if carried == 1 else "needs_transit"
-			elif tier_d < float(growth_cfg.get("tower_min_demand", -10.0)) and cat_d <= 0.0:
+			elif tier_d < float(tower_cfg.get("tower_min_demand", -10.0)) and cat_d <= 0.0:
 				tower_ok = false
 				decline_cause = "no_demand"
 

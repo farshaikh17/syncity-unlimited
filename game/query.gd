@@ -173,6 +173,7 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 	var density: int = clampi(int(b["density"]), 1, 3)
 	var tier: int = clampi(int(b["tier"]), 1, 3)
 	var abandoned: bool = bool(b.get("abandoned", false))
+	var declining: bool = bool(b.get("declining", false))
 	var desir: float = w.get_building_inspection(tile.x, tile.y).get("desirability", 0.0)
 	var rows: Array[Dictionary] = []
 	var use: String = CAT_WORD[cat] if cat == Zones.Category.RESIDENTIAL else DemandModel.kind_of(b, cat).replace("_", " ")
