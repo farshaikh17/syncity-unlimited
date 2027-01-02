@@ -47,7 +47,7 @@ func show_results(results: Dictionary, best: int, gpu: String, renderer: String,
 	_best = best
 	_report = SpeedTest.report_text(gpu, renderer, window, buildings, results, best)
 	_title.text = "Speed test result"
-	_text.text = _report
+	_text.text = SpeedTest.summary_text(gpu, window, buildings, results, best)
 	var current: int = int((_main.get("settings") as GameSettings).quality_preset) if _main != null and _main.get("settings") != null else best
 	_use_btn.text = "Use %s quality" % SpeedTest.PRESETS[best]
 	_use_btn.visible = current != best
@@ -141,7 +141,7 @@ func _build_ui() -> void:
 		s.save_to_file()
 		_main.call("_apply_settings", s)
 		_use_btn.visible = false
-		_text.text = _report + "\nQuality is now %s." % SpeedTest.PRESETS[_best])
+		_text.text = _text.text + "\nQuality is now %s." % SpeedTest.PRESETS[_best])
 	_copy_btn = UiTheme.button("Copy result", func() -> void:
 		DisplayServer.clipboard_set(_report)
 		_copy_btn.text = "Copied")

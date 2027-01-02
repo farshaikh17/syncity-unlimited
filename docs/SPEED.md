@@ -15,6 +15,8 @@ Target: 30 fps or more on Low and Medium in a busy city on Safar's laptop (Intel
 ## Measured on 2 January 2027 (claude/final), `tools/draw_budget.gd`, worst of four directions, over the densest part
 City: `grown_union_harbor.city`, 32,971 people, 1,931 buildings, Medium. Limit per picture: 1,000 draw calls, 700,000 triangles (shadows included).
 
+**UNCONFIRMED (2 Jan evening): two pictures taken with the same camera aim showed empty land, not the city, so it is not proven that these counts were taken looking at the city centre. Redo after the camera aim is fixed (docs/progress/speed.md).**
+
 **Settled picture (the tool now waits until every detailed building model the camera asked for has loaded; this is what a player sees after a few seconds):**
 
 | Zoom (camera distance) | Draw calls | of which shadows | Triangles | Within budget |
@@ -77,3 +79,19 @@ and season checks on day 23, the tax sum on day 22. Result in one quiet run: day
 longest-share check (45 ms) passed in one run and failed with 46.4 ms in another. The whole-day check (90 ms) is **still not met**:
 121 to 135 ms in the test on this noisy machine (it was 170 before), and days 17 to 19 (land value rows) are now as heavy as day 30.
 Next: spread the land-value rows of days 17 to 19 over more days; cheapen `LivingFarms.settle_harvest`; find the first-month `road_wear` one-off.
+
+## Job 4: loading, memory and the size of the Windows game (read in the repository, 2 January; NOT measured or changed)
+- The repository holds 40,537 PNG and about 17,000 JPG texture files under assets/models/owner (1.56 GB PNG), next to 2.32 GB of .glb models.
+  Of about 79,000 texture import files, 67,312 use `compress/mode=0` (lossless, not VRAM-compressed) and 11,919 use mode 2 (VRAM compressed).
+  A sample of 400 of the mode 0 ones: 85 percent are 256 px, 12 percent 128 px or smaller, 2 percent 512 px; about 14 KB each as a file.
+- So the big texture group is small textures kept lossless. Switching them to VRAM compression (BC7) would cut the video memory about 4 times
+  (a 256 px picture with mip levels is about 350 KB uncompressed, about 87 KB in BC7), but a BC7 file is larger on disk than a 14 KB lossless
+  one, so it would **not** make the download smaller and it changes how textures look slightly. Making the download smaller needs the
+  extracted copies removed (branch oc/texture-copies-wip, unmerged, not checked) or fewer copies per model.
+- No Windows export template is installed in the cloud box, so the packed size cannot be measured here. Nothing was changed for job 4.
+
+## Jobs 5 and 6 (2 January)
+- Job 5 is already in the game (first-start preset by graphics adapter, governor that lowers hidden costs, switch in Settings). Not changed.
+- Job 6: the result panel now shows a short result first (recommended quality, one line per quality with its slowest view and its slowest moments),
+  small enough for one screenshot. "Copy result" still copies every view. Tested in tests/test_speed_test.gd. It tests the player's own city,
+  not an empty map plus a busy city; that part of the brief is not done.
