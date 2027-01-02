@@ -27,8 +27,11 @@ static func run(assert_true: Callable) -> void:
 	sites.clear()
 	kit.set_sites(sites)
 	assert_true.call(kit.piece_count("ck_scaffold_corner") == 0, "a finished site is cleared away")
+	var was: float = MovingParts.speed
+	MovingParts.speed = 1.0
 	kit.demolish(Vector3.ZERO, Vector2(16, 16), 12.0)
 	assert_true.call(kit.demolition_count() == 1, "knocking down leaves a demolition")
 	kit._process(SiteKit.DEMOLITION_SECONDS + 1.0)
 	assert_true.call(kit.demolition_count() == 0, "which is over after a few seconds")
+	MovingParts.speed = was
 	kit.free()
