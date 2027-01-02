@@ -5,6 +5,7 @@ extends CanvasLayer
 signal random_map_requested
 ## The player picked a region on the chooser page: its reserved seed (see RegionCatalog).
 signal region_chosen(region_seed: int)
+signal pack_city_requested(pack_id: String, city_id: String)
 
 ## The last city, when its region predates the random maps and so is not the one behind the menu.
 var older_city: String = ""
@@ -803,7 +804,12 @@ func _build_regions_page() -> void:
 		var seed_value: int = int(e["seed"])
 		var opened_before: bool = saved_seeds.has(seed_value)
 		var label: String = "New random region" if seed_value == 0 else ("Open region" if opened_before else "Start here")
-		_region_card(box, str(e["id"]), str(e["name"]), str(e["line"]), int(e["difficulty"]), "", label, func() -> void: _choose_region(seed_value))
+		_region_card(box, str(e["id"]), str(e["name"]), str(e["line"]), int(e["difficulty"]), ("PLANNING · " + str(e["planning"])) if e.has("planning") else "", label, func() -> void: _choose_region(seed_value))
+	box.add_child(HSeparator.new())
+	box.add_child(_caption("HAND-MADE REGIONS"))
+	box.add_child(_note("Six ready-planned cities each, with roads and zones already laid out on flat land. Pick a city to start it."))
+	for pack_id: String in RegionPacks.IDS:
+		_pack_card(box, pack_id)
 	if not saved.is_empty():
 		box.add_child(HSeparator.new())
 		box.add_child(_caption("YOUR SAVED REGIONS"))
@@ -811,6 +817,37 @@ func _build_regions_page() -> void:
 			var seed_value: int = int(s["seed"])
 			var cities: int = int(s["cities"])
 			_region_card(box, str(s["picture"]), str(s["name"]), "%d %s founded here." % [cities, "city" if cities == 1 else "cities"], 0, str(s["note"]), "Open", func() -> void: _choose_region(seed_value))
+
+
+func _pack_card(parent: Container, pack_id: String) -> void:
+	var pack: Dictionary = RegionPacks.load_pack(pack_id)
+	if pack.is_empty():
+		return
+	var card: PanelContainer = PanelContainer.new()
+	card.name = "PackCard_" + pack_id
+	var col: VBoxContainer = VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	card.add_child(col)
+	col.add_child(UiTheme.label(str(pack.get("region_name", pack_id)), int(UiTheme.metrics_for_window()["panel_title"]), UiTheme.TEXT))
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	col.add_child(grid)
+	for c_v: Variant in pack.get("cities", []) as Array:
+		var c: Dictionary = c_v as Dictionary
+		var city_id: String = str(c["id"])
+		var b: Button = UiTheme.button(str(c["name"]), func() -> void: _choose_pack_city(pack_id, city_id))
+		b.name = "PackCity_%s_%s" % [pack_id, city_id]
+		b.tooltip_text = "%s, planned for about %s people" % [str(c.get("role", "")).replace("_", " "), UiTheme.number(int(c.get("population", 0)))]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
+	parent.add_child(card)
+
+
+func _choose_pack_city(pack_id: String, city_id: String) -> void:
+	_open("home")
+	pack_city_requested.emit(pack_id, city_id)
 
 
 func _choose_region(seed_value: int) -> void:

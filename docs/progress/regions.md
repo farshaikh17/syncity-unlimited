@@ -22,7 +22,7 @@ All eight landscapes of Syncity queue / Results 2 (W2-01..W2-08) were reachable.
   plots named after real landmarks; same ground on map and inside a city (tests check 81/81 corners per region); trade/links (4+ lands reach road and rail
   in every region); save/load keeps region; old Mumbai (15010001) and old saves untouched; credits (Copernicus, OpenStreetMap ODbL) in the game's credits.
 - tests: test_region_real, test_region_real_play, test_region_chooser, test_region_menu, test_region_world, test_region_trade, test_region_play, test_region_nine, test_region_natural pass.
-- not offered in the chooser on purpose: the three hand-made region packs (data/region_pack_*.json).
-- sample cities on the new regions reuse the existing samples (their own ground, not the region's).
+- the three hand-made regions are in the chooser as "Hand-made regions": six ready-planned cities each (roads and zones laid on flat land), opened as stand-alone cities.
+- sample cities are not placed on the real regions (their own ground would not match the region); random regions keep them.
 - not measured: loading time against docs/SPEED.md on a real laptop; pictures of the chooser inside the full game (tools/region_pictures.gd written, needs a full import).
 - next: merge only after docs/progress/join.md shows Safar's Windows version is built, or from 3 January.

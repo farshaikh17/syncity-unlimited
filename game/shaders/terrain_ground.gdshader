@@ -13,6 +13,7 @@ global uniform float season_autumn;
 global uniform float season_bare;
 uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
+uniform float snow_on_peaks = 1.0; // 0 for warm regions: their hills never hold snow
 // The region map draws with this same shader at a smaller scale, so land looks alike there and inside a city.
 uniform float map_metres = 1.0; // metres of ground per world unit across
 uniform float map_height = 1.0; // world units of height per metre
@@ -150,7 +151,7 @@ void fragment() {
 	}
 
 	// Snow lies on the high ground, thinner where it is too steep to hold.
-	float peak_w = smoothstep(50.0, 64.0, rel_h + (n_macro - 0.5) * 22.0 + (n_patch - 0.5) * 8.0) * (1.0 - 0.75 * smoothstep(0.34, 0.62, slope));
+	float peak_w = smoothstep(50.0, 64.0, rel_h + (n_macro - 0.5) * 22.0 + (n_patch - 0.5) * 8.0) * (1.0 - 0.75 * smoothstep(0.34, 0.62, slope)) * snow_on_peaks;
 	if (peak_w > 0.01) {
 		col = mix(col, texture(snow_tex, xz * 0.008).rgb * 0.92, peak_w);
 		rough = mix(rough, 0.72, peak_w);

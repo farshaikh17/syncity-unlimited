@@ -10,25 +10,25 @@ const RANDOM_ID: String = "random"
 const ENTRIES: Array[Dictionary] = [
 	{"id": "random", "seed": 0, "name": "Random region", "difficulty": 1, "data": "",
 		"line": "A new made-up land every time: sea, rivers, hills and nine city lands of different sizes."},
-	{"id": "mumbai", "seed": 15010002, "name": "Mumbai", "difficulty": 2, "data": "mumbai_coast_hills",
+	{"id": "mumbai", "planning": "Creeks and bays cut the coast, so plan bridges and keep to the drier ground between them.", "seed": 15010002, "name": "Mumbai", "difficulty": 2, "data": "mumbai_coast_hills",
 		"line": "Creeks, bays and hills on the Arabian Sea, with the real highways and railways curving between the city lands.",
 		"profile": {"forest_threshold": 0.3, "tree_line": 1000.0, "max_roads": 10, "max_rails": 6}},
-	{"id": "mountain_valley", "seed": 15010003, "name": "Mountain valley", "difficulty": 3, "data": "mountain_valley",
+	{"id": "mountain_valley", "planning": "Only about a tenth of the land is flat: build tall and compact, and reach the lands by the valley road and rail.", "seed": 15010003, "name": "Mountain valley", "difficulty": 3, "data": "mountain_valley",
 		"line": "A narrow valley between high mountains: very little flat land, so every plot is precious.",
 		"profile": {"forest_threshold": 0.05, "tree_line": 85.0, "max_roads": 8, "max_rails": 5}},
-	{"id": "island_chain", "seed": 15010004, "name": "Island chain", "difficulty": 2, "data": "island_chain",
+	{"id": "island_chain", "planning": "Over half the map is water: every link between cities is a bridge, and the land is in small pieces.", "seed": 15010004, "name": "Island chain", "difficulty": 2, "data": "island_chain",
 		"line": "Green islands in a calm inland sea: the land is spread out and the links between cities are bridges.",
 		"profile": {"forest_threshold": 0.12, "tree_line": 1000.0, "max_roads": 10, "max_rails": 4}},
-	{"id": "desert_river", "seed": 15010005, "name": "Desert river", "difficulty": 3, "data": "desert_river",
+	{"id": "desert_river", "planning": "Almost no trees or water away from the river: keep your cities and farms near its banks.", "seed": 15010005, "name": "Desert river", "difficulty": 3, "data": "desert_river",
 		"line": "Dry desert on both sides of one great river: almost all the water and trees are along its banks.",
 		"profile": {"forest_threshold": 0.0, "tree_line": 1000.0, "trees_by_water_only": true, "max_roads": 10, "max_rails": 5}},
-	{"id": "northern_lakes", "seed": 15010006, "name": "Northern lakes", "difficulty": 2, "data": "northern_lakes",
+	{"id": "northern_lakes", "planning": "Forest covers half the land and lakes break it up: wood is cheap, flat building room is not.", "seed": 15010006, "name": "Northern lakes", "difficulty": 2, "data": "northern_lakes",
 		"line": "Cold forests and lakes everywhere: plenty of water and wood, cold winters, land broken up by lakes.",
 		"profile": {"forest_threshold": -0.1, "tree_line": 1000.0, "max_roads": 10, "max_rails": 6}},
-	{"id": "tropical_delta", "seed": 15010007, "name": "Tropical delta", "difficulty": 1, "data": "tropical_delta",
+	{"id": "tropical_delta", "planning": "Four fifths of the land is flat and there is water everywhere: room is no problem, so plan for floods and heavy rain.", "seed": 15010007, "name": "Tropical delta", "difficulty": 1, "data": "tropical_delta",
 		"line": "Flat, hot and wet river delta: plenty of room and water, heavy rain, and floods to plan for.",
 		"profile": {"forest_threshold": 0.1, "tree_line": 1000.0, "max_roads": 10, "max_rails": 6}},
-	{"id": "high_plateau", "seed": 15010008, "name": "High plateau", "difficulty": 2, "data": "high_plateau",
+	{"id": "high_plateau", "planning": "Almost no water and few trees on a wide plain: plan your water early.", "seed": 15010008, "name": "High plateau", "difficulty": 2, "data": "high_plateau",
 		"line": "A broad high plain ringed by mountains: thin air, mild days, cold nights and little water.",
 		"profile": {"forest_threshold": 0.3, "tree_line": 1000.0, "max_roads": 10, "max_rails": 5}},
 ]
@@ -149,6 +149,10 @@ const GROUND: Dictionary = {
 }
 
 
+## Regions whose hills never hold snow.
+const WARM: Array[String] = ["mumbai", "island_chain", "desert_river", "tropical_delta"]
+
+
 static func apply_ground(material: ShaderMaterial, p_seed: int) -> void:
 	var e: Dictionary = entry_for_seed(p_seed)
 	if e.is_empty() or material == null:
@@ -156,3 +160,4 @@ static func apply_ground(material: ShaderMaterial, p_seed: int) -> void:
 	var colours: Dictionary = GROUND.get(str(e["id"]), {}) as Dictionary
 	for key: String in colours:
 		material.set_shader_parameter(key, colours[key])
+	material.set_shader_parameter("snow_on_peaks", 0.0 if WARM.has(str(e["id"])) else 1.0)

@@ -28,6 +28,15 @@ static func run(assert_fn: Callable) -> void:
 			if (l as Label).text.length() > 40:
 				words += 1
 	assert_fn.call(pictures >= RegionCatalog.ENTRIES.size() and words >= RegionCatalog.ENTRIES.size(), "Chooser: every card has a picture and a sentence")
+	var pack_cards: Array[Node] = menu._body.find_children("PackCard_*", "PanelContainer", true, false)
+	assert_fn.call(pack_cards.size() == RegionPacks.IDS.size(), "Chooser: the three hand-made regions are offered")
+	var pack_picks: Array[String] = []
+	menu.pack_city_requested.connect(func(p: String, c: String) -> void: pack_picks.append(p + "/" + c))
+	var bayview: Node = menu._body.find_child("PackCity_coast_bayview", true, false)
+	assert_fn.call(bayview is Button, "Chooser: a hand-made city has its own button")
+	menu._choose_pack_city("coast", "bayview")
+	assert_fn.call(pack_picks == ["coast/bayview"], "Chooser: picking a hand-made city reaches the game")
+	menu._open("regions")
 	var chosen: Array[int] = []
 	var random_asked: Array[bool] = []
 	menu.region_chosen.connect(func(s: int) -> void: chosen.append(s))

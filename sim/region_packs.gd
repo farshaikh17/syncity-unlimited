@@ -1,7 +1,7 @@
 class_name RegionPacks
 extends RefCounted
 ## Three hand-made regions of six cities each (data/region_pack_*.json): roads, zones, landmarks and trade between them.
-## The region screen does not offer them yet. build_city() lays one city's roads and zones into a world.
+## The main menu offers them as ready-planned cities (ui/main_menu.gd, _pack_card). build_city() lays one city's roads and zones into a world.
 ## Landmarks are listed in the data but not placed: the game has no matching buildings for them yet.
 
 const IDS: Array[String] = ["coast", "mountains", "desert_delta"]
@@ -31,6 +31,20 @@ static func zone_type(zone: Dictionary) -> int:
 static func rect_of(zone: Dictionary) -> Rect2i:
 	var r: Array = zone["rect"] as Array
 	return Rect2i(int(r[0]), int(r[1]), int(r[2]) - int(r[0]) + 1, int(r[3]) - int(r[1]) + 1)
+
+
+## A 256 by 256 flat world with one city of a pack laid out: its roads and zones, ordinary money and the normal unlocks.
+static func new_world(pack: Dictionary, city_id: String) -> SimWorld:
+	var world: SimWorld = SimWorld.new(1, 256, 256)
+	world.terrain.heights.fill(12.0)
+	var saved_funds: int = world.funds
+	world.funds = 100000000
+	world.cheats.unlimited_money = true
+	world.milestones.unlock_all()
+	build_city(world, pack, city_id)
+	world.cheats.unlimited_money = false
+	world.funds = saved_funds
+	return world
 
 
 ## Lays the city's roads, then its zones. The world needs 256 by 256 tiles, money and everything unlocked.
