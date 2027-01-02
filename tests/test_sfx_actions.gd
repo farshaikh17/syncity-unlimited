@@ -10,3 +10,5 @@ static func run(check: Callable) -> void:
 	for sound_name: String in ["build", "bulldoze", "error", "click"]:
 		var stream: AudioStreamWAV = Sfx.make_stream(sound_name)
 		check.call(stream != null and stream.get_length() > 0.0, "Sound: '%s' has audio data" % sound_name)
+	var select: AudioStreamWAV = Sfx.make_stream("select")
+	check.call(select != null and select.get_length() > 0.0, "Sound: 'select' (clicking a building, car or person) has audio data")
