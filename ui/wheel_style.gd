@@ -159,6 +159,8 @@ static func title_band(title: String, close_action: Callable, size: int = 22) ->
 	band.set_meta("title", words)
 	band.set_meta("close", close_button)
 	var paint: Callable = func() -> void:
+		if not is_instance_valid(band) or not is_instance_valid(words):
+			return
 		var strip: StyleBoxFlat = box(accent(), 6, 6.0)
 		strip.content_margin_left = 14.0
 		strip.corner_radius_top_right = CORNER_BIG - 6
@@ -187,12 +189,14 @@ static func band_header(head: Control, title: Label, close_button: Button = null
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var paint: Callable = func() -> void:
+		if not is_instance_valid(band) or not is_instance_valid(title):
+			return
 		var strip: StyleBoxFlat = box(accent(), 6, 6.0)
 		strip.content_margin_left = 14.0
 		strip.corner_radius_top_right = CORNER_BIG - 6
 		band.add_theme_stylebox_override("panel", strip)
 		title.add_theme_color_override("font_color", on_accent())
-		if close_button != null and close_button.get_child_count() > 0:
+		if is_instance_valid(close_button) and close_button.get_child_count() > 0:
 			(close_button.get_child(0) as ToolIcon).set_tint(on_accent())
 	paint.call()
 	UiTheme.add_listener(paint)

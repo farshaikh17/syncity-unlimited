@@ -325,8 +325,8 @@ static func _apply_palette() -> void:
 	PANEL = LIGHT_PANEL.lerp(DARK_PANEL, t)
 	WINDOW_BG = LIGHT_WINDOW.lerp(DARK_WINDOW, t)
 	CARD = LIGHT_CARD.lerp(DARK_CARD, t)
-	BAR_ALPHA = lerpf(0.88, 0.82, t)
-	WINDOW_ALPHA = lerpf(0.92, 0.86, t)
+	BAR_ALPHA = 0.96
+	WINDOW_ALPHA = 0.97
 	TEXT = LIGHT_INK.lerp(DARK_INK, t)
 	HEADLINE = LIGHT_INK.lerp(DARK_HEADLINE, t)
 	MUTED = LIGHT_QUIET.lerp(DARK_QUIET, t)
@@ -490,7 +490,7 @@ static func _refresh_theme_items() -> void:
 		_theme.set_stylebox("grabber", bar, box(Color(TEXT, 0.22), 3, 3))
 		_theme.set_stylebox("grabber_highlight", bar, box(Color(TEXT, 0.36), 3, 3))
 		_theme.set_stylebox("grabber_pressed", bar, box(Color(TEXT, 0.48), 3, 3))
-	_theme.set_stylebox("panel", "TooltipPanel", box(Color(PANEL, 0.96), 10, 10))
+	_theme.set_stylebox("panel", "TooltipPanel", box(Color(PANEL, BAR_ALPHA), 10, 10))
 	_theme.set_color("font_color", "TooltipLabel", TEXT)
 
 
@@ -542,9 +542,9 @@ static func premium_button_box(role: String, state: String) -> StyleBoxFlat:
 		if state == "disabled":
 			fill = Color(light, 0.04).lerp(Color(dark, 0.04), t)
 		elif active:
-			fill = Color(light, 0.16).lerp(Color(dark, 0.20), t)
-		elif state == "hover":
 			fill = Color(light, 0.12).lerp(Color(dark, 0.15), t)
+		elif state == "hover":
+			fill = Color(light, 0.10).lerp(Color(dark, 0.12), t)
 		else:
 			fill = Color(light, 0.07).lerp(Color(dark, 0.09), t)
 	var sb: StyleBoxFlat = box(fill, RADIUS_BUTTON, BUTTON_PADDING)
@@ -653,7 +653,7 @@ static func _leaf(sb: StyleBoxFlat) -> void:
 
 ## A large window (City Hall, Settings, etc.): opaque enough for comfortable reading.
 static func window_box(margin: int = WINDOW_PADDING) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = box(Color(WINDOW_BG, 0.97), RADIUS_PANEL, margin)
+	var sb: StyleBoxFlat = box(Color(WINDOW_BG, WINDOW_ALPHA), RADIUS_PANEL, margin)
 	_leaf(sb)
 	sb.content_margin_top = maxf(sb.content_margin_top, 18.0)
 	sb.content_margin_bottom = maxf(sb.content_margin_bottom, 18.0)
