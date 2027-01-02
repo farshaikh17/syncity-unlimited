@@ -3,6 +3,7 @@ extends RefCounted
 
 static func run(check: Callable) -> void:
 	_test_air_readiness(check)
+	_test_noise_readiness(check)
 	var tile := Vector2i(12, 12)
 	for state: String in ["unfinished", "broken", "finished"]:
 		var w := SimWorld.new(42, 32, 32)
@@ -46,3 +47,17 @@ static func _test_air_readiness(check: Callable) -> void:
 		var coarse: GridLayer = PollutionSystem.begin_step(w)
 		check.call((coarse.get_value(1, 1) > 0.0) == (state == "finished"), state + ": air pollution from plant only when operational")
 		check.call((coarse.get_value(2, 2) > 0.0) == (state == "finished"), state + ": air pollution from landfill only when operational")
+
+
+static func _test_noise_readiness(check: Callable) -> void:
+	for state: String in ["unfinished", "broken", "finished"]:
+		var w := SimWorld.new(42, 32, 32)
+		var ids: Array[String] = ["airport", "seaport", "stadium", "theme_park"]
+		for i: int in range(ids.size()):
+			var s: Dictionary = {"origin": Vector2i(4 + i * 4, 4), "def_id": ids[i]}
+			if state != "finished":
+				s[state] = true
+			w.services.service_buildings[i + 1] = s
+		var coarse: GridLayer = NoiseSystem.begin_step(w)
+		for i: int in range(ids.size()):
+			check.call((coarse.get_value(i + 1, 1) > 0.0) == (state == "finished"), state + ": " + ids[i] + " emits noise only when operational")

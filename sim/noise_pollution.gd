@@ -37,6 +37,8 @@ static func add_sources(world: SimWorld, coarse: GridLayer) -> void:
 		cf[cy * cw + cx] = minf(255.0, cf[cy * cw + cx] + ind)
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
+		if s.has("unfinished") or s.has("broken"):
+			continue
 		var def_id: String = str(s["def_id"])
 		var emit: float = 0.0
 		match def_id:
