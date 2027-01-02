@@ -1,0 +1,4 @@
+# Style B — chat 1
+2 January 2027, IST: merged latest claude/final (7fb292a3d) and main (390fc961f) without rewriting history. Shared theme/fonts/switch are already pushed. Main menu, building pop-up and map warnings were delivered by Claude (#810/#813); do not duplicate.
+Current job 3: news ticker now updates its own backing and uses shared foreground/medium caption when switching dark/light, instead of retaining light glass. Added palette regression tests to test_city_naming_news.gd. Actual visual appearance not seen, Claude takes captures. Last PR check failed; GitHub workflow log fetch returned Transport closed.
+Next: playing screen side rail/drawer/header dimensions, single-column cards and road/bridge pictures per docs/SCREEN-REVIEW.md; test both resolutions and both themes. Then transport, road/lane, map views and district panels (current main assignment). N1/N2 later.
