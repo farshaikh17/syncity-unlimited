@@ -108,4 +108,3 @@ static func _test_inactive_upkeep(assert_fn: Callable) -> void:
 	site.erase("broken")
 	assert_fn.call(world.get_service_upkeep() == listed and listed > 0, "Operational service upkeep remains unchanged")
 	MegaProjects.instant_build = old_instant
-	world.free()
