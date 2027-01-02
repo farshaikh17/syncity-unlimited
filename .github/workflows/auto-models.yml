@@ -147,14 +147,16 @@ jobs:
       - name: Put the texture settings back and commit
         if: steps.import.outputs.new == 'true'
         run: |
-          git diff --name-only -z -- '*.import' | xargs -0 -r git checkout -q --
-          python3 tools/model_import/drop_stray_textures.py . /tmp/ids.txt /tmp/changed.txt
+          # In two steps: run side by side, the two git commands fight over the index lock.
+          git diff --name-only -z -- '*.import' > /tmp/import-settings.txt
+          xargs -0 -r git checkout -q -- < /tmp/import-settings.txt
           python3 tools/model_import/set_bc7.py .
           find . -name '*.uid' -newer /tmp/import.txt -not -path './_drive/*' -not -path './.git/*' -delete || true
           git rev-parse HEAD > /tmp/base.txt
           git config user.name "model-import[bot]"
           git config user.email "model-import@users.noreply.github.com"
           git add -A -- . ':(exclude)_drive'
+          python3 tools/model_import/drop_stray_textures.py . /tmp/ids.txt /tmp/changed.txt
           git commit -q -m "Connect new models from drive/models" || echo "nothing to commit"
 
       - name: Check that the game still starts, and run every test
