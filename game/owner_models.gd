@@ -446,7 +446,10 @@ static func _merge_nodes(nodes: Array[MeshInstance3D], root: Node, extra_xf: Tra
 		if src == null:
 			continue
 		var xf: Transform3D = extra_xf * _relative_transform(mi, root)
-		var norm_basis: Basis = xf.basis.inverse().transposed()
+		# Flattened helper nodes can have a singular basis; keep finite normals and geometry.
+		var norm_basis: Basis = Basis.IDENTITY
+		if absf(xf.basis.determinant()) > 0.000001:
+			norm_basis = xf.basis.inverse().transposed()
 		for s: int in range(src.get_surface_count()):
 			var arrays: Array = src.surface_get_arrays(s)
 			if arrays.is_empty():

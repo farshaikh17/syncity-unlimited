@@ -8,6 +8,7 @@ const MODELS: Array[String] = ["Street_Row_01", "Street_Row_02", "Street_Row_03"
 static func run(assert_fn: Callable) -> void:
 	print("--- TestOwnerBuildings ---")
 	_test_table(assert_fn)
+	_test_singular_model_transform(assert_fn)
 	_test_choice(assert_fn)
 	_test_fit(assert_fn)
 	_test_distance(assert_fn)
@@ -212,3 +213,18 @@ static func _test_in_city(assert_fn: Callable) -> void:
 	view.flush_dirty_chunks()
 	assert_fn.call(view.get_owner_building_count() == 2, "Removing a building removes its new model")
 	view.free()
+
+
+static func _test_singular_model_transform(check: Callable) -> void:
+	var root := Node3D.new()
+	var part := MeshInstance3D.new()
+	part.mesh = BoxMesh.new()
+	root.add_child(part)
+	part.transform = Transform3D(Basis.from_scale(Vector3(1, 0, 1)), Vector3.ZERO)
+	var mesh: ArrayMesh = OwnerModels._merge_nodes([part], root, Transform3D.IDENTITY)
+	var finite: bool = mesh != null
+	if mesh != null:
+		for n: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:
+			finite = finite and n.is_finite()
+	check.call(finite, "Flattened imported mesh keeps finite normals without dropping its geometry")
+	root.free()

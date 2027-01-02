@@ -46,3 +46,5 @@ Job 4 #18: commuter settlement is calculated in the budget before history record
 Job 4 #26: photo request checks tree/viewport before capture and after awaits; detached requests cancel and restore UI. Regression covers detached start and cancellation; actual asynchronous render not run. (tests not run; CI pending).
 
 Job 4 #16: transit card refresh safely updates present controls when another card control is missing; no layout changes or traffic code touched; regression added. (tests not run; CI pending).
+
+Job 4 #9: imported flattened helper mesh uses finite fallback normals rather than inverting a singular transform; regression added. No model or asset files changed. (tests not run; CI pending).
