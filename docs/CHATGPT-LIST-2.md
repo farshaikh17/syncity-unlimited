@@ -2,15 +2,14 @@
 
 **One chat only: "Style B", every 2 hours.** The screens chat is retired; what it pushed is already in `gpt/style-b`. Branch `gpt/style-b`, pull request 618. **Fetch first and start from the newest `gpt/style-b`.**
 
-**The look of the game is now owned by the Claude thread "Redesign the game's menus".** Safar picks a design from mock pictures first. Until that design is on main, build what works, not how it looks.
+**The new wheel look is in `claude/final`. Merge `claude/final` into your branch before you do anything else.** The guide is `docs/UI-PREMIUM.md`. The old left rail and drawer are gone: drop any half-done work on them, including the road and bridge picture piece.
 
 ## ▶ DO THIS NOW, in this order
-1. Finish and push the road and bridge picture piece that is half done. **Then stop all visual work on screens** until the new design is on main.
+1. **Apply the wheel look** to settings, graphs, advisers, guide, trade, new city, save and load, and the grey Build confirm dialog. Follow `docs/UI-PREMIUM.md` and build from `ui/wheel_style.gd`. **Not City Hall and not the map views:** the Claude thread "Redesign the game's menus" does those.
 2. **Policies, trade, and crop seasons with farm income:** connect Gemini Worker 5's code (marked NOT RUN), make it really work, and test it. Do not rewrite it from scratch. Then **building life**, the next one from Worker 5. Code: https://drive.google.com/drive/folders/1XAzjOdL5PPTOISgrbh2vjcqkDNKMDmUn (also see order 9 in SYNCITY QUEUE 11). Sakshi's Claude no longer does these.
 3. **Fix the 18 faults** in Gemini's document BUG HUNT (https://docs.google.com/document/d/1FwOaLW0mRVW_aeS7TDMDKsymwt3hbtSZZO3HLXfudQ8/edit). Check each against the code first, and add a test for each. Skip roads and traffic.
 4. Put **SCREEN_TEXTS.json** into the game: the short explanations on buttons and buildings. https://drive.google.com/file/d/1wOYdO5rzDWzW4kxxXS5x86XR12aZw4qB/view
-5. **Make the screens work** (City Hall, trade, graphs, settings, new city): every button does something real, with a plain look for now. The Build confirm dialog still has the grey default look: list it in your progress file for the design.
-6. **Only once the new design is on main:** apply it to all remaining screens, following Claude's finished playing screen.
+5. **Make the screens work** (City Hall, trade, graphs, settings, new city): every button does something real, in the wheel look where job 1 covers them. Do not restyle City Hall.
 
 **If you cannot open a Drive link:** write `NEEDS DRIVE FILES:` and the names at the top of your progress file, push, and go on to the next job. Claude will copy them into the repo.
 
@@ -21,14 +20,14 @@ The warnings and notices over the map, the building pop-up and the main menu pan
 2. **Use the whole 5-hour limit well:** take a whole numbered job in a run where you can.
 3. Push small pieces as soon as each works, with the progress file in the same commit: current job, what is pushed, what is half done and in which files, the exact next step.
 4. Read `docs/NEXT-VERSION.md` (it wins over this list) and `docs/RULEBOOK.md`. Merge `claude/final` into your branch when it changes.
-5. Colours, fonts and sizes come from the theme, never written into a screen file. Screens must fit at 1366x768 and 1920x1080, with a test.
+5. Colours and fonts come from `WheelStyle` (`ui/wheel_style.gd`), never written into a screen file. Screens must fit at 1366x768 and 1920x1080, with a test.
 6. No local Godot or git is normal: work through the GitHub connector and read the "Godot Headless Tests" result. If it cannot be run, write "untested". Never force-push, weaken or delete a test, or merge your pull request. Keep old saved cities loading.
 7. No levels or unlocking anywhere.
 8. **Job numbers in titles:** when a job is finished and merged, or finished on its branch, put "Job <number> done" in the pull request title, so the dashboard can be updated from it.
 
 ---
 
-# Later, only after jobs 1 to 6
+# Later, only after jobs 1 to 5
 
 ## Logic
 
@@ -73,7 +72,7 @@ From `docs/PLAYTEST-2.md`: the in-game guide looks premium (14); the player can 
 
 # Done or moved (do nothing here)
 - **Done:** the theme; its look on saves, music and the notices list; S3 soundtrack fix (in `claude/final`, not yet listened to); S1 speed; land jobs 3 and 9.
-- **Moved to the Claude thread "Redesign the game's menus":** how every screen looks, including the side menu, build menus, icons and hiding unfinished items from the menus.
+- **Moved to the Claude thread "Redesign the game's menus":** the wheel menu, City Hall and the map views.
 - **Moved to Sakshi's Claude:** S2, S4, 9, 10, Part 2 (levels and unlock gates), T3, T5, T6, T8, T9, T10, L26.
 - **Moved to other AIs:** L17 money, achievements, speed, the model checker, living city jobs.
 - The longer history of this list is in git.
