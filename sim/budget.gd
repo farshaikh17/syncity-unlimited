@@ -170,10 +170,14 @@ func record_fire_damage(world: SimWorld, amount: int) -> int:
 
 ## The game collects the taxes one step earlier, because going past every building takes a while in a big city.
 func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
-	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
-	var limit: int = int(econ_cfg.get("bankruptcy_limit", -100000))
-	var max_months: int = int(econ_cfg.get("bankruptcy_months", 12))
+	step_month_costs(world, taxes_done)
+	return step_month_income(world)
 
+
+## The first half of the month's books. A big city does the two halves in separate parts of the day, so neither holds up a
+## picture for long; nothing else may run between them.
+func step_month_costs(world: SimWorld, taxes_done: bool = false) -> void:
+	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
 	if not taxes_done:
 		collect_taxes(world)
 	last_department_cost.clear()
@@ -207,6 +211,13 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	last_transit_income = world.transit.step_month(world)
 	last_toll_income = Tolls.month_income(world)
 	last_repair_cost = world.road_wear.step_month(world)
+
+
+## The second half: what the city's businesses and projects earned, and the total.
+func step_month_income(world: SimWorld) -> Dictionary:
+	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
+	var limit: int = int(econ_cfg.get("bankruptcy_limit", -100000))
+	var max_months: int = int(econ_cfg.get("bankruptcy_months", 12))
 	last_special_income = world.specialisations.step_month(world)
 	last_farm_income = LivingFarms.monthly_income(world)
 	var harvest_report: Dictionary = LivingFarms.settle_harvest(world, world.farm_storage)

@@ -256,7 +256,9 @@ func _start_audio() -> void:
 	music.name = "Music"
 	add_child(music)
 	main_menu.music = music
-	music.track_started.connect(func(title: String) -> void: top_bar.show_status("Now playing: " + title))
+	music.track_started.connect(func(title: String) -> void:
+		if wheel == null:
+			top_bar.show_status("Now playing: " + title))
 
 
 func _connect_ui() -> void:
@@ -694,7 +696,8 @@ func _finish_leave_city() -> void:
 	main_menu.show_message("You left %s. Start a new city, or load an earlier save." % sim_world.city_name)
 
 
-func _load_city(path: String) -> void:
+## target_plot: a sample city opened from a plot of the region map; it takes that plot and starts paused.
+func _load_city(path: String, target_plot: int = -1) -> void:
 	if _loading_in_progress:
 		return
 	await _show_wait("Opening your city...")
@@ -708,6 +711,12 @@ func _load_city(path: String) -> void:
 	await _loading_step(1, "Preserving your saved cities...")
 	var played_path: String = path
 	var make_sample_copy: bool = SaveFiles.SAMPLE_CITIES.values().has(path)
+	var on_region_plot: bool = target_plot >= 0 and world_host != null and world_host.region != null and target_plot < world_host.region.plots.size()
+	if on_region_plot:
+		# The sample is a city of its own: it takes the plot it was opened from, with its own land.
+		world.wide.land_from_region = false
+		world.wide.region_seed = world_host.region.seed_value
+		world.wide.plot_id = target_plot
 	if path == SaveFiles.RESIDENTIAL_SAMPLE and world.wide.land_from_region:
 		await _warm_loading_region(world, world.wide.region_seed)
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
@@ -750,6 +759,9 @@ func _load_city(path: String) -> void:
 	SaveFiles.remember_played(world, played_path, _last_played_marker, source)
 	if make_sample_copy:
 		world_host.record_now()
+	if on_region_plot:
+		# Like every new city, a sample from the region map opens paused so the player can look first.
+		top_bar.select_speed(0)
 	if went_back:
 		# Going back within one city has to stick, even when the player leaves it again at once.
 		_unsaved_seconds = 0.001
@@ -1199,6 +1211,9 @@ func bind_world(p_world: SimWorld) -> void:
 		pedestrian_view.name = "PedestrianView"
 		add_child(pedestrian_view)
 	pedestrian_view.setup(sim_world)
+	if graphics != null:
+		graphics.pedestrians = pedestrian_view
+	pedestrian_view.max_people = roundi(PedestrianView.MAX_PEOPLE * GraphicsItems.crowd_scale(settings.crowd_level))
 	if animal_view == null:
 		animal_view = AnimalView.new()
 		animal_view.name = "AnimalView"
@@ -1347,6 +1362,7 @@ func bind_world(p_world: SimWorld) -> void:
 	city_map.set_build_dock(settings.build_dock_right, toolbar.cards_are_open())
 	info_view_bar.map_toggle = city_map.toggle_map
 	city_map.set_time_mode(settings.time_of_day_mode)
+	_apply_wheel_look()
 	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
@@ -1387,9 +1403,40 @@ func _setup_wheel() -> void:
 	wheel.visible = toolbar.visible
 
 
+## The rest of the playing screen in the wheel look: a bare top line, no bottom bar, round Map and
+## Undo, advisers behind the bulb and a short building card. Runs once the panels exist.
+func _apply_wheel_look() -> void:
+	if wheel == null:
+		return
+	top_bar.set_wheel_line(advisor_panel.toggle_next, advisor_panel.new_tip_count, {
+		"News": func() -> void: news_ticker.history_requested.emit(),
+		"Warnings": func() -> void: news_ticker.warnings_requested.emit(),
+	})
+	news_ticker.tuck_away()
+	city_map.make_round()
+	undo_bar.make_round()
+	advisor_panel.hide_chip()
+	building_info_panel.set_compact(true)
+	if not wheel.opened_changed.is_connected(_on_wheel_opened):
+		wheel.opened_changed.connect(_on_wheel_opened)
+
+
+## Nothing else sits over the wheel.
+func _on_wheel_opened(open: bool) -> void:
+	city_map.set_button_hidden(open)
+	undo_bar.set_buttons_hidden(open)
+	if top_bar.banners != null:
+		top_bar.banners.visible = not open
+	if notices != null:
+		notices.visible = not open and toolbar.visible
+	if open and top_bar.wheel_line() != null:
+		top_bar.wheel_line().close_menu()
+
+
 func _on_window_for_wheel(window: Control) -> void:
 	if wheel != null:
-		wheel.set_blocked(window != null)
+		# The short building card leaves the Build button where it is.
+		wheel.set_blocked(window != null and window != building_info_panel.get_window_control())
 
 
 func _update_guide_visibility() -> void:
@@ -1451,6 +1498,11 @@ func _apply_settings(s: GameSettings, force: bool = false) -> void:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s, force)
+	if previous.get("pace") != current["pace"]:
+		GraphicsApplier.apply_pace(s)
+	if previous.get("weather") != current["weather"] and world_host != null and world_host.weather_view != null:
+		var integrated: bool = RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+		world_host.weather_view.particle_quality = mini(s.weather_level, 1) if integrated else s.weather_level
 	if previous.get("colour_blind") != current["colour_blind"]:
 		UiTheme.set_colour_blind(s.colour_blind, not force, self)
 	if previous.get("frosted") != current["frosted"]:
@@ -1520,6 +1572,8 @@ static func _settings_snapshot(s: GameSettings) -> Dictionary:
 		"playlist": [s.music_choice, s.music_skipped.duplicate()],
 		"fullscreen": s.fullscreen,
 		"window_size_choice": s.window_size_choice,
+		"pace": [s.frame_limit, s.vsync],
+		"weather": s.weather_level,
 	}
 
 

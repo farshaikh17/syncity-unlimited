@@ -39,14 +39,20 @@ static func pick_lots(world: SimWorld) -> Array[int]:
 	var max_lots: int = int(growth_cfg.get("max_lots_per_month", 200))
 	var candidates: Array[int] = []
 	var empty: Dictionary = {Zones.Category.RESIDENTIAL: 0, Zones.Category.COMMERCIAL: 0, Zones.Category.INDUSTRIAL: 0}
+	var big_industry: bool = false
 	for lid_v: Variant in world.lot_subdivider.lots.keys():
 		var lid: int = int(lid_v)
 		candidates.append(lid)
 		var lot: Dictionary = world.lot_subdivider.lots[lid] as Dictionary
+		if Zones.category_of(int(lot["zone_type"])) == Zones.Category.INDUSTRIAL and Zones.density_of(int(lot["zone_type"])) != Zones.Density.LOW:
+			big_industry = true
 		if int(lot.get("building_id", -1)) < 0:
 			var cat: int = Zones.category_of(int(lot["zone_type"]))
 			empty[cat] = int(empty.get(cat, 0)) + 1
 	world.demand_model.empty_plots = empty
+	# Heavy industry and laboratories only go on medium or dense industrial land. Without it their share of the wished-for jobs
+	# would never be built, and a farm town would stop growing far below its own work.
+	world.demand_model.blocked_kinds = {} if big_industry else {"heavy": true, "high_tech": true}
 	candidates.sort()
 	_shuffle_deterministically(candidates, world.rng)
 	world.utilities.growth_waits.clear()

@@ -382,8 +382,14 @@ static func restore_storage_state(raw: Variant) -> Dictionary:
 	for key: String in ["last_harvest", "last_spoiled", "last_sold"]:
 		var raw_map: Variant = d.get(key, {})
 		if raw_map is Dictionary:
+			# Everything that was saved comes back, in the same order (a harvest also carries its "total").
+			var map: Dictionary = {}
+			for k: Variant in (raw_map as Dictionary).keys():
+				map[str(k)] = maxi(0, int((raw_map as Dictionary)[k]))
 			for c: String in CropSeasons.VALID_CROPS:
-				(out[key] as Dictionary)[c] = maxi(0, int((raw_map as Dictionary).get(c, 0)))
+				if not map.has(c):
+					map[c] = 0
+			out[key] = map
 	var raw_yq: Variant = d.get("last_year_quality", {})
 	if raw_yq is Dictionary:
 		out["last_year_quality"] = (raw_yq as Dictionary).duplicate()

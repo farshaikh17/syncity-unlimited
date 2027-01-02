@@ -14,6 +14,7 @@ var _strip: PanelContainer
 var _clip: Control
 var _label: Label
 var current_line: String = ""
+var _tucked: bool = false
 var _recorded: bool = false
 var _hold: float = 0.0
 
@@ -27,7 +28,7 @@ func setup(p_world: SimWorld, p_day_night: DayNightController) -> void:
 
 
 func _process(delta: float) -> void:
-	if _label == null or not visible or not _strip.visible:
+	if _label == null or not visible or (not _strip.visible and not _tucked):
 		return
 	if not _recorded:
 		_world.history.record_news(_world.month_count, current_line)
@@ -45,7 +46,14 @@ func _process(delta: float) -> void:
 
 func set_obscured(on: bool) -> void:
 	if _strip != null:
-		_strip.visible = not on
+		_strip.visible = not on and not _tucked
+
+
+## Off the screen (the wheel look reads news from the menu); the city's news is still written down.
+func tuck_away() -> void:
+	_tucked = true
+	if _strip != null:
+		_strip.visible = false
 
 
 func _next() -> void:

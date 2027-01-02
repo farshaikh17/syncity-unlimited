@@ -1018,30 +1018,17 @@ func _build_settings_page() -> void:
 		_settings_pages[section] = section_page
 	_body = _settings_pages["Display"]
 	_body.add_child(UiTheme.label("Display settings", 21))
-	_body.add_child(UiTheme.label("Quality preset", 14, UiTheme.MUTED))
-	var quality: OptionButton = _options(SpeedTest.PRESETS, int(settings.quality_preset))
-	quality.tooltip_text = "Lower presets reduce rendering detail for slower computers"
-	quality.item_selected.connect(func(idx: int) -> void:
-		settings.apply_preset(idx as GameSettings.QualityPreset)
-		_commit_settings())
+	var graphics_page: GraphicsPage = GraphicsPage.new()
+	graphics_page.name = "GraphicsPage"
+	_body.add_child(graphics_page)
+	graphics_page.setup(settings)
+	graphics_page.changed.connect(_commit_settings)
 	_check("Lower the detail by itself when the game runs slowly", settings.auto_performance, func(on: bool) -> void: settings.auto_performance = on)
 	_body.add_child(UiTheme.label("Time of day", 14, UiTheme.MUTED))
 	var tod: OptionButton = _options(TIME_LABELS, maxi(0, TIME_IDS.find(settings.time_of_day_mode)))
 	tod.item_selected.connect(func(idx: int) -> void:
 		settings.time_of_day_mode = TIME_IDS[idx]
 		settings.day_night_enabled = TIME_IDS[idx] == "cycle"
-		_commit_settings())
-	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
-	_body.add_child(UiTheme.label("Window size (when not full screen)", 14, UiTheme.MUTED))
-	var window_labels: Array[String] = ["Maximized"]
-	for i: int in range(1, GameSettings.WINDOW_SIZES.size()):
-		var requested: Vector2i = GameSettings.WINDOW_SIZES[i]
-		window_labels.append("%d × %d" % [requested.x, requested.y])
-	var window_choice: OptionButton = _options(window_labels, settings.window_size_choice)
-	window_choice.name = "WindowSizeChoice"
-	window_choice.tooltip_text = "Fits smaller monitors automatically; remembered when Full screen is on"
-	window_choice.item_selected.connect(func(idx: int) -> void:
-		settings.window_size_choice = idx
 		_commit_settings())
 	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Credits and licences", func() -> void: _open("credits")))

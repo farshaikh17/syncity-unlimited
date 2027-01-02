@@ -50,6 +50,7 @@ var demand_by_kind: Dictionary = {} # kind -> wished-for extra jobs, below zero 
 var limits: Dictionary = {}
 ## Work drawn in by what the city is known for: kind -> factor.
 var pull: Dictionary = {}
+var blocked_kinds: Dictionary = {} ## Kinds that no zoned land can hold yet: they get no share of the wished-for jobs
 ## Set by the cheat menu: every part of the city wants more.
 var force_high: bool = false
 ## Share of what factories would have paid for imports that stays in the city when they use our own steel, plastics and fuel
@@ -174,7 +175,11 @@ func _kind_shares() -> Dictionary:
 	var heavy: float = lerpf(0.34, 0.10, smart) * _pull_of("heavy")
 	var high_tech: float = clampf((education - 35.0) / 65.0, 0.0, 1.0) * lerpf(0.3, 0.6, size_f) * _pull_of("high_tech")
 	var making: float = 0.40 * _pull_of("manufacturing")
-	var sum_i: float = farming + heavy + high_tech + making
+	if blocked_kinds.has("heavy"):
+		heavy = 0.0
+	if blocked_kinds.has("high_tech"):
+		high_tech = 0.0
+	var sum_i: float = maxf(0.0001, farming + heavy + high_tech + making)
 	return {"shops": 1.0 - offices, "offices": offices, "farming": farming / sum_i, "heavy": heavy / sum_i, "manufacturing": making / sum_i, "high_tech": high_tech / sum_i}
 
 

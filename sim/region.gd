@@ -44,6 +44,8 @@ var links: Array[Dictionary] = []
 var layout: String = "pack"
 var cols: int = COLS
 var rows: int = ROWS
+## Set once the four sample cities (RegionSamples) have been put on plots of this region.
+var samples_done: bool = false
 
 
 ## The random region of the menu map: nine lands of different sizes and shapes (RegionNatural).
@@ -1187,7 +1189,7 @@ func to_dict() -> Dictionary:
 	var arr: Array = []
 	for p: Dictionary in plots:
 		arr.append(p.duplicate(true))
-	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate(), "links": links.duplicate(true), "layout": layout, "cols": cols, "rows": rows}
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate(), "links": links.duplicate(true), "layout": layout, "cols": cols, "rows": rows, "samples_done": samples_done}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -1204,6 +1206,7 @@ func from_dict(d: Dictionary) -> void:
 	layout = str(d.get("layout", "pack"))
 	cols = int(d.get("cols", COLS))
 	rows = int(d.get("rows", ROWS))
+	samples_done = bool(d.get("samples_done", false))
 	links.clear()
 	for l_v: Variant in (d.get("links", []) as Array):
 		var l: Dictionary = l_v as Dictionary
@@ -1260,12 +1263,16 @@ static func load_saved(region_seed: int) -> RegionMap:
 static func load_or_create(region_seed: int) -> RegionMap:
 	var r: RegionMap = load_saved(region_seed)
 	if r != null:
+		# A region made before the samples existed gets them once, on land nobody has built on.
+		if RegionSamples.assign(r):
+			r.save()
 		return r
 	r = RegionMap.new()
 	if region_seed == RegionLand.MUMBAI_SEED:
 		r.generate(region_seed)
 	else:
 		r.generate_natural(region_seed)
+		RegionSamples.assign(r)
 	return r
 
 
