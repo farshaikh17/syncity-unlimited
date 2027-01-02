@@ -15,7 +15,12 @@ Branch claude/hour-fixes (PR into claude/final). Import note: a fresh clone need
 - Sound: bulldozing had no sound of its own (the "bulldoze" sound was made but never played); now `Sfx.sound_for_build` picks build, bulldoze or error. Test `test_sfx_actions`. Sounds never played anywhere: select, construct, cash, siren (not changed).
 - Merged into claude/final: PR 898 (first group).
 
+- Real-mouse first hour (tools/new_player.gd, drives the wheel): plot and New City both work; street dragged by mouse, side streets, coal plant, water tower, police, fire, clinic, school, park by click; 41 people at 6 months, 42 to 47 at 24 months; saved; reloaded a populated city (plot run).
+- PR 907: the top line's invisible cover swallowed every map click until the menu was opened once (serious, fixed, test).
+- PR 914: "No power / no road" hint was hidden under the wheel top line (fixed, test).
+- PR 904 select sound, PR 915 siren when a fire starts, PR 918 the Guide panel covered the Menu entries so "Save, load & more" did nothing by mouse (fixed, tested, re-run by mouse).
+
 ## Half done / not done
-- Random input: seed 5 ran 700 events (about 10 minutes on the software renderer) with no script error and no freeze; 1,500 events not run (too slow here). Seeds 1 to 4 and 6 finished in the other thread.
-- Not played by hand this session: the whole first hour by mouse (`tools/new_player.gd`), sound by ear, edge scrolling by hand.
-- Next exact step: play the first hour by hand on a real machine (`tools/new_player.gd` is too slow on the software renderer); run random input with 1,500 events on a GPU machine.
+- Random input: seed 5 ran 700 events clean; 1,500 not run (software renderer too slow).
+- Not checked: sound by ear, edge scrolling by hand (the tool switches it off), keyboard turning, policies and advice by mouse, construct and cash sounds (no natural trigger, still never played).
+- Next exact step: play by hand on a real machine.
