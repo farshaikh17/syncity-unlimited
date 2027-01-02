@@ -11,9 +11,9 @@ const GROUPS: Array[Dictionary] = [
 		"tabs": ["Roads", "Bridges & ramps", "Junctions", "Street rules"]},
 	{"id": "zones", "name": "Zones", "icon": "zones", "hint": "What should grow here?",
 		"tabs": ["Homes", "Shops", "Industry", "Factories", "Clear"]},
-	{"id": "utilities", "name": "Power & water", "icon": "power", "hint": "Keep the city running",
+	{"id": "utilities", "name": "Utilities", "icon": "power", "hint": "Keep the city running",
 		"tabs": ["Clean power", "Fuel power", "Grid", "Water", "Sewage", "Mines"]},
-	{"id": "services", "name": "Safety & schools", "icon": "services", "hint": "Look after people",
+	{"id": "services", "name": "Services", "icon": "services", "hint": "Look after people",
 		"tabs": ["Police", "Fire", "Health", "Schools", "Care & shelter", "Rubbish", "Memorial", "More"]},
 	{"id": "transport", "name": "Transport", "icon": "transit", "hint": "Help people get around",
 		"tabs": ["Routes", "Stations & depots"]},
@@ -22,6 +22,17 @@ const GROUPS: Array[Dictionary] = [
 	{"id": "landmarks", "name": "Landmarks", "icon": "rewards", "hint": "Show off your city",
 		"tabs": ["City", "Culture", "Worship", "Wonders", "Visitors", "Night out", "Work", "Future"]},
 ]
+
+## The groups that have something in them, then Remove. The bubbles round the Build button and the
+## wheel of groups are both drawn from this one list, so they cannot drift apart.
+static func choices(book: Dictionary) -> Array:
+	var out: Array = []
+	for group: Dictionary in GROUPS:
+		if not (book.get(str(group["id"]), []) as Array).is_empty():
+			out.append({"name": group["name"], "icon": group["icon"], "group": group["id"], "text": group["hint"]})
+	out.append({"name": "Remove", "icon": "bulldoze", "remove": true, "text": "Knock things down. Drag over them."})
+	return out
+
 
 ## First rule that matches wins: [categories it applies to (empty = all), label pattern, group, tab].
 const RULES: Array = [

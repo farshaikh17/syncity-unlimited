@@ -583,6 +583,21 @@ func _build_ui() -> void:
 	UiTheme.add_listener(_restyle_advisers)
 
 
+## The wheel look puts advisers behind the bulb on the top line, so the floating chip goes.
+func hide_chip() -> void:
+	if _chip != null:
+		_chip.modulate.a = 0.0
+		_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_chip.position.y = -200.0
+		_chip.visible = false
+
+
+## How many tips are waiting, as the chip would say it.
+func new_tip_count() -> int:
+	var words: String = _chip_label.text if _chip_label != null else ""
+	return words.to_int() if words.contains("new tip") else 0
+
+
 ## Keep advice reachable without covering a build rail or its drawer.
 func set_build_dock_right(right: bool) -> void:
 	_build_dock_right = right

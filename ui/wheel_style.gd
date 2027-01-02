@@ -103,3 +103,36 @@ static func button(text: String, kind: String = "quiet", size: int = 15) -> Butt
 	b.add_theme_font_override("font", _bold)
 	b.add_theme_font_size_override("font_size", size)
 	return b
+
+
+## A round button: the bubbles, Build, Map and Undo.
+static func round_button(b: Button, diameter: float, fill: Color, rim: Color) -> void:
+	for state: String in ["normal", "pressed", "hover", "focus", "disabled", "hover_pressed"]:
+		var sb: StyleBoxFlat = box(fill.lerp(ink(), 0.12) if state.begins_with("hover") else fill, int(diameter * 0.5), 2.0)
+		sb.set_border_width_all(2)
+		sb.border_color = rim
+		sb.shadow_color = Color(0, 0, 0, 0.3)
+		sb.shadow_size = 7
+		b.add_theme_stylebox_override(state, sb)
+	b.custom_minimum_size = Vector2(diameter, diameter)
+
+
+## An icon over a short word, centred on a round button.
+static func round_face(b: Button, icon_id: String, words: String, color: Color, icon_size: float = 24.0, text_size: int = 11) -> void:
+	var old: Node = b.get_node_or_null("Face")
+	if old != null:
+		b.remove_child(old)
+		old.queue_free()
+	var face: VBoxContainer = VBoxContainer.new()
+	face.name = "Face"
+	face.set_anchors_preset(Control.PRESET_FULL_RECT)
+	face.alignment = BoxContainer.ALIGNMENT_CENTER
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.add_theme_constant_override("separation", 0)
+	var icon: ToolIcon = ToolIcon.create(icon_id, icon_size, color)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	face.add_child(icon)
+	var text: Label = label(words, text_size, color, true)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	face.add_child(text)
+	b.add_child(face)

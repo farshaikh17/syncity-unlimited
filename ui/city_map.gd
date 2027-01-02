@@ -22,6 +22,7 @@ var _texture: ImageTexture
 var _picture: MapPicture
 var _map_panel: PanelContainer
 var _button_panel: PanelContainer
+var _round: bool = false
 var _map_btn: Button
 var _row: int = -1
 var _again: bool = false
@@ -276,6 +277,8 @@ func _paint_button() -> void:
 	var col: VBoxContainer = _map_btn.get_child(0) as VBoxContainer
 	(col.get_child(0) as ToolIcon).set_tint(UiTheme.ACCENT if on else UiTheme.TEXT)
 	(col.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ACCENT if on else UiTheme.TEXT)
+	if _round:
+		make_round()
 
 
 func _restyle() -> void:
@@ -284,6 +287,30 @@ func _restyle() -> void:
 	_button_panel.theme = UiTheme.get_theme()
 	_map_panel.theme = UiTheme.get_theme()
 	_paint_button()
+
+
+## The wheel look: Map is a small round bubble.
+func make_round() -> void:
+	if _map_btn == null:
+		return
+	if not _round:
+		_round = true
+		_button_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var frost: Node = _button_panel.get_node_or_null("FrostBacking")
+		if frost != null:
+			(frost as CanvasItem).visible = false
+		for child: Node in _map_btn.get_children():
+			if child is VBoxContainer:
+				(child as CanvasItem).visible = false
+		UiTheme.add_listener(make_round)
+	WheelStyle.round_button(_map_btn, 54.0, WheelStyle.ground(0.94), WheelStyle.wash(0.2))
+	WheelStyle.round_face(_map_btn, "views", "Map", WheelStyle.ink(), 22.0, 11)
+
+
+func set_button_hidden(hidden: bool) -> void:
+	if _button_panel != null:
+		_button_panel.modulate.a = 0.0 if hidden else 1.0
+		_map_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE if hidden else Control.MOUSE_FILTER_STOP
 
 
 func _build_ui() -> void:

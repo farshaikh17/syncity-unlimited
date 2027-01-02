@@ -11,6 +11,7 @@ var _undo_btn: Button
 var _redo_btn: Button
 var _undo_tip: String = ""
 var _panel: PanelContainer
+var _round: bool = false
 
 
 func setup(p_world: SimWorld, p_plan_bar: PlanBar = null) -> void:
@@ -70,11 +71,46 @@ func _refresh() -> void:
 	var planning: bool = _planning()
 	_undo_btn.disabled = _plan_bar.plan.commands.is_empty() if planning else not h.can_undo()
 	_redo_btn.disabled = planning or not h.can_redo()
+	if _round:
+		_undo_btn.modulate.a = 0.55 if _undo_btn.disabled else 1.0
+		_redo_btn.modulate.a = 0.55 if _redo_btn.disabled else 1.0
 	_redo_btn.visible = not planning and h.can_redo()
 	var ucol: Control = _undo_btn.get_child(0) as Control
 	ucol.modulate = Color(1, 1, 1, 0.45 if _undo_btn.disabled else 1.0)
 	var count: int = _plan_bar.plan.commands.size() if planning else h.undo_count()
 	_undo_tip = ("Remove the last planned change without changing the city (Ctrl+Z). %d step%s kept" if planning else "Take back the last road, zone, building or lane change and get its money back (Ctrl+Z). %d step%s kept") % [count, "" if count == 1 else "s"]
+
+
+## The wheel look: Undo and Redo are small round bubbles, beside Map at the bottom left.
+func make_round() -> void:
+	if _panel == null:
+		return
+	if not _round:
+		_round = true
+		_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var frost: Node = _panel.get_node_or_null("FrostBacking")
+		if frost != null:
+			(frost as CanvasItem).visible = false
+		_panel.anchor_left = 0.0
+		_panel.anchor_right = 0.0
+		_panel.grow_horizontal = Control.GROW_DIRECTION_END
+		_panel.offset_left = 86.0
+		_panel.offset_right = 86.0
+		UiTheme.add_listener(make_round)
+	for pair: Array in [[_undo_btn, "undo", "Undo"], [_redo_btn, "redo", "Redo"]]:
+		var b: Button = pair[0] as Button
+		for child: Node in b.get_children():
+			if child is VBoxContainer and child.name != "Face":
+				(child as CanvasItem).visible = false
+		WheelStyle.round_button(b, 54.0, WheelStyle.ground(0.94), WheelStyle.wash(0.2))
+		WheelStyle.round_face(b, str(pair[1]), str(pair[2]), WheelStyle.ink(), 22.0, 11)
+
+
+func set_buttons_hidden(hidden: bool) -> void:
+	if _panel != null:
+		_panel.modulate.a = 0.0 if hidden else 1.0
+		for b: Button in [_undo_btn, _redo_btn]:
+			b.mouse_filter = Control.MOUSE_FILTER_IGNORE if hidden else Control.MOUSE_FILTER_STOP
 
 
 func _restyle() -> void:

@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_catalogue(assert_fn)
 	_test_pick(assert_fn)
 	_test_keys(assert_fn)
+	await _test_bubbles(assert_fn)
 
 
 static func _test_catalogue(assert_fn: Callable) -> void:
@@ -80,5 +81,70 @@ static func _test_keys(assert_fn: Callable) -> void:
 	assert_fn.call(asked == (["homes"] as Array[String]) and not bar.cards_are_open(), "A number key opens the wheel, not the old drawer")
 	bar.press_category("bulldoze")
 	assert_fn.call(tc.tool_state.mode == ToolState.Mode.BULLDOZE, "Bulldoze is still one key")
+	bar.free()
+	tc.free()
+
+
+## Both ways in reach every group, and moving the Build button is not pressing it.
+static func _test_bubbles(assert_fn: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var world: SimWorld = SimWorld.new(7, 32, 32)
+	var tc: ToolController = ToolController.new()
+	tc.sim_world = world
+	var bar: BottomToolbar = BottomToolbar.new()
+	tree.root.add_child(bar)
+	bar.setup(tc)
+	bar.set_wheel_mode(true)
+	var menu: WheelMenu = WheelMenu.new()
+	tree.root.add_child(menu)
+	menu.setup(bar, tc)
+	await tree.process_frame
+	var build: Button = menu.find_child("BuildButton", true, false) as Button
+	build.pressed.emit()
+	var bubbles: PackedStringArray = []
+	for child: Node in menu._bubbles.get_children():
+		bubbles.append(str(child.get_meta("label")))
+	menu.open()
+	var ring: PackedStringArray = []
+	for slice: Dictionary in menu.slices():
+		ring.append(str(slice["name"]))
+	assert_fn.call(bubbles == ring and bubbles.size() == WheelCatalogue.GROUPS.size() + 1, "Bubbles and the wheel offer the same groups (%s | %s)" % [", ".join(bubbles), ", ".join(ring)])
+	var reached: int = 0
+	for i: int in WheelCatalogue.GROUPS.size():
+		menu.close()
+		build.pressed.emit()
+		(menu._bubbles.get_child(i) as Button).pressed.emit()
+		var from_bubble: bool = menu._ring.visible and menu._group == str(WheelCatalogue.GROUPS[i]["id"]) and menu._bubbles.visible
+		menu.back()
+		var back_to_groups: bool = menu._ring.visible and menu._group.is_empty()
+		menu.press_slice(i)
+		if from_bubble and back_to_groups and menu._group == str(WheelCatalogue.GROUPS[i]["id"]):
+			reached += 1
+	assert_fn.call(reached == WheelCatalogue.GROUPS.size(), "Every group opens from its bubble and from the wheel, and the middle goes back (%d)" % reached)
+	menu.close()
+	var before: Vector2 = menu.hub()
+	var down: InputEventMouseButton = InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.global_position = before
+	menu._drag_build(down)
+	var move: InputEventMouseMotion = InputEventMouseMotion.new()
+	move.global_position = Vector2(-500, -500)
+	menu._drag_build(move)
+	build.pressed.emit()
+	var area: Vector2 = menu._root.get_viewport_rect().size
+	var after: Vector2 = menu.hub()
+	assert_fn.call(after.distance_to(before) > 50.0 and Rect2(Vector2.ZERO, area).has_point(after) and not menu.is_open(), "Dragging moves Build, keeps it on screen and does not open it")
+	var outside: PackedStringArray = []
+	var total: int = bubbles.size()
+	for share: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 0.5)]:
+		menu._spot = share
+		for i: int in total:
+			var at: Vector2 = WheelBubbles.spot(i, total, menu.hub(), Vector2(1280, 720))
+			if not Rect2(0, 0, 1280, 720).grow(-WheelBubbles.SIZE * 0.5 + 1.0).has_point(at):
+				outside.append("%s %d %s" % [share, i, at])
+	if area == Vector2(1280, 720):
+		assert_fn.call(outside.is_empty(), "Bubbles stay on screen wherever Build is (%s)" % "; ".join(outside))
+	menu.free()
 	bar.free()
 	tc.free()
