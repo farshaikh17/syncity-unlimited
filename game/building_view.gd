@@ -53,6 +53,8 @@ var _turbine_construction_end_day: Dictionary = {} # utility IDs have their own 
 var _known_turbines: Dictionary = {} # utility ID -> origin, for detecting new placements
 var _last_positions: Dictionary = {} # building_id -> Vector3 for demolition dust
 var _dust_puffs: Array[Dictionary] = []
+var _last_sizes: Dictionary = {} # building_id -> Vector3(lot x, height, lot z) in metres, for the demolition
+var _site_kit: SiteKit
 
 
 func get_facade_material() -> ShaderMaterial:
@@ -99,6 +101,7 @@ func setup(p_world: SimWorld) -> void:
 	_stage_drawn.clear()
 	_known_turbines = _turbines_now()
 	_last_positions.clear()
+	_last_sizes.clear()
 	_ensure_shared_resources()
 	_green_roofs = false
 	RenderingServer.global_shader_parameter_set("city_green_roofs", 0.0)
@@ -466,7 +469,12 @@ func _on_building_removed(building_id: int) -> void:
 		mark_all_dirty()
 		return
 	var pos: Vector3 = _last_positions[building_id] as Vector3
-	_spawn_dust_puff(pos)
+	var size: Vector3 = _last_sizes.get(building_id, Vector3.ZERO) as Vector3
+	if _site_kit != null and size.y > 0.0:
+		_site_kit.demolish(pos - Vector3(0.0, 2.0, 0.0), Vector2(size.x, size.z), size.y)
+	else:
+		_spawn_dust_puff(pos)
+	_last_sizes.erase(building_id)
 	_last_positions.erase(building_id)
 	_mark_position_dirty(pos)
 
@@ -560,6 +568,7 @@ func _on_building_changed(building_id: int) -> void:
 		var sz: Vector2i = b["size"] as Vector2i
 		var ts: float = sim_world.terrain.tile_size
 		_last_positions[building_id] = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, sim_world.terrain.get_tile_height(origin.x, origin.y) + 2.0, (float(origin.y) + float(sz.y) * 0.5) * ts)
+		_last_sizes[building_id] = Vector3(float(sz.x) * ts, float(b.get("height_m", 6.0)), float(sz.y) * ts)
 		_dirty_chunks[Vector2i(origin.x / cs, origin.y / cs)] = true
 	else:
 		mark_all_dirty()
@@ -574,6 +583,7 @@ func _cache_positions() -> void:
 		var origin: Vector2i = b["origin"] as Vector2i
 		var sz: Vector2i = b["size"] as Vector2i
 		_last_positions[int(bid_v)] = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, sim_world.terrain.get_tile_height(origin.x, origin.y) + 2.0, (float(origin.y) + float(sz.y) * 0.5) * ts)
+		_last_sizes[int(bid_v)] = Vector3(float(sz.x) * ts, float(b.get("height_m", 6.0)), float(sz.y) * ts)
 
 
 func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
@@ -761,6 +771,7 @@ func _refresh_scaffolding() -> void:
 		return
 	var active: Array[Transform3D] = []
 	var machines: Array = [[], [], [], []]
+	var sites: Array[Dictionary] = []
 	var ts: float = sim_world.terrain.tile_size
 	var now: int = sim_world.tick_count
 	for bid_v: Variant in _construction_end_day.keys():
@@ -778,6 +789,11 @@ func _refresh_scaffolding() -> void:
 		var progress: float = clampf(float(now - start_day) / float(CONSTRUCTION_DAYS), 0.0, 1.0)
 		# Scaffolding rises to the full building height, then comes down again before the site is handed over.
 		var scaffold_h: float = maxf(1.0, h * scaffold_share(progress))
+		# With the construction kit the site has its own hoarding, scaffolding, cranes, vehicles and workers.
+		if _site_kit != null and sites.size() < SiteKit.MAX_SITES and construction_stage_of(b) < 0:
+			var lot: Vector2 = Vector2(float(sz.x), float(sz.y)) * ts
+			sites.append({"centre": Vector3(float(origin.x) * ts + lot.x * 0.5, gy, float(origin.y) * ts + lot.y * 0.5), "lot": lot, "height": h, "progress": progress})
+			continue
 		if construction_stage_of(b) < 0 or OwnerModels.building_info(HOME_STAGES[0]).is_empty():
 			var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, scaffold_h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
 			active.append(xf)
@@ -798,6 +814,8 @@ func _refresh_scaffolding() -> void:
 	_scaffolding_mmi.multimesh.instance_count = active.size()
 	for i: int in range(active.size()):
 		_scaffolding_mmi.multimesh.set_instance_transform(i, active[i])
+	if _site_kit != null:
+		_site_kit.set_sites(sites)
 	_ensure_machines()
 	for k: int in range(_machine_mmis.size()):
 		var list: Array = machines[k]
@@ -896,6 +914,10 @@ func _ensure_shared_resources() -> void:
 	if _abandoned_material == null:
 		_abandoned_material = _facade_material.duplicate() as ShaderMaterial
 		_abandoned_material.set_shader_parameter("abandoned_mode", 1.0)
+	if _site_kit == null and is_inside_tree() and SiteKit.available():
+		_site_kit = SiteKit.new()
+		_site_kit.name = "SiteKit"
+		add_child(_site_kit)
 	if _scaffolding_mmi == null and is_inside_tree():
 		_scaffolding_mesh = BuildingLotBuilder.build_scaffolding_mesh()
 		var smm: MultiMesh = MultiMesh.new()

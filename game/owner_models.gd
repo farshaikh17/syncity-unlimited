@@ -271,6 +271,24 @@ static func item_mesh(rel_path: String, yaw_rad: float = 0.0, uniform_scale: flo
 
 ## Loads an owner vehicle GLB, grounded at y = 0, centered in X/Z, scaled to target_length along Z,
 ## and rotated by yaw_rad (use PI if the caller expects opposite Z forward).
+## A piece of the construction kit: {"still": ArrayMesh, "motion": Dictionary (empty when the piece does not move)}, or {}
+## when the file is missing. Standing pieces are read in their resting pose.
+static func kit_piece(piece_id: String, clip: String = "") -> Dictionary:
+	var key: String = "kit|%s|%s" % [piece_id, clip]
+	if _mesh_cache.has(key):
+		return _mesh_cache[key] as Dictionary
+	var full_path: String = "%sstreet_items/%s_near.glb" % [ROOT, piece_id]
+	if not ResourceLoader.exists(full_path):
+		return {}
+	var motion: Dictionary = load_motion(full_path, Transform3D.IDENTITY, clip, false) if not clip.is_empty() else {}
+	var still: ArrayMesh = motion["still"] as ArrayMesh if not motion.is_empty() else _load_raw_mesh(full_path)
+	if still == null:
+		return {}
+	var piece: Dictionary = {"still": still, "motion": motion}
+	_mesh_cache[key] = piece
+	return piece
+
+
 static func vehicle_mesh(rel_path: String, target_length: float, yaw_rad: float = 0.0) -> ArrayMesh:
 	var key: String = "veh|%s|%.3f|%.3f" % [rel_path, target_length, yaw_rad]
 	if _mesh_cache.has(key):
@@ -333,7 +351,8 @@ static func _load_transformed_mesh(full_path: String, extra_xf: Transform3D) -> 
 
 ## The animated pieces of a model file: {"still": mesh of what never moves, "parts": [{"mesh", "frames"}], "length": seconds},
 ## or {} when nothing in it moves. Every frame of every moving piece is worked out here, so drawing them is only a lookup.
-static func load_motion(full_path: String, extra_xf: Transform3D) -> Dictionary:
+## clip: which animation to use ("" takes the first). bake: false keeps the model's own materials (see-through netting, dust).
+static func load_motion(full_path: String, extra_xf: Transform3D, clip: String = "", bake: bool = true) -> Dictionary:
 	var scene: PackedScene = ResourceLoader.load(full_path) as PackedScene
 	if scene == null:
 		return {}
@@ -346,7 +365,8 @@ static func load_motion(full_path: String, extra_xf: Transform3D) -> Dictionary:
 	var names: PackedStringArray = player.get_animation_list()
 	var anim: Animation = null
 	for n: String in names:
-		if n != "RESET":
+		# Godot takes "_cycle" and "_loop" off the name of a clip when it reads the file.
+		if n != "RESET" and (clip.is_empty() or n == clip or n == clip.trim_suffix("_cycle").trim_suffix("_loop")):
 			anim = player.get_animation(n)
 			break
 	var base_node: Node = player.get_node_or_null(player.root_node)
@@ -384,7 +404,7 @@ static func load_motion(full_path: String, extra_xf: Transform3D) -> Dictionary:
 		var one: Array[MeshInstance3D] = [mi]
 		var mesh: ArrayMesh = _merge_nodes(one, mi, Transform3D.IDENTITY)
 		if mesh != null:
-			parts.append({"node": mi, "mesh": OwnerBuildingBake.bake(mesh), "frames": [] as Array[Transform3D]})
+			parts.append({"node": mi, "mesh": OwnerBuildingBake.bake(mesh) if bake else mesh, "frames": [] as Array[Transform3D]})
 	var length: float = maxf(0.1, anim.length)
 	var count: int = clampi(roundi(length * 12.0), 2, 120)
 	for f: int in range(count):
@@ -406,7 +426,7 @@ static func load_motion(full_path: String, extra_xf: Transform3D) -> Dictionary:
 		part.erase("node")
 	var body: ArrayMesh = _merge_nodes(still, root, extra_xf) if not still.is_empty() else null
 	root.free()
-	return {"still": OwnerBuildingBake.bake(body) if body != null else ArrayMesh.new(), "parts": parts, "length": length}
+	return {"still": (OwnerBuildingBake.bake(body) if bake else body) if body != null else ArrayMesh.new(), "parts": parts, "length": length}
 
 
 ## Joins the meshes of some nodes into one, as seen from root and then moved by extra_xf.
