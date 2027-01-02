@@ -15,6 +15,13 @@ static func run(check: Callable) -> void:
 	w.fires.burning[9001] = {"days": 0, "arrive": 5, "origin": Vector2i(40, 38), "size": Vector2i(2, 2), "height": 6.0}
 	var view: EmergencyView = EmergencyView.new()
 	view.setup(w)
+	for s_v: Variant in w.services.service_buildings.values():
+		var site: Dictionary = s_v as Dictionary
+		if str(site["category"]) == "fire":
+			site["unfinished"] = true
+			check.call(view._nearest_station("fire", Vector2i(40, 40)).x < 0, "Emergency: unfinished station cannot dispatch a fire engine")
+			site.erase("unfinished")
+			check.call(view._nearest_station("fire", Vector2i(40, 40)).x >= 0, "Emergency: completed station can dispatch")
 	view._process(0.1)
 	check.call(view.units.has("fire:9001"), "Emergency: an engine leaves for the fire (%s)" % str(view.units.keys()))
 	if view.units.has("fire:9001"):

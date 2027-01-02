@@ -38,3 +38,5 @@ Job 4 #21: unfinished/broken utilities and polluting services no longer emit air
 Job 4 #22: inactive freight buildings cannot be freight anchors, exits, classified hubs, or count toward rail freight share; added regression. No road or traffic scripts edited. (tests not run; CI pending).
 
 Job 4 #25: noise sources now exclude broken/unfinished airports, ports, stadiums and theme parks; regression for all four. (tests not run; CI pending).
+
+Job 4 #6: emergency dispatch and patrol eligibility now reject unfinished stations, with deterministic station eligibility regression. No road routing or traffic behavior changed. (tests not run; CI pending).
