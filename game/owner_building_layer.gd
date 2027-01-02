@@ -33,6 +33,7 @@ var _force: bool = true
 var _refresh_no: int = 0
 var _held: Dictionary = {}
 var _pending: Dictionary = {} # model id -> the two files being read in the background
+var _active_detail_path: String = ""
 var stats: Dictionary = {"near": 0, "mid": 0, "far": 0, "near_tris": 0, "mid_tris": 0}
 
 
@@ -183,23 +184,45 @@ func _want_detail(slot: Dictionary) -> void:
 	var paths: Array[String] = [str(files["near"])]
 	if files["mid"] != files["near"]:
 		paths.append(str(files["mid"]))
-	ResourceLoader.load_threaded_request(paths[0])
+	if ResourceLoader.load_threaded_request(paths[0]) != OK:
+		slot["broken"] = true
+		return
+	_active_detail_path = paths[0]
 	_pending[id] = paths
+
+
+func _fail_detail(id: Variant) -> void:
+	_pending.erase(id)
+	_held.clear()
+	_active_detail_path = ""
+	if _slots.has(id):
+		(_slots[id] as Dictionary)["broken"] = true
+		_force = true
 
 
 func _finish_one_load() -> void:
 	for id_v: Variant in _pending.keys():
 		var paths: Array[String] = _pending[id_v] as Array[String]
-		# The files are asked for in order; the first one not asked for yet goes next.
 		for path: String in paths:
+			if _held.has(path):
+				continue
+			if _active_detail_path != path:
+				if ResourceLoader.load_threaded_request(path) != OK:
+					_fail_detail(id_v)
+					return
+				_active_detail_path = path
 			var status: int = ResourceLoader.load_threaded_get_status(path)
 			if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				return
-			if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE and not _held.has(path):
-				ResourceLoader.load_threaded_request(path)
+			if status != ResourceLoader.THREAD_LOAD_LOADED:
+				_fail_detail(id_v)
 				return
-			if not _held.has(path):
-				_held[path] = ResourceLoader.load_threaded_get(path)
+			var loaded: Resource = ResourceLoader.load_threaded_get(path)
+			if loaded == null:
+				_fail_detail(id_v)
+				return
+			_held[path] = loaded
+			_active_detail_path = ""
 		# Held until the meshes are made, so the files are not read a second time.
 		_pending.erase(id_v)
 		if _slots.has(id_v):

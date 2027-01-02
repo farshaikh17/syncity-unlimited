@@ -224,6 +224,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	if int(data.get("version", 1)) < SAVE_VERSION or not runtime.has("ages"):
 		world.demand_model.recompute(world.buildings, world.tuning)
 		world.traffic.dirty = true
+	world.wide.districts.update_areas(world)
 	world.apply_land_rules()
 	if world.terrain.max_build_rise < INF:
 		world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)

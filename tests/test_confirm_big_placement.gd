@@ -21,6 +21,14 @@ static func run(assert_fn: Callable) -> void:
 		scene.queue_free()
 		return
 	var funds: int = world.funds
+	var refusal: Array[String] = []
+	world.action_failed.connect(func(reason: String) -> void: refusal.append(reason))
+	world.funds = 0
+	_place(tool, "nuclear_plant", Vector2i(15, 11))
+	assert_fn.call(not card.visible and world.funds == 0 and world.utilities.utility_buildings.is_empty()
+		and not refusal.is_empty() and "Not enough funds" in refusal.back(),
+		"A plant the city cannot afford explains why instead of opening a confirmation")
+	world.funds = funds
 	_place(tool, "water_tower", Vector2i(7, 9))
 	assert_fn.call(not card.visible and world.funds == funds - 1500, "A cheap, safe tower builds immediately")
 	funds = world.funds

@@ -85,8 +85,13 @@ func _on_about_to_run(cmd: Dictionary) -> void:
 		_before["forest"] = _world.wide.forest.raw_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.ZONE_AREA:
 		_before["occupied"] = _world.tile_to_building.duplicate()
+	if int(cmd["type"]) == CommandBus.CommandType.PLACE_SERVICE:
+		var payload: Dictionary = cmd.get("payload", {})
+		if str(payload.get("service_id", "")) in ["power_line", "water_pipe"]:
+			_before["conduits"] = _conduit_snapshot(Rect2i(payload.get("tile", Vector2i(-1, -1)), Vector2i.ONE))
 	if int(cmd["type"]) == CommandBus.CommandType.BULLDOZE:
 		var rect: Rect2i = cmd.get("payload", {}).get("rect", Rect2i()) as Rect2i
+		_before["conduits"] = _conduit_snapshot(rect)
 		_before["services"] = _world.services.service_buildings.duplicate(true)
 		_before["utilities"] = _world.utilities.utility_buildings.duplicate(true)
 		_before["buildings"] = _buildings_in_rect(rect)
@@ -94,6 +99,25 @@ func _on_about_to_run(cmd: Dictionary) -> void:
 		for sid: Variant in _world.hospital_growth.hospitals:
 			hospitals[sid] = (_world.hospital_growth.hospitals[sid] as HospitalGrowth).to_dict()
 		_before["hospitals"] = hospitals
+
+
+## Conduits live in their own grids, not in utility_buildings.
+func _conduit_snapshot(rect: Rect2i) -> Dictionary:
+	var result: Dictionary = {}
+	var clipped: Rect2i = rect.intersection(Rect2i(0, 0, _world.width, _world.height))
+	for y: int in range(clipped.position.y, clipped.end.y):
+		for x: int in range(clipped.position.x, clipped.end.x):
+			result[Vector2i(x, y)] = [int(_world.utilities.power_lines.get_value(x, y)), int(_world.utilities.water_pipes.get_value(x, y))]
+	return result
+
+
+func _conduit_changes(before: Dictionary) -> Dictionary:
+	var changes: Dictionary = {}
+	for tile: Vector2i in before:
+		var old: Array = before[tile]
+		if old[0] != int(_world.utilities.power_lines.get_value(tile.x, tile.y)) or old[1] != int(_world.utilities.water_pipes.get_value(tile.x, tile.y)):
+			changes[tile] = old
+	return changes
 
 
 func _on_dispatched(cmd: Dictionary) -> void:
@@ -163,7 +187,8 @@ func _on_dispatched(cmd: Dictionary) -> void:
 				hi = Vector2i(maxi(hi.x, tx), maxi(hi.y, ty))
 		if hi.x >= lo.x:
 			forest_rect = Rect2i(lo, hi - lo + Vector2i.ONE)
-	if zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty() and not b.has("sanctuary") and not b.has("waterfront") and forest_changes.is_empty():
+	entry["conduits"] = _conduit_changes(b.get("conduits", {}))
+	if (entry["conduits"] as Dictionary).is_empty() and zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty() and not b.has("sanctuary") and not b.has("waterfront") and forest_changes.is_empty():
 		return
 	if b.has("sanctuary"):
 		entry["sanctuary"] = b["sanctuary"]
@@ -329,7 +354,8 @@ func _record_bulldoze(cmd: Dictionary, b: Dictionary) -> void:
 			bld_removed.append(bld_before[bid_v])
 	entry["buildings_removed"] = bld_removed
 	entry["land"] = _world.last_land_change
-	if zone_changes.is_empty() and road_changes.is_empty() and srv_removed.is_empty() and util_removed.is_empty() and bld_removed.is_empty():
+	entry["conduits"] = _conduit_changes(b.get("conduits", {}))
+	if (entry["conduits"] as Dictionary).is_empty() and zone_changes.is_empty() and road_changes.is_empty() and srv_removed.is_empty() and util_removed.is_empty() and bld_removed.is_empty():
 		return
 	entry["zones"] = zone_changes
 	entry["roads"] = road_changes
@@ -503,6 +529,14 @@ func undo() -> String:
 	if type != CommandBus.CommandType.BULLDOZE:
 		var zones: Dictionary = entry["zones"] as Dictionary
 		_restore_zones(zones)
+	var conduits: Dictionary = entry.get("conduits", {})
+	if not conduits.is_empty():
+		for tile: Vector2i in conduits:
+			var old: Array = conduits[tile]
+			_world.utilities.power_lines.set_value(tile.x, tile.y, float(old[0]))
+			_world.utilities.water_pipes.set_value(tile.x, tile.y, float(old[1]))
+		_world.utilities.recompute(_world)
+		_world.utilities_changed.emit()
 	if entry.has("transit"):
 		SaveLoad._restore_object(_world.transit, entry["transit"] as Dictionary)
 		_world.transit._access_cache.clear()

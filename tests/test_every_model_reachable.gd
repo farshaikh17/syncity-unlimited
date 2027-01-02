@@ -8,6 +8,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_zone_models(assert_fn)
 	_test_placed_models(assert_fn)
 	_test_detail_cap(assert_fn)
+	_test_invalid_detail_request(assert_fn)
 	OwnerBuildingTable.set_city_seed(0)
 
 
@@ -83,3 +84,14 @@ static func _test_detail_cap(assert_fn: Callable) -> void:
 	assert_fn.call(not (layer._slots[ids[0]] as Dictionary).has("detail"), "The model left behind is freed")
 	layer.free()
 	cfg["max_detail_models"] = usual
+
+
+static func _test_invalid_detail_request(assert_fn: Callable) -> void:
+	var layer: OwnerBuildingLayer = OwnerBuildingLayer.new()
+	var missing: String = "res://__missing_owner_model_for_test__.glb"
+	layer._slots["missing"] = {"id": "missing"}
+	layer._pending["missing"] = [missing] as Array[String]
+	layer._active_detail_path = missing
+	layer._finish_one_load()
+	assert_fn.call(layer._pending.is_empty() and layer._held.is_empty() and layer._active_detail_path.is_empty() and bool(layer._slots["missing"].get("broken", false)), "Invalid threaded model clears the queue and marks only its slot broken")
+	layer.free()

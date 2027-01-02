@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	_test_conduit_undo(assert_fn)
 	var w: SimWorld = SimWorld.new(21, 96, 96)
 	w.funds = 200_000
 	w.milestones.unlock_all()
@@ -139,3 +140,22 @@ static func run(assert_fn: Callable) -> void:
 		city.undo_history.undo()
 		var recovered: HospitalGrowth = city.hospital_growth.get_hospital(hospital_id)
 		assert_fn.call(recovered != null and recovered.is_upgrading() and recovered.months_remaining() == remaining, "Undo restores in-progress hospital upgrade")
+
+
+static func _test_conduit_undo(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(17, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 100000
+	var tile: Vector2i = Vector2i(8, 8)
+	var before: int = world.funds
+	var built: bool = world.command_bus.place_service(tile, "power_line")
+	assert_fn.call(built and world.undo_history.can_undo(), "A power line records an undo step")
+	world.undo_history.undo()
+	assert_fn.call(world.utilities.power_lines.get_value(tile.x, tile.y) == 0.0 and world.funds == before, "Power line undo refunds and clears the actual grid")
+	world.undo_history.redo()
+	assert_fn.call(world.utilities.power_lines.get_value(tile.x, tile.y) == 1.0, "Power line redo restores the grid")
+	world.command_bus.place_service(tile, "water_pipe")
+	var with_both: int = world.funds
+	assert_fn.call(world.command_bus.bulldoze(Rect2i(tile, Vector2i.ONE)), "Bulldoze removes both conduits")
+	world.undo_history.undo()
+	assert_fn.call(world.utilities.power_lines.get_value(tile.x, tile.y) == 1.0 and world.utilities.water_pipes.get_value(tile.x, tile.y) == 1.0 and world.funds == with_both, "Bulldoze undo restores both conduits and exact funds")
