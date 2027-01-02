@@ -1,14 +1,12 @@
+Corrected 2 January
+
 # Menus: the wheel look (approved 2 January)
 
 Safar picked the wheel and asked for it "simple and friendly". This page replaces the 31 December look ("Obsidian Glass" / "Alabaster Daylight"). Where `docs/ui-premium-screens/` or older notes differ, this page wins: take from them **what a screen must contain**, not how it looks. No left rail or drawer.
 
-Dark:
+The approved picture (a mock-up: build to match it):
 
-![Wheel look, dark](UI-PREMIUM-wheel-dark.jpg)
-
-Light:
-
-![Wheel look, light](UI-PREMIUM-wheel-light.jpg)
+![The wheel look](UI-PREMIUM-wheel.jpg)
 
 ## The rules
 - One thing to do per screen. Big targets, few words, plain words ("Police", "Keeps crime down"), never code names.
@@ -35,18 +33,25 @@ Money in, money out and warnings keep `UiTheme.GOOD`, `UiTheme.BAD` and the warn
 - **Title band:** a strip in `accent()` across the top of a window or pop-up, holding the title in capitals in `on_accent()` and the close button tinted the same. Copy the `paint` function in `ui/building_info_panel.gd`.
 - **Text:** `WheelStyle.label(text, size, color, title, strong)`. Titles are capitals in Barlow Condensed Bold (`title = true`); plain words are Barlow Medium; `strong` is Barlow Bold. `WheelStyle.title_font()` for a label you already have. Fonts and their licence are in `assets/fonts/`.
 - **Buttons:** `WheelStyle.button(text, kind, size)`. `"main"` once per screen, `"quiet"` for the rest, `"chip"` / `"chip_on"` for tabs and filters.
+- **Round bubbles:** `WheelStyle.round_button(button, diameter, fill, rim)` and `WheelStyle.round_face(button, icon, word, colour)`: Build, the group bubbles, Map and Undo.
 - **Warnings and notices:** leaf box with a 4px left edge in the warning colour, headline in capitals (see `ui/notices.gd`).
-- **Top line:** no cards; city, money, people and date in Barlow Condensed on a shade that fades downwards (`_build_top_line` in `ui/top_bar.gd`).
+
+## The playing screen
+- **Top line** (`ui/wheel_top_line.gd`): city, money and people on the left; date, pause, play, faster, advisers, graphs and the menu on the right. No boxes, on a shade that fades downwards. Anything new goes in the menu, not on the line.
+- **Nothing along the bottom.** News and warnings are in the menu; a warning shows as a small card only when needed. Map and Undo are round bubbles at the bottom left.
+- **Building card:** title band, picture, one line, upkeep, level bars, one big Upgrade button, and a line to the building. Everything else goes behind "More".
+- Nothing sits over the wheel.
+- No information may depend on hovering: phones come later.
 
 ## Switching dark and light
-`WheelStyle` reads `UiTheme.is_dark` when called. Put the colouring in one function, call it once, and register it with `UiTheme.add_listener(that_function)`.
+Dark is the default, as in the approved picture; Settings still offers light and automatic. `WheelStyle` reads `UiTheme.is_dark` when called. Put the colouring in one function, call it once, and register it with `UiTheme.add_listener(that_function)`.
 
-## The wheel itself
-- `ui/wheel_menu.gd`: the Build button, the wheel, and the reminder of what is in hand. `ui/wheel_ring.gd` draws the slices.
-- `ui/wheel_catalogue.gd`: which building sits in which slice and tab. A new building appears by itself; add a line to `RULES` if it lands in "More". Never more than eight slices.
-- Open with the Build button, B, right-click on the ground, or the old number keys.
-- `BottomToolbar` still holds the tools, prices, locks and drawing options. The old side rail comes back if the game is started with `-- --old-menu`.
-- `tests/test_wheel_menu.gd` checks that every tool can be reached.
+## Build button, bubbles and wheel
+- `ui/wheel_menu.gd`: the Build button (66px, drag it anywhere; the place is remembered), the wheel and the reminder of what is in hand. `ui/wheel_bubbles.gd` lays the bubbles towards the free side; `ui/wheel_ring.gd` draws the slices.
+- Tap Build for the bubbles; a bubble opens its wheel and the bubbles stay, so one tap switches group. Right-click the ground, B, a long press or the old number keys open the wheel of groups. Tapping the middle goes back.
+- Both come from `WheelCatalogue.choices()`. A new building appears by itself; add a line to `RULES` in `ui/wheel_catalogue.gd` if it lands in "More". Never more than eight slices.
+- `BottomToolbar` still holds the tools, prices, locks and drawing options. The old look comes back if the game is started with `-- --old-menu`.
+- `tests/test_wheel_menu.gd` checks that every tool and group can be reached.
 
 ## Still to restyle
 Settings, graphs, budget, advisers, guide, trade, new city, load and save, main menu, and the other windows. City Hall and the map views are being designed in the wheel's style separately.
