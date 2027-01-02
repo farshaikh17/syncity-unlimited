@@ -5,6 +5,7 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	_test_building(assert_fn)
+	_test_removed_stop_state(assert_fn)
 	_test_partial_card_refresh(assert_fn)
 	_test_riders_and_money(assert_fn)
 	_test_historic_rail_cost(assert_fn)
@@ -241,3 +242,18 @@ static func _test_historic_rail_cost(check: Callable) -> void:
 	var reduced: int = transit.line_upkeep(line)
 	check.call(reduced < full_cost, "Historic rail does not incur per-line track upkeep")
 	check.call(reduced == transit.upkeep(), "Single train line expense agrees with actual network budget charge")
+
+
+static func _test_removed_stop_state(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	_town(world)
+	var built: bool = world.command_bus.build_transit_line("bus", [Vector2i(8, 20), Vector2i(40, 20), Vector2i(70, 20)], 2)
+	assert_fn.call(built, "Stop removal regression: three-stop line built")
+	if not built:
+		return
+	var line: Dictionary = world.transit.lines[1]
+	line["broken"] = true
+	line["stop_riders"] = [12, 34, 56]
+	world.transit._acc[1] = {}
+	assert_fn.call(world.transit.remove_stops_in(world, Rect2i(40, 20, 1, 1)), "Removing middle bus stop changes the line")
+	assert_fn.call(world.transit.lines.has(1) and not bool(line["broken"]) and (line["stops"] as Array).size() == 2 and (line["stop_riders"] as Array).is_empty() and not world.transit._acc.has(1), "Rerouted bus line clears old broken and stop rider state")

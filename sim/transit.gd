@@ -610,6 +610,7 @@ func remove_stops_in(world: SimWorld, rect: Rect2i) -> bool:
 			continue
 		any = true
 		_claim_tracks(str(line["mode"]), line["path"] as Array, -1)
+		_acc.erase(int(id_v))
 		if keep.size() < int(get_def(str(line["mode"])).get("min_stops", 2)):
 			lines.erase(id_v)
 			continue
@@ -621,6 +622,8 @@ func remove_stops_in(world: SimWorld, rect: Rect2i) -> bool:
 		line["path"] = info["path"]
 		line["legs"] = info["legs"]
 		line["stop_idx"] = info["stop_idx"]
+		line["broken"] = false
+		line["stop_riders"] = []
 		_claim_tracks(str(line["mode"]), line["path"] as Array, 1)
 		_refresh_line(world, line)
 	if any:
