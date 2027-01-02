@@ -64,7 +64,7 @@ Undo and redo now also cover one-way turn-round, truck ban, bus lane, toll booth
 ### Test crash fixed (Part E)
 `test_daylight_ui` crashed the 3-part run (message queue overflow). Cause: `UiTheme._refresh_theme` made hundreds of separate theme
 changes and every control re-themed after each one. It now changes everything with signals blocked and announces once
-(`ui/ui_theme.gd`). The runner also frees nodes a test leaves behind. The three parts now run through: only the 50k speed check fails.
+(`ui/ui_theme.gd`). The runner also frees nodes a test leaves behind. The three parts now run through (final run on the pushed code): part 1 and part 3 pass, part 2 fails only the 50k speed check (`50k pop benchmark`, about 100 to 113 ms against 90 ms on this machine; it also fails on old claude/final).
 
 ### Part B (read from code, most not played)
 1.2 pause stops animation, 1.3 edge pan on, 1.5 quit confirm, 8 way back to the region, 9 region map, 19 garbage, 20 interface sizes,
