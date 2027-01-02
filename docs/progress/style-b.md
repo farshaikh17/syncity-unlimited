@@ -70,3 +70,5 @@ Job 7 L27: added dedicated GitHub workflow (not part of ordinary CI) to advance 
 Job 4 #27: waterfront undo restores previous upkeep and emits refresh; deterministic command history test covers undo/redo. Next #28 bulldoze restoration. (tests not run; CI pending).
 
 Job 4 #28: undo restores clean building records, immediate population/jobs and saved hospital growth including in-progress upgrade; regression added. #29/W1-01-A and W1-01-B are save/load-owned, deferred; W1-02-A already fixed by #14/#15 (waterfront budget/approval/clamp). Next W1-02-B. (tests not run; CI pending).
+
+Job 4 W1-02-B: immediate late fire bills now flow through BudgetSystem, included in monthly net/running costs without paying twice; unlimited money pays zero; existing runtime object serialization handles added counters. Regression added. Next W1-03-A utility source reach. (tests not run; CI pending).

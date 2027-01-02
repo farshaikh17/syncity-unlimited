@@ -9,6 +9,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_waterfront_ledger(assert_fn)
 	_test_waterfront_upkeep_clamp(assert_fn)
 	_test_commuter_ledger(assert_fn)
+	_test_fire_damage_ledger(assert_fn)
 
 
 static func _test_known_buildings_budget(assert_fn: Callable) -> void:
@@ -76,3 +77,21 @@ static func _test_commuter_ledger(check: Callable) -> void:
 	world.budget.step_month(world)
 	check.call(world.wide.last_commute_net == -50, "Two unused commuter contracts incur their monthly cost")
 	check.call(world.budget.last_deal_net == -50 and world.funds - before == world.budget.last_net, "Commuter cost is part of the monthly ledger and cash movement")
+
+
+static func _test_fire_damage_ledger(check: Callable) -> void:
+	var world := SimWorld.new(42, 16, 16)
+	var incident: Dictionary = {"arrive": FireSystem.LATE_DAYS, "size": Vector2i(2, 2), "origin": Vector2i(2, 2)}
+	var bill: int = 4 * FireSystem.LATE_DAYS * FireSystem.LATE_BILL_PER_TILE_DAY
+	var before: int = world.funds
+	world.fires._record(world, incident, "saved")
+	check.call(world.funds == before - bill and world.budget.pending_fire_damage == bill, "Late fire damage is paid once and recorded")
+	world.budget.step_month(world)
+	check.call(world.budget.last_fire_damage == bill and world.budget.pending_fire_damage == 0, "Fire damage is included in the settled monthly ledger")
+	check.call(world.funds - before == world.budget.last_net, "Monthly net reconciles with fire cash already paid")
+	world.budget.step_month(world)
+	check.call(world.budget.last_fire_damage == 0, "The next month does not repeat the bill")
+	world.cheats.unlimited_money = true
+	before = world.funds
+	world.fires._record(world, incident, "saved")
+	check.call(world.funds == before and world.budget.pending_fire_damage == 0 and int(world.fires.incidents.back()["bill"]) == 0, "Unlimited money does not pay or record fire damage expense")
