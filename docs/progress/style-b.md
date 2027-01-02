@@ -180,3 +180,5 @@ Exact T4 implementation `c596a170713f248b9e2d9a84f0a6f405850f5917` [CI 532816875
 - Tonight quick-fix run: #29 / W1-01-A: refresh derived district area bonuses during save restoration; park round-trip regression. Newer final file matched branch. (tests not run).
 
 - Tonight quick-fix run: W1-07-A: reset broken flag, stop riders and in-progress accumulator after removing a stop; test surviving line. No road appearance changes. (tests not run).
+
+- Tonight quick-fix run: W1-09-B: detached toolbar no longer dereferences viewport; regression in existing wheel-menu test (no wheel UI changed). W1-09-A remains real but top-line edit explicitly excluded during Claude's work. (tests not run).

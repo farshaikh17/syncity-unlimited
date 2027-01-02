@@ -7,6 +7,9 @@ static func run(assert_fn: Callable) -> void:
 	_test_catalogue(assert_fn)
 	_test_pick(assert_fn)
 	_test_keys(assert_fn)
+	var detached: BottomToolbar = BottomToolbar.new()
+	assert_fn.call(is_equal_approx(detached.menu_top(), 720.0 - UiTheme.DESK_HEIGHT), "Detached toolbar reports a safe menu edge")
+	detached.free()
 	await _test_bubbles(assert_fn)
 
 

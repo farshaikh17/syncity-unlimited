@@ -439,7 +439,8 @@ func cards_are_open() -> bool:
 func menu_top() -> float:
 	if _options_panel != null and _options_panel.visible:
 		return _preview_row.get_global_rect().position.y
-	return get_viewport().get_visible_rect().size.y - UiTheme.DESK_HEIGHT
+	var vp: Viewport = get_viewport() if is_inside_tree() else null
+	return (vp.get_visible_rect().size.y if vp != null else 720.0) - UiTheme.DESK_HEIGHT
 
 
 ## Opens a category and picks its first unlocked tool, so one click is enough to start building.
