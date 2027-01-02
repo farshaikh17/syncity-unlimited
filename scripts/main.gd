@@ -256,7 +256,9 @@ func _start_audio() -> void:
 	music.name = "Music"
 	add_child(music)
 	main_menu.music = music
-	music.track_started.connect(func(title: String) -> void: top_bar.show_status("Now playing: " + title))
+	music.track_started.connect(func(title: String) -> void:
+		if wheel == null:
+			top_bar.show_status("Now playing: " + title))
 
 
 func _connect_ui() -> void:
@@ -1328,6 +1330,7 @@ func bind_world(p_world: SimWorld) -> void:
 	city_map.set_build_dock(settings.build_dock_right, toolbar.cards_are_open())
 	info_view_bar.map_toggle = city_map.toggle_map
 	city_map.set_time_mode(settings.time_of_day_mode)
+	_apply_wheel_look()
 	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
@@ -1368,9 +1371,40 @@ func _setup_wheel() -> void:
 	wheel.visible = toolbar.visible
 
 
+## The rest of the playing screen in the wheel look: a bare top line, no bottom bar, round Map and
+## Undo, advisers behind the bulb and a short building card. Runs once the panels exist.
+func _apply_wheel_look() -> void:
+	if wheel == null:
+		return
+	top_bar.set_wheel_line(advisor_panel.toggle_next, advisor_panel.new_tip_count, {
+		"News": func() -> void: news_ticker.history_requested.emit(),
+		"Warnings": func() -> void: news_ticker.warnings_requested.emit(),
+	})
+	news_ticker.tuck_away()
+	city_map.make_round()
+	undo_bar.make_round()
+	advisor_panel.hide_chip()
+	building_info_panel.set_compact(true)
+	if not wheel.opened_changed.is_connected(_on_wheel_opened):
+		wheel.opened_changed.connect(_on_wheel_opened)
+
+
+## Nothing else sits over the wheel.
+func _on_wheel_opened(open: bool) -> void:
+	city_map.set_button_hidden(open)
+	undo_bar.set_buttons_hidden(open)
+	if top_bar.banners != null:
+		top_bar.banners.visible = not open
+	if notices != null:
+		notices.visible = not open and toolbar.visible
+	if open and top_bar.wheel_line() != null:
+		top_bar.wheel_line().close_menu()
+
+
 func _on_window_for_wheel(window: Control) -> void:
 	if wheel != null:
-		wheel.set_blocked(window != null)
+		# The short building card leaves the Build button where it is.
+		wheel.set_blocked(window != null and window != building_info_panel.get_window_control())
 
 
 func _update_guide_visibility() -> void:

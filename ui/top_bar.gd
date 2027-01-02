@@ -174,13 +174,32 @@ func _update_funds(amount: int) -> void:
 func _refresh_power_warning() -> void:
 	_power_dirty = false
 	var unpowered: int = _sim_world.count_unpowered_zoned_tiles()
-	_power_warning_panel.visible = unpowered > 0
+	_power_warning_panel.visible = unpowered > 0 and _wheel_line == null
 	if unpowered > 0:
 		var roads: Vector2i = _sim_world.count_unpowered_zoned_tiles_without_road()
 		if roads.x > 0 and roads.y * 2 > roads.x:
 			_power_warning_label.text = "%d zoned tiles have no road beside them. Nothing grows there until a road reaches them." % unpowered
 		else:
 			_power_warning_label.text = "No power on %d zoned tiles. Put a power plant beside a road that reaches them." % unpowered
+
+
+var _wheel_line: WheelTopLine
+
+
+## The wheel look shows WheelTopLine in place of the old bar, which stays hidden and keeps working.
+## `tips` opens the advisers, `tip_count` says how many are new, `extras` are more menu entries.
+func set_wheel_line(tips: Callable, tip_count: Callable, extras: Dictionary) -> void:
+	if _header == null:
+		return
+	if _wheel_line == null:
+		_wheel_line = WheelTopLine.new()
+		add_child(_wheel_line)
+	_header.visible = false
+	_wheel_line.setup(self, tips, tip_count, extras)
+
+
+func wheel_line() -> WheelTopLine:
+	return _wheel_line
 
 
 ## The top line of the wheel look: no boxes, just words on a shade that fades into the city.

@@ -34,6 +34,13 @@ var _details: Button
 var _details_tile: Vector2i = Vector2i(-1, -1)
 var _selected_tile: Vector2i = Vector2i(-1, -1)
 var _controller: ToolController
+## The wheel look: a short card (picture, one line, upkeep, levels, one Upgrade button) with the
+## rest behind "More", and a line to the building.
+var _compact: bool = false
+var _more: bool = false
+var _compact_box: VBoxContainer
+var _link: PanelLink
+var _full_width: float = 320.0
 
 
 func setup(p_world: SimWorld, p_controller: ToolController, p_extension_view: ExtensionView = null) -> void:
@@ -50,6 +57,26 @@ func setup(p_world: SimWorld, p_controller: ToolController, p_extension_view: Ex
 		if _panel.visible and _selected_tile.x >= 0:
 			inspect_tile(_selected_tile)
 	)
+
+
+func set_compact(on: bool) -> void:
+	_compact = on
+	if _panel == null:
+		return
+	if on and _link == null:
+		_link = PanelLink.new()
+		_link.owner_panel = self
+		var under: CanvasLayer = CanvasLayer.new()
+		under.layer = 0 # the line passes under the notices and the other cards
+		add_child(under)
+		under.add_child(_link)
+		_compact_box = VBoxContainer.new()
+		_compact_box.name = "Compact"
+		_compact_box.add_theme_constant_override("separation", 8)
+		var column: Node = _detail_scroll.get_parent()
+		column.add_child(_compact_box)
+		column.move_child(_compact_box, _detail_scroll.get_index())
+		_full_width = _width
 
 
 func inspect_tile(tile: Vector2i) -> void:
@@ -146,6 +173,8 @@ func _show_road(tile: Vector2i, q: Dictionary) -> void:
 
 ## "Label: value" lines become rows with the value on the right; sentences stay as text above them.
 func _show_facts(text: String) -> void:
+	if _compact:
+		text = text.replace("Workers on site: not tracked\n", "").replace("Construction: 0 of 0 stages complete\n", "")
 	var sentences: PackedStringArray = []
 	var rows: Array[PackedStringArray] = []
 	for line: String in text.split("\n", false):
@@ -357,11 +386,14 @@ func _add_staff_lines(building: Dictionary, lines: PackedStringArray) -> void:
 func _show(tile: Vector2i, title: String) -> void:
 	if _selected_tile != tile:
 		_detail_scroll.scroll_vertical = 0
+		_more = false
 	_selected_tile = tile
 	_growth_box.visible = false
 	_clear_reach()
 	_panel.visible = true
 	_shrink_later()
+	if _compact:
+		_apply_compact.call_deferred()
 	_body_label.visible = false
 	_clear_rows(_facts)
 	_facts.visible = false
@@ -598,3 +630,197 @@ func _show_stop(tile: Vector2i) -> void:
 	elif _sim_world.transit.pending_stops.has(tile):
 		_stop_label.text = "Bus stop\nWaiting for another stop on a connected road."
 		_stop_label.visible = true
+
+
+func _apply_compact() -> void:
+	if not _compact or _panel == null or not _panel.visible:
+		return
+	for child: Node in _compact_box.get_children():
+		_compact_box.remove_child(child)
+		child.queue_free()
+	# Roads and stops are already short, and their buttons are the point.
+	var short: bool = not _road_actions.visible and not (_picture.visible == false and not _body_label.visible and not _problem_label.visible)
+	_compact_box.visible = short
+	if not short:
+		_detail_scroll.visible = true
+		return
+	var building: Dictionary = Extensions.building_at(_sim_world, _selected_tile)
+	var def: Dictionary = _public_def(_selected_tile)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_compact_box.add_child(row)
+	if _picture.visible and _picture.has_picture():
+		var card: PanelContainer = PanelContainer.new()
+		card.add_theme_stylebox_override("panel", WheelStyle.box(WheelStyle.wash(0.08), 6, 2.0))
+		var picture: CardPicture = CardPicture.create("")
+		if def.is_empty():
+			picture.show_id("zone_%d" % int(_sim_world.zone_layer.get_value(_selected_tile.x, _selected_tile.y)))
+		else:
+			picture.show_id(str(def.get("id", "")))
+		picture.custom_minimum_size = Vector2(98, 64)
+		card.add_child(picture)
+		row.add_child(card)
+	var words: VBoxContainer = VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_theme_constant_override("separation", 3)
+	row.add_child(words)
+	if def.is_empty():
+		words.add_child(_short_line(_growth_reason.text if _growth_box.visible or not _problem_label.visible else _problem_label.text, 13, WheelStyle.ink()))
+	else:
+		var summary: PackedStringArray = public_summary(_sim_world, def, building)
+		words.add_child(_short_line(summary[0].trim_suffix("."), 13, WheelStyle.ink()))
+		var upkeep: int = int(building.get("upkeep", def.get("upkeep", 0)))
+		words.add_child(_short_line("Upkeep %s a month" % UiTheme.money(upkeep), 12, WheelStyle.dim()))
+		_add_levels(words, building, str(def.get("id", "")))
+		if building.has("unfinished"):
+			words.add_child(_short_line("Still being built", 12, UiTheme.WARN))
+		if _problem_label.visible and not _problem_label.text.is_empty():
+			words.add_child(_short_line(_problem_label.text, 12, UiTheme.WARN))
+	if _stop_label.visible:
+		_compact_box.add_child(_short_line("Transport stop", 12, WheelStyle.dim()))
+	if not def.is_empty() and not building.has("unfinished"):
+		_add_upgrade_button(building, str(def.get("id", "")))
+	var more: Button = WheelStyle.button("Less" if _more else "More", "quiet", 13)
+	more.name = "MoreButton"
+	more.set_meta("label", "More")
+	more.size_flags_horizontal = Control.SIZE_SHRINK_END
+	more.custom_minimum_size = Vector2(72, 32)
+	more.pressed.connect(func() -> void:
+		_more = not _more
+		inspect_tile(_selected_tile))
+	_compact_box.add_child(more)
+	# "More" shows the full facts under the card; without it only the card is there.
+	_detail_scroll.visible = _more
+	_growth_box.visible = _growth_box.visible and _more
+	_picture.visible = false
+	_problem_label.visible = _problem_label.visible and _more and def.is_empty()
+	_shrink_later()
+
+
+func _public_def(tile: Vector2i) -> Dictionary:
+	var i: int = tile.y * _sim_world.width + tile.x
+	if i < 0 or i >= _sim_world.tile_to_building.size():
+		return {}
+	var uid: int = _sim_world.utilities.tile_to_utility[i]
+	var sid: int = _sim_world.services.tile_to_service[i]
+	if uid >= 0:
+		return _sim_world.utilities.get_def(str((_sim_world.utilities.utility_buildings[uid] as Dictionary)["def_id"]))
+	if sid >= 0:
+		return _sim_world.services.get_def(str((_sim_world.services.service_buildings[sid] as Dictionary)["def_id"]))
+	return {}
+
+
+func _short_line(text: String, font_size: int, color: Color) -> Label:
+	var line: Label = WheelStyle.label(text, font_size, color)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.max_lines_visible = 2
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	line.custom_minimum_size.x = 140.0
+	return line
+
+
+## Little bars: how much of what can be added is there.
+func _add_levels(into: VBoxContainer, building: Dictionary, id: String) -> void:
+	var most: int = 0
+	var have: int = 0
+	for option: Dictionary in Extensions.options_for(id):
+		if not Extensions.is_level(option):
+			most += int(option.get("max", 0))
+			have += Extensions.count(building, str(option["id"]))
+	if most <= 0 or most > 10:
+		return
+	var bars: HBoxContainer = HBoxContainer.new()
+	bars.add_theme_constant_override("separation", 3)
+	for i: int in most:
+		var bar: ColorRect = ColorRect.new()
+		bar.custom_minimum_size = Vector2(minf(22.0, 130.0 / most), 6)
+		bar.color = WheelStyle.accent() if i < have else WheelStyle.wash(0.2)
+		bars.add_child(bar)
+	into.add_child(bars)
+
+
+## One big button. With a single thing to add that needs no side it buys it; otherwise it opens
+## the choices.
+func _add_upgrade_button(building: Dictionary, id: String) -> void:
+	var open_options: Array[Dictionary] = []
+	var cheapest: int = 0
+	for option: Dictionary in Extensions.options_for(id):
+		if not Extensions.is_level(option) and Extensions.count(building, str(option["id"])) >= int(option.get("max", 0)):
+			continue
+		var cost: int = Extensions.price(_sim_world, building, option) + _sim_world.deposits.materials_bill(_sim_world, option)
+		if open_options.is_empty() or cost < cheapest:
+			cheapest = cost
+		open_options.append(option)
+	if open_options.is_empty():
+		return
+	var only: Dictionary = open_options[0]
+	var direct: bool = open_options.size() == 1 and (bool(only.get("stack", false)) or Extensions.is_level(only)) and Extensions.problem(_sim_world, _selected_tile, str(only["id"])).is_empty()
+	var b: Button = Button.new()
+	b.name = "UpgradeButton"
+	b.focus_mode = Control.FOCUS_NONE
+	b.set_meta("label", "Upgrade")
+	b.custom_minimum_size = Vector2(0, 44)
+	for state: String in ["normal", "pressed", "hover", "focus"]:
+		var fill: Color = WheelStyle.ink()
+		var sb: StyleBoxFlat = WheelStyle.box(fill.lerp(WheelStyle.accent(), 0.3) if state == "hover" else fill, 14, 10.0)
+		sb.corner_radius_top_left = WheelStyle.CORNER_SMALL
+		sb.corner_radius_bottom_right = WheelStyle.CORNER_SMALL
+		b.add_theme_stylebox_override(state, sb)
+	var line: HBoxContainer = HBoxContainer.new()
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 14.0
+	line.offset_right = -14.0
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var name_label: Label = WheelStyle.label("Upgrade", 19, WheelStyle.ground(1.0), true)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.add_child(name_label)
+	var price: Label = WheelStyle.label(("" if direct or open_options.size() == 1 else "from ") + UiTheme.money(cheapest), 19, WheelStyle.ground(1.0), true)
+	price.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.add_child(price)
+	b.add_child(line)
+	b.pressed.connect(func() -> void:
+		if direct:
+			_sim_world.command_bus.extend(_selected_tile, str(only["id"]), Extensions.AUTO_SPOT)
+		else:
+			_more = true
+		inspect_tile(_selected_tile))
+	_compact_box.add_child(b)
+
+
+## Where the selected building is on screen, or (-1, -1) when it is out of view.
+func building_on_screen() -> Vector2:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or _sim_world == null or _selected_tile.x < 0:
+		return Vector2(-1, -1)
+	var at: Vector3 = _sim_world.terrain.tile_to_world(_selected_tile.x, _selected_tile.y) + Vector3(0, 3.0, 0)
+	if camera.is_position_behind(at):
+		return Vector2(-1, -1)
+	return camera.unproject_position(at)
+
+
+## The thin line from the card to its building, with a ring round it.
+class PanelLink extends Control:
+	var owner_panel: BuildingInfoPanel
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var panel: Control = owner_panel.get_window_control()
+		if panel == null or not panel.is_visible_in_tree():
+			return
+		var at: Vector2 = owner_panel.building_on_screen()
+		var edge: Vector2 = panel.global_position + Vector2(0, 46)
+		if at.x < 0.0 or at.x > edge.x - 24.0 or at.y < 0.0 or at.y > size.y:
+			return
+		var elbow: Vector2 = Vector2(maxf(at.x + 12.0, edge.x - 80.0), edge.y)
+		draw_polyline(PackedVector2Array([edge, elbow, at]), Color.WHITE, 2.0, true)
+		draw_arc(at, 22.0, 0.0, TAU, 40, WheelStyle.accent(), 2.5, true)
+		draw_circle(at, 6.0, Color.WHITE, true, -1.0, true)
+		draw_circle(at, 4.0, WheelStyle.accent(), true, -1.0, true)

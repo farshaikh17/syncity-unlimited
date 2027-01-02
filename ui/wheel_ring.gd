@@ -50,34 +50,37 @@ func _gui_input(event: InputEvent) -> void:
 		var at: int = slice_at(click.position)
 		if at >= 0:
 			slice_pressed.emit(at)
+		elif (click.position - size * 0.5).length() < size.x * 0.5 * INNER:
+			back_pressed.emit()
 	elif click.button_index == MOUSE_BUTTON_RIGHT:
 		back_pressed.emit()
 	accept_event()
 
 
+## See-through dark slices with the map showing between them; the chosen one is filled and stands out.
 func _draw() -> void:
+	if count <= 0:
+		return
 	var mid: Vector2 = size * 0.5
 	var outer: float = size.x * 0.5
 	var inner: float = outer * INNER
-	draw_circle(mid + Vector2(0, 8), outer + 4.0, Color(0, 0, 0, 0.22), true, -1.0, true)
-	if count <= 0:
-		return
 	var step: float = TAU / float(count)
-	var gap: float = 0.012 if count > 1 else 0.0
+	var gap: float = 0.018 if count > 1 else 0.0
+	var chosen: int = lit if lit >= 0 else current
 	for i: int in count:
 		var a0: float = slice_angle(i) - step / 2.0 + gap
 		var a1: float = slice_angle(i) + step / 2.0 - gap
+		var far: float = outer + (6.0 if i == chosen else 0.0)
 		var points: PackedVector2Array = PackedVector2Array()
 		var parts: int = maxi(6, int(48.0 / float(count)))
 		for p: int in parts + 1:
-			points.append(mid + Vector2.from_angle(lerpf(a0, a1, float(p) / parts)) * outer)
+			points.append(mid + Vector2.from_angle(lerpf(a0, a1, float(p) / parts)) * far)
 		for p: int in parts + 1:
 			points.append(mid + Vector2.from_angle(lerpf(a1, a0, float(p) / parts)) * inner)
-		var fill: Color = WheelStyle.accent() if i == lit else WheelStyle.ground()
+		var fill: Color = WheelStyle.accent() if i == chosen else WheelStyle.ground(0.9)
 		draw_colored_polygon(points, fill)
 		points.append(points[0])
-		draw_polyline(points, fill, 1.0, true)
-		if i == current or i == glow:
-			draw_arc(mid, outer - 3.0, a0, a1, 24, WheelStyle.accent() if i != lit else WheelStyle.ink(), 5.0, true)
-	draw_circle(mid, inner - 4.0, WheelStyle.ground(0.98), true, -1.0, true)
-	draw_arc(mid, inner - 4.0, 0.0, TAU, 64, WheelStyle.wash(0.18), 2.0, true)
+		draw_polyline(points, Color(fill, fill.a * 0.6), 1.0, true)
+		if i == glow and i != chosen:
+			draw_arc(mid, outer - 3.0, a0, a1, 24, WheelStyle.accent(), 5.0, true)
+	draw_circle(mid, inner - 6.0, WheelStyle.ground(0.9), true, -1.0, true)
