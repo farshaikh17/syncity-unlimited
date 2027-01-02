@@ -7,6 +7,10 @@ This chat is separate from the first-hour chat (`docs/SAKSHI-LIST.md`). Work on 
 Read this file from `main` at the start of every run. Do the jobs in order, as many per run as you can finish and test. Check `claude/final` first, including the old `ag/` branches and pull requests for the same subject (for example 732 for job 19, 729 for job 20, 690, 691, 723 and 725 for job 6): use what is good, do not build it twice.
 
 ## Jobs
+**0. FIRST: the complete region** (moved here from the first-hour chat, 2 January). One region with empty plots and four kinds of sample city: small town, farming town, industrial city and big city. Reuse the existing sample cities that fit (there are seven; pull request 815 did not add a farming town or an industrial city, so make those two). All four open from the region map and are playable from the start. A new city opens paused. The Mumbai map and further regions are later.
+
+**Jobs 1 to 3 below: the Claude thread "Build a new playable Windows version" is merging those three branches (money, utilities, responders) into `claude/final` now. Do not merge them again. Start your next branch from the newest `claude/final`.**
+
 1. (17) Money in depth: income by zone and wealth, loans, bonds, bankruptcy and recovery. Warn early; bankrupt only if the player ignores it.
 2. (18) Electricity, water and sewage networks with capacity, shortages and pollution that spreads and can be fixed.
 3. (19) Fire, police and health response by real road travel, and what happens when they are too slow. See pull request 635.
