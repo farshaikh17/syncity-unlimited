@@ -38,6 +38,15 @@ static var _tree_cache: Dictionary = {} # key -> {"near", "mid"}
 static var _mesh_cache: Dictionary = {} # key -> ArrayMesh
 
 
+## Drop all model resources held by the validation tool between bounded batches. Runtime callers never need this.
+static func clear_caches() -> void:
+	_building_cache.clear()
+	_info_cache.clear()
+	_colour_cache.clear()
+	_tree_cache.clear()
+	_mesh_cache.clear()
+
+
 ## The folder of an owner building model: where its description file is, or (for parks and other things that are not zone
 ## buildings) by its name.
 static func model_folder(building_id: String) -> String:
