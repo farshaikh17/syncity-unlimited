@@ -42,3 +42,5 @@ Job 4 #25: noise sources now exclude broken/unfinished airports, ports, stadiums
 Job 4 #6: emergency dispatch and patrol eligibility now reject unfinished stations, with deterministic station eligibility regression. No road routing or traffic behavior changed. (tests not run; CI pending).
 
 Job 4 #18: commuter settlement is calculated in the budget before history recording, rather than applying a separate cash movement later; regression added. (tests not run; CI pending).
+
+Job 4 #26: photo request checks tree/viewport before capture and after awaits; detached requests cancel and restore UI. Regression covers detached start and cancellation; actual asynchronous render not run. (tests not run; CI pending).
