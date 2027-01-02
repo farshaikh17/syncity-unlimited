@@ -486,12 +486,23 @@ static func _merge_nodes(nodes: Array[MeshInstance3D], root: Node, extra_xf: Tra
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			if mat != null:
 				out.surface_set_material(surf_idx, mat)
+	# Reserve the final surface for overflow geometry if the file exceeds the engine limit.
+	# Keep all triangles; only overflow materials fall back to the default material.
+	var overflow: Array = []
+	var max_surfaces: int = RenderingServer.MAX_MESH_SURFACES
+	var over_limit: bool = bucket_order.size() > max_surfaces
 	for mat_key: Material in bucket_order:
+		if over_limit and out.get_surface_count() >= max_surfaces - 1:
+			overflow.append_array(buckets[mat_key] as Array)
+			continue
 		var joined: Array = _join_arrays(buckets[mat_key] as Array)
 		var idx: int = out.get_surface_count()
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, joined)
-		if mat_key != null:
+		if mat_key != null and out.get_surface_count() > idx:
 			out.surface_set_material(idx, mat_key)
+	if not overflow.is_empty():
+		push_warning("Model exceeds material surface limit; overflow geometry uses the default material.")
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _join_arrays(overflow))
 	return out if out.get_surface_count() > 0 else null
 
 

@@ -9,6 +9,7 @@ static func run(assert_fn: Callable) -> void:
 	print("--- TestOwnerBuildings ---")
 	_test_table(assert_fn)
 	_test_singular_model_transform(assert_fn)
+	_test_surface_limit(assert_fn)
 	_test_choice(assert_fn)
 	_test_fit(assert_fn)
 	_test_distance(assert_fn)
@@ -227,4 +228,22 @@ static func _test_singular_model_transform(check: Callable) -> void:
 		for n: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:
 			finite = finite and n.is_finite()
 	check.call(finite, "Flattened imported mesh keeps finite normals without dropping its geometry")
+	root.free()
+
+
+static func _test_surface_limit(check: Callable) -> void:
+	var root := Node3D.new()
+	var parts: Array[MeshInstance3D] = []
+	var source := BoxMesh.new()
+	var count: int = RenderingServer.MAX_MESH_SURFACES + 1
+	for i: int in range(count):
+		var part := MeshInstance3D.new()
+		part.mesh = source
+		part.material_override = StandardMaterial3D.new()
+		root.add_child(part)
+		parts.append(part)
+	var merged: ArrayMesh = OwnerModels._merge_nodes(parts, root, Transform3D.IDENTITY)
+	check.call(merged != null and merged.get_surface_count() <= RenderingServer.MAX_MESH_SURFACES, "Over-limit imported model stays within surface cap")
+	if merged != null:
+		check.call(OwnerModels.triangle_count(merged) == OwnerModels.triangle_count(source) * count, "Surface limit fallback preserves every triangle")
 	root.free()
