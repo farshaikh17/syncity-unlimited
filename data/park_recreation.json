@@ -1,0 +1,38 @@
+{
+  "base_reach_tiles": 6,
+  "max_reach_tiles": 32,
+  "area_tiles_per_reach_step": 4,
+  "area_places_per_tile": {"children": 2, "adults": 4, "elderly": 4},
+  "feature_places": {
+    "bench": {"children": 0, "adults": 2, "elderly": 6},
+    "tree": {"children": 1, "adults": 1, "elderly": 2},
+    "lamp": {"children": 0, "adults": 1, "elderly": 1},
+    "fountain": {"children": 2, "adults": 4, "elderly": 4},
+    "gazebo": {"children": 1, "adults": 4, "elderly": 6},
+    "playground": {"children": 20, "adults": 2, "elderly": 0},
+    "garden": {"children": 2, "adults": 4, "elderly": 6},
+    "pond": {"children": 1, "adults": 4, "elderly": 4}
+  },
+  "tile_cost": 25,
+  "feature_costs": {
+    "bench": 20,
+    "tree": 30,
+    "lamp": 25,
+    "fountain": 200,
+    "gazebo": 350,
+    "playground": 400,
+    "garden": 150,
+    "pond": 500
+  },
+  "upgrade_costs": {
+    "bench": 15,
+    "tree": 20,
+    "lamp": 15,
+    "fountain": 100,
+    "gazebo": 150,
+    "playground": 200,
+    "garden": 75,
+    "pond": 250
+  },
+  "move_cost": 10
+}

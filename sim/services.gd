@@ -5,6 +5,7 @@ extends RefCounted
 const DEFAULT_PATH: String = "res://data/services.json"
 
 const INSTANT_SERVICES: int = 8
+const PLACE_FAILED: int = -999999999
 
 var width: int
 var height: int
@@ -67,22 +68,22 @@ func get_def(def_id: String) -> Dictionary:
 
 func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 	if not defs.has(def_id):
-		return -1
+		return PLACE_FAILED
 	var def: Dictionary = get_def(def_id)
 	var cost: int = int(def.get("cost", 0))
-	if world.funds < cost:
-		return -1
+	if cost > 0 and world.funds < cost:
+		return PLACE_FAILED
 	var sz_arr: Array = def.get("size", [1, 1]) as Array
 	var sz: Vector2i = Vector2i(int(sz_arr[0]), int(sz_arr[1]))
 	if tile.x < 0 or tile.y < 0 or tile.x + sz.x > width or tile.y + sz.y > height:
-		return -1
+		return PLACE_FAILED
 
 	for y: int in range(tile.y, tile.y + sz.y):
 		for x: int in range(tile.x, tile.x + sz.x):
 			if world.terrain.is_water_tile(x, y) or world.road_graph.has_road(Vector2i(x, y)):
-				return -1
+				return PLACE_FAILED
 			if world.tile_to_building[y * width + x] >= 0 or world.utilities.tile_to_utility[y * width + x] >= 0 or tile_to_service[y * width + x] >= 0:
-				return -1
+				return PLACE_FAILED
 
 	var sid: int = _next_sid
 	_next_sid += 1
@@ -109,8 +110,174 @@ func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		site["months_left"] = 0
 		site["unfinished"] = true
 		site["upkeep"] = 0
+	if def.has("upgrades"):
+		var bld: Dictionary = service_buildings[sid] as Dictionary
+		bld["upgrades"] = []
+		bld["upgrade_level"] = 0
 	dirty = true
 	return cost
+
+
+func place_park_area(park: ParkArea, world: SimWorld) -> int:
+	if park == null:
+		return PLACE_FAILED
+	var rect: Rect2i = park.tiles
+	if rect.position.x < 0 or rect.position.y < 0 or rect.end.x > width or rect.end.y > height:
+		return PLACE_FAILED
+	var cfg: Dictionary = ParkRecreation.config()
+	var tile_cost: int = ParkRecreation.tile_cost(cfg)
+	var cost: int = rect.size.x * rect.size.y * tile_cost
+	if cost > 0 and world.funds < cost:
+		return PLACE_FAILED
+
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			if world.terrain.is_water_tile(x, y) or world.road_graph.has_road(Vector2i(x, y)):
+				return PLACE_FAILED
+			if world.tile_to_building[y * width + x] >= 0 or world.utilities.tile_to_utility[y * width + x] >= 0 or tile_to_service[y * width + x] >= 0:
+				return PLACE_FAILED
+
+	var sid: int = _next_sid
+	_next_sid += 1
+	var prof: Dictionary = ParkRecreation.profile(park, cfg)
+	var cap: Dictionary = prof.get("capacity", {}) as Dictionary
+	var upkeep: int = maxi(2, roundi(float(rect.size.x * rect.size.y) * 0.5))
+	service_buildings[sid] = {
+		"id": sid,
+		"def_id": "custom_park",
+		"name": "City Park",
+		"category": "park",
+		"origin": rect.position,
+		"size": rect.size,
+		"radius_tiles": int(prof.get("reach", 6)),
+		"capacity": 0,
+		"upkeep": upkeep,
+		"child_play_places": float(cap.get("children", 0.0)),
+		"adult_leisure_places": float(cap.get("adults", 0.0)),
+		"quiet_park_places": float(cap.get("elderly", 0.0)),
+		"park_area": park.to_dict(),
+	}
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			tile_to_service[y * width + x] = sid
+			if int(world.zone_layer.get_value(x, y)) != Zones.Type.NONE:
+				world.zone_layer.set_value(x, y, float(Zones.Type.NONE))
+	dirty = true
+	return cost
+
+
+func edit_park(sid: int, op: String, params: Dictionary, world: SimWorld) -> bool:
+	if not service_buildings.has(sid):
+		return false
+	var s: Dictionary = service_buildings[sid] as Dictionary
+	if not s.has("park_area"):
+		return false
+	var park: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
+	if park == null:
+		return false
+	var cfg: Dictionary = ParkRecreation.config()
+	match op:
+		"add":
+			var kind: String = str(params.get("kind", params.get("feature_id", "")))
+			var pos: Vector2 = params.get("position", Vector2.ZERO) as Vector2
+			var fid: int = park.add_feature(kind, pos)
+			if fid < 0:
+				world.last_action_error = "Cannot place feature here."
+				return false
+		"move":
+			var fid: int = int(params.get("id", params.get("index", -1)))
+			var pos: Vector2 = params.get("position", Vector2.ZERO) as Vector2
+			if not park.move_feature(fid, pos):
+				world.last_action_error = "Cannot move feature to this position."
+				return false
+		"upgrade":
+			var fid: int = int(params.get("id", params.get("index", -1)))
+			if not park.features.has(fid):
+				return false
+			if not park.upgrade_feature(fid):
+				world.last_action_error = "Feature is already at maximum upgrade."
+				return false
+		"remove":
+			var fid: int = int(params.get("id", params.get("index", -1)))
+			if not park.remove_feature(fid):
+				return false
+		_:
+			return false
+
+	s["park_area"] = park.to_dict()
+	var prof: Dictionary = ParkRecreation.profile(park, cfg)
+	var cap: Dictionary = prof.get("capacity", {}) as Dictionary
+	s["radius_tiles"] = int(prof.get("reach", s.get("radius_tiles", 6)))
+	s["child_play_places"] = float(cap.get("children", 0.0))
+	s["adult_leisure_places"] = float(cap.get("adults", 0.0))
+	s["quiet_park_places"] = float(cap.get("elderly", 0.0))
+	dirty = true
+	return true
+
+
+func get_next_upgrade(sid: int) -> Dictionary:
+	if not service_buildings.has(sid):
+		return {}
+	var s: Dictionary = service_buildings[sid] as Dictionary
+	var def: Dictionary = get_def(str(s["def_id"]))
+	var ups: Array = def.get("upgrades", []) as Array
+	var cur_level: int = int(s.get("upgrade_level", 0))
+	if cur_level >= ups.size():
+		return {}
+	return ups[cur_level] as Dictionary
+
+
+func can_upgrade(sid: int) -> Dictionary:
+	if not service_buildings.has(sid):
+		return {"ok": false, "reason": "No such service building"}
+	var s: Dictionary = service_buildings[sid] as Dictionary
+	var def: Dictionary = get_def(str(s["def_id"]))
+	if not def.has("upgrades"):
+		return {"ok": false, "reason": "Building has no upgrades"}
+	var next_up: Dictionary = get_next_upgrade(sid)
+	if next_up.is_empty():
+		return {"ok": false, "reason": "Building is fully upgraded"}
+	return {"ok": true, "upgrade": next_up, "cost": int(next_up.get("cost", 0))}
+
+
+func upgrade_building(sid: int, world: SimWorld) -> bool:
+	var check: Dictionary = can_upgrade(sid)
+	if not bool(check.get("ok", false)):
+		world.last_action_error = str(check.get("reason", "Cannot upgrade"))
+		return false
+	var cost: int = int(check.get("cost", 0))
+	if cost > 0 and world.funds < cost:
+		world.last_action_error = "Not enough funds to upgrade ($%d needed)" % cost
+		return false
+	if cost > 0:
+		world.funds -= cost
+	var s: Dictionary = service_buildings[sid] as Dictionary
+	var up: Dictionary = check["upgrade"] as Dictionary
+	var up_id: String = str(up.get("id", ""))
+	var cur_ups: Array = (s.get("upgrades", []) as Array).duplicate()
+	cur_ups.append(up_id)
+	s["upgrades"] = cur_ups
+	s["upgrade_level"] = int(s.get("upgrade_level", 0)) + 1
+	if up.has("name"):
+		s["name"] = str(up["name"])
+	if up.has("capacity"):
+		s["capacity"] = int(up["capacity"])
+	if up.has("upkeep"):
+		s["upkeep"] = int(s.get("upkeep", 0)) + int(up["upkeep"])
+	if up.has("radius_tiles"):
+		s["radius_tiles"] = int(up["radius_tiles"])
+	if up.has("bonus"):
+		s["bonus"] = int(up["bonus"])
+	if up.has("attraction"):
+		s["attraction"] = int(up["attraction"])
+	if up.has("trade_capacity"):
+		s["trade_capacity"] = int(up["trade_capacity"])
+	if bool(up.get("car_ferry", false)):
+		s["car_ferry"] = true
+	dirty = true
+	world.traffic.dirty = true
+	world.services_changed.emit()
+	return true
 
 
 func remove_rect(rect: Rect2i) -> bool:
@@ -193,7 +360,102 @@ func sum_bonus(field: String) -> float:
 		if s.has("broken") or s.has("unfinished"):
 			continue
 		total += float(get_def(str(s["def_id"])).get(field, 0.0)) + Extensions.extra(s, field)
+		if s.has("park_area"):
+			total += _custom_park_places(s, field)
 	return total
+
+
+func _custom_park_places(s: Dictionary, field: String) -> float:
+	if field != "child_play_places" and field != "adult_leisure_places" and field != "quiet_park_places":
+		return 0.0
+	if s.has(field):
+		return float(s[field])
+	var p_area: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
+	if p_area == null:
+		return 0.0
+	var p_cfg: Dictionary = ParkRecreation.config()
+	var prof: Dictionary = ParkRecreation.profile(p_area, p_cfg)
+	var cap: Dictionary = prof.get("capacity", {}) as Dictionary
+	match field:
+		"child_play_places":
+			return float(cap.get("children", 0.0))
+		"adult_leisure_places":
+			return float(cap.get("adults", 0.0))
+		"quiet_park_places":
+			return float(cap.get("elderly", 0.0))
+	return 0.0
+
+
+func get_park_recreation_report(world: SimWorld) -> Dictionary:
+	var p_cfg: Dictionary = ParkRecreation.config()
+	var profiles: Array[Dictionary] = []
+	for s_v: Variant in service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if s.has("broken") or s.has("unfinished"):
+			continue
+		if s.has("park_area"):
+			var p_area: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
+			if p_area != null:
+				profiles.append(ParkRecreation.profile(p_area, p_cfg))
+		elif str(s.get("category", "")) in ["park", "landmark"]:
+			var def: Dictionary = get_def(str(s["def_id"]))
+			var origin: Vector2i = s["origin"] as Vector2i
+			var sz: Vector2i = s["size"] as Vector2i
+			var cap: Dictionary = {
+				"children": float(def.get("child_play_places", 0.0)),
+				"adults": float(def.get("adult_leisure_places", 0.0)),
+				"elderly": float(def.get("quiet_park_places", 0.0)),
+			}
+			if cap["children"] > 0.0 or cap["adults"] > 0.0 or cap["elderly"] > 0.0:
+				profiles.append({"tiles": Rect2i(origin, sz), "reach": int(s.get("radius_tiles", 6)), "capacity": cap})
+
+	var homes: Array[Dictionary] = []
+	var tuning_rates: Dictionary = {
+		"children": float(world.aging._cfg.get("children_play_places_per_child", 0.25)),
+		"adults": float(world.aging._cfg.get("adult_leisure_places_per_adult", 0.1)),
+		"elderly": float(world.aging._cfg.get("quiet_park_places_per_elder", 0.25)),
+	}
+	var blds: Dictionary = world.buildings
+	for b_v: Variant in blds.values():
+		var b: Dictionary = b_v as Dictionary
+		if int(b.get("zone_cat", 0)) != Zones.Category.RESIDENTIAL or bool(b.get("abandoned", false)):
+			continue
+		var origin: Vector2i = b["origin"] as Vector2i
+		var bid: int = int(b["id"])
+		var mix: Dictionary = world.aging.ages.get(bid, world.aging.split_residents(int(b.get("residents", 0))))
+		var did: int = world.wide.districts.district_at(origin)
+		var dname: String = str((world.wide.districts.districts[did] as Dictionary)["name"]) if (did != 0 and world.wide.districts.districts.has(did)) else "City"
+		homes.append({"tile": origin, "district": dname, "mix": mix})
+
+	var dist_report: Dictionary = ParkRecreation.report(profiles, homes, tuning_rates)
+	var underserved: Array[Dictionary] = []
+	var totals: Dictionary = {"children": {"demand": 0.0, "served": 0.0, "shortfall": 0.0},
+		"adults": {"demand": 0.0, "served": 0.0, "shortfall": 0.0},
+		"elderly": {"demand": 0.0, "served": 0.0, "shortfall": 0.0}}
+
+	for dname: String in dist_report:
+		var d_data: Dictionary = dist_report[dname] as Dictionary
+		for grp: String in ParkRecreation.GROUPS:
+			var row: Dictionary = d_data[grp] as Dictionary
+			totals[grp]["demand"] += float(row["demand"])
+			totals[grp]["served"] += float(row["served"])
+			if float(row["shortfall"]) > 0.25 and float(row["demand"]) > 0.0:
+				underserved.append({
+					"district": dname,
+					"group": grp,
+					"shortfall": float(row["shortfall"]),
+					"demand": float(row["demand"]),
+					"served": float(row["served"]),
+				})
+	for grp: String in ParkRecreation.GROUPS:
+		var tot: Dictionary = totals[grp] as Dictionary
+		tot["shortfall"] = 1.0 - float(tot["served"]) / float(tot["demand"]) if float(tot["demand"]) > 0.0 else 0.0
+
+	return {
+		"districts": dist_report,
+		"underserved": underserved,
+		"totals": totals,
+	}
 
 
 ## School, college and hospital places in the whole city at the current funding.
@@ -378,6 +640,32 @@ func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[
 	var origin: Vector2i = s["origin"] as Vector2i
 	var sz: Vector2i = s["size"] as Vector2i
 	var def: Dictionary = get_def(str(s["def_id"]))
+	if s.has("park_area"):
+		var p_area: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
+		if p_area != null:
+			for py: int in range(sz.y):
+				for px: int in range(sz.x):
+					park_tiles_out.append(origin + Vector2i(px, py))
+			var p_cfg: Dictionary = ParkRecreation.config()
+			var p_prof: Dictionary = ParkRecreation.profile(p_area, p_cfg)
+			var r_area: int = int(p_prof.get("reach", s.get("radius_tiles", 6)))
+			var bonus_val: float = float(def.get("bonus", park_bonus))
+			var out_custom: PackedFloat32Array = park_layer.raw_floats()
+			var p_rect: Rect2i = p_area.tiles
+			var x0: int = maxi(0, p_rect.position.x - r_area)
+			var x1: int = mini(width - 1, p_rect.end.x - 1 + r_area)
+			var y0: int = maxi(0, p_rect.position.y - r_area)
+			var y1: int = mini(height - 1, p_rect.end.y - 1 + r_area)
+			for ny: int in range(y0, y1 + 1):
+				var dy: int = maxi(0, maxi(p_rect.position.y - ny, ny - (p_rect.end.y - 1)))
+				var row: int = ny * width
+				for nx: int in range(x0, x1 + 1):
+					var dx: int = maxi(0, maxi(p_rect.position.x - nx, nx - (p_rect.end.x - 1)))
+					var d: float = sqrt(float(dx * dx + dy * dy))
+					if d <= float(r_area):
+						var val: float = bonus_val * (1.0 - d / float(r_area + 1))
+						out_custom[row + nx] = maxf(out_custom[row + nx], val)
+			return
 	var r: int = int(s["radius_tiles"])
 	var is_bad: bool = def.has("bad_bonus")
 	if is_bad:
@@ -520,3 +808,4 @@ func _erase_service(sid: int) -> void:
 				tile_to_service[y * width + x] = -1
 	Extensions.release_tiles(s, tile_to_service, width)
 	service_buildings.erase(sid)
+

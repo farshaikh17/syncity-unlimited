@@ -51,6 +51,20 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_museum(st, w, d)
 		"observation_tower":
 			_observation_tower(st, w, d)
+		"custom_park", "botanical_garden":
+			_large_park(st, w, d)
+		"softball_field", "athletics_track", "swimming_pool":
+			_sports_field(st, w, d)
+		"skate_park":
+			_plaza(st, w, d)
+		"place_of_worship", "convention_centre":
+			_museum(st, w, d)
+		"court_house", "stock_exchange":
+			_city_hall(st, w, d)
+		"city_jail", "prison_for_hire", "military_base":
+			_police_hq(st, w, d)
+		"tv_film_studio":
+			_stadium(st, w, d)
 		_:
 			return TransportLandmarks.build(st, def_id, w, d)
 	return true

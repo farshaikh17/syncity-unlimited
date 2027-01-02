@@ -17,6 +17,13 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 		return {"kind": Kind.NONE}
 	if not w.get_building_at(tile.x, tile.y).is_empty():
 		return building(w, tile)
+	if tile.x >= 0 and tile.x < w.width and tile.y >= 0 and tile.y < w.height:
+		var sid: int = w.services.tile_to_service[tile.y * w.width + tile.x]
+		if sid >= 0 and w.services.service_buildings.has(sid):
+			var s: Dictionary = w.services.service_buildings[sid] as Dictionary
+			if s.has("park_area"):
+				return park(w, tile, s)
+			return service_building(w, tile, s)
 	if w.road_graph.has_road(tile):
 		return road(w, tile)
 	if w.slums.homes.has(tile):
@@ -24,6 +31,106 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 	if w.slums.improved.has(tile):
 		return improved_home(w, tile)
 	return land(w, tile)
+
+
+static func park(w: SimWorld, tile: Vector2i, s: Dictionary) -> Dictionary:
+	var raw_p: Variant = s.get("park_area", null)
+	var p_area: ParkArea = raw_p as ParkArea if raw_p is ParkArea else (ParkArea.from_dict(raw_p as Dictionary) if raw_p is Dictionary else null)
+	var prof: Dictionary = ParkRecreation.profile(p_area, ParkRecreation.config()) if p_area != null else {}
+	var rows: Array[Dictionary] = []
+	var tile_count: int = (p_area.tiles.size.x * p_area.tiles.size.y) if p_area != null else 0
+	var path_count: int = p_area.paths.size() if p_area != null else 0
+	var reach: int = int(prof.get("reach", s.get("radius_tiles", 6)))
+	var upkeep: int = int(prof.get("upkeep", s.get("upkeep", 10)))
+	rows.append(_row("Area", "%d tiles (%d grass, %d paths)" % [tile_count, tile_count - path_count, path_count]))
+	rows.append(_row("Reach", "%d tiles" % reach))
+	rows.append(_row("Monthly upkeep", "$%d" % upkeep))
+	var cap: Dictionary = prof.get("capacity", {}) as Dictionary
+	rows.append(_row("Children's play places", str(roundi(float(cap.get("children", 0.0))))))
+	rows.append(_row("Adult leisure places", str(roundi(float(cap.get("adults", 0.0))))))
+	rows.append(_row("Quiet spots for elderly", str(roundi(float(cap.get("elderly", 0.0))))))
+	var bonus: float = float(prof.get("bonus_pct", 0.0))
+	if bonus > 0.0:
+		rows.append(_row("Happiness boost", "+%d%%" % roundi(bonus), UiTheme.GOOD))
+	if p_area != null and not p_area.features.is_empty():
+		var feat_names: Array[String] = []
+		for f_v: Variant in p_area.features.values():
+			var f: Dictionary = f_v as Dictionary
+			var fid: String = str(f.get("kind", f.get("id", ""))).capitalize()
+			var grade: int = int(f.get("grade", 1))
+			feat_names.append("%s (★%d)" % [fid, grade] if grade > 1 else fid)
+		rows.append(_row("Features (%d)" % p_area.features.size(), ", ".join(feat_names)))
+	else:
+		rows.append(_row("Features", "None yet (add benches, playground, fountain...)"))
+	var verdict: String = "A peaceful public park where citizens relax, play and exercise."
+	return {
+		"kind": Kind.BUILDING,
+		"tile": tile,
+		"title": "City Park",
+		"rows": rows,
+		"likes": [],
+		"dislikes": [],
+		"verdict": verdict,
+		"verdict_ok": true,
+		"route": [] as Array[Vector2i],
+		"park_sid": int(s.get("id", -1))
+	}
+
+
+static func service_building(w: SimWorld, tile: Vector2i, s: Dictionary) -> Dictionary:
+	var def_id: String = str(s.get("def_id", ""))
+	var def: Dictionary = w.services.get_def(def_id)
+	var title: String = str(s.get("name", def.get("name", def_id.capitalize())))
+	var rows: Array[Dictionary] = []
+	var cat: String = str(def.get("category", "services")).capitalize()
+	rows.append(_row("Category", cat))
+	var upkeep: int = int(s.get("upkeep", def.get("upkeep", 0)))
+	if upkeep != 0:
+		rows.append(_row("Monthly upkeep", "$%d" % upkeep if upkeep > 0 else "+$%d cash" % -upkeep))
+	var radius: int = int(s.get("radius_tiles", def.get("radius_tiles", 0)))
+	if radius > 0:
+		rows.append(_row("Reach", "%d tiles" % radius))
+	var capacity: int = int(s.get("capacity", def.get("capacity", 0)))
+	if capacity > 0:
+		rows.append(_row("Capacity", "%d" % capacity))
+	var trade_cap: int = int(s.get("trade_capacity", def.get("trade_capacity", 0)))
+	if trade_cap > 0:
+		rows.append(_row("Trade capacity", "%d tons" % trade_cap))
+	var attraction: int = int(s.get("attraction", def.get("attraction", 0)))
+	if attraction > 0:
+		rows.append(_row("Attraction", "%d" % attraction, UiTheme.GOOD))
+
+	# Upgrades section for upgradable facilities
+	var sid: int = int(s.get("id", -1))
+	if def.has("upgrades") or s.has("upgrades"):
+		var installed: Array = s.get("upgrades", []) as Array
+		var next_upg: Dictionary = w.services.get_next_upgrade(sid)
+		if not installed.is_empty():
+			rows.append(_row("Installed upgrades", str(installed.size()), UiTheme.GOOD))
+		if not next_upg.is_empty():
+			var u_name: String = str(next_upg.get("name", next_upg.get("id", "Upgrade")))
+			var u_cost: int = int(next_upg.get("cost", 0))
+			rows.append(_row("Next upgrade", "%s ($%s)" % [u_name, UiTheme.money(u_cost)], UiTheme.ACCENT))
+			var u_text: String = str(next_upg.get("text", ""))
+			if not u_text.is_empty():
+				rows.append(_row("Benefit", u_text))
+		else:
+			rows.append(_row("Upgrades", "Fully upgraded", UiTheme.GOOD))
+
+	var verdict: String = str(def.get("text", "Civic service facility serving the city."))
+	return {
+		"kind": Kind.BUILDING,
+		"tile": tile,
+		"title": title,
+		"rows": rows,
+		"likes": [],
+		"dislikes": [],
+		"verdict": verdict,
+		"verdict_ok": true,
+		"route": [] as Array[Vector2i],
+		"service_sid": sid,
+	}
+
 
 
 ## A slum home the city has put right.

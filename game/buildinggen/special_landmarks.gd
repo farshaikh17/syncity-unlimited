@@ -39,7 +39,7 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_hotel(st, w, d, 6)
 		"grand_hotel":
 			_hotel(st, w, d, 12)
-		"theme_park":
+		"theme_park", "zoo":
 			_theme_park(st, w, d)
 		"visitor_centre":
 			_visitor_centre(st, w, d)

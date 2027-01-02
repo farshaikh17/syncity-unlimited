@@ -37,6 +37,8 @@ func register_building(building_id: int, residents: int) -> void:
 
 
 func set_mix(building: Dictionary, mix: Dictionary) -> void:
+	if not mix.has("children") and mix.has("residents"):
+		mix = split_residents(int(mix["residents"]))
 	ages[int(building["id"])] = mix
 	building["residents"] = headcount(mix)
 

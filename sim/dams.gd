@@ -53,3 +53,12 @@ static func valid_dam_site(world: SimWorld, tile: Vector2i) -> bool:
 		if can_hold_reservoir(t, nh):
 			return true
 	return false
+
+
+func to_dict() -> Dictionary:
+	return {"dams": dams.duplicate(true)}
+
+
+func from_dict(data: Dictionary) -> void:
+	dams = (data.get("dams", {}) as Dictionary).duplicate(true)
+

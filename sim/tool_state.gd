@@ -2,7 +2,7 @@ class_name ToolState
 extends RefCounted
 ## Pure tool state machine: active tool mode, hover tile, and drag rect/line previews.
 
-enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS, BUS_LANE, LANES, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, WATERFRONT, PLANT_TREES }
+enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS, BUS_LANE, LANES, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, WATERFRONT, PLANT_TREES, PARK }
 
 signal mode_changed(new_mode: Mode)
 
@@ -31,6 +31,10 @@ var waterfront_kind: int = WaterfrontSystem.NONE
 var tree_mode: String = "single"
 var tree_brush_radius: int = TerrainTools.DEFAULT_FOREST_RADIUS
 var paint_tiles: Array[Vector2i] = []
+var park_submode: String = "drag" ## "drag", "add", "move", "upgrade", "remove"
+var park_feature: String = "bench"
+var park_selected_sid: int = -1
+var park_selected_feature: int = -1
 var hovered_tile: Vector2i = Vector2i(-1, -1)
 var drag_start: Vector2i = Vector2i(-1, -1)
 var is_dragging: bool = false
