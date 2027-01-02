@@ -6,6 +6,7 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	_test_known_buildings_budget(assert_fn)
 	_test_bankruptcy_warning(assert_fn)
+	_test_waterfront_ledger(assert_fn)
 
 
 static func _test_known_buildings_budget(assert_fn: Callable) -> void:
@@ -38,3 +39,19 @@ static func _test_bankruptcy_warning(assert_fn: Callable) -> void:
 	assert_fn.call(warnings.is_empty(), "No bankruptcy warning before 12 consecutive months")
 	world.budget.step_month(world)
 	assert_fn.call(warnings.size() == 1 and world.budget.bankruptcy_triggered, "Bankruptcy warning triggers at 12 months <= -$100,000")
+
+
+static func _test_waterfront_ledger(check: Callable) -> void:
+	var world := SimWorld.new(42, 16, 16)
+	var previous: int = world.budget.department_cost(world, "park")
+	world.waterfront.layer.set_value(2, 2, WaterfrontSystem.BEACH)
+	world.waterfront.upkeep_per_month = 2
+	world.waterfront.water_polluted = true
+	var before: int = world.funds
+	world.waterfront.step_month(world)
+	check.call(world.funds == before and world.waterfront.closed_beaches == 1, "Beach closure does not charge cash")
+	check.call(world.budget.department_cost(world, "park") == previous + 2, "Waterfront upkeep appears in park ledger")
+	world.civics._step_rating(world, 1000.0, 0.0, 0.0)
+	check.call(float(world.civics.opinions.get("Closed beaches", 0.0)) < 0.0, "Closed beaches reduce approval")
+	world.budget.step_month(world)
+	check.call(world.funds - before == world.budget.last_net, "Waterfront costs reconcile with monthly net")

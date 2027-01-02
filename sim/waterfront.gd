@@ -151,9 +151,8 @@ func _is_shore(world: SimWorld, x: int, y: int) -> bool:
 	return false
 
 
-## One month of running: charge upkeep, count visitors, add tourism, close polluted beaches.
+## One month of running: count visitors, add tourism, close polluted beaches. BudgetSystem charges upkeep.
 func step_month(world: SimWorld) -> void:
-	world.funds -= upkeep_per_month
 	visitors = 0
 	tourism_points = 0.0
 	closed_beaches = 0
@@ -177,7 +176,6 @@ func step_month(world: SimWorld) -> void:
 			tourism_points += tour * season
 	if closed_beaches > 0:
 		last_warning = "The beach is closed: the water is polluted. Clean the water to reopen it."
-		world.funds -= roundi(float(world.tuning.get("waterfront", {}).get("unhappiness_when_closed", 4.0)) * float(closed_beaches))
 
 
 ## True when the date is in summer (roughly June to August).

@@ -141,7 +141,11 @@ func department_cost(world: SimWorld, department: String, funding_level: float =
 			full = world.transit.upkeep()
 		_:
 			full = world.services.upkeep_for(department)
-	return roundi(float(full) * (get_funding(department) if funding_level < 0.0 else clampf(funding_level, FUNDING_MIN, FUNDING_MAX)))
+	var cost: int = roundi(float(full) * (get_funding(department) if funding_level < 0.0 else clampf(funding_level, FUNDING_MIN, FUNDING_MAX)))
+	# Waterfront tiles have fixed upkeep independent of park building funding.
+	if department == "park":
+		cost += maxi(0, world.waterfront.upkeep_per_month)
+	return cost
 
 
 ## A big city needs clerks, inspectors and cleaners that a town does without, so riches grow more slowly than the city does.

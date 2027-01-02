@@ -293,6 +293,8 @@ func _step_rating(world: SimWorld, pop: float, park_cover: float, needs_penalty:
 		opinions["Events"] = world.events.cheer
 	if needs_penalty > 0.0:
 		opinions["Age-group needs"] = -needs_penalty
+	if world.waterfront.closed_beaches > 0:
+		opinions["Closed beaches"] = -maxf(0.0, float(world.tuning.get("waterfront", {}).get("unhappiness_when_closed", 4.0))) * float(world.waterfront.closed_beaches)
 	var target: float = 52.0
 	for v: Variant in opinions.values():
 		target += float(v)
