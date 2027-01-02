@@ -148,3 +148,6 @@ Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allo
 
 `assets/menu_pictures/roads/` and `assets/cards/`: 38 road, bridge and traffic tool menu illustrations rendered in 3D isometric perspective by Gemini for Syncity Unlimited. CC0 1.0.
 
+## European regional shops (approved 2 January 2027)
+
+`assets/models/owner/shops/eu_shop_01` to `eu_shop_12`: 12 European commercial shop models (near, mid, far LOD meshes) supplied by Gemini for Syncity Unlimited. CC0 1.0.
