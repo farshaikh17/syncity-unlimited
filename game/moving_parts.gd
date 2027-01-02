@@ -15,6 +15,8 @@ static var allowed: bool = true
 
 ## Buildings further than this from the camera (as for a normal lens, see ViewScale) hold still.
 var reach_m: float = 48.0
+## Plays through once and stays in the last pose (a wall falling) instead of going round and round.
+var once: bool = false
 
 var _parts: Array = [] # [{"frames": Array[Transform3D], "mm": MultiMesh}]
 var _mmis: Array[MultiMeshInstance3D] = []
@@ -66,7 +68,7 @@ func _pose(i: int) -> void:
 	var base: Transform3D = _bases[i]
 	# Neighbours do not move in step with each other.
 	var phase: float = fposmod(base.origin.x * 0.37 + base.origin.z * 0.61, _length)
-	var at: float = fposmod(_time + phase, _length) / _length
+	var at: float = clampf(_time / _length, 0.0, 0.999) if once else fposmod(_time + phase, _length) / _length
 	for part_v: Variant in _parts:
 		var part: Dictionary = part_v as Dictionary
 		var frames: Array = part["frames"] as Array
