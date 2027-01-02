@@ -558,6 +558,7 @@ func _refresh_deals() -> void:
 		more.disabled = count >= NeighbourSystem.MAX_PER_KIND
 		row.add_child(more)
 		_deals_box.add_child(row)
+	_add_goods_deals()
 	_add_lending()
 
 
@@ -1364,3 +1365,48 @@ class ForecastChart extends Control:
 		draw_polyline(pts, UiTheme.GOOD if up else UiTheme.BAD, 2.0, true)
 		draw_string(font, Vector2(pad, 14), UiTheme.money(hi), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.MUTED)
 		draw_string(font, Vector2(pad, size.y - 3), UiTheme.money(lo), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.MUTED)
+
+
+## Goods prices and standing deals with the neighbours. Data: TradeReport.describe(); buttons: command_bus.trade_deal().
+func _add_goods_deals() -> void:
+	var r: Dictionary = TradeReport.describe(_sim_world)
+	_deals_box.add_child(_gap(10))
+	_deals_box.add_child(UiTheme.label("Goods prices and deals", UiTheme.FONT_SECTION, UiTheme.TEXT))
+	for p: Dictionary in r["prices"]:
+		var pct: int = roundi(float(p["change"]) * 100.0)
+		var line: String = "%s: %s each (usual %s, %s%d%%), %d in store" % [str(p["name"]).capitalize(), UiTheme.money(roundi(float(p["price"]))), UiTheme.money(roundi(float(p["usual"]))), "+" if pct >= 0 else "", pct, int(p["stock"])]
+		_deals_box.add_child(_wrapped(line, UiTheme.MUTED))
+	for d: Dictionary in r["deals"]:
+		var row: HBoxContainer = HBoxContainer.new()
+		var verb: String = "Selling" if str(d["direction"]) == "sell" else "Buying"
+		var state: String = "" if str(d["status"]) == "active" else " (short last month)"
+		var text: Label = UiTheme.label("%s %d %s a month %s %s at %s each: %s a month%s" % [verb, int(d["amount"]), str(d["name"]), "to" if str(d["direction"]) == "sell" else "from", str(d["city"]), UiTheme.money(int(d["price"])), UiTheme.money(int(d["value"])), state], UiTheme.FONT_SMALL)
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		var id: String = str(d["id"])
+		row.add_child(UiTheme.button("End deal", func() -> void:
+			_sim_world.command_bus.trade_deal("cancel", {"id": id})
+			refresh()))
+		_deals_box.add_child(row)
+	if int(r["net"]) != 0:
+		_deals_box.add_child(_wrapped("Goods deals last month: %s" % UiTheme.money(int(r["net"])), UiTheme.GOOD if int(r["net"]) > 0 else UiTheme.BAD))
+	for w: Variant in r["warnings"]:
+		_deals_box.add_child(_wrapped("Warning: a deal is not being kept (%s)." % str((w as Dictionary).get("good", "goods")), UiTheme.BAD))
+	for e: Variant in r["ended"]:
+		_deals_box.add_child(_wrapped("A deal ended: %s." % str((e as Dictionary).get("end_reason", "not kept")), UiTheme.MUTED))
+	if not bool(r["can_deal"]):
+		return
+	var first: Dictionary = (r["connected"] as Array)[0] as Dictionary
+	var side: String = str(first["side"])
+	_deals_box.add_child(_wrapped("Make a standing deal with %s, %d a month:" % [str(first["city"]), TradeReport.STEP], UiTheme.MUTED))
+	for p: Dictionary in r["prices"]:
+		var good: String = str(p["good"])
+		var row2: HBoxContainer = HBoxContainer.new()
+		row2.add_child(UiTheme.label(str(p["name"]).capitalize(), UiTheme.FONT_SMALL))
+		row2.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for dir: String in ["sell", "buy"]:
+			row2.add_child(UiTheme.button("Sell" if dir == "sell" else "Buy", func() -> void:
+				_sim_world.command_bus.trade_deal("make", {"side": side, "direction": dir, "good": good, "amount": TradeReport.STEP})
+				refresh()))
+		_deals_box.add_child(row2)

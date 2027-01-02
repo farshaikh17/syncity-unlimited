@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, FURNISH, HERITAGE, DISASTER, STAMP_DUTY, BRIDGE_STYLE, BUY_CONNECTION, UPGRADE_HOSPITAL, CANCEL_HOSPITAL_UPGRADE, CREATE_POLICY, DELETE_POLICY, FARM_TYPE, DEBT }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, FURNISH, HERITAGE, DISASTER, STAMP_DUTY, BRIDGE_STYLE, BUY_CONNECTION, UPGRADE_HOSPITAL, CANCEL_HOSPITAL_UPGRADE, CREATE_POLICY, DELETE_POLICY, FARM_TYPE, DEBT, TRADE_DEAL }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -213,6 +213,11 @@ func mission(id: String) -> bool:
 ## Debt actions: "bond" (value = size), "repay_loan" / "repay_bond" (value = index), "restructure".
 func debt(what: String, value: int = 0) -> bool:
 	return dispatch(CommandType.DEBT, {"what": what, "value": value})
+
+
+## Standing goods deals with a connected neighbour. "make": args side, direction ("sell" or "buy"), good, amount (a month). "cancel": args id.
+func trade_deal(what: String, args: Dictionary) -> bool:
+	return dispatch(CommandType.TRADE_DEAL, {"what": what, "args": args})
 
 
 ## Lend to a city, or buy or sell a share of a regional venture.
