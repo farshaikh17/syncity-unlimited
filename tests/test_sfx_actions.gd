@@ -12,3 +12,5 @@ static func run(check: Callable) -> void:
 		check.call(stream != null and stream.get_length() > 0.0, "Sound: '%s' has audio data" % sound_name)
 	var select: AudioStreamWAV = Sfx.make_stream("select")
 	check.call(select != null and select.get_length() > 0.0, "Sound: 'select' (clicking a building, car or person) has audio data")
+	var fire: FireSystem = FireSystem.new()
+	check.call(fire.has_signal("fire_started"), "Sound: a fire starting is announced by a signal the siren listens to")

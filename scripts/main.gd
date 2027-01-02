@@ -1175,6 +1175,7 @@ func bind_world(p_world: SimWorld) -> void:
 	)
 	sim_world.milestones.milestone_unlocked.connect(func(_id: String, _name: String) -> void: sfx.play("goal"))
 	sim_world.goal_reached.connect(func(_title: String, _prize: int) -> void: sfx.play("goal"))
+	sim_world.fires.fire_started.connect(func(_building_id: int) -> void: sfx.play("siren"))
 	map_view.build(sim_world.terrain)
 	var spec: Dictionary = sim_world.wide.land_gen
 	if not spec.is_empty():
