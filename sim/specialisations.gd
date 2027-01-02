@@ -334,6 +334,11 @@ static func comfort(world: SimWorld) -> float:
 	return clampf(1.15 - bad, 0.25, 1.15)
 
 
+## Food packing and selling room that the buildings give (see FarmReport).
+func sv_food_capacity(world: SimWorld) -> float:
+	return world.services.sum_bonus("food_capacity") + world.services.sum_bonus("food_sales")
+
+
 ## The most useful next step for a track, in plain words.
 func advice(world: SimWorld, id: String) -> String:
 	var sv: ServicesSystem = world.services
