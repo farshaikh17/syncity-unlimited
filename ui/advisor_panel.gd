@@ -291,7 +291,7 @@ func _show_advisor(id: int) -> void:
 	var s: AdvisorState = _advisers.advisor_state(id)
 	var mood: int = _advisers.mood_of_state(id)
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
-	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_title.add_theme_color_override("font_color", WheelStyle.on_accent())
 	_clear_list()
 	_list.add_child(UiTheme.label(MOOD_WORDS[mood], UiTheme.FONT_SMALL, UiTheme.MUTED))
 	# Agenda: what this adviser cares about most.
@@ -351,7 +351,7 @@ func _show_next() -> void:
 	_open_id = NEXT
 	_panel.visible = true
 	_title.text = "New adviser tips"
-	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_title.add_theme_color_override("font_color", WheelStyle.on_accent())
 	_clear_list()
 	var steps: Array[Dictionary] = _pending_tips()
 	for step: Dictionary in steps:
@@ -368,7 +368,7 @@ func _show_todo() -> void:
 	_open_id = TODO
 	_panel.visible = true
 	_title.text = "Adviser to-do list"
-	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_title.add_theme_color_override("font_color", WheelStyle.on_accent())
 	_clear_list()
 	var steps: Array[Dictionary] = _advisers.todo_tips(advice)
 	_list.add_child(_wrapped("Unresolved advice stays here until the city fixes it."))
@@ -382,7 +382,7 @@ func _show_directory() -> void:
 	_open_id = DIRECTORY
 	_panel.visible = true
 	_title.text = "Your advisers"
-	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_title.add_theme_color_override("font_color", WheelStyle.on_accent())
 	_clear_list()
 	if _advisers.tips_silenced:
 		_list.add_child(_wrapped("New tips are permanently muted for this city. Advice can still be consulted here."))
@@ -554,10 +554,12 @@ func _build_ui() -> void:
 	panel_body.add_child(vb)
 	var header: HBoxContainer = HBoxContainer.new()
 	vb.add_child(header)
-	_title = UiTheme.label("", UiTheme.FONT_SECTION)
+	_title = UiTheme.label("", UiTheme.FONT_TITLE_SMALL)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
-	header.add_child(UiTheme.close_button(_close))
+	var close_adv: Button = UiTheme.close_button(_close)
+	header.add_child(close_adv)
+	WheelStyle.band_header(header, _title, close_adv)
 	var tabs: HBoxContainer = HBoxContainer.new()
 	vb.add_child(tabs)
 	_new_button = UiTheme.button("New tips", _open_new)

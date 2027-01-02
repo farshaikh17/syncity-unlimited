@@ -385,7 +385,8 @@ func _brand(parent: Container, align: HorizontalAlignment) -> void:
 	parent.add_child(names)
 	for line: Array in [["SYNCITY", size, float(metrics["title_tracking"]), UiTheme.TEXT], ["UNLIMITED", int(metrics["section"]), 0.34, UiTheme.MUTED]]:
 		var label: Label = UiTheme.label(str(line[0]), int(line[1]), line[3] as Color)
-		var face: FontVariation = (UiTheme.FONT_BOLD as FontVariation).duplicate() as FontVariation
+		var face: FontVariation = FontVariation.new()
+		face.base_font = WheelStyle.title_font()
 		face.spacing_glyph = roundi(float(line[1]) * float(line[2]))
 		label.add_theme_font_override("font", face)
 		label.horizontal_alignment = align
@@ -970,11 +971,15 @@ func _build_settings_page() -> void:
 	var title: Label = UiTheme.label("Settings", 26)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	header.add_child(UiTheme.close_button(func() -> void:
+	var close_settings: Button = UiTheme.close_button(func() -> void:
 		if _is_start:
 			_open("home")
 		else:
-			close()))
+			close())
+	header.add_child(close_settings)
+	WheelStyle.band_header(header, title, close_settings)
+	(back.get_child(0) as ToolIcon).set_tint(WheelStyle.on_accent())
+	_gap(2.0)
 	_applying_note = UiTheme.label("Applying…", 13, UiTheme.WARN)
 	_applying_note.visible = _applying
 	_body.add_child(_applying_note)
@@ -1079,13 +1084,12 @@ func _build_settings_page() -> void:
 	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
 	_body.add_child(UiTheme.label("Menu appearance", 14, UiTheme.MUTED))
 	const MENU_MODES: Array[String] = ["auto", "light", "dark"]
-	const MENU_LABELS: Array[String] = ["Automatic (follows day/night)", "Alabaster Daylight (Light)", "Obsidian Glass (Dark)"]
+	const MENU_LABELS: Array[String] = ["Automatic (follows day/night)", "Light", "Dark"]
 	var menu_pick: OptionButton = _options(MENU_LABELS, maxi(0, MENU_MODES.find(settings.menu_colours)))
 	menu_pick.name = "PremiumAppearanceChoice"
 	menu_pick.item_selected.connect(func(idx: int) -> void:
 		settings.menu_colours = MENU_MODES[idx]
 		_commit_settings())
-	_check("Frosted panels", settings.frosted_panels, func(on: bool) -> void: settings.frosted_panels = on)
 	_check("Reduce motion", settings.reduce_motion, func(on: bool) -> void: settings.reduce_motion = on)
 	_body = _settings_pages["Audio"]
 	_body.add_child(UiTheme.label("Audio settings", 21))
@@ -1318,8 +1322,11 @@ func _head(title: String, back_to: String = "home", title_size: int = 0) -> void
 	var back: Button = UiTheme.icon_button("back", "Back", func() -> void: _open(back_to), "Back (Esc)")
 	back.custom_minimum_size = Vector2(36, 36)
 	row.add_child(back)
-	row.add_child(UiTheme.label(title, title_size if title_size > 0 else int(UiTheme.metrics_for_window()["panel_title"])))
-	_body.add_child(HSeparator.new())
+	var words: Label = UiTheme.label(title, title_size if title_size > 0 else int(UiTheme.metrics_for_window()["panel_title"]) + 2)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	WheelStyle.band_header(row, words, back)
+	_gap(2.0)
 
 
 func _note(text: String) -> Label:

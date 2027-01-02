@@ -203,6 +203,7 @@ func _build_ui() -> void:
 	var close_button: Button = UiTheme.close_button(close)
 	close_button.name = "CloseCheats"
 	header.add_child(close_button)
+	WheelStyle.band_header(header, title, close_button)
 	_eligibility = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.WARN)
 	_eligibility.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_eligibility)

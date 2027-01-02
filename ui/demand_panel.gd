@@ -128,7 +128,7 @@ func refresh() -> void:
 
 
 func _section(caption: String) -> Label:
-	return UiTheme.label(caption.to_upper(), UiTheme.FONT_CAPTION, UiTheme.WARN)
+	return UiTheme.label(caption.to_upper(), UiTheme.FONT_CAPTION, UiTheme.ACCENT)
 
 
 func _append_details(d: DemandModel) -> void:
@@ -369,7 +369,7 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_panel.add_child(root)
 	var head: HBoxContainer = HBoxContainer.new()
-	var title: Label = UiTheme.label("City Needs & Demand", UiTheme.FONT_HEADING_LARGE)
+	var title: Label = UiTheme.label("City Needs & Demand", UiTheme.FONT_TITLE_SMALL)
 	title.remove_theme_color_override("font_color")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
@@ -379,6 +379,8 @@ func _build_ui() -> void:
 	head.add_child(_close_button)
 	UiTheme.add_listener(_restyle)
 	root.add_child(head)
+	WheelStyle.band_header(head, title, _close_button)
+	_date.add_theme_color_override("font_color", WheelStyle.on_accent())
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -418,8 +420,8 @@ func _place_panel() -> void:
 
 
 func _restyle() -> void:
-	if is_instance_valid(_close_button):
-		(_close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT)
+	if is_instance_valid(_date):
+		_date.add_theme_color_override("font_color", WheelStyle.on_accent())
 	if _panel != null:
 		_panel.theme = UiTheme.get_theme()
 		_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_16))

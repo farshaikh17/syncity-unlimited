@@ -124,6 +124,7 @@ func _build() -> void:
 	var close_button: Button = UiTheme.close_button(toggle)
 	head.add_child(close_button)
 	_close_icon = close_button.get_child(0) as ToolIcon
+	WheelStyle.band_header(head, _page_title, close_button)
 	UiTheme.add_listener(_restyle)
 	_tabs = TabContainer.new()
 	_tabs.tabs_visible = false
@@ -164,7 +165,6 @@ func _build() -> void:
 ## A method Callable becomes invalid when this panel is freed. A lambda
 ## capturing self can remain spuriously valid in Godot's listener list.
 func _restyle() -> void:
-	_close_icon.set_tint(UiTheme.TEXT)
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 
 

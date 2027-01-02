@@ -136,3 +136,74 @@ static func round_face(b: Button, icon_id: String, words: String, color: Color, 
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	face.add_child(text)
 	b.add_child(face)
+
+
+## The title band of a window: a strip in the accent colour with the title in capitals and a close
+## button tinted to match (same as the building card). Returns the band; `band.get_meta("title")`
+## is its title Label and `band.get_meta("close")` its close Button. It repaints when dark and
+## light change, and can be put at the top of any window.
+static func title_band(title: String, close_action: Callable, size: int = 22) -> PanelContainer:
+	var band: PanelContainer = PanelContainer.new()
+	band.name = "TitleBand"
+	var row: HBoxContainer = HBoxContainer.new()
+	band.add_child(row)
+	var words: Label = label(title, size, on_accent(), true)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.clip_text = true
+	words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(words)
+	var close_button: Button = UiTheme.close_button(close_action)
+	UiTheme.enable_keyboard(close_button)
+	row.add_child(close_button)
+	band.set_meta("title", words)
+	band.set_meta("close", close_button)
+	var paint: Callable = func() -> void:
+		var strip: StyleBoxFlat = box(accent(), 6, 6.0)
+		strip.content_margin_left = 14.0
+		strip.corner_radius_top_right = CORNER_BIG - 6
+		band.add_theme_stylebox_override("panel", strip)
+		words.add_theme_color_override("font_color", on_accent())
+		(close_button.get_child(0) as ToolIcon).set_tint(on_accent())
+	paint.call()
+	UiTheme.add_listener(paint)
+	return band
+
+
+## Put an existing header row (title label and close button) inside the accent title band, in place.
+## Call it after `head` is in its parent. The title is turned into capitals in the title font.
+static func band_header(head: Control, title: Label, close_button: Button = null) -> PanelContainer:
+	var parent: Node = head.get_parent()
+	var band: PanelContainer = PanelContainer.new()
+	band.name = "TitleBand"
+	if parent != null:
+		var at: int = head.get_index()
+		parent.remove_child(head)
+		parent.add_child(band)
+		parent.move_child(band, at)
+	band.add_child(head)
+	title.uppercase = true
+	title.add_theme_font_override("font", _title)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var paint: Callable = func() -> void:
+		var strip: StyleBoxFlat = box(accent(), 6, 6.0)
+		strip.content_margin_left = 14.0
+		strip.corner_radius_top_right = CORNER_BIG - 6
+		band.add_theme_stylebox_override("panel", strip)
+		title.add_theme_color_override("font_color", on_accent())
+		if close_button != null and close_button.get_child_count() > 0:
+			(close_button.get_child(0) as ToolIcon).set_tint(on_accent())
+	paint.call()
+	UiTheme.add_listener(paint)
+	return band
+
+
+## True when a node sits inside a title band (recolouring loops must leave those alone).
+static func in_band(n: Node) -> bool:
+	var p: Node = n.get_parent()
+	while p != null:
+		if p.name == &"TitleBand":
+			return true
+		p = p.get_parent()
+	return false

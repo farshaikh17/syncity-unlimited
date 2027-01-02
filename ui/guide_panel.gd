@@ -250,9 +250,13 @@ func _build_ui() -> void:
 	_panel.add_child(box)
 	_progress = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	box.add_child(_progress)
-	_title = UiTheme.label("", UiTheme.FONT_HEADING)
+	_title = UiTheme.label("", UiTheme.FONT_TITLE_SMALL)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_title)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var guide_head: HBoxContainer = HBoxContainer.new()
+	guide_head.add_child(_title)
+	box.add_child(guide_head)
+	WheelStyle.band_header(guide_head, _title)
 	_text = UiTheme.label("", UiTheme.FONT_BODY)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(292, 0)
@@ -287,5 +291,5 @@ func _apply_theme() -> void:
 		return
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	_progress.add_theme_color_override("font_color", UiTheme.MUTED)
-	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_title.add_theme_color_override("font_color", WheelStyle.on_accent())
 	_text.add_theme_color_override("font_color", UiTheme.TEXT)
