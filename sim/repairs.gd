@@ -89,7 +89,8 @@ func _mend(world: SimWorld, job: Dictionary) -> bool:
 		return false
 	b.erase("broken")
 	if str(job["what"]) == "utility":
-		world.utilities.dirty = true
+		# Only working plants feed a network, so a mended one needs the network found again.
+		world.utilities.recompute(world)
 	else:
 		world.services.dirty = true
 	return true
