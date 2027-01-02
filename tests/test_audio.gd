@@ -17,6 +17,12 @@ static func run(assert_fn: Callable) -> void:
 		var ok: bool = stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and stream.data.size() > 100000
 		assert_fn.call(ok, "Ambience layer '%s' is a long looping sound" % layer)
 
+	assert_fn.call(Sfx.sound_for_action(true, false, true) == "construct", "A placed building gets the construction cue")
+	assert_fn.call(Sfx.sound_for_action(true, false, false) == "build", "Other build actions keep the build cue")
+	assert_fn.call(Sfx.sound_for_action(true, true, false) == "bulldoze", "Bulldozing keeps its own cue")
+	assert_fn.call(Sfx.sound_for_action(false, false, true) == "error", "A refused building never sounds like construction")
+	assert_fn.call(Sfx.sound_for_prize(100) == "cash" and Sfx.sound_for_prize(0) == "goal", "Cash cue is reserved for actual prizes")
+
 	_test_music(assert_fn)
 	_test_player_and_menu(assert_fn)
 

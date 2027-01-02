@@ -355,7 +355,9 @@ func _connect_ui() -> void:
 	consequence_card.bulldoze_confirmed.connect(tool_controller.bulldoze_confirmed)
 	consequence_card.build_confirmed.connect(tool_controller.place_confirmed)
 	consequence_card.cancelled.connect(tool_controller.cancel_confirmed)
-	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
+	tool_controller.built.connect(func(ok: bool) -> void:
+		var mode: int = tool_controller.tool_state.mode
+		sfx.play(Sfx.sound_for_action(ok, mode == ToolState.Mode.BULLDOZE, mode == ToolState.Mode.SERVICE)))
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
 		notices.show_warning_at(title, text, UiTheme.WARN, tool_controller.last_unconnected_tile)
 		sfx.play("warn"))
@@ -1170,7 +1172,8 @@ func bind_world(p_world: SimWorld) -> void:
 			SaveLoad.save_to_file(sim_world, SaveFiles.rescue_path(sim_world.city_name), "", CityMap.save_thumbnail(sim_world))
 	)
 	sim_world.milestones.milestone_unlocked.connect(func(_id: String, _name: String) -> void: sfx.play("goal"))
-	sim_world.goal_reached.connect(func(_title: String, _prize: int) -> void: sfx.play("goal"))
+	sim_world.goal_reached.connect(func(_title: String, prize: int) -> void: sfx.play(Sfx.sound_for_prize(prize)))
+	sim_world.fires.fire_started.connect(func(_building_id: int) -> void: sfx.play("siren"))
 	map_view.build(sim_world.terrain)
 	var spec: Dictionary = sim_world.wide.land_gen
 	if not spec.is_empty():
