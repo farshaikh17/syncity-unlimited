@@ -1,0 +1,106 @@
+{
+  "category": "transport",
+  "title": "Gemini MENU_PICTURES Batch 2 (Transport)",
+  "source": "Results 2 / MENU_PICTURES",
+  "hires_resolution": "512x304",
+  "card_resolution": "256x152",
+  "count": 12,
+  "pictures": [
+    {
+      "id": "train",
+      "label": "Passenger Rail",
+      "description": "Heavy commuter rail engine and dual tracks",
+      "file": "train.png",
+      "hires_path": "res://assets/menu_pictures/transport/train.png",
+      "card_path": "res://assets/cards/train.png"
+    },
+    {
+      "id": "bus",
+      "label": "City Transit Bus",
+      "description": "Clean urban commuter transit bus",
+      "file": "bus.png",
+      "hires_path": "res://assets/menu_pictures/transport/bus.png",
+      "card_path": "res://assets/cards/bus.png"
+    },
+    {
+      "id": "tram",
+      "label": "Street Tram",
+      "description": "Light rail streetcar and overhead wire",
+      "file": "tram.png",
+      "hires_path": "res://assets/menu_pictures/transport/tram.png",
+      "card_path": "res://assets/cards/tram.png"
+    },
+    {
+      "id": "metro",
+      "label": "Metro Subway",
+      "description": "Underground rapid transit station portal",
+      "file": "metro.png",
+      "hires_path": "res://assets/menu_pictures/transport/metro.png",
+      "card_path": "res://assets/cards/metro.png"
+    },
+    {
+      "id": "highspeed",
+      "label": "High-Speed Rail",
+      "description": "Aerodynamic intercity bullet train",
+      "file": "highspeed.png",
+      "hires_path": "res://assets/menu_pictures/transport/highspeed.png",
+      "card_path": "res://assets/cards/highspeed.png"
+    },
+    {
+      "id": "ferry",
+      "label": "Passenger Ferry",
+      "description": "Water transit vessel and landing pontoon",
+      "file": "ferry.png",
+      "hires_path": "res://assets/menu_pictures/transport/ferry.png",
+      "card_path": "res://assets/cards/ferry.png"
+    },
+    {
+      "id": "skytrain",
+      "label": "Sky Train",
+      "description": "Elevated straddle beam rapid transit",
+      "file": "skytrain.png",
+      "hires_path": "res://assets/menu_pictures/transport/skytrain.png",
+      "card_path": "res://assets/cards/skytrain.png"
+    },
+    {
+      "id": "seaport",
+      "label": "Cargo Seaport",
+      "description": "Ocean container shipping and dock cranes",
+      "file": "seaport.png",
+      "hires_path": "res://assets/menu_pictures/transport/seaport.png",
+      "card_path": "res://assets/cards/seaport.png"
+    },
+    {
+      "id": "airport",
+      "label": "City Airport",
+      "description": "Passenger aviation terminal and taxiway",
+      "file": "airport.png",
+      "hires_path": "res://assets/menu_pictures/transport/airport.png",
+      "card_path": "res://assets/cards/airport.png"
+    },
+    {
+      "id": "lines",
+      "label": "Transit Network",
+      "description": "Comprehensive route lines and timetable editor",
+      "file": "lines.png",
+      "hires_path": "res://assets/menu_pictures/transport/lines.png",
+      "card_path": "res://assets/cards/lines.png"
+    },
+    {
+      "id": "freight_station",
+      "label": "Freight Rail Station",
+      "description": "Rail cargo terminal and freight yard",
+      "file": "freight_station.png",
+      "hires_path": "res://assets/menu_pictures/transport/freight_station.png",
+      "card_path": "res://assets/cards/freight_station.png"
+    },
+    {
+      "id": "monorail",
+      "label": "Monorail",
+      "description": "Elevated guideway monorail transit",
+      "file": "monorail.png",
+      "hires_path": "res://assets/menu_pictures/transport/monorail.png",
+      "card_path": "res://assets/cards/monorail.png"
+    }
+  ]
+}

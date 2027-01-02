@@ -147,4 +147,5 @@ Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allo
 ## Gemini build menu pictures (Results 2 / MENU_PICTURES, approved 2 January 2027)
 
 `assets/menu_pictures/roads/` and `assets/cards/`: 38 road, bridge and traffic tool menu illustrations rendered in 3D isometric perspective by Gemini for Syncity Unlimited. CC0 1.0.
+`assets/menu_pictures/` (zones, services, utilities, transport, parks, landmarks) and `assets/cards/`: 98 build menu illustrations rendered in 3D isometric perspective by Gemini for Syncity Unlimited (Job A3). CC0 1.0.
 

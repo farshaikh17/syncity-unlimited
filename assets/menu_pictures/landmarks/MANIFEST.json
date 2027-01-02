@@ -1,0 +1,194 @@
+{
+  "category": "landmarks",
+  "title": "Gemini MENU_PICTURES Batch 2 (Landmarks)",
+  "source": "Results 2 / MENU_PICTURES",
+  "hires_resolution": "512x304",
+  "card_resolution": "256x152",
+  "count": 23,
+  "pictures": [
+    {
+      "id": "city_hall",
+      "label": "City Hall",
+      "description": "Metropolitan municipal governance capitol",
+      "file": "city_hall.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/city_hall.png",
+      "card_path": "res://assets/cards/city_hall.png"
+    },
+    {
+      "id": "statue",
+      "label": "Civic Statue",
+      "description": "Heroic bronze civic monument statue",
+      "file": "statue.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/statue.png",
+      "card_path": "res://assets/cards/statue.png"
+    },
+    {
+      "id": "mayor_house",
+      "label": "Mayor's Residence",
+      "description": "Historic mayoral mansion and grounds",
+      "file": "mayor_house.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/mayor_house.png",
+      "card_path": "res://assets/cards/mayor_house.png"
+    },
+    {
+      "id": "clock_tower",
+      "label": "Clock Tower",
+      "description": "Heritage civic clock and bell spire",
+      "file": "clock_tower.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/clock_tower.png",
+      "card_path": "res://assets/cards/clock_tower.png"
+    },
+    {
+      "id": "museum",
+      "label": "Fine Arts Museum",
+      "description": "Classical colonnaded cultural museum",
+      "file": "museum.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/museum.png",
+      "card_path": "res://assets/cards/museum.png"
+    },
+    {
+      "id": "stadium",
+      "label": "Metropolitan Stadium",
+      "description": "Grand sports arena for 50,000 spectators",
+      "file": "stadium.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/stadium.png",
+      "card_path": "res://assets/cards/stadium.png"
+    },
+    {
+      "id": "observation_tower",
+      "label": "Observation Tower",
+      "description": "Modern needle tower with rotating deck",
+      "file": "observation_tower.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/observation_tower.png",
+      "card_path": "res://assets/cards/observation_tower.png"
+    },
+    {
+      "id": "opera_house",
+      "label": "Grand Opera House",
+      "description": "Soaring expressionist cultural performance hall",
+      "file": "opera_house.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/opera_house.png",
+      "card_path": "res://assets/cards/opera_house.png"
+    },
+    {
+      "id": "crown_tower",
+      "label": "Crown Tower",
+      "description": "Iconic skyscraper with illuminated crown",
+      "file": "crown_tower.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/crown_tower.png",
+      "card_path": "res://assets/cards/crown_tower.png"
+    },
+    {
+      "id": "iron_spire",
+      "label": "Iron Spire",
+      "description": "Architectural lattice observation spire",
+      "file": "iron_spire.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/iron_spire.png",
+      "card_path": "res://assets/cards/iron_spire.png"
+    },
+    {
+      "id": "marble_dome",
+      "label": "Marble Dome",
+      "description": "White stone neoclassical domed hall",
+      "file": "marble_dome.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/marble_dome.png",
+      "card_path": "res://assets/cards/marble_dome.png"
+    },
+    {
+      "id": "great_arena",
+      "label": "Great Arena",
+      "description": "Classical stone amphitheatre and stadium",
+      "file": "great_arena.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/great_arena.png",
+      "card_path": "res://assets/cards/great_arena.png"
+    },
+    {
+      "id": "great_lighthouse",
+      "label": "Great Lighthouse",
+      "description": "Towering stone beacon and navigation beacon",
+      "file": "great_lighthouse.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/great_lighthouse.png",
+      "card_path": "res://assets/cards/great_lighthouse.png"
+    },
+    {
+      "id": "hanging_gardens",
+      "label": "Hanging Gardens",
+      "description": "Terraced architectural botanical wonder",
+      "file": "hanging_gardens.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/hanging_gardens.png",
+      "card_path": "res://assets/cards/hanging_gardens.png"
+    },
+    {
+      "id": "grand_pagoda",
+      "label": "Grand Pagoda",
+      "description": "Multi-tiered heritage pagoda sanctuary",
+      "file": "grand_pagoda.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/grand_pagoda.png",
+      "card_path": "res://assets/cards/grand_pagoda.png"
+    },
+    {
+      "id": "column_temple",
+      "label": "Column Temple",
+      "description": "Marble temple with classical colonnade",
+      "file": "column_temple.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/column_temple.png",
+      "card_path": "res://assets/cards/column_temple.png"
+    },
+    {
+      "id": "victory_arch",
+      "label": "Victory Arch",
+      "description": "Triumphal stone arch commemorating civic triumphs",
+      "file": "victory_arch.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/victory_arch.png",
+      "card_path": "res://assets/cards/victory_arch.png"
+    },
+    {
+      "id": "mind_campus",
+      "label": "Mind Campus",
+      "description": "Interdisciplinary futuristic research campus",
+      "file": "mind_campus.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/mind_campus.png",
+      "card_path": "res://assets/cards/mind_campus.png"
+    },
+    {
+      "id": "glass_gardens",
+      "label": "Glass Gardens",
+      "description": "Biophilic climate-controlled geodesic domes",
+      "file": "glass_gardens.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/glass_gardens.png",
+      "card_path": "res://assets/cards/glass_gardens.png"
+    },
+    {
+      "id": "sun_pyramid",
+      "label": "Sun Pyramid",
+      "description": "Monumental ancient wonder and tourist beacon",
+      "file": "sun_pyramid.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/sun_pyramid.png",
+      "card_path": "res://assets/cards/sun_pyramid.png"
+    },
+    {
+      "id": "casino",
+      "label": "Boutique Casino",
+      "description": "Vibrant entertainment and gaming casino",
+      "file": "casino.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/casino.png",
+      "card_path": "res://assets/cards/casino.png"
+    },
+    {
+      "id": "casino_resort",
+      "label": "Casino Resort",
+      "description": "Integrated luxury resort and entertainment hub",
+      "file": "casino_resort.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/casino_resort.png",
+      "card_path": "res://assets/cards/casino_resort.png"
+    },
+    {
+      "id": "cruise_port",
+      "label": "Cruise Port Terminal",
+      "description": "Deepwater international cruise terminal",
+      "file": "cruise_port.png",
+      "hires_path": "res://assets/menu_pictures/landmarks/cruise_port.png",
+      "card_path": "res://assets/cards/cruise_port.png"
+    }
+  ]
+}
