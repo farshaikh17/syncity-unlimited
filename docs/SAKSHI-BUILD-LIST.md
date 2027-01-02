@@ -14,6 +14,8 @@ Read this file from `main` at the start of every run. Do the jobs in order, as m
 
 **Speed (job 10) belongs to the one-off speed chat** (branches `claude/speed-*`, progress in `docs/progress/speed.md`, limits in `docs/SPEED.md`). Only if `speed.md` shows no commit for 3 hours with work left, continue it.
 
+**A third one-off chat, the looks chat** (branches `claude/looks-*`, progress in `docs/progress/looks.md`), owns plain blocks and repeated buildings on the map, spacing in every menu, and a Custom graphics page in Settings. This schedule chat does not do those.
+
 **This chat's order: the rest of 6, then 7, then 9, then 11, 12, 13.** Job 9 is open now: the guide says "Corrected 2 January". Never start several background file loads at once: Godot 4.8 can freeze for good.
 
 **Jobs 1 to 3 (money, utilities, responders) are DONE and in `claude/final`.** Do not build or merge them again. Start your next branch from the newest `claude/final`.

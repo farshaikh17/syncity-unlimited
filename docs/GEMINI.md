@@ -21,6 +21,8 @@ Gemini cannot push to GitHub. A Claude thread copies finished specs (with small 
 
 **Speed has one owner:** a Claude speed chat (`docs/SPEED.md`). Worker 5's speed code is its input; Worker 4 takes model size limits from that page once it exists. Never start several background file loads at once: Godot 4.8 can freeze for good.
 
+**Worker 4:** every new far copy must show walls, windows and a roof in the building's own colours, never a plain box.
+
 ## The week (to 9 January): order 13 in SYNCITY QUEUE 11 (17 to 19 named jobs each)
 | Worker | Jobs |
 |---|---|

@@ -16,7 +16,7 @@ Jobs 1 to 3 (policies, trade, farming seasons) are **DONE** and pushed on `gpt/s
 
 Building ageing follows when Gemini has finished it.
 
-**Styling is open now** (`docs/UI-PREMIUM.md` says "Corrected 2 January"): apply the wheel look to settings, graphs, advisers, guide, trade, new city and the Build confirm dialog, before job 5.
+**Styling is open now** (`docs/UI-PREMIUM.md` says "Corrected 2 January"): apply the wheel look to settings, graphs, advisers, guide, trade, new city and the Build confirm dialog, before job 5. **No text may touch or nearly touch the edge of its box or circle**, also with the longest names at 1366x768. The **Graphics page in Settings is not yours**: Sakshi's looks chat builds it (`claude/looks-*`).
 
 **Do not touch** the playing screen, the wheel, the top line, the building pop-up, City Hall, save and load, autosave, remembered settings (Sakshi's "big push" chat has these), the map views (Sakshi's Claude restyles them), or roads and traffic. Put data and functions in `sim/` or in their own screen files, so nothing clashes.
 
