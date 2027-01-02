@@ -15,6 +15,7 @@ static func _sum_money(city_money: Dictionary) -> int:
 	return total
 
 static func run(assert_fn: Callable) -> void:
+	_test_actual_delivery_rows(assert_fn)
 	var td: TradeDeals = TradeDeals.new()
 	assert_fn.call(td.create_deal("A", "A", "power", 100) == "", "self-trade rejected")
 	assert_fn.call(td.create_deal("", "B", "power", 100) == "", "empty seller rejected")
@@ -91,3 +92,24 @@ static func run(assert_fn: Callable) -> void:
 	var rt: TradeDeals = TradeDeals.from_dict(saved)
 	var new_id: String = rt.create_deal("Rich", "Huge", "water", 10)
 	assert_fn.call(new_id != dh and new_id != dn, "from_dict repairs stale next_id to prevent deal_id collision")
+
+
+static func _test_actual_delivery_rows(check: Callable) -> void:
+	var neighbours := NeighbourSystem.new()
+	neighbours.city_names["east"] = "Eastmere"
+	check.call(neighbours.resource_delivery_rows().is_empty(), "Before settlement, delivery quantities are unknown rather than invented")
+	var td := TradeDeals.new()
+	td.create_deal(NeighbourSystem.CITY_ID, "east", "coal", 20, 0, 3)
+	td.create_deal("east", NeighbourSystem.CITY_ID, "food", 10)
+	var stocks: Dictionary = {NeighbourSystem.CITY_ID: {"coal": 12, "food": 0}, "east": {"coal": 0, "food": 10}}
+	var money: Dictionary = {NeighbourSystem.CITY_ID: 1000, "east": 1000}
+	var report: Dictionary = td.step_month(stocks, money, {"coal": 5, "food": 4})
+	neighbours.last_trade_deal_deliveries = report["deliveries"]
+	var rows: Array[Dictionary] = neighbours.resource_delivery_rows()
+	check.call(rows.size() == 2, "Trade page includes both settled contracts")
+	for row: Dictionary in rows:
+		check.call(row["neighbour"] == "Eastmere", "Trade page names the actual neighbour")
+		if row["direction"] == "Export":
+			check.call(row["delivered"] == 12 and row["contracted"] == 20 and row["unit_cost"] == 3 and row["paid"] == 36, "Trade page uses real partial export and fixed price")
+		else:
+			check.call(row["direction"] == "Import" and row["delivered"] == 10 and row["unit_cost"] == 4 and row["paid"] == 40, "Trade page uses real import and market price")

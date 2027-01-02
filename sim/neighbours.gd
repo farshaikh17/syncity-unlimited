@@ -374,6 +374,27 @@ func active_trade_deals() -> Array[Dictionary]:
 	return TradeDeals.from_dict(trade_deals_state).get_active_deals()
 
 
+## Read-only actual settled resource contract rows for the trade screen. Empty until
+## a settlement is recorded; do not turn unmeasured contracts into zero deliveries.
+func resource_delivery_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for value: Variant in last_trade_deal_deliveries:
+		if not value is Dictionary:
+			continue
+		var delivery: Dictionary = value as Dictionary
+		var seller: String = str(delivery.get("seller_id", ""))
+		var buyer: String = str(delivery.get("buyer_id", ""))
+		if seller != CITY_ID and buyer != CITY_ID:
+			continue
+		var exporting: bool = seller == CITY_ID
+		var side: String = buyer if exporting else seller
+		var row: Dictionary = delivery.duplicate(true)
+		row["direction"] = "Export" if exporting else "Import"
+		row["neighbour"] = str(city_names.get(side, side))
+		rows.append(row)
+	return rows
+
+
 func _settle_resource_deals(world: SimWorld) -> int:
 	last_trade_deal_net = 0
 	last_trade_deal_warnings.clear()
