@@ -325,10 +325,10 @@ func slices() -> Array:
 	for entry: Dictionary in WheelCatalogue.page(entries, _page):
 		var item: Dictionary = entry["item"] as Dictionary
 		var lock: String = _toolbar._lock_reason(item)
-		out.append({"name": WheelCatalogue.plain_name(item), "item": item, "entry": entry, "lock": lock,
+		out.append({"name": str(entry.get("name", WheelCatalogue.plain_name(item))), "item": item, "entry": entry, "lock": lock,
 			"price": _toolbar._price_text(item)})
 	if WheelCatalogue.page_count(entries) > 1:
-		out.append({"name": "More", "icon": "next", "more": true,
+		out.append({"name": "More", "icon": "more_next", "more": true,
 			"text": "Page %d of %d" % [posmod(_page, WheelCatalogue.page_count(entries)) + 1, WheelCatalogue.page_count(entries)]})
 	return out
 
@@ -418,7 +418,7 @@ func _fill_face(shown: Array) -> void:
 
 func _picture(s: Dictionary, side: float) -> Control:
 	if s.has("item") and RoadSwatch.fits(s["item"] as Dictionary):
-		return RoadSwatch.create(str((s["item"] as Dictionary)["road"]), side * 1.05)
+		return RoadSwatch.create(str((s["item"] as Dictionary)["road"]), side * 1.05, (s["item"] as Dictionary).has("one_way"))
 	if s.has("item"):
 		var picture: CardPicture = CardPicture.create(CardPicture.id_of(s["item"] as Dictionary))
 		if picture.has_picture():
@@ -470,11 +470,11 @@ func _preview(index: int) -> void:
 		if s.has("item"):
 			var item: Dictionary = s["item"] as Dictionary
 			var lock: String = str(s["lock"])
-			_stack_line(items, colours, _toolbar._unlock_details(item) if not lock.is_empty() else str(item["text"]), small, WheelStyle.dim(), false, 2)
+			_stack_line(items, colours, _toolbar._unlock_details(item) if not lock.is_empty() else WheelCatalogue.plain_text(item, _toolbar._get_def(item)), small, WheelStyle.dim(), false, 1)
 			_stack_line(items, colours, str(s["price"]).replace("/tile", " a tile"), small + 6, WheelStyle.accent(), true)
 			var def: Dictionary = _toolbar._get_def(item)
 			if int(def.get("upkeep", 0)) > 0:
-				_stack_line(items, colours, "%s a month" % UiTheme.money(int(def["upkeep"])), small, WheelStyle.dim(), false, 1)
+				_stack_line(items, colours, "%s a month" % UiTheme.money(int(def["upkeep"])), small, WheelStyle.dim(), false, 2)
 		else:
 			_stack_line(items, colours, str(s.get("text", "")), small, WheelStyle.dim())
 		_stack_line(items, colours, "‹ " + back_words, small + 2, WheelStyle.ink(), true)
@@ -673,12 +673,14 @@ class RoadSwatch extends Control:
 		"boulevard": [6, true], "grand_boulevard": [8, true], "highway": [4, true], "expressway": [8, true]}
 	var _lanes: int = 2
 	var _median: bool = false
+	var _one_way: bool = false
 
 	static func fits(item: Dictionary) -> bool:
-		return item.has("road") and SHAPES.has(str(item["road"])) and not item.has("level") and not item.has("one_way")
+		return item.has("road") and SHAPES.has(str(item["road"])) and not item.has("level")
 
-	static func create(road: String, wide: float) -> RoadSwatch:
+	static func create(road: String, wide: float, one_way: bool = false) -> RoadSwatch:
 		var out: RoadSwatch = RoadSwatch.new()
+		out._one_way = one_way
 		out._lanes = int(SHAPES[road][0])
 		out._median = bool(SHAPES[road][1])
 		out.custom_minimum_size = Vector2(wide, wide * 0.68)
@@ -698,7 +700,15 @@ class RoadSwatch extends Control:
 		for i: int in range(1, _lanes):
 			if i * 2 != _lanes:
 				draw_dashed_line(Vector2(start, tar.position.y + lane * i), Vector2(start + box.x, tar.position.y + lane * i), Color("#f2efe4"), 1.0, box.x / 8.0)
-		if _median:
+		if _one_way:
+			# Both lanes run the same way: a dashed line between them and an arrow on each.
+			draw_dashed_line(Vector2(start, middle), Vector2(start + box.x, middle), Color("#f2efe4"), 1.0, box.x / 8.0)
+			for row: float in [middle - tar.size.y * 0.25, middle + tar.size.y * 0.25]:
+				var head: float = tar.size.y * 0.16
+				var tip: float = start + box.x * 0.68
+				draw_line(Vector2(start + box.x * 0.3, row), Vector2(tip - head, row), Color("#f2efe4"), 2.0)
+				draw_colored_polygon(PackedVector2Array([Vector2(tip - head, row - head), Vector2(tip, row), Vector2(tip - head, row + head)]), Color("#f2efe4"))
+		elif _median:
 			draw_rect(Rect2(start, middle - 2.5, box.x, 5.0), Color("#5e8a46"))
 			for t: int in 4:
 				draw_circle(Vector2(start + box.x * (0.14 + 0.24 * t), middle), 3.0, Color("#2f6b33"))

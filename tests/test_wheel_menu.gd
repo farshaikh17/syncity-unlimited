@@ -31,6 +31,19 @@ static func _test_catalogue(assert_fn: Callable) -> void:
 				missing.append(str((items[i] as Dictionary)["label"]))
 	assert_fn.call(missing.is_empty(), "Every tool is on the wheel (missing: %s)" % ", ".join(missing))
 	assert_fn.call(crowded.is_empty(), "No ring has more than eight slices (%s)" % ", ".join(crowded))
+	var doubled: PackedStringArray = []
+	var silent: PackedStringArray = []
+	for tabs: Array in WheelCatalogue.build().values():
+		for tab: Dictionary in tabs:
+			var names: Dictionary = {}
+			for entry: Dictionary in tab["entries"] as Array:
+				if names.has(entry["name"]):
+					doubled.append(str(entry["name"]))
+				names[entry["name"]] = true
+				if WheelCatalogue.plain_text(entry["item"] as Dictionary, {}).is_empty():
+					silent.append(str(entry["name"]))
+	assert_fn.call(doubled.is_empty(), "No ring shows one name twice (%s)" % ", ".join(doubled))
+	assert_fn.call(silent.is_empty(), "Every tool has a short text (%s)" % ", ".join(silent))
 	var groups: int = WheelCatalogue.GROUPS.size() + 1
 	assert_fn.call(groups <= WheelCatalogue.SLICES, "The first ring, with Remove, has at most eight slices")
 
