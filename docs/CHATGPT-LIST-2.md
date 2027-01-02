@@ -16,9 +16,9 @@ Jobs 1 to 3 (policies, trade, farming seasons) are **DONE** and pushed on `gpt/s
 
 Building ageing follows when Gemini has finished it.
 
-**Styling is open now** (`docs/UI-PREMIUM.md` says "Corrected 2 January"): apply the wheel look to settings, graphs, advisers, guide, trade, new city and the Build confirm dialog, before job 5. **No text may touch or nearly touch the edge of its box or circle**, also with the longest names at 1366x768. The **Graphics page in Settings is not yours**: Sakshi's looks chat builds it (`claude/looks-*`).
+**Styling:** apply the wheel look (`docs/UI-PREMIUM.md`) to the **Build confirm dialog only**, then go on with the bug hunt. All other old screens (settings, graphs, advisers, guide, trade, new city and the rest) belong to Sakshi's screens chat (`claude/screens-*`): stop styling them. **No text may touch or nearly touch the edge of its box or circle**, also with the longest names at 1366x768.
 
-**Do not touch** the playing screen, the wheel, the top line, the building pop-up, City Hall (Sakshi's scheduled Claude restyles it), save and load, autosave, remembered settings (already done), the map views (Sakshi's Claude restyles them), or roads and traffic. Put data and functions in `sim/` or in their own screen files, so nothing clashes.
+**Do not touch** the playing screen, the wheel, the top line, the building pop-up, City Hall (Sakshi's screens chat restyles it), save and load, autosave, remembered settings (already done), the map views (the screens chat too), or roads and traffic. Put data and functions in `sim/` or in their own screen files, so nothing clashes.
 
 **Gemini's files:** Drive, SYNCITY QUEUE 11 order 9: https://drive.google.com/drive/folders/1XAzjOdL5PPTOISgrbh2vjcqkDNKMDmUn . BUG HUNT: https://docs.google.com/document/d/1FwOaLW0mRVW_aeS7TDMDKsymwt3hbtSZZO3HLXfudQ8/edit . SCREEN_TEXTS.json: https://drive.google.com/file/d/1wOYdO5rzDWzW4kxxXS5x86XR12aZw4qB/view . If you cannot open Drive, use the copies on `main`: `docs/gemini-code/policies/`, `docs/gemini-code/trade/`, `docs/gemini-code/farming/`, `docs/gemini-code/BUG-HUNT.txt` and `docs/gemini-code/SCREEN_TEXTS.json` (reference only, NOT RUN).
 
@@ -86,7 +86,7 @@ From `docs/PLAYTEST-2.md`: the in-game guide looks premium (14); the player can 
 - **Done:** the theme; its look on saves, music and the notices list; S3 soundtrack fix (in `claude/final`, not yet listened to); S1 speed; land jobs 3 and 9.
 - **Moved to the Claude thread "Redesign the game's menus":** the wheel menu.
 - **Moved to Sakshi's "big push" chat:** save and load, autosave, remembered settings.
-- **City Hall** is Sakshi's scheduled Claude's job.
+- **City Hall** is Sakshi's screens chat's job.
 - **Moved to Sakshi's Claude:** the map views.
 - **Moved to Sakshi's Claude:** S2, S4, 9, 10, Part 2 (levels and unlock gates), T3, T5, T6, T8, T9, T10, L26.
 - **Moved to other AIs:** L17 money, achievements, speed, the model checker, living city jobs.
