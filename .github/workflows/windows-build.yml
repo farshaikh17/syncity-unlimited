@@ -39,7 +39,9 @@ jobs:
           ls -la build/Syncity
 
       - name: Check that the build starts
+        shell: bash
         run: |
+          set -o pipefail
           "/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" --headless --main-pack build/Syncity/Syncity.pck --quit-after 200 2>&1 | tee start.log
           ! grep -q "SCRIPT ERROR" start.log
 
