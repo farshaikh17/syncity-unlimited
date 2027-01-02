@@ -1,0 +1,16 @@
+# Screens in the wheel look (2 January)
+
+Done and merged into claude/final (PR 881, claude/screens-skin):
+- Shared skin in `ui/ui_theme.gd`: wheel colours (dark and light), Barlow fonts, leaf-corner panels with no outline, quiet buttons, capital titles in Barlow Condensed for 20 to 26 px headings without digits. The blurred "frosted" backing is no longer drawn (the setting is gone from Settings).
+- `WheelStyle.title_band` / `WheelStyle.band_header` / `WheelStyle.in_band` in `ui/wheel_style.gd`: the accent title band with a close button (or back arrow) tinted to match.
+- Title band on: City Hall (Money, Services, Policies, Neighbours/Trade, Homes and land, Projects and goals), Graphs, Advisers, Guide, Demand, Cheats, World, Settings, New city, Save and load, Help, Controls and the other menu pages that use `MainMenu._head`.
+- Map views list and legend take the new panel look from `UiTheme.dock_box`.
+- Tests pinned to the old look now pin the wheel values: `test_premium_theme.gd`, `test_access_settings.gd`.
+- Pictures: `tools/shot_screens.gd` (one run, many screens). Checked at 1366 (dark and light) and 1920 (light).
+
+Not done / next steps:
+- Region map panels (`ui/region_screen.gd`, `ui/region_world.gd`) only got the shared skin, no title band; check them at 1366.
+- Transit, traffic, lane, vehicle and person panels only got the shared skin.
+- Map views bar has no title band (it is a list, not a window).
+- Policies cards (light mode) keep a soft shadow under each card.
+- Hard-coded old colours remain in a few places: `UiTheme.AMBER` (notices, region map, toolbar lock), `WARN` orange.
