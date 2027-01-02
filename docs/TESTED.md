@@ -77,3 +77,5 @@ Add or change one line here: what, how, date, result. Move it out of "Never trie
 - 2 January 2027: operational readiness audit #5/#7/#17/#24: new 24-assertion regression reproduced 14 failures on unchanged code, then passed; ten focused Godot 4.8 headless suites 187/187 assertions passed after asset-light import. Actual moving/clicking not seen.
 
 - 2 January 2027: utility operating/ledger audit #19/#20/#23; 36-assertion regression reproduced 19 failures before fix; after import with relevant utility models, eleven focused Godot 4.8 suites 251/251 passed, including save/power/water. Actual UI interaction not seen.
+
+- 2 January 2027: Job A1 IconSet integration: 100-icon unified set in assets/icons/icon_set/ (svg, 24px, 48px, 96px PNG and dark/light sheets) verified across all 400 asset files; manifest loaded, aliases mapped, IconSet tier resolution and ToolIcon instantiation tested with test_icon_set.gd.

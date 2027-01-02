@@ -1,0 +1,1010 @@
+{
+  "project": "Syncity Unlimited",
+  "order": "Coordinator Order #11",
+  "grid": "24x24px",
+  "stroke_width": "2px",
+  "color": "#FFFFFF on transparent background (tintable via Godot modulate)",
+  "count": 100,
+  "icons": [
+    {
+      "id": "select",
+      "category": "Tools",
+      "label": "Select",
+      "source_script": "toolbar.gd",
+      "svg": "svg/select.svg",
+      "png_24": "png_24/select_24.png",
+      "png_48": "png_48/select_48.png",
+      "png_96": "png_96/select_96.png"
+    },
+    {
+      "id": "roads",
+      "category": "Tools",
+      "label": "Roads",
+      "source_script": "toolbar.gd",
+      "svg": "svg/roads.svg",
+      "png_24": "png_24/roads_24.png",
+      "png_48": "png_48/roads_48.png",
+      "png_96": "png_96/roads_96.png"
+    },
+    {
+      "id": "zones",
+      "category": "Tools",
+      "label": "Zones",
+      "source_script": "toolbar.gd",
+      "svg": "svg/zones.svg",
+      "png_24": "png_24/zones_24.png",
+      "png_48": "png_48/zones_48.png",
+      "png_96": "png_96/zones_96.png"
+    },
+    {
+      "id": "homes",
+      "category": "Tools",
+      "label": "Homes",
+      "source_script": "toolbar.gd",
+      "svg": "svg/homes.svg",
+      "png_24": "png_24/homes_24.png",
+      "png_48": "png_48/homes_48.png",
+      "png_96": "png_96/homes_96.png"
+    },
+    {
+      "id": "shops",
+      "category": "Tools",
+      "label": "Shops",
+      "source_script": "toolbar.gd",
+      "svg": "svg/shops.svg",
+      "png_24": "png_24/shops_24.png",
+      "png_48": "png_48/shops_48.png",
+      "png_96": "png_96/shops_96.png"
+    },
+    {
+      "id": "industry",
+      "category": "Tools",
+      "label": "Industry",
+      "source_script": "toolbar.gd",
+      "svg": "svg/industry.svg",
+      "png_24": "png_24/industry_24.png",
+      "png_48": "png_48/industry_48.png",
+      "png_96": "png_96/industry_96.png"
+    },
+    {
+      "id": "dezone",
+      "category": "Tools",
+      "label": "Remove Zone",
+      "source_script": "toolbar.gd",
+      "svg": "svg/dezone.svg",
+      "png_24": "png_24/dezone_24.png",
+      "png_48": "png_48/dezone_48.png",
+      "png_96": "png_96/dezone_96.png"
+    },
+    {
+      "id": "power",
+      "category": "Tools",
+      "label": "Power",
+      "source_script": "toolbar.gd",
+      "svg": "svg/power.svg",
+      "png_24": "png_24/power_24.png",
+      "png_48": "png_48/power_48.png",
+      "png_96": "png_96/power_96.png"
+    },
+    {
+      "id": "water",
+      "category": "Tools",
+      "label": "Water",
+      "source_script": "toolbar.gd",
+      "svg": "svg/water.svg",
+      "png_24": "png_24/water_24.png",
+      "png_48": "png_48/water_48.png",
+      "png_96": "png_96/water_96.png"
+    },
+    {
+      "id": "sewage",
+      "category": "Tools",
+      "label": "Sewage",
+      "source_script": "toolbar.gd",
+      "svg": "svg/sewage.svg",
+      "png_24": "png_24/sewage_24.png",
+      "png_48": "png_48/sewage_48.png",
+      "png_96": "png_96/sewage_96.png"
+    },
+    {
+      "id": "mines",
+      "category": "Tools",
+      "label": "Mines & Wells",
+      "source_script": "toolbar.gd",
+      "svg": "svg/mines.svg",
+      "png_24": "png_24/mines_24.png",
+      "png_48": "png_48/mines_48.png",
+      "png_96": "png_96/mines_96.png"
+    },
+    {
+      "id": "services",
+      "category": "Tools",
+      "label": "Services",
+      "source_script": "toolbar.gd",
+      "svg": "svg/services.svg",
+      "png_24": "png_24/services_24.png",
+      "png_48": "png_48/services_48.png",
+      "png_96": "png_96/services_96.png"
+    },
+    {
+      "id": "schools",
+      "category": "Tools",
+      "label": "Schools",
+      "source_script": "toolbar.gd",
+      "svg": "svg/schools.svg",
+      "png_24": "png_24/schools_24.png",
+      "png_48": "png_48/schools_48.png",
+      "png_96": "png_96/schools_96.png"
+    },
+    {
+      "id": "parks",
+      "category": "Tools",
+      "label": "Parks",
+      "source_script": "toolbar.gd",
+      "svg": "svg/parks.svg",
+      "png_24": "png_24/parks_24.png",
+      "png_48": "png_48/parks_48.png",
+      "png_96": "png_96/parks_96.png"
+    },
+    {
+      "id": "rewards",
+      "category": "Tools",
+      "label": "Rewards",
+      "source_script": "toolbar.gd",
+      "svg": "svg/rewards.svg",
+      "png_24": "png_24/rewards_24.png",
+      "png_48": "png_48/rewards_48.png",
+      "png_96": "png_96/rewards_96.png"
+    },
+    {
+      "id": "landmarks",
+      "category": "Tools",
+      "label": "Landmarks",
+      "source_script": "toolbar.gd",
+      "svg": "svg/landmarks.svg",
+      "png_24": "png_24/landmarks_24.png",
+      "png_48": "png_48/landmarks_48.png",
+      "png_96": "png_96/landmarks_96.png"
+    },
+    {
+      "id": "transit",
+      "category": "Tools",
+      "label": "Transit",
+      "source_script": "toolbar.gd",
+      "svg": "svg/transit.svg",
+      "png_24": "png_24/transit_24.png",
+      "png_48": "png_48/transit_48.png",
+      "png_96": "png_96/transit_96.png"
+    },
+    {
+      "id": "bulldoze",
+      "category": "Tools",
+      "label": "Bulldoze",
+      "source_script": "toolbar.gd",
+      "svg": "svg/bulldoze.svg",
+      "png_24": "png_24/bulldoze_24.png",
+      "png_48": "png_48/bulldoze_48.png",
+      "png_96": "png_96/bulldoze_96.png"
+    },
+    {
+      "id": "treasury",
+      "category": "Menus",
+      "label": "Treasury",
+      "source_script": "top_bar.gd",
+      "svg": "svg/treasury.svg",
+      "png_24": "png_24/treasury_24.png",
+      "png_48": "png_48/treasury_48.png",
+      "png_96": "png_96/treasury_96.png"
+    },
+    {
+      "id": "population",
+      "category": "Menus",
+      "label": "Population",
+      "source_script": "top_bar.gd",
+      "svg": "svg/population.svg",
+      "png_24": "png_24/population_24.png",
+      "png_48": "png_48/population_48.png",
+      "png_96": "png_96/population_96.png"
+    },
+    {
+      "id": "approval",
+      "category": "Menus",
+      "label": "Approval",
+      "source_script": "top_bar.gd",
+      "svg": "svg/approval.svg",
+      "png_24": "png_24/approval_24.png",
+      "png_48": "png_48/approval_48.png",
+      "png_96": "png_96/approval_96.png"
+    },
+    {
+      "id": "demand",
+      "category": "Menus",
+      "label": "RCI Demand",
+      "source_script": "top_bar.gd",
+      "svg": "svg/demand.svg",
+      "png_24": "png_24/demand_24.png",
+      "png_48": "png_48/demand_48.png",
+      "png_96": "png_96/demand_96.png"
+    },
+    {
+      "id": "calendar",
+      "category": "Menus",
+      "label": "Date / Season",
+      "source_script": "top_bar.gd",
+      "svg": "svg/calendar.svg",
+      "png_24": "png_24/calendar_24.png",
+      "png_48": "png_48/calendar_48.png",
+      "png_96": "png_96/calendar_96.png"
+    },
+    {
+      "id": "pause",
+      "category": "Menus",
+      "label": "Pause",
+      "source_script": "top_bar.gd",
+      "svg": "svg/pause.svg",
+      "png_24": "png_24/pause_24.png",
+      "png_48": "png_48/pause_48.png",
+      "png_96": "png_96/pause_96.png"
+    },
+    {
+      "id": "play1",
+      "category": "Menus",
+      "label": "Speed 1x",
+      "source_script": "top_bar.gd",
+      "svg": "svg/play1.svg",
+      "png_24": "png_24/play1_24.png",
+      "png_48": "png_48/play1_48.png",
+      "png_96": "png_96/play1_96.png"
+    },
+    {
+      "id": "play2",
+      "category": "Menus",
+      "label": "Speed 2x",
+      "source_script": "top_bar.gd",
+      "svg": "svg/play2.svg",
+      "png_24": "png_24/play2_24.png",
+      "png_48": "png_48/play2_48.png",
+      "png_96": "png_96/play2_96.png"
+    },
+    {
+      "id": "play3",
+      "category": "Menus",
+      "label": "Speed 3x",
+      "source_script": "top_bar.gd",
+      "svg": "svg/play3.svg",
+      "png_24": "png_24/play3_24.png",
+      "png_48": "png_48/play3_48.png",
+      "png_96": "png_96/play3_96.png"
+    },
+    {
+      "id": "hall",
+      "category": "Menus",
+      "label": "City Hall",
+      "source_script": "budget_panel.gd",
+      "svg": "svg/hall.svg",
+      "png_24": "png_24/hall_24.png",
+      "png_48": "png_48/hall_48.png",
+      "png_96": "png_96/hall_96.png"
+    },
+    {
+      "id": "graphs",
+      "category": "Menus",
+      "label": "Graphs",
+      "source_script": "budget_panel.gd",
+      "svg": "svg/graphs.svg",
+      "png_24": "png_24/graphs_24.png",
+      "png_48": "png_48/graphs_48.png",
+      "png_96": "png_96/graphs_96.png"
+    },
+    {
+      "id": "people",
+      "category": "Menus",
+      "label": "Advisers",
+      "source_script": "advisor_panel.gd",
+      "svg": "svg/people.svg",
+      "png_24": "png_24/people_24.png",
+      "png_48": "png_48/people_48.png",
+      "png_96": "png_96/people_96.png"
+    },
+    {
+      "id": "world",
+      "category": "Menus",
+      "label": "World & Trade",
+      "source_script": "budget_panel.gd",
+      "svg": "svg/world.svg",
+      "png_24": "png_24/world_24.png",
+      "png_48": "png_48/world_48.png",
+      "png_96": "png_96/world_96.png"
+    },
+    {
+      "id": "guide",
+      "category": "Menus",
+      "label": "Guide",
+      "source_script": "guide_panel.gd",
+      "svg": "svg/guide.svg",
+      "png_24": "png_24/guide_24.png",
+      "png_48": "png_48/guide_48.png",
+      "png_96": "png_96/guide_96.png"
+    },
+    {
+      "id": "region_map",
+      "category": "Menus",
+      "label": "Region Map",
+      "source_script": "region_screen.gd",
+      "svg": "svg/region_map.svg",
+      "png_24": "png_24/region_map_24.png",
+      "png_48": "png_48/region_map_48.png",
+      "png_96": "png_96/region_map_96.png"
+    },
+    {
+      "id": "menu",
+      "category": "Menus",
+      "label": "Main Menu",
+      "source_script": "main_menu.gd",
+      "svg": "svg/menu.svg",
+      "png_24": "png_24/menu_24.png",
+      "png_48": "png_48/menu_48.png",
+      "png_96": "png_96/menu_96.png"
+    },
+    {
+      "id": "settings",
+      "category": "Menus",
+      "label": "Settings",
+      "source_script": "main_menu.gd",
+      "svg": "svg/settings.svg",
+      "png_24": "png_24/settings_24.png",
+      "png_48": "png_48/settings_48.png",
+      "png_96": "png_96/settings_96.png"
+    },
+    {
+      "id": "save",
+      "category": "Menus",
+      "label": "Save City",
+      "source_script": "main_menu.gd",
+      "svg": "svg/save.svg",
+      "png_24": "png_24/save_24.png",
+      "png_48": "png_48/save_48.png",
+      "png_96": "png_96/save_96.png"
+    },
+    {
+      "id": "load",
+      "category": "Menus",
+      "label": "Load City",
+      "source_script": "main_menu.gd",
+      "svg": "svg/load.svg",
+      "png_24": "png_24/load_24.png",
+      "png_48": "png_48/load_48.png",
+      "png_96": "png_96/load_96.png"
+    },
+    {
+      "id": "music",
+      "category": "Menus",
+      "label": "Music",
+      "source_script": "music_page.gd",
+      "svg": "svg/music.svg",
+      "png_24": "png_24/music_24.png",
+      "png_48": "png_48/music_48.png",
+      "png_96": "png_96/music_96.png"
+    },
+    {
+      "id": "photo_mode",
+      "category": "Menus",
+      "label": "Photo Mode",
+      "source_script": "main_menu.gd",
+      "svg": "svg/photo_mode.svg",
+      "png_24": "png_24/photo_mode_24.png",
+      "png_48": "png_48/photo_mode_48.png",
+      "png_96": "png_96/photo_mode_96.png"
+    },
+    {
+      "id": "controls",
+      "category": "Menus",
+      "label": "Controls",
+      "source_script": "main_menu.gd",
+      "svg": "svg/controls.svg",
+      "png_24": "png_24/controls_24.png",
+      "png_48": "png_48/controls_48.png",
+      "png_96": "png_96/controls_96.png"
+    },
+    {
+      "id": "views",
+      "category": "Map Views",
+      "label": "Map Views",
+      "source_script": "city_map.gd",
+      "svg": "svg/views.svg",
+      "png_24": "png_24/views_24.png",
+      "png_48": "png_48/views_48.png",
+      "png_96": "png_96/views_96.png"
+    },
+    {
+      "id": "view_normal",
+      "category": "Map Views",
+      "label": "Normal View",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_normal.svg",
+      "png_24": "png_24/view_normal_24.png",
+      "png_48": "png_48/view_normal_48.png",
+      "png_96": "png_96/view_normal_96.png"
+    },
+    {
+      "id": "view_land_value",
+      "category": "Map Views",
+      "label": "Land Value",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_land_value.svg",
+      "png_24": "png_24/view_land_value_24.png",
+      "png_48": "png_48/view_land_value_48.png",
+      "png_96": "png_96/view_land_value_96.png"
+    },
+    {
+      "id": "view_pollution",
+      "category": "Map Views",
+      "label": "Pollution",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_pollution.svg",
+      "png_24": "png_24/view_pollution_24.png",
+      "png_48": "png_48/view_pollution_48.png",
+      "png_96": "png_96/view_pollution_96.png"
+    },
+    {
+      "id": "view_noise",
+      "category": "Map Views",
+      "label": "Noise",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_noise.svg",
+      "png_24": "png_24/view_noise_24.png",
+      "png_48": "png_48/view_noise_48.png",
+      "png_96": "png_96/view_noise_96.png"
+    },
+    {
+      "id": "view_traffic",
+      "category": "Map Views",
+      "label": "Traffic",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_traffic.svg",
+      "png_24": "png_24/view_traffic_24.png",
+      "png_48": "png_48/view_traffic_48.png",
+      "png_96": "png_96/view_traffic_96.png"
+    },
+    {
+      "id": "view_walking",
+      "category": "Map Views",
+      "label": "Walking",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_walking.svg",
+      "png_24": "png_24/view_walking_24.png",
+      "png_48": "png_48/view_walking_48.png",
+      "png_96": "png_96/view_walking_96.png"
+    },
+    {
+      "id": "view_crime",
+      "category": "Map Views",
+      "label": "Crime",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_crime.svg",
+      "png_24": "png_24/view_crime_24.png",
+      "png_48": "png_48/view_crime_48.png",
+      "png_96": "png_96/view_crime_96.png"
+    },
+    {
+      "id": "view_police",
+      "category": "Map Views",
+      "label": "Police",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_police.svg",
+      "png_24": "png_24/view_police_24.png",
+      "png_48": "png_48/view_police_48.png",
+      "png_96": "png_96/view_police_96.png"
+    },
+    {
+      "id": "view_fire",
+      "category": "Map Views",
+      "label": "Fire",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_fire.svg",
+      "png_24": "png_24/view_fire_24.png",
+      "png_48": "png_48/view_fire_48.png",
+      "png_96": "png_96/view_fire_96.png"
+    },
+    {
+      "id": "view_health",
+      "category": "Map Views",
+      "label": "Health",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_health.svg",
+      "png_24": "png_24/view_health_24.png",
+      "png_48": "png_48/view_health_48.png",
+      "png_96": "png_96/view_health_96.png"
+    },
+    {
+      "id": "view_parking",
+      "category": "Map Views",
+      "label": "Parking",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_parking.svg",
+      "png_24": "png_24/view_parking_24.png",
+      "png_48": "png_48/view_parking_48.png",
+      "png_96": "png_96/view_parking_96.png"
+    },
+    {
+      "id": "view_garbage",
+      "category": "Map Views",
+      "label": "Garbage",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_garbage.svg",
+      "png_24": "png_24/view_garbage_24.png",
+      "png_48": "png_48/view_garbage_48.png",
+      "png_96": "png_96/view_garbage_96.png"
+    },
+    {
+      "id": "view_water_pollution",
+      "category": "Map Views",
+      "label": "Water Pollution",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_water_pollution.svg",
+      "png_24": "png_24/view_water_pollution_24.png",
+      "png_48": "png_48/view_water_pollution_48.png",
+      "png_96": "png_96/view_water_pollution_96.png"
+    },
+    {
+      "id": "view_budget",
+      "category": "Map Views",
+      "label": "Budget View",
+      "source_script": "budget_panel.gd",
+      "svg": "svg/view_budget.svg",
+      "png_24": "png_24/view_budget_24.png",
+      "png_48": "png_48/view_budget_48.png",
+      "png_96": "png_96/view_budget_96.png"
+    },
+    {
+      "id": "view_density",
+      "category": "Map Views",
+      "label": "Density / Skyline",
+      "source_script": "info_view_bar.gd",
+      "svg": "svg/view_density.svg",
+      "png_24": "png_24/view_density_24.png",
+      "png_48": "png_48/view_density_48.png",
+      "png_96": "png_96/view_density_96.png"
+    },
+    {
+      "id": "road_straight",
+      "category": "Road & Build",
+      "label": "Straight Road",
+      "source_script": "road_options.gd",
+      "svg": "svg/road_straight.svg",
+      "png_24": "png_24/road_straight_24.png",
+      "png_48": "png_48/road_straight_48.png",
+      "png_96": "png_96/road_straight_96.png"
+    },
+    {
+      "id": "road_curve",
+      "category": "Road & Build",
+      "label": "Curved Road",
+      "source_script": "road_options.gd",
+      "svg": "svg/road_curve.svg",
+      "png_24": "png_24/road_curve_24.png",
+      "png_48": "png_48/road_curve_48.png",
+      "png_96": "png_96/road_curve_96.png"
+    },
+    {
+      "id": "road_freehand",
+      "category": "Road & Build",
+      "label": "Freehand / Bend",
+      "source_script": "road_options.gd",
+      "svg": "svg/road_freehand.svg",
+      "png_24": "png_24/road_freehand_24.png",
+      "png_48": "png_48/road_freehand_48.png",
+      "png_96": "png_96/road_freehand_96.png"
+    },
+    {
+      "id": "road_grid",
+      "category": "Road & Build",
+      "label": "Grid Streets",
+      "source_script": "zone_options.gd",
+      "svg": "svg/road_grid.svg",
+      "png_24": "png_24/road_grid_24.png",
+      "png_48": "png_48/road_grid_48.png",
+      "png_96": "png_96/road_grid_96.png"
+    },
+    {
+      "id": "one_way",
+      "category": "Road & Build",
+      "label": "One-Way",
+      "source_script": "road_options.gd",
+      "svg": "svg/one_way.svg",
+      "png_24": "png_24/one_way_24.png",
+      "png_48": "png_48/one_way_48.png",
+      "png_96": "png_96/one_way_96.png"
+    },
+    {
+      "id": "bridge",
+      "category": "Road & Build",
+      "label": "Bridge",
+      "source_script": "bridge_choice.gd",
+      "svg": "svg/bridge.svg",
+      "png_24": "png_24/bridge_24.png",
+      "png_48": "png_48/bridge_48.png",
+      "png_96": "png_96/bridge_96.png"
+    },
+    {
+      "id": "tunnel",
+      "category": "Road & Build",
+      "label": "Tunnel",
+      "source_script": "road_options.gd",
+      "svg": "svg/tunnel.svg",
+      "png_24": "png_24/tunnel_24.png",
+      "png_48": "png_48/tunnel_48.png",
+      "png_96": "png_96/tunnel_96.png"
+    },
+    {
+      "id": "reshape",
+      "category": "Road & Build",
+      "label": "Reshape Road",
+      "source_script": "road_actions.gd",
+      "svg": "svg/reshape.svg",
+      "png_24": "png_24/reshape_24.png",
+      "png_48": "png_48/reshape_48.png",
+      "png_96": "png_96/reshape_96.png"
+    },
+    {
+      "id": "footpath",
+      "category": "Road & Build",
+      "label": "Footpath",
+      "source_script": "road_actions.gd",
+      "svg": "svg/footpath.svg",
+      "png_24": "png_24/footpath_24.png",
+      "png_48": "png_48/footpath_48.png",
+      "png_96": "png_96/footpath_96.png"
+    },
+    {
+      "id": "walk_benches",
+      "category": "Road & Build",
+      "label": "Park Bench",
+      "source_script": "road_actions.gd",
+      "svg": "svg/walk_benches.svg",
+      "png_24": "png_24/walk_benches_24.png",
+      "png_48": "png_48/walk_benches_48.png",
+      "png_96": "png_96/walk_benches_96.png"
+    },
+    {
+      "id": "truck_ban",
+      "category": "Road & Build",
+      "label": "Truck Ban",
+      "source_script": "toolbar.gd",
+      "svg": "svg/truck_ban.svg",
+      "png_24": "png_24/truck_ban_24.png",
+      "png_48": "png_48/truck_ban_48.png",
+      "png_96": "png_96/truck_ban_96.png"
+    },
+    {
+      "id": "rail_ground",
+      "category": "Road & Build",
+      "label": "Ground Rail",
+      "source_script": "rail_options.gd",
+      "svg": "svg/rail_ground.svg",
+      "png_24": "png_24/rail_ground_24.png",
+      "png_48": "png_48/rail_ground_48.png",
+      "png_96": "png_96/rail_ground_96.png"
+    },
+    {
+      "id": "rail_raised",
+      "category": "Road & Build",
+      "label": "Raised Rail",
+      "source_script": "rail_options.gd",
+      "svg": "svg/rail_raised.svg",
+      "png_24": "png_24/rail_raised_24.png",
+      "png_48": "png_48/rail_raised_48.png",
+      "png_96": "png_96/rail_raised_96.png"
+    },
+    {
+      "id": "rail_underground",
+      "category": "Road & Build",
+      "label": "Underground Rail",
+      "source_script": "rail_options.gd",
+      "svg": "svg/rail_underground.svg",
+      "png_24": "png_24/rail_underground_24.png",
+      "png_48": "png_48/rail_underground_48.png",
+      "png_96": "png_96/rail_underground_96.png"
+    },
+    {
+      "id": "tree_brush",
+      "category": "Road & Build",
+      "label": "Forest Brush",
+      "source_script": "tree_options.gd",
+      "svg": "svg/tree_brush.svg",
+      "png_24": "png_24/tree_brush_24.png",
+      "png_48": "png_48/tree_brush_48.png",
+      "png_96": "png_96/tree_brush_96.png"
+    },
+    {
+      "id": "terrain_raise",
+      "category": "Road & Build",
+      "label": "Shape Terrain",
+      "source_script": "world_panel.gd",
+      "svg": "svg/terrain_raise.svg",
+      "png_24": "png_24/terrain_raise_24.png",
+      "png_48": "png_48/terrain_raise_48.png",
+      "png_96": "png_96/terrain_raise_96.png"
+    },
+    {
+      "id": "transit_bus",
+      "category": "Transit",
+      "label": "Bus",
+      "source_script": "transit.json",
+      "svg": "svg/transit_bus.svg",
+      "png_24": "png_24/transit_bus_24.png",
+      "png_48": "png_48/transit_bus_48.png",
+      "png_96": "png_96/transit_bus_96.png"
+    },
+    {
+      "id": "transit_tram",
+      "category": "Transit",
+      "label": "Tram",
+      "source_script": "transit.json",
+      "svg": "svg/transit_tram.svg",
+      "png_24": "png_24/transit_tram_24.png",
+      "png_48": "png_48/transit_tram_48.png",
+      "png_96": "png_96/transit_tram_96.png"
+    },
+    {
+      "id": "transit_metro",
+      "category": "Transit",
+      "label": "Metro",
+      "source_script": "transit.json",
+      "svg": "svg/transit_metro.svg",
+      "png_24": "png_24/transit_metro_24.png",
+      "png_48": "png_48/transit_metro_48.png",
+      "png_96": "png_96/transit_metro_96.png"
+    },
+    {
+      "id": "transit_train",
+      "category": "Transit",
+      "label": "Train",
+      "source_script": "transit.json",
+      "svg": "svg/transit_train.svg",
+      "png_24": "png_24/transit_train_24.png",
+      "png_48": "png_48/transit_train_48.png",
+      "png_96": "png_96/transit_train_96.png"
+    },
+    {
+      "id": "transit_ferry",
+      "category": "Transit",
+      "label": "Ferry",
+      "source_script": "transit.json",
+      "svg": "svg/transit_ferry.svg",
+      "png_24": "png_24/transit_ferry_24.png",
+      "png_48": "png_48/transit_ferry_48.png",
+      "png_96": "png_96/transit_ferry_96.png"
+    },
+    {
+      "id": "transit_airport",
+      "category": "Transit",
+      "label": "Airport",
+      "source_script": "toolbar.gd",
+      "svg": "svg/transit_airport.svg",
+      "png_24": "png_24/transit_airport_24.png",
+      "png_48": "png_48/transit_airport_48.png",
+      "png_96": "png_96/transit_airport_96.png"
+    },
+    {
+      "id": "res_food",
+      "category": "Resources",
+      "label": "Food / Crops",
+      "source_script": "specialisations.json",
+      "svg": "svg/res_food.svg",
+      "png_24": "png_24/res_food_24.png",
+      "png_48": "png_48/res_food_48.png",
+      "png_96": "png_96/res_food_96.png"
+    },
+    {
+      "id": "res_coal",
+      "category": "Resources",
+      "label": "Coal",
+      "source_script": "toolbar.gd",
+      "svg": "svg/res_coal.svg",
+      "png_24": "png_24/res_coal_24.png",
+      "png_48": "png_48/res_coal_48.png",
+      "png_96": "png_96/res_coal_96.png"
+    },
+    {
+      "id": "res_ore",
+      "category": "Resources",
+      "label": "Ore",
+      "source_script": "toolbar.gd",
+      "svg": "svg/res_ore.svg",
+      "png_24": "png_24/res_ore_24.png",
+      "png_48": "png_48/res_ore_48.png",
+      "png_96": "png_96/res_ore_96.png"
+    },
+    {
+      "id": "res_oil",
+      "category": "Resources",
+      "label": "Oil & Fuel",
+      "source_script": "toolbar.gd",
+      "svg": "svg/res_oil.svg",
+      "png_24": "png_24/res_oil_24.png",
+      "png_48": "png_48/res_oil_48.png",
+      "png_96": "png_96/res_oil_96.png"
+    },
+    {
+      "id": "res_steel",
+      "category": "Resources",
+      "label": "Steel",
+      "source_script": "toolbar.gd",
+      "svg": "svg/res_steel.svg",
+      "png_24": "png_24/res_steel_24.png",
+      "png_48": "png_48/res_steel_48.png",
+      "png_96": "png_96/res_steel_96.png"
+    },
+    {
+      "id": "res_plastics",
+      "category": "Resources",
+      "label": "Plastics",
+      "source_script": "toolbar.gd",
+      "svg": "svg/res_plastics.svg",
+      "png_24": "png_24/res_plastics_24.png",
+      "png_48": "png_48/res_plastics_48.png",
+      "png_96": "png_96/res_plastics_96.png"
+    },
+    {
+      "id": "res_goods",
+      "category": "Resources",
+      "label": "Goods / Trade",
+      "source_script": "world_panel.gd",
+      "svg": "svg/res_goods.svg",
+      "png_24": "png_24/res_goods_24.png",
+      "png_48": "png_48/res_goods_48.png",
+      "png_96": "png_96/res_goods_96.png"
+    },
+    {
+      "id": "res_electronics",
+      "category": "Resources",
+      "label": "Electronics",
+      "source_script": "toolbar.gd",
+      "svg": "svg/res_electronics.svg",
+      "png_24": "png_24/res_electronics_24.png",
+      "png_48": "png_48/res_electronics_48.png",
+      "png_96": "png_96/res_electronics_96.png"
+    },
+    {
+      "id": "notice_warning",
+      "category": "Notices",
+      "label": "Warning",
+      "source_script": "notices.gd",
+      "svg": "svg/notice_warning.svg",
+      "png_24": "png_24/notice_warning_24.png",
+      "png_48": "png_48/notice_warning_48.png",
+      "png_96": "png_96/notice_warning_96.png"
+    },
+    {
+      "id": "notice_debt",
+      "category": "Notices",
+      "label": "Cash Warning",
+      "source_script": "cash_warning.gd",
+      "svg": "svg/notice_debt.svg",
+      "png_24": "png_24/notice_debt_24.png",
+      "png_48": "png_48/notice_debt_48.png",
+      "png_96": "png_96/notice_debt_96.png"
+    },
+    {
+      "id": "notice_goal",
+      "category": "Notices",
+      "label": "Milestone / Goal",
+      "source_script": "notices.gd",
+      "svg": "svg/notice_goal.svg",
+      "png_24": "png_24/notice_goal_24.png",
+      "png_48": "png_48/notice_goal_48.png",
+      "png_96": "png_96/notice_goal_96.png"
+    },
+    {
+      "id": "notice_news",
+      "category": "Notices",
+      "label": "City News",
+      "source_script": "news_ticker.gd",
+      "svg": "svg/notice_news.svg",
+      "png_24": "png_24/notice_news_24.png",
+      "png_48": "png_48/notice_news_48.png",
+      "png_96": "png_96/notice_news_96.png"
+    },
+    {
+      "id": "notice_info",
+      "category": "Notices",
+      "label": "Info Notice",
+      "source_script": "notices.gd",
+      "svg": "svg/notice_info.svg",
+      "png_24": "png_24/notice_info_24.png",
+      "png_48": "png_48/notice_info_48.png",
+      "png_96": "png_96/notice_info_96.png"
+    },
+    {
+      "id": "undo",
+      "category": "Controls",
+      "label": "Undo",
+      "source_script": "undo_bar.gd",
+      "svg": "svg/undo.svg",
+      "png_24": "png_24/undo_24.png",
+      "png_48": "png_48/undo_48.png",
+      "png_96": "png_96/undo_96.png"
+    },
+    {
+      "id": "redo",
+      "category": "Controls",
+      "label": "Redo",
+      "source_script": "undo_bar.gd",
+      "svg": "svg/redo.svg",
+      "png_24": "png_24/redo_24.png",
+      "png_48": "png_48/redo_48.png",
+      "png_96": "png_96/redo_96.png"
+    },
+    {
+      "id": "plan_check",
+      "category": "Controls",
+      "label": "Build / Confirm",
+      "source_script": "plan_bar.gd",
+      "svg": "svg/plan_check.svg",
+      "png_24": "png_24/plan_check_24.png",
+      "png_48": "png_48/plan_check_48.png",
+      "png_96": "png_96/plan_check_96.png"
+    },
+    {
+      "id": "back",
+      "category": "Controls",
+      "label": "Back",
+      "source_script": "main_menu.gd",
+      "svg": "svg/back.svg",
+      "png_24": "png_24/back_24.png",
+      "png_48": "png_48/back_48.png",
+      "png_96": "png_96/back_96.png"
+    },
+    {
+      "id": "close",
+      "category": "Controls",
+      "label": "Close",
+      "source_script": "ui_theme.gd",
+      "svg": "svg/close.svg",
+      "png_24": "png_24/close_24.png",
+      "png_48": "png_48/close_48.png",
+      "png_96": "png_96/close_96.png"
+    },
+    {
+      "id": "search",
+      "category": "Controls",
+      "label": "Search / Find",
+      "source_script": "notices.gd",
+      "svg": "svg/search.svg",
+      "png_24": "png_24/search_24.png",
+      "png_48": "png_48/search_48.png",
+      "png_96": "png_96/search_96.png"
+    },
+    {
+      "id": "follow_camera",
+      "category": "Controls",
+      "label": "Follow Target",
+      "source_script": "person_panel.gd",
+      "svg": "svg/follow_camera.svg",
+      "png_24": "png_24/follow_camera_24.png",
+      "png_48": "png_48/follow_camera_48.png",
+      "png_96": "png_96/follow_camera_96.png"
+    },
+    {
+      "id": "theme_day",
+      "category": "Controls",
+      "label": "Day / Light",
+      "source_script": "theme_panel.gd",
+      "svg": "svg/theme_day.svg",
+      "png_24": "png_24/theme_day_24.png",
+      "png_48": "png_48/theme_day_48.png",
+      "png_96": "png_96/theme_day_96.png"
+    },
+    {
+      "id": "theme_night",
+      "category": "Controls",
+      "label": "Night / Dark",
+      "source_script": "theme_panel.gd",
+      "svg": "svg/theme_night.svg",
+      "png_24": "png_24/theme_night_24.png",
+      "png_48": "png_48/theme_night_48.png",
+      "png_96": "png_96/theme_night_96.png"
+    }
+  ]
+}

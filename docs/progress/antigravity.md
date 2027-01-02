@@ -46,3 +46,20 @@ Job 23: City achievements and rewards that unlock nothing but are recorded and s
 - What is pushed: this run's commit.
 - Half done: none (Job 23 fully connected, checked, and ready).
 - Exact next step: Push branch `ag2/achievements` and open draft pull request to `claude/final`.
+# Antigravity progress note
+
+## Current Job
+Job A1: Gemini's icon set (Results 2 / ICON_SET) into the game.
+
+## Status
+- Files connected:
+  - `assets/icons/icon_set/`: 100 icons with `ICON_SET_MANIFEST.json`, `ICON_SET_SHEET_DARK.png`, `ICON_SET_SHEET_LIGHT.png`, `png_24/`, `png_48/`, `png_96/`, and `svg/` (400 asset files).
+  - `assets/CREDITS.md`: added CC0 1.0 license credit for the icon set.
+  - `ui/icon_set.gd`: added `IconSet` resolution manager with manifest loading, alias resolution, high-DPI tier selection (24px, 48px, 96px, SVG), and texture caching.
+  - `ui/tool_icon.gd`: integrated `IconSet.get_texture()` into `ToolIcon._draw()` with fallback to procedural drawing.
+  - `tests/test_icon_set.gd`: added unit/integration tests for manifest loading, 100 icon counts, aliases, tier resolution, and ToolIcon instantiation.
+  - `docs/captures/icons/ICON_SET_SHEET_DARK.png`: visual showcase sheet of all 100 icons.
+  - `docs/TESTED.md`: added test report line.
+- What is pushed: this run's commit.
+- Half done: none (Job A1 fully connected, checked, and ready).
+- Exact next step: Push branch `ag2/icon-set` and open draft pull request to `claude/final`.

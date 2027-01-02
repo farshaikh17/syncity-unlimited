@@ -41,6 +41,11 @@ func _draw() -> void:
 		return
 	if follows_text:
 		tint = UiTheme.TEXT
+	var icon_tex: Texture2D = IconSet.get_texture(icon_id, minf(size.x, size.y))
+	if icon_tex != null:
+		var scaled: Vector2 = icon_tex.get_size() * minf(size.x / icon_tex.get_width(), size.y / icon_tex.get_height())
+		draw_texture_rect(icon_tex, Rect2((size - scaled) * 0.5, scaled), false, tint)
+		return
 	var s: float = minf(size.x, size.y) / 24.0
 	draw_set_transform((size - Vector2(24.0, 24.0) * s) * 0.5, 0.0, Vector2(s, s))
 	match icon_id:
