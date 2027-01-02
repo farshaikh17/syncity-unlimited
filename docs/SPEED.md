@@ -77,3 +77,19 @@ and season checks on day 23, the tax sum on day 22. Result in one quiet run: day
 longest-share check (45 ms) passed in one run and failed with 46.4 ms in another. The whole-day check (90 ms) is **still not met**:
 121 to 135 ms in the test on this noisy machine (it was 170 before), and days 17 to 19 (land value rows) are now as heavy as day 30.
 Next: spread the land-value rows of days 17 to 19 over more days; cheapen `LivingFarms.settle_harvest`; find the first-month `road_wear` one-off.
+
+## Job 2: cap on detailed building models (measured 2 January, same city, Medium, settled)
+`data/owner_buildings.json` `catalogue.max_detail_models` 200 -> 140 (data only; the code already trims to this number):
+
+| Zoom | Draw calls 200 (before) | Draw calls 140 (after) | Triangles before | Triangles after |
+|---|---:|---:|---:|---:|
+| 1 (50 m) | 167 | 153 | 269,954 | 216,209 |
+| 2 (95 m) | 696 | 600 | 420,056 | 371,041 |
+| 3 (180 m) | 1,075 | 889 | 577,404 | 578,433 |
+| 4 (340 m) | 1,083 | 842 | 570,383 | 563,158 |
+| 5 (640 m) | 482 | 476 | 427,885 | 394,109 |
+| 6 (1200 m) | 494 | 494 | 469,799 | 430,962 |
+
+All six steps are then within the 1,000-draw / 700,000-triangle budget. Video memory at the end of the run (compression off): 1,937 MB before, 1,152 MB after.
+The price: at most 140 buildings show their full detailed model at once; the rest of the ones in range use the middle or far copy sooner.
+**Not judged by eye**: no before and after picture was made (a software-rendered picture takes too long today). Safar should look at the city from about 180 m once.
