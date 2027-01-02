@@ -164,6 +164,8 @@ jobs:
         run: |
           set -o pipefail
           grep -rlZ "^compress/mode=2" assets --include=*.import | xargs -0 -r sed -i -e 's/^compress\/mode=2/compress\/mode=0/' -e 's/^compress\/high_quality=true/compress\/high_quality=false/'
+          # The settings changed since the last read (they were put back for the commit): read again, or the textures are missing.
+          ~/.local/bin/godot --headless --path . --import --quit || true
           ~/.local/bin/godot --headless --path . --quit
           : > /tmp/test.log
           failed=0
