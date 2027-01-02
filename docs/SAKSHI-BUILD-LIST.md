@@ -10,13 +10,15 @@ Read this file from `main` at the start of every run. Do the jobs in order, as m
 
 ## Jobs
 
-**Done, in `claude/final` or being joined into it; do not redo:** jobs 0 (region), 8 (buildings rising in stages), 4 and 5, and save, load and remembered settings. **City Hall is this chat's first job** (see job 9).
+**Done, in `claude/final` or being joined into it; do not redo:** jobs 0 (region), 8 (buildings rising in stages), 4 and 5, and save, load and remembered settings. City Hall and the map views belong to the screens chat (below).
 
 **Speed (job 10) belongs to the one-off speed chat** (branches `claude/speed-*`, progress in `docs/progress/speed.md`, limits in `docs/SPEED.md`). Only if `speed.md` shows no commit for 3 hours with work left, continue it.
 
 **A third one-off chat, the looks chat** (branches `claude/looks-*`, progress in `docs/progress/looks.md`), owns plain blocks and repeated buildings on the map, spacing in every menu, and a Custom graphics page in Settings. This schedule chat does not do those.
 
-**This chat's order: City Hall first, then the rest of 6, then 7, then 9, then 11, 12, 13.** Job 9 is open now: the guide says "Corrected 2 January". Never start several background file loads at once: Godot 4.8 can freeze for good.
+**A fourth one-off chat, the screens chat** (branches `claude/screens-*`, progress in `docs/progress/screens.md`), owns every old screen's wheel look: City Hall, settings except the Graphics page, graphs, map views, new city, advisers, trade, guide, save and load, and any other old window. It can use Gemini's files in Drive, Results 2 / GAME_CODE / WHEEL SCREENS. Only if `screens.md` shows no commit for 3 hours with work left, continue it.
+
+**This chat's order: the rest of 6, then 7, then 11, 12, 13.** Never start several background file loads at once: Godot 4.8 can freeze for good.
 
 **Jobs 1 to 3 (money, utilities, responders) are DONE and in `claude/final`.** Do not build or merge them again. Start your next branch from the newest `claude/final`.
 
@@ -26,7 +28,7 @@ Read this file from `main` at the start of every run. Do the jobs in order, as m
 6. Hidden and half-built items in `docs/HIDDEN-AND-LATER.md` (`claude/build-deadbuttons` is started). **Leave out trade, policies, farming seasons and building ageing: they are ChatGPT's.** Add nothing more to `claude/build-trade` (Neighbours page prices and deals); it overlaps ChatGPT's trade job.
 7. **First-hour leftovers** (the first-hour chat was a one-off; `docs/FIRST-HOUR.md` on `claude/final` says these were not really checked): T5 random input, T9 keyboard, mouse and camera, T10 sound, T3 stalls, the PLAYTEST-1 faults, and telling the player how to join the highway (drag the road onto its edge; the placing preview counts the highway as a road for power and water, `game/tool_controller.gd` `_touches_network`). Build and fix, with one test each. No general test rounds.
 8. **DONE:** big buildings rise in stages.
-9. **The map views in the wheel look** (`docs/UI-PREMIUM.md`, open now). **Before the map views, and before any other job: City Hall in the wheel look** (the big push chat finished without it). No text may touch or nearly touch the edge of its box or circle, also with the longest names at 1366x768.
+9. **The map views and City Hall: the screens chat's, not yours** (see the top of this page).
 
 ## The week (to 9 January): never stop
 **Faults from Safar's play test and laptop speed test go here, and come before everything below (none yet).**
