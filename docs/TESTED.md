@@ -71,3 +71,5 @@ All pass on 1 January.
 
 ## After a test
 Add or change one line here: what, how, date, result. Move it out of "Never tried".
+
+- 2 January 2027: malformed simulation definition regression (extensions, events, missions, specialties) and existing feature suites, Godot 4.8 asset-light import then seven headless suites: 296/296 assertions passed. Actual UI interaction not seen; full asset import and CI not yet complete.
