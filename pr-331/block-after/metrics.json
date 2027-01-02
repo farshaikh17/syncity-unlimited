@@ -1,0 +1,56 @@
+{
+  "block_theme": "european",
+  "buildings": 10,
+  "gpu": "llvmpipe (LLVM 22.1.2, 256 bits)",
+  "jobs": 41,
+  "pop": 160,
+  "problem_icons": 1,
+  "quality": 1,
+  "shots": {
+    "block_apartment_front": {
+      "asphalt_avg_luma": 107.148823334438,
+      "draw_calls": 106,
+      "grass_avg_rgb": [
+        91,
+        106,
+        86
+      ],
+      "luma_p5": 54,
+      "luma_p99": 239,
+      "renderer_texture_memory_bytes": 53780480,
+      "triangles": 173523,
+      "white_pct": 0.0
+    },
+    "block_apartment_roof": {
+      "asphalt_avg_luma": 76.138017565872,
+      "draw_calls": 154,
+      "grass_avg_rgb": [
+        111,
+        128,
+        69
+      ],
+      "luma_p5": 55,
+      "luma_p99": 233,
+      "renderer_texture_memory_bytes": 53780480,
+      "triangles": 221652,
+      "white_pct": 0.0
+    },
+    "block_normal": {
+      "asphalt_avg_luma": 68.7361111111111,
+      "draw_calls": 150,
+      "grass_avg_rgb": [
+        106,
+        124,
+        66
+      ],
+      "luma_p5": 87,
+      "luma_p99": 222,
+      "renderer_texture_memory_bytes": 53780480,
+      "triangles": 203139,
+      "white_pct": 0.0
+    }
+  },
+  "showcase_art": true,
+  "showcase_maps": true,
+  "task_id": "ci/block-after"
+}

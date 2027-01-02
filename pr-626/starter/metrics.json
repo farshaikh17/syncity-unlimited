@@ -1,0 +1,42 @@
+{
+  "block_theme": "",
+  "buildings": 0,
+  "gpu": "llvmpipe (LLVM 22.1.2, 256 bits)",
+  "jobs": 0,
+  "pop": 0,
+  "problem_icons": 0,
+  "quality": 1,
+  "shots": {
+    "starter_highway": {
+      "asphalt_avg_luma": 104.071981424149,
+      "draw_calls": 92,
+      "grass_avg_rgb": [
+        110,
+        146,
+        67
+      ],
+      "luma_p5": 76,
+      "luma_p99": 201,
+      "renderer_texture_memory_bytes": 424778240,
+      "triangles": 176036,
+      "white_pct": 0.0
+    },
+    "starter_overview": {
+      "asphalt_avg_luma": 104.203389830508,
+      "draw_calls": 177,
+      "grass_avg_rgb": [
+        107,
+        138,
+        61
+      ],
+      "luma_p5": 96,
+      "luma_p99": 195,
+      "renderer_texture_memory_bytes": 424778240,
+      "triangles": 260534,
+      "white_pct": 0.0729166666666667
+    }
+  },
+  "showcase_art": false,
+  "showcase_maps": false,
+  "task_id": "ci/starter"
+}

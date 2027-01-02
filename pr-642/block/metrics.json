@@ -1,0 +1,168 @@
+{
+  "block_theme": "european",
+  "buildings": 10,
+  "gpu": "llvmpipe (LLVM 22.1.2, 256 bits)",
+  "jobs": 41,
+  "pop": 160,
+  "problem_icons": 1,
+  "quality": 1,
+  "shots": {
+    "block_apartment_front": {
+      "asphalt_avg_luma": 54.5469819539515,
+      "draw_calls": 184,
+      "grass_avg_rgb": [
+        7,
+        56,
+        14
+      ],
+      "luma_p5": 17,
+      "luma_p99": 103,
+      "renderer_texture_memory_bytes": 424233216,
+      "triangles": 208819,
+      "white_pct": 0.0
+    },
+    "block_apartment_roof": {
+      "asphalt_avg_luma": 98.775,
+      "draw_calls": 214,
+      "grass_avg_rgb": [
+        96,
+        134,
+        60
+      ],
+      "luma_p5": 51,
+      "luma_p99": 235,
+      "renderer_texture_memory_bytes": 424233216,
+      "triangles": 246393,
+      "white_pct": 0.0
+    },
+    "block_close": {
+      "asphalt_avg_luma": 74.2328319162851,
+      "draw_calls": 224,
+      "grass_avg_rgb": [
+        96,
+        135,
+        57
+      ],
+      "luma_p5": 44,
+      "luma_p99": 236,
+      "renderer_texture_memory_bytes": 424233216,
+      "triangles": 265547,
+      "white_pct": 0.0
+    },
+    "block_evening": {
+      "asphalt_avg_luma": 53.0,
+      "draw_calls": 215,
+      "grass_avg_rgb": [
+        53,
+        64,
+        3
+      ],
+      "luma_p5": 14,
+      "luma_p99": 220,
+      "renderer_texture_memory_bytes": 424233216,
+      "triangles": 226019,
+      "white_pct": 0.0
+    },
+    "block_far": {
+      "asphalt_avg_luma": 106.883720930233,
+      "draw_calls": 197,
+      "grass_avg_rgb": [
+        112,
+        149,
+        81
+      ],
+      "luma_p5": 85,
+      "luma_p99": 206,
+      "renderer_texture_memory_bytes": 424233216,
+      "triangles": 164185,
+      "white_pct": 0.0
+    },
+    "block_house_detail": {
+      "asphalt_avg_luma": 106.131221719457,
+      "draw_calls": 230,
+      "grass_avg_rgb": [
+        87,
+        127,
+        41
+      ],
+      "luma_p5": 21,
+      "luma_p99": 247,
+      "renderer_texture_memory_bytes": 424233216,
+      "triangles": 264708,
+      "white_pct": 0.00173611111111111
+    },
+    "block_night": {
+      "asphalt_avg_luma": 73.6755162241888,
+      "draw_calls": 218,
+      "grass_avg_rgb": [
+        32,
+        62,
+        5
+      ],
+      "luma_p5": 0,
+      "luma_p99": 94,
+      "renderer_texture_memory_bytes": 424287488,
+      "triangles": 226009,
+      "white_pct": 0.0
+    },
+    "block_normal": {
+      "asphalt_avg_luma": 92.8471760797342,
+      "draw_calls": 209,
+      "grass_avg_rgb": [
+        101,
+        141,
+        74
+      ],
+      "luma_p5": 91,
+      "luma_p99": 235,
+      "renderer_texture_memory_bytes": 424233216,
+      "triangles": 198089,
+      "white_pct": 0.0
+    },
+    "block_reverse": {
+      "asphalt_avg_luma": 70.6206395348837,
+      "draw_calls": 200,
+      "grass_avg_rgb": [
+        101,
+        135,
+        56
+      ],
+      "luma_p5": 28,
+      "luma_p99": 236,
+      "renderer_texture_memory_bytes": 424233216,
+      "triangles": 210483,
+      "white_pct": 0.0
+    },
+    "block_shop_detail": {
+      "asphalt_avg_luma": 93.5609436435124,
+      "draw_calls": 201,
+      "grass_avg_rgb": [
+        48,
+        92,
+        36
+      ],
+      "luma_p5": 21,
+      "luma_p99": 239,
+      "renderer_texture_memory_bytes": 424233216,
+      "triangles": 235293,
+      "white_pct": 0.0
+    },
+    "block_street_level": {
+      "asphalt_avg_luma": 103.192626728111,
+      "draw_calls": 230,
+      "grass_avg_rgb": [
+        58,
+        100,
+        42
+      ],
+      "luma_p5": 15,
+      "luma_p99": 244,
+      "renderer_texture_memory_bytes": 424233216,
+      "triangles": 265380,
+      "white_pct": 0.0
+    }
+  },
+  "showcase_art": false,
+  "showcase_maps": false,
+  "task_id": "ci/block"
+}

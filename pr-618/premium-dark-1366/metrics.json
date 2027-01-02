@@ -1,0 +1,56 @@
+{
+  "block_theme": "",
+  "buildings": 206,
+  "gpu": "llvmpipe (LLVM 22.1.2, 256 bits)",
+  "jobs": 3091,
+  "pop": 2051,
+  "problem_icons": 35,
+  "quality": 1,
+  "shots": {
+    "premium_main_menu": {
+      "asphalt_avg_luma": 109.074826560951,
+      "draw_calls": 367,
+      "grass_avg_rgb": [
+        115,
+        153,
+        93
+      ],
+      "luma_p5": 94,
+      "luma_p99": 243,
+      "renderer_texture_memory_bytes": 48163072,
+      "triangles": 268776,
+      "white_pct": 0.0548245614035088
+    },
+    "premium_playing": {
+      "asphalt_avg_luma": 99.5807692307692,
+      "draw_calls": 367,
+      "grass_avg_rgb": [
+        103,
+        137,
+        85
+      ],
+      "luma_p5": 0,
+      "luma_p99": 214,
+      "renderer_texture_memory_bytes": 48556288,
+      "triangles": 268836,
+      "white_pct": 0.0167519493177388
+    },
+    "premium_popup": {
+      "asphalt_avg_luma": 99.6239495798319,
+      "draw_calls": 367,
+      "grass_avg_rgb": [
+        103,
+        137,
+        85
+      ],
+      "luma_p5": 0,
+      "luma_p99": 213,
+      "renderer_texture_memory_bytes": 48556288,
+      "triangles": 268686,
+      "white_pct": 0.0167519493177388
+    }
+  },
+  "showcase_art": false,
+  "showcase_maps": false,
+  "task_id": "ci/premium-dark-1366"
+}
