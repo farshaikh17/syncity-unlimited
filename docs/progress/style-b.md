@@ -66,3 +66,5 @@ Job 7/Later triage: L8 already implemented and tested in existing DemandPanel co
 Job 7 Later: L10 zoning preview already shows actual cost and red-state affordability through _preview_ok; road part excluded. L12 changed three imported player-facing rubbish terms to garbage; checked known data, guide/advisers/map/notice texts, retained internal rubbish IDs for compatibility. Mine-tab layout deferred to wheel owner. Next L27: 50-year sample-city unattended test (dedicated workflow, no local import). (tests not run; CI pending).
 
 Job 7 L27: added dedicated GitHub workflow (not part of ordinary CI) to advance the three shipped residential/medium/large sample snapshots for 600 months each, record annual population/funds/buildings and any bankruptcy/empty city, fail on missing sample, incorrect month advancement or SCRIPT ERROR. No local import, no result yet. Next check this workflow result in a later run; continue later assigned logic while running. (tests not run; CI pending).
+
+Job 4 #27: waterfront undo restores previous upkeep and emits refresh; deterministic command history test covers undo/redo. Next #28 bulldoze restoration. (tests not run; CI pending).

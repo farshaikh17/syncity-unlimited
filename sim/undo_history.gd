@@ -80,6 +80,7 @@ func _on_about_to_run(cmd: Dictionary) -> void:
 		_before["sanctuary"] = _world.sanctuary_layer.to_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.WATERFRONT:
 		_before["waterfront"] = _world.waterfront.layer.raw_bytes().duplicate()
+		_before["waterfront_upkeep"] = _world.waterfront.upkeep_per_month
 	if int(cmd["type"]) == CommandBus.CommandType.PLANT_TREES:
 		_before["forest"] = _world.wide.forest.raw_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.ZONE_AREA:
@@ -164,6 +165,7 @@ func _on_dispatched(cmd: Dictionary) -> void:
 		entry["sanctuary"] = b["sanctuary"]
 	if b.has("waterfront"):
 		entry["waterfront"] = b["waterfront"]
+		entry["waterfront_upkeep"] = b["waterfront_upkeep"]
 	if not forest_changes.is_empty():
 		entry["forest"] = forest_changes
 		entry["forest_rect"] = forest_rect
@@ -491,6 +493,8 @@ func undo() -> String:
 		_world.sanctuary_layer.from_bytes(entry["sanctuary"])
 	if entry.has("waterfront"):
 		_world.waterfront.layer.from_bytes(entry["waterfront"] as PackedByteArray)
+		_world.waterfront.upkeep_per_month = int(entry["waterfront_upkeep"])
+		_world.services_changed.emit()
 	if entry.has("forest"):
 		var fc: Dictionary = entry["forest"] as Dictionary
 		for idx_v: Variant in fc.keys():

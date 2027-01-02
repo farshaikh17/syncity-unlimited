@@ -81,3 +81,29 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(w2.road_graph.get_road_type(Vector2i(20, 10)) == "avenue", "A new avenue crosses the street")
 	u2.undo()
 	assert_fn.call(w2.road_graph.get_road_type(Vector2i(20, 10)) == "street" and not w2.road_graph.road_tiles.has(Vector2i(20, 6)), "Undo keeps the old street at the crossing and removes the new tiles")
+
+
+	# Waterfront undo restores the whole waterfront state, not just its tiles.
+	# Exercise the real command history signals with a deterministic placement handler.
+	var shore := SimWorld.new(21, 16, 16)
+	shore.waterfront.layer.set_value(1, 1, WaterfrontSystem.BEACH)
+	shore.waterfront.upkeep_per_month = 2
+	shore.command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
+		var tile: Vector2i = payload["tile"]
+		var kind: int = int(payload["kind"])
+		shore.waterfront.layer.set_value(tile.x, tile.y, kind)
+		shore.waterfront.upkeep_per_month += int(WaterfrontSystem.UPKEEP[kind])
+		shore.funds -= int(WaterfrontSystem.COST[kind])
+		shore.services_changed.emit()
+		return true)
+	var refreshes: Array[int] = []
+	shore.services_changed.connect(func() -> void: refreshes.append(1))
+	var shore_funds: int = shore.funds
+	assert_fn.call(shore.command_bus.place_waterfront(Vector2i(2, 2), WaterfrontSystem.PIER), "Waterfront placement enters history")
+	var before_undo_refresh: int = refreshes.size()
+	shore.undo_history.undo()
+	assert_fn.call(shore.waterfront.kind_at(Vector2i(2, 2)) == WaterfrontSystem.NONE and shore.waterfront.kind_at(Vector2i(1, 1)) == WaterfrontSystem.BEACH, "Undo restores only the new waterfront tile")
+	assert_fn.call(shore.waterfront.upkeep_per_month == 2 and shore.funds == shore_funds, "Undo restores waterfront upkeep and funds")
+	assert_fn.call(refreshes.size() > before_undo_refresh, "Undo notifies waterfront visual listeners")
+	shore.undo_history.redo()
+	assert_fn.call(shore.waterfront.upkeep_per_month == 72, "Redo restores pier upkeep once")
