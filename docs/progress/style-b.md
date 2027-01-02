@@ -123,3 +123,6 @@ CI fix 1: pathless embedded textures now use the same identity key for far-colou
 
 
 CI fix 2: restored a compatibility wrapper for the former commuter settlement entry point. The region regression and older integrations can now settle through the same guarded public implementation without duplicating commuter accounting. Tests: not run locally; GitHub CI will verify. Next exact fix: correct the late-fire regression setup so unlimited-money mode does not suppress the bill it is asserting.
+
+
+CI fix 3: the late-rescue billing regression now disables the town helper's placement cheat before asserting a repair bill. The production rule that unlimited money pays zero remains covered by its existing test. Tests: not run locally; GitHub CI will verify. Next: inspect the rerun CI result; if clean, continue T4 model-file verification and leave speed-owned threshold failures untouched.
