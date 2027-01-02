@@ -57,6 +57,7 @@ var settings: GameSettings = GameSettings.new()
 var _applied_settings: Dictionary = {}
 var guide: GuidePanel
 var notices: Notices
+var wheel: WheelMenu
 var tool_hint: ToolHint
 var sfx: Sfx
 var sound_bank: SoundBank
@@ -1089,6 +1090,9 @@ func _back_from_city() -> bool:
 		if not _taking_photo:
 			set_ui_hidden(false)
 		return true
+	if wheel != null and wheel.is_open():
+		wheel.back()
+		return true
 	if windows.close_open():
 		return true
 	if cheat_panel != null and not cheat_panel.active_deposit_brush().is_empty():
@@ -1257,6 +1261,7 @@ func bind_world(p_world: SimWorld) -> void:
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller, utility_view)
 	toolbar.set_dock_right(settings.build_dock_right)
+	_setup_wheel()
 	top_bar.setup(sim_world)
 	budget_panel.setup(sim_world)
 	if transit_panel == null:
@@ -1334,6 +1339,31 @@ func bind_world(p_world: SimWorld) -> void:
 		lane_panel.get_window_control().visibility_changed.connect(_update_guide_visibility)
 	_update_guide_visibility()
 	main_menu.close()
+
+
+## The wheel is the build menu. Starting the game with "-- --old-menu" brings back the side rail.
+func _setup_wheel() -> void:
+	if OS.get_cmdline_user_args().has("--old-menu"):
+		return
+	if wheel == null:
+		wheel = WheelMenu.new()
+		wheel.name = "WheelMenu"
+		add_child(wheel)
+		wheel.clicked.connect(func() -> void: toolbar.clicked.emit())
+		toolbar.visibility_changed.connect(func() -> void:
+			wheel.visible = toolbar.visible
+			if not wheel.visible:
+				wheel.close())
+	toolbar.set_wheel_mode(true)
+	if not windows.changed.is_connected(_on_window_for_wheel):
+		windows.changed.connect(_on_window_for_wheel)
+	wheel.setup(toolbar, tool_controller)
+	wheel.visible = toolbar.visible
+
+
+func _on_window_for_wheel(window: Control) -> void:
+	if wheel != null:
+		wheel.set_blocked(window != null)
 
 
 func _update_guide_visibility() -> void:

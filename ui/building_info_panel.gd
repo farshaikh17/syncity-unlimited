@@ -423,10 +423,6 @@ func _build_ui() -> void:
 	_panel.visible = false
 	var metrics: Dictionary = UiTheme.metrics_for_window()
 	_width = float(metrics["drawer_width"]) + 60.0
-	var surface: StyleBoxFlat = UiTheme.window_box(int(metrics["padding"]))
-	surface.set_content_margin_all(float(metrics["padding"]))
-	_panel.add_theme_stylebox_override("panel", surface)
-	UiTheme.apply_frost(_panel, UiTheme.RADIUS_PANEL, true)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = -float(metrics["outer"])
@@ -439,12 +435,32 @@ func _build_ui() -> void:
 	var header: HBoxContainer = HBoxContainer.new()
 	_header = header
 	vbox.add_child(header)
-	_title_label = UiTheme.label("", int(metrics["panel_title"]))
+	_title_label = UiTheme.label("", int(metrics["panel_title"]) + 4)
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title_label.uppercase = true
+	_title_label.add_theme_font_override("font", WheelStyle.title_font())
+	var band: PanelContainer = PanelContainer.new()
+	band.name = "TitleBand"
+	vbox.add_child(band)
+	vbox.remove_child(header)
+	band.add_child(header)
 	header.add_child(_title_label)
-	header.add_child(UiTheme.close_button(_hide))
-	vbox.add_child(HSeparator.new())
+	var close_button: Button = UiTheme.close_button(_hide)
+	header.add_child(close_button)
+	var paint: Callable = func() -> void:
+		var surface: StyleBoxFlat = WheelStyle.box(WheelStyle.ground(), 8, float(metrics["padding"]), true)
+		surface.shadow_color = Color(0, 0, 0, 0.35)
+		surface.shadow_size = 14
+		_panel.add_theme_stylebox_override("panel", surface)
+		var strip: StyleBoxFlat = WheelStyle.box(WheelStyle.accent(), 6, 6.0)
+		strip.content_margin_left = 12.0
+		strip.corner_radius_top_right = WheelStyle.CORNER_BIG - 6
+		band.add_theme_stylebox_override("panel", strip)
+		_title_label.add_theme_color_override("font_color", WheelStyle.on_accent())
+		(close_button.get_child(0) as ToolIcon).set_tint(WheelStyle.on_accent())
+	paint.call()
+	UiTheme.add_listener(paint)
 	# Keep the main diagnosis above the scrolling facts, even on a laptop.
 	_growth_box = VBoxContainer.new()
 	_growth_box.add_theme_constant_override("separation", UiTheme.SPACE_5)
