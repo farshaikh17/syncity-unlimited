@@ -36,6 +36,16 @@ static func run(check: Callable) -> void:
 	check.call(float(near["free_minutes"]) <= float(near["minutes"]) + 0.01, "Response: empty roads are never slower")
 	var r2: Dictionary = (ResponseReport.describe(w2)["rows"] as Array)[1] as Dictionary
 	check.call(int(r2["stations"]) == 1 and float(r2["average_minutes"]) > 0.0, "Response: the report gives the average wait")
+	# Stations at the same road door are not active until construction finishes.
+	var station: Dictionary = w2.services.service_buildings[int(near["station"])] as Dictionary
+	var original_category: String = str(station["category"])
+	for category: String in ["fire", "police", "health"]:
+		station["category"] = category
+		station["unfinished"] = true
+		check.call(ResponseReport.stations_of(w2, category).all(func(row: Dictionary) -> bool: return int(row["id"]) != int(near["station"])), "Unfinished %s station is not counted as a responder" % category)
+		station.erase("unfinished")
+		check.call(ResponseReport.stations_of(w2, category).any(func(row: Dictionary) -> bool: return int(row["id"]) == int(near["station"])), "Operational %s station is counted as a responder" % category)
+	station["category"] = original_category
 	# A late engine still saves the building, but the city pays.
 	w2.fires.ignite(w2, home2)
 	var size: Vector2i = (w2.buildings[home2] as Dictionary)["size"] as Vector2i

@@ -39,7 +39,7 @@ func break_building(world: SimWorld, tile: Vector2i, days: int, share: float) ->
 		def = world.services.get_def(str(b["def_id"]))
 		if str(b["category"]) in ["park", "landmark"]:
 			return false
-	if b.is_empty() or bool(b.get("broken", false)):
+	if b.is_empty() or bool(b.get("broken", false)) or b.has("unfinished"):
 		return false
 	b["broken"] = true
 	jobs.append({"what": "utility" if uid >= 0 else "service", "tile": b["origin"], "id": uid if uid >= 0 else sid, "type": str(b["def_id"]), "cost": roundi(float(int(def.get("cost", 0))) * share), "days": days})

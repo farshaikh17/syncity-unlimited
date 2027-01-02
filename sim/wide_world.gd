@@ -216,7 +216,6 @@ func step_day(world: SimWorld) -> void:
 func step_month(world: SimWorld) -> void:
 	districts.apply_policies(world)
 	disasters.step_month(world)
-	_settle_commuters(world)
 	region_bonus = region_bonus # set by the game when it opens the city
 	if not scenario.active_id.is_empty():
 		scenario.step_month(world)
@@ -224,12 +223,13 @@ func step_month(world: SimWorld) -> void:
 	season_warning = world.utilities.season_demand_warning(world)
 
 
-func _settle_commuters(world: SimWorld) -> void:
+## Calculate the commuter net once per budget month; BudgetSystem applies the cash movement.
+func settle_commuters(world: SimWorld) -> int:
 	last_commute_net = 0
 	if world.neighbours.connected.is_empty():
 		commute_out = 0
 		commute_in = 0
-		return
+		return 0
 	var unemployed: float = maxf(0.0, float(world.traffic.unemployed_workers))
 	var out_paid: int = mini(commute_out * COMMUTE_UNIT, int(unemployed))
 	if neighbour_openings >= 0:
@@ -240,7 +240,7 @@ func _settle_commuters(world: SimWorld) -> void:
 	if neighbour_seekers >= 0:
 		in_paid = mini(in_paid, neighbour_seekers)
 	last_commute_net = (out_paid + in_paid) * COMMUTE_PAY / 4 - (commute_out + commute_in) * 25
-	world.funds += last_commute_net
+	return last_commute_net
 
 
 ## Plain sentences about who trades with whom this month, for the Region tab: what comes in, what goes out, and with which cities.

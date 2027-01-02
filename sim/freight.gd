@@ -262,6 +262,8 @@ static func _city_trade_anchors(world: SimWorld) -> Array[Vector2i]:
 	# Prefer trade depots, freight stations, seaports, then industrial or commercial road tiles.
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
+		if s.has("unfinished") or s.has("broken"):
+			continue
 		if PORTS.has(str(s.get("def_id", ""))):
 			var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
 			if at.x >= 0 and not out.has(at):
@@ -297,8 +299,12 @@ static func road_share(world: SimWorld) -> float:
 			return 0.5
 	if not world.transit.external_rails.is_empty():
 		return 0.5
-	if world.services.count_built("freight_station") > 0 or world.services.count_built("b16_rail_l3_grand_station") > 0:
-		return 0.7
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if s.has("unfinished") or s.has("broken"):
+			continue
+		if str(s.get("def_id", "")) in ["freight_station", "b16_rail_l3_grand_station"]:
+			return 0.7
 	return 1.0
 
 
@@ -309,6 +315,8 @@ static func ways_out(world: SimWorld) -> Array[Vector2i]:
 		out.append(Vector2i(i % world.width, i / world.width))
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
+		if s.has("unfinished") or s.has("broken"):
+			continue
 		if PORTS.has(str(s["def_id"])) or int(s.get("trade_capacity", 0)) > 0:
 			var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
 			if at.x >= 0 and not out.has(at):
@@ -364,6 +372,10 @@ static func _hub_table(world: SimWorld) -> Array:
 	var out: Array = []
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
+		if s.has("unfinished") or s.has("broken"):
+			continue
+		if not PORTS.has(str(s.get("def_id", ""))) and int(s.get("trade_capacity", 0)) <= 0:
+			continue
 		out.append({"def_id": str(s.get("def_id", "")), "origin": s["origin"], "size": s["size"],
 			"at": world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)})
 	return out

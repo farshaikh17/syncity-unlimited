@@ -2,21 +2,38 @@
 
 **Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.** Then `docs/RULEBOOK.md` and `docs/TESTED.md`.
 
-This chat is separate from the first-hour chat (`docs/SAKSHI-LIST.md`). Work on branches `claude/build-<job>`, started from `claude/final`, one draft pull request into `claude/final` per job. Bring a job into `claude/final` when it is finished and all tests pass. Never merge into `main`, never force-push, never weaken or delete a test, keep old saved cities loading. Screens use the current plain look: the two ChatGPT chats own how screens look.
+This chat is separate from the first-hour chat (`docs/SAKSHI-LIST.md`). Work on branches `claude/build-<job>`, started from `claude/final`, one draft pull request into `claude/final` per job. Bring a job into `claude/final` when it is finished and all tests pass. Never merge into `main`, never force-push, never weaken or delete a test, keep old saved cities loading. Screens follow `docs/UI-PREMIUM.md` (the wheel look).
 
 Read this file from `main` at the start of every run. Do the jobs in order, as many per run as you can finish and test. Check `claude/final` first, including the old `ag/` branches and pull requests for the same subject (for example 732 for job 19, 729 for job 20, 690, 691, 723 and 725 for job 6): use what is good, do not build it twice.
 
 **Job numbers in titles:** when a job is finished and merged, or finished on its branch, put "Job <number> done" in the pull request title, so the dashboard can be updated from it.
 
 ## Jobs
-**0. FIRST: the complete region** (moved here from the first-hour chat, 2 January). One region with empty plots and four kinds of sample city: small town, farming town, industrial city and big city. Reuse the existing sample cities that fit (there are seven; pull request 815 did not add a farming town or an industrial city, so make those two). All four open from the region map and are playable from the start. A new city opens paused. The Mumbai map and further regions are later.
 
-**Jobs 1 to 3 below: the Claude thread "Build a new playable Windows version" is merging those three branches (money, utilities, responders) into `claude/final` now. Do not merge them again. Start your next branch from the newest `claude/final`.**
+**Done, in `claude/final` or being joined into it; do not redo:** jobs 0 (region), 8 (buildings rising in stages), 4 and 5, and save, load and remembered settings. City Hall and the map views belong to the screens chat (below).
 
-1. (17) Money in depth: income by zone and wealth, loans, bonds, bankruptcy and recovery. Warn early; bankrupt only if the player ignores it.
-2. (18) Electricity, water and sewage networks with capacity, shortages and pollution that spreads and can be fixed.
-3. (19) Fire, police and health response by real road travel, and what happens when they are too slow. See pull request 635.
-4. (20) Education and its effect on jobs, wealth and industry type.
-5. A farming town that works: a player who builds farms and no towers gets a town that grows, pays its way and has things to do.
-6. **Moved to ChatGPT (2 January):** connecting Gemini Worker 5's code (policies, trade, crop seasons and farm income, building life). Do not do it. Then the other hidden or half-built items in `docs/HIDDEN-AND-LATER.md`.
+**Speed (job 10) belongs to the one-off speed chat** (branches `claude/speed-*`, progress in `docs/progress/speed.md`, limits in `docs/SPEED.md`). Only if `speed.md` shows no commit for 3 hours with work left, continue it.
+
+**A third one-off chat, the looks chat** (branches `claude/looks-*`, progress in `docs/progress/looks.md`), owns plain blocks and repeated buildings on the map, spacing in every menu, and a Custom graphics page in Settings. This schedule chat does not do those.
+
+**A fourth one-off chat, the screens chat** (branches `claude/screens-*`, progress in `docs/progress/screens.md`), owns every old screen's wheel look: City Hall, settings except the Graphics page, graphs, map views, new city, advisers, trade, guide, save and load, and any other old window. It can use Gemini's files in Drive, Results 2 / GAME_CODE / WHEEL SCREENS. Only if `screens.md` shows no commit for 3 hours with work left, continue it.
+
+**This chat's order: the rest of 6, then 7, then 11, 12, 13.** Never start several background file loads at once: Godot 4.8 can freeze for good.
+
+**Jobs 1 to 3 (money, utilities, responders) are DONE and in `claude/final`.** Do not build or merge them again. Start your next branch from the newest `claude/final`.
+
+0. **DONE:** the complete region.
+4. **BUILT: do not rebuild or merge.** (20) Education and its effect on jobs, wealth and industry type.
+5. **BUILT: do not rebuild or merge.** A farming town that works: a player who builds farms and no towers gets a town that grows, pays its way and has things to do.
+6. Hidden and half-built items in `docs/HIDDEN-AND-LATER.md` (`claude/build-deadbuttons` is started). **Leave out trade, policies, farming seasons and building ageing: they are ChatGPT's.** Add nothing more to `claude/build-trade` (Neighbours page prices and deals); it overlaps ChatGPT's trade job.
 7. **First-hour leftovers** (the first-hour chat was a one-off; `docs/FIRST-HOUR.md` on `claude/final` says these were not really checked): T5 random input, T9 keyboard, mouse and camera, T10 sound, T3 stalls, the PLAYTEST-1 faults, and telling the player how to join the highway (drag the road onto its edge; the placing preview counts the highway as a road for power and water, `game/tool_controller.gd` `_touches_network`). Build and fix, with one test each. No general test rounds.
+8. **DONE:** big buildings rise in stages.
+9. **The map views and City Hall: the screens chat's, not yours** (see the top of this page).
+
+## The week (to 9 January): never stop
+**Faults from Safar's play test and laptop speed test go here, and come before everything below (none yet).**
+After the order above:
+10. **Speed: the one-off speed chat's, not yours** (see the top of this page).
+11. **Mega towers and giant projects in the game**, rising in stages (Gemini supplies the models).
+12. **More regions in the game, Mumbai first** (Gemini supplies the region data).
+13. **Standing job:** the weakest part of the game's building and growth (something that looks or behaves wrong, or a rule with no test). Fix it, with a test. Do not redo finished work.

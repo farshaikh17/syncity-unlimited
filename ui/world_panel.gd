@@ -633,6 +633,21 @@ func _fill_trade() -> void:
 		var deal: Dictionary = NeighbourSystem.DEALS[kind]
 		_text(box, "%s: %s units • %s per %d" % [deal["label"], UiTheme.number(_world.neighbours.units(kind)), UiTheme.money(absi(int(deal["price"]))), int(deal["unit"])], UiTheme.TEXT, 13)
 	box.add_child(UiTheme.button("Manage neighbour contracts", func() -> void: show_page("Region")))
+	_text(box, "Resource contracts: last recorded settlement", UiTheme.TEXT, 17)
+	var deliveries: Array[Dictionary] = _world.neighbours.resource_delivery_rows()
+	if deliveries.is_empty():
+		_text(box, "No resource contract deliveries recorded yet. Run a month with active contracts.", UiTheme.MUTED, 13)
+	for row: Dictionary in deliveries:
+		_text(box, "%s %s · %s: %s of %s delivered · %s per unit (%s) · %s %s" % [
+			str(row["direction"]), str(row["good"]).capitalize(), row["neighbour"],
+			UiTheme.number(int(row["delivered"])), UiTheme.number(int(row["contracted"])),
+			UiTheme.money(int(row["unit_cost"])), "fixed" if int(row["locked_price"]) > 0 else "market",
+			"received" if row["direction"] == "Export" else "paid", UiTheme.money(int(row["paid"]))], UiTheme.TEXT, 13)
+	for blocker_v: Variant in _world.neighbours.last_trade_traffic_report.get("blockers", []):
+		if blocker_v is Dictionary:
+			var sentence: String = str((blocker_v as Dictionary).get("sentence", ""))
+			if not sentence.is_empty():
+				_text(box, sentence, UiTheme.MUTED, 13)
 	box.add_child(HSeparator.new())
 	_text(box, "Freight connections", UiTheme.TEXT, 17)
 	_text(box, "Road exits: %d • Truck trips/day: %s" % [_world.neighbours.roads_out, UiTheme.number(roundi(_world.traffic.truck_trips))], UiTheme.TEXT, 13)

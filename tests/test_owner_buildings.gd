@@ -8,6 +8,9 @@ const MODELS: Array[String] = ["Street_Row_01", "Street_Row_02", "Street_Row_03"
 static func run(assert_fn: Callable) -> void:
 	print("--- TestOwnerBuildings ---")
 	_test_table(assert_fn)
+	_test_singular_model_transform(assert_fn)
+	_test_surface_limit(assert_fn)
+	_test_embedded_texture_cache(assert_fn)
 	_test_choice(assert_fn)
 	_test_fit(assert_fn)
 	_test_distance(assert_fn)
@@ -212,3 +215,57 @@ static func _test_in_city(assert_fn: Callable) -> void:
 	view.flush_dirty_chunks()
 	assert_fn.call(view.get_owner_building_count() == 2, "Removing a building removes its new model")
 	view.free()
+
+
+static func _test_singular_model_transform(check: Callable) -> void:
+	var root := Node3D.new()
+	var part := MeshInstance3D.new()
+	part.mesh = BoxMesh.new()
+	root.add_child(part)
+	part.transform = Transform3D(Basis.from_scale(Vector3(1, 0, 1)), Vector3.ZERO)
+	var mesh: ArrayMesh = OwnerModels._merge_nodes([part], root, Transform3D.IDENTITY)
+	var finite: bool = mesh != null
+	if mesh != null:
+		for n: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:
+			finite = finite and n.is_finite()
+	check.call(finite, "Flattened imported mesh keeps finite normals without dropping its geometry")
+	root.free()
+
+
+static func _test_surface_limit(check: Callable) -> void:
+	var root := Node3D.new()
+	var parts: Array[MeshInstance3D] = []
+	var source := BoxMesh.new()
+	var count: int = RenderingServer.MAX_MESH_SURFACES + 1
+	for i: int in range(count):
+		var part := MeshInstance3D.new()
+		part.mesh = source
+		part.material_override = StandardMaterial3D.new()
+		root.add_child(part)
+		parts.append(part)
+	var merged: ArrayMesh = OwnerModels._merge_nodes(parts, root, Transform3D.IDENTITY)
+	check.call(merged != null and merged.get_surface_count() <= RenderingServer.MAX_MESH_SURFACES, "Over-limit imported model stays within surface cap")
+	if merged != null:
+		check.call(OwnerModels.triangle_count(merged) == OwnerModels.triangle_count(source) * count, "Surface limit fallback preserves every triangle")
+	root.free()
+
+
+static func _test_embedded_texture_cache(check: Callable) -> void:
+	var red_image := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+	red_image.fill(Color.RED)
+	var blue_image := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+	blue_image.fill(Color.BLUE)
+	var red := ImageTexture.create_from_image(red_image)
+	var blue := ImageTexture.create_from_image(blue_image)
+	var a := StandardMaterial3D.new()
+	a.albedo_texture = red
+	var b := StandardMaterial3D.new()
+	b.albedo_texture = blue
+	var baked_a: StandardMaterial3D = OwnerBuildingBake.textured_material(a)
+	var baked_b: StandardMaterial3D = OwnerBuildingBake.textured_material(b)
+	check.call(red.resource_path.is_empty() and blue.resource_path.is_empty() and baked_a != baked_b and baked_a.albedo_texture == red and baked_b.albedo_texture == blue, "Pathless GLB textures do not reuse another building's material")
+	check.call(OwnerBuildingBake._average_colour(red) != OwnerBuildingBake._average_colour(blue), "Pathless texture averages stay separate")
+	b.albedo_texture = red
+	b.normal_texture = blue
+	var mapped: StandardMaterial3D = OwnerBuildingBake.textured_material(b)
+	check.call(mapped != baked_a and mapped.normal_texture == blue and OwnerBuildingBake.textured_material(b) == mapped, "Different normal maps distinguish otherwise shared materials")

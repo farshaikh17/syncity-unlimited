@@ -528,13 +528,18 @@ func _update_numbers() -> void:
 			status += "\nStop %d is crowded: about %d waiting, %.0f min" % [int(crowd["stop"]) + 1, int(crowd["people_waiting"]), float(crowd["wait_minutes"])]
 		if links.has(id_v):
 			status += "\nRuns on to %s" % str(_world.neighbours.city_names.get((links[id_v] as Dictionary)["side"], "the city next door"))
-		(card.find_child("Stats", true, false) as Label).text = "%d stops  ·  %s riders a day  ·  a vehicle every %.0f min\nFull in rush hour: %d%%  ·  last month %s fares, %s costs  →  %s%s" % [
-			(line["stops"] as Array).size(), UiTheme.number(roundi(float(line["daily_riders"]))), float(line.get("headway", 0.0)), load_pct,
-			UiTheme.money(int(line["income"])), UiTheme.money(int(line["cost"])), ("profit " if profit >= 0 else "loss ") + UiTheme.money(absi(profit)), status]
+		var stats: Label = card.find_child("Stats", true, false) as Label
+		if stats != null:
+			stats.text = "%d stops  ·  %s riders a day  ·  a vehicle every %.0f min\nFull in rush hour: %d%%  ·  last month %s fares, %s costs  →  %s%s" % [
+				(line["stops"] as Array).size(), UiTheme.number(roundi(float(line["daily_riders"]))), float(line.get("headway", 0.0)), load_pct,
+				UiTheme.money(int(line["income"])), UiTheme.money(int(line["cost"])), ("profit " if profit >= 0 else "loss ") + UiTheme.money(absi(profit)), status]
 		var bar: ProgressBar = card.find_child("Load", true, false) as ProgressBar
-		bar.value = minf(1.5, float(line["load"]))
-		bar.modulate = UiTheme.GOOD if float(line["load"]) < 0.7 else (UiTheme.WARN if float(line["load"]) < 1.0 else UiTheme.BAD)
-		(card.find_child("Count", true, false) as Label).text = " %d " % int(line["vehicles"])
+		if bar != null:
+			bar.value = minf(1.5, float(line["load"]))
+			bar.modulate = UiTheme.GOOD if float(line["load"]) < 0.7 else (UiTheme.WARN if float(line["load"]) < 1.0 else UiTheme.BAD)
+		var count: Label = card.find_child("Count", true, false) as Label
+		if count != null:
+			count.text = " %d " % int(line["vehicles"])
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:

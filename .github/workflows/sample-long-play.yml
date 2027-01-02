@@ -1,0 +1,83 @@
+name: L27 sample-city long play
+
+on:
+  push:
+    branches: [gpt/style-b]
+    paths: ["tools/sample_long_play.gd", ".github/workflows/sample-long-play.yml"]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8-stable"
+
+jobs:
+  test:
+    name: 50-year sample - ${{ matrix.city }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        city: [residential, medium, large]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/bin
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip -d /tmp/godot_extract
+          mv "/tmp/godot_extract/Godot_v${GODOT_VERSION}_linux.x86_64" ~/.local/bin/godot
+          chmod +x ~/.local/bin/godot
+          rm -rf godot.zip /tmp/godot_extract
+
+      - name: Verify Godot version
+        run: ~/.local/bin/godot --version
+
+      # Compressing thousands of large model textures takes hours on this machine.
+      # The tests do not look at compression, so switch it off in this copy only.
+      - name: Skip texture compression for the test copy
+        run: |
+          grep -rlZ "^compress/mode=2" assets --include=*.import | xargs -0 -r sed -i -e 's/^compress\/mode=2/compress\/mode=0/' -e 's/^compress\/high_quality=true/compress\/high_quality=false/'
+
+      - name: Restore imported resources
+        uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: godot-test-import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**') }}
+          restore-keys: godot-test-import-${{ env.GODOT_VERSION }}-
+
+      - name: Import project resources
+        run: ~/.local/bin/godot --headless --path . --import --quit
+
+      # Saved straight away, so a later failure does not throw the import away.
+      - name: Save imported resources
+        uses: actions/cache/save@v4
+        with:
+          path: .godot
+          key: godot-test-import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**') }}
+
+      - name: Play shipped sample for 50 years
+        shell: bash
+        run: |
+          set -o pipefail
+          ~/.local/bin/godot --headless --path . --script res://tools/sample_long_play.gd -- ${{ matrix.city }} 2>&1 | tee long-play.log
+          if grep -n -A3 "SCRIPT ERROR" long-play.log; then
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sample-long-play-${{ matrix.city }}
+          path: long-play.log
+          if-no-files-found: warn

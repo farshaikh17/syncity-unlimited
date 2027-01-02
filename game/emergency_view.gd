@@ -88,7 +88,7 @@ func _send_out() -> void:
 	for s_v: Variant in sim_world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
 		var cat: String = str(s["category"])
-		if (cat != "police" and cat != "health") or s.has("broken") or _rng.randf() > 0.3:
+		if (cat != "police" and cat != "health") or s.has("broken") or s.has("unfinished") or _rng.randf() > 0.3:
 			continue
 		var max_fleet: int = 1
 		if cat == "health" and sim_world != null and sim_world.hospital_growth != null:
@@ -136,7 +136,7 @@ func _nearest_station(cat: String, to: Vector2i) -> Vector2i:
 	var best: Vector2i = Vector2i(-1, -1)
 	for s_v: Variant in sim_world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if str(s["category"]) != cat or s.has("broken"):
+		if str(s["category"]) != cat or s.has("broken") or s.has("unfinished"):
 			continue
 		var at: Vector2i = sim_world.traffic.road_beside(sim_world, s["origin"] as Vector2i, s["size"] as Vector2i)
 		if at.x >= 0 and (best.x < 0 or (at - to).length_squared() < (best - to).length_squared()):

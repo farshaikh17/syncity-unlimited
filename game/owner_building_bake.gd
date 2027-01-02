@@ -63,9 +63,16 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 	return out
 
 
+## Embedded textures may have no resource path; distinguish them by their object identity.
+static func _texture_key(tex: Texture2D) -> String:
+	if tex == null:
+		return "-"
+	return tex.resource_path if not tex.resource_path.is_empty() else "id:%d" % tex.get_instance_id()
+
+
 ## One shared material per texture, tuned: rough, not metal, not glossy.
 static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
-	var key: String = "%s|%d|%.2f|%d" % [src.albedo_texture.resource_path, int(src.transparency), src.alpha_scissor_threshold, int(src.cull_mode)]
+	var key: String = "%s|%s|%d|%.2f|%d" % [_texture_key(src.albedo_texture), _texture_key(src.normal_texture), int(src.transparency), src.alpha_scissor_threshold, int(src.cull_mode)]
 	# Held weakly: when no mesh uses the material any more, it and its pictures are freed.
 	if _textured.has(key):
 		var alive: StandardMaterial3D = (_textured[key] as WeakRef).get_ref() as StandardMaterial3D
@@ -376,7 +383,7 @@ static func _add_box(group: Dictionary, c: Vector3, sz: Vector3, colour: Color) 
 ## The wall and roof shader (owner_facade.gdshader) for one texture and one kind of building. mode 0 keeps the baked wall pattern and
 ## recolours it per building; mode 1 draws the windows of a glass tower itself. Shared by every building that uses the same texture.
 static func facade_material(src: BaseMaterial3D, mode: int, base_size: Vector3, glass_hue: float) -> ShaderMaterial:
-	var key: String = "%d|%s|%.2f" % [mode, src.albedo_texture.resource_path if src.albedo_texture != null else "-", glass_hue]
+	var key: String = "%d|%s|%.2f" % [mode, _texture_key(src.albedo_texture), glass_hue]
 	if _facades.has(key):
 		return _facades[key] as ShaderMaterial
 	var m: ShaderMaterial = ShaderMaterial.new()
@@ -442,7 +449,7 @@ static func _atlas_colour(tex: Texture2D, arrays: Array) -> Color:
 	var uvs: Variant = arrays[Mesh.ARRAY_TEX_UV]
 	if not (uvs is PackedVector2Array) or (uvs as PackedVector2Array).is_empty():
 		return _average_colour(tex)
-	var key: String = tex.resource_path
+	var key: String = _texture_key(tex)
 	if not _atlas_images.has(key):
 		var img: Image = tex.get_image()
 		if img != null and not img.is_empty() and img.is_compressed():

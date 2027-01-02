@@ -44,6 +44,8 @@ var stock: Dictionary = {}
 var sell_mode: Dictionary = {}
 var made_last: Dictionary = {}
 var sold_last: Dictionary = {}
+var _pending_deal_sold: Dictionary = {}
+var _pending_deal_wanted: Dictionary = {}
 var drift: TradePrices = TradePrices.new() ## Prices fall when the city floods a market and rise when it sells little
 ## Stock kinds whose price drifts, and their names in TradePrices.
 const DRIFTS: Dictionary = {"coal": "coal", "oil": "oil", "ore": "ore", "farmland": "food"}
@@ -504,13 +506,24 @@ func price_drift(kind: String) -> float:
 
 
 ## Moves prices after a month's sales. The towns comfortably take half of what they could buy; more pushes the price down.
+## Neighbour settlement contributes volume to the same monthly price tick as ordinary sales.
+func queue_deal_drift(sold: Dictionary, wanted: Dictionary) -> void:
+	for good: Variant in sold:
+		_pending_deal_sold[good] = float(_pending_deal_sold.get(good, 0.0)) + float(sold[good])
+	for good: Variant in wanted:
+		_pending_deal_wanted[good] = float(_pending_deal_wanted.get(good, 0.0)) + float(wanted[good])
+
+
 func _drift_prices(world: SimWorld) -> void:
-	var sold: Dictionary = {}
-	var wanted: Dictionary = {}
+	var sold: Dictionary = _pending_deal_sold.duplicate()
+	var wanted: Dictionary = _pending_deal_wanted.duplicate()
+	_pending_deal_sold.clear()
+	_pending_deal_wanted.clear()
 	for kind: String in DRIFTS:
 		if int(sold_last.get(kind, 0)) > 0:
-			sold[DRIFTS[kind]] = int(sold_last[kind])
-			wanted[DRIFTS[kind]] = market_room(world, kind) / 2
+			var good: String = str(DRIFTS[kind])
+			sold[good] = float(sold.get(good, 0.0)) + float(sold_last[kind])
+			wanted[good] = float(wanted.get(good, 0.0)) + float(market_room(world, kind) / 2)
 	drift.step_month(sold, wanted)
 
 

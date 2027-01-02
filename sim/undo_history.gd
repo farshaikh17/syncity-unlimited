@@ -80,6 +80,7 @@ func _on_about_to_run(cmd: Dictionary) -> void:
 		_before["sanctuary"] = _world.sanctuary_layer.to_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.WATERFRONT:
 		_before["waterfront"] = _world.waterfront.layer.raw_bytes().duplicate()
+		_before["waterfront_upkeep"] = _world.waterfront.upkeep_per_month
 	if int(cmd["type"]) == CommandBus.CommandType.PLANT_TREES:
 		_before["forest"] = _world.wide.forest.raw_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.ZONE_AREA:
@@ -89,6 +90,10 @@ func _on_about_to_run(cmd: Dictionary) -> void:
 		_before["services"] = _world.services.service_buildings.duplicate(true)
 		_before["utilities"] = _world.utilities.utility_buildings.duplicate(true)
 		_before["buildings"] = _buildings_in_rect(rect)
+		var hospitals: Dictionary = {}
+		for sid: Variant in _world.hospital_growth.hospitals:
+			hospitals[sid] = (_world.hospital_growth.hospitals[sid] as HospitalGrowth).to_dict()
+		_before["hospitals"] = hospitals
 
 
 func _on_dispatched(cmd: Dictionary) -> void:
@@ -164,6 +169,7 @@ func _on_dispatched(cmd: Dictionary) -> void:
 		entry["sanctuary"] = b["sanctuary"]
 	if b.has("waterfront"):
 		entry["waterfront"] = b["waterfront"]
+		entry["waterfront_upkeep"] = b["waterfront_upkeep"]
 	if not forest_changes.is_empty():
 		entry["forest"] = forest_changes
 		entry["forest_rect"] = forest_rect
@@ -301,6 +307,13 @@ func _record_bulldoze(cmd: Dictionary, b: Dictionary) -> void:
 		if not _world.services.service_buildings.has(int(sid_v)):
 			srv_removed.append(srv_before[sid_v])
 	entry["services_removed"] = srv_removed
+	var hospitals: Dictionary = {}
+	var old_hospitals: Dictionary = b.get("hospitals", {}) as Dictionary
+	for site: Dictionary in srv_removed:
+		var sid: int = int(site["id"])
+		if old_hospitals.has(sid):
+			hospitals[sid] = old_hospitals[sid]
+	entry["hospitals_removed"] = hospitals
 	# Utilities that stood in the rect and are now gone.
 	var util_before: Dictionary = b.get("utilities", {}) as Dictionary
 	var util_removed: Array = []
@@ -376,7 +389,10 @@ func _restore_buildings(removed: Array) -> void:
 		var bid: int = int(data.get("id", -1))
 		if bid < 0:
 			continue
-		_world.buildings[bid] = data
+		var restored: Dictionary = data.duplicate(true)
+		restored.erase("_lot")
+		restored.erase("_lot_tiles")
+		_world.buildings[bid] = restored
 		var lid: int = int(data.get("lot_id", -1))
 		if lid >= 0:
 			if data.has("_lot"):
@@ -403,7 +419,7 @@ func _restore_buildings(removed: Array) -> void:
 
 
 ## Puts back services that a bulldoze removed, on their tiles.
-func _restore_services(removed: Array) -> void:
+func _restore_services(removed: Array, hospitals: Dictionary = {}) -> void:
 	var w: int = _world.width
 	var h: int = _world.height
 	for s_v: Variant in removed:
@@ -418,6 +434,10 @@ func _restore_services(removed: Array) -> void:
 			for x: int in range(origin.x, origin.x + size.x):
 				if x >= 0 and x < w and y >= 0 and y < h:
 					_world.services.tile_to_service[y * w + x] = sid
+	for sid: Variant in hospitals:
+		_world.hospital_growth.hospitals[sid] = HospitalGrowth.from_dict(hospitals[sid] as Dictionary)
+	if not removed.is_empty():
+		_world.hospital_growth.restore_from_services(_world.services, _world)
 	_world.services.dirty = true
 	_world.services.recompute(_world)
 	_world.services_changed.emit()
@@ -469,7 +489,8 @@ func undo() -> String:
 		_restore_roads(entry.get("roads", {}) as Dictionary, entry.get("centers", []) as Array)
 		_restore_zones(zones)
 		_restore_buildings(entry.get("buildings_removed", []) as Array)
-		_restore_services(entry.get("services_removed", []) as Array)
+		_world.demand_model.recompute(_world.buildings, _world.tuning)
+		_restore_services(entry.get("services_removed", []) as Array, entry.get("hospitals_removed", {}) as Dictionary)
 		_restore_utilities(entry.get("utilities_removed", []) as Array)
 	else:
 		for origin_v: Variant in (entry["buildings"] as Array):
@@ -491,6 +512,8 @@ func undo() -> String:
 		_world.sanctuary_layer.from_bytes(entry["sanctuary"])
 	if entry.has("waterfront"):
 		_world.waterfront.layer.from_bytes(entry["waterfront"] as PackedByteArray)
+		_world.waterfront.upkeep_per_month = int(entry["waterfront_upkeep"])
+		_world.services_changed.emit()
 	if entry.has("forest"):
 		var fc: Dictionary = entry["forest"] as Dictionary
 		for idx_v: Variant in fc.keys():

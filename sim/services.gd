@@ -215,9 +215,14 @@ func total_upkeep() -> int:
 func upkeep_for(category: String) -> int:
 	var total: int = 0
 	for s_v: Variant in service_buildings.values():
-		var cat: String = str((s_v as Dictionary).get("category", ""))
+		var site: Dictionary = s_v as Dictionary
+		# Construction sites and disaster-broken facilities provide no service;
+		# they must not charge the city a full monthly upkeep while inactive.
+		if site.has("unfinished") or site.has("broken"):
+			continue
+		var cat: String = str(site.get("category", ""))
 		if category.is_empty() or cat == category or (category == "park" and cat == "landmark"):
-			total += int((s_v as Dictionary).get("upkeep", 0))
+			total += int(site.get("upkeep", 0))
 	return total
 
 

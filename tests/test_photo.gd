@@ -68,4 +68,11 @@ static func _test_photo_mode(check: Callable) -> void:
 	main.set_ui_hidden(true)
 	check.call(not main.world_host.tools.is_active() and not main.world_host.tools.is_processing_unhandled_input(), "Photo mode puts away an active landscape brush")
 	main.set_ui_hidden(false)
+	main.sim_world = main.tool_controller.sim_world
+	main.get_parent().remove_child(main)
+	main.take_photo()
+	check.call(not main._taking_photo, "Detached city cannot start a photo capture")
+	main._taking_photo = true
+	main._cancel_detached_photo(false)
+	check.call(not main._taking_photo and not main.is_ui_hidden(), "Scene transition cancels capture and restores HUD state")
 	main.free()

@@ -9,6 +9,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_freight_income_and_budget(assert_fn)
 	_test_trade_without_border_road(assert_fn)
 	_test_freight_station_road_share(assert_fn)
+	_test_inactive_hubs(assert_fn)
 
 
 static func _test_freight_hubs_ways_out(assert_fn: Callable) -> void:
@@ -122,3 +123,20 @@ static func _test_freight_station_road_share(assert_fn: Callable) -> void:
 
 	world.services.service_buildings[1] = {"def_id": "freight_station", "origin": Vector2i(10, 10), "size": Vector2i(4, 3)}
 	assert_fn.call(is_equal_approx(Freight.road_share(world), 0.7), "Freight station moves 30% of goods off roads onto rail")
+
+
+static func _test_inactive_hubs(check: Callable) -> void:
+	var world := SimWorld.new(42, 64, 48)
+	world.milestones.enforce_unlocks = false
+	world.terrain.heights.fill(2.0)
+	world.command_bus.place_road(Vector2i(10, 20), Vector2i(40, 20), "road")
+	for state: String in ["unfinished", "broken", "finished"]:
+		world.services.service_buildings.clear()
+		var hub: Dictionary = {"def_id": "freight_station", "origin": Vector2i(20, 21), "size": Vector2i(4, 3)}
+		if state != "finished":
+			hub[state] = true
+		world.services.service_buildings[1] = hub
+		var ready: bool = state == "finished"
+		check.call(Freight.ways_out(world).has(Vector2i(20, 20)) == ready, state + ": freight exit requires an operational hub")
+		check.call((Freight.hub_kind(world, Vector2i(20, 20)) == "station") == ready, state + ": freight classification requires an operational hub")
+		check.call(is_equal_approx(Freight.road_share(world), 0.7 if ready else 1.0), state + ": rail share requires operational station")
