@@ -141,6 +141,7 @@ static func step_month(world: SimWorld) -> int:
 			s["upkeep"] = int(def.get("upkeep", 0))
 	# Construction-schedule utility (wind turbine, power plant, ...): builds
 	# phase by phase over the months in its schedule, then becomes operational.
+	var utility_opened: bool = false
 	for u_v: Variant in world.utilities.utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
 		var udef: Dictionary = world.utilities.get_def(str(u.get("def_id", "")))
@@ -150,6 +151,7 @@ static func step_month(world: SimWorld) -> int:
 			u.erase("unfinished")
 			u["upkeep"] = int(udef.get("upkeep", 0))
 			changed = true
+			utility_opened = true
 			continue
 		u["construction_months_left"] = int(u["construction_months_left"]) - 1
 		changed = true
@@ -160,6 +162,10 @@ static func step_month(world: SimWorld) -> int:
 		world.services_changed.emit()
 		world.utilities.dirty = true
 		world.utilities_changed.emit()
+	# Only working plants and water sources feed a network, so one that has just opened needs the network found again
+	# (the daily sharing keeps the old reach, which was found while the plant was still being built).
+	if utility_opened:
+		world.utilities.recompute(world)
 	return income
 
 
