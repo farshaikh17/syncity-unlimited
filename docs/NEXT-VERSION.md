@@ -16,6 +16,9 @@
 11. **The region has four kinds of sample city:** small town, farming town, industrial city and big city. Reuse the ones we have where they fit (there are seven, none made as a farming or industrial town).
 12. **A new city opens paused.** (Today it does so only for "own land"; on a region plot it starts running.)
 
+## The week after (2 to 9 January)
+No AI stops: every list holds work for the week. Order for everyone: 1 today's critical jobs; 2 faults from Safar's play test and laptop speed test; 3 speed and lighter models; 4 unfinished basics; 5 the future (mega towers and giant projects, more regions including Mumbai, district styles, land tools, commuters, phones and Mac). The game build is not started without Safar's yes.
+
 ## Owners
 - The four sample cities and the paused start: Sakshi's Claude, 3-hourly build chat.
 - Small streets inside zones: the road building thread.

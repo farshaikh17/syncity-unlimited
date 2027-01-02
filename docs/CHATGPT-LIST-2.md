@@ -23,6 +23,14 @@ Building ageing follows when Gemini has finished it.
 
 **Gemini's files:** Drive, SYNCITY QUEUE 11 order 9: https://drive.google.com/drive/folders/1XAzjOdL5PPTOISgrbh2vjcqkDNKMDmUn . BUG HUNT: https://docs.google.com/document/d/1FwOaLW0mRVW_aeS7TDMDKsymwt3hbtSZZO3HLXfudQ8/edit . SCREEN_TEXTS.json: https://drive.google.com/file/d/1wOYdO5rzDWzW4kxxXS5x86XR12aZw4qB/view . If you cannot open Drive, use the copies on `main`: `docs/gemini-code/policies/`, `docs/gemini-code/trade/`, `docs/gemini-code/farming/`, `docs/gemini-code/BUG-HUNT.txt` and `docs/gemini-code/SCREEN_TEXTS.json` (reference only, NOT RUN).
 
+## The week (to 9 January): never stop
+**Faults from Safar's play test go here, and come before everything below (none yet).**
+After the jobs above and **Later**:
+- W1. Connect and test Gemini's code as it appears in Drive, Results 2 / GAME_CODE: commuters, land tools, map seed and views (these replace writing the matching Later land jobs yourself).
+- W2. Connect and test Gemini's mega project rules and district styles. The building sets and regions themselves are not yours.
+- W3. Phones and Mac: follow Gemini's PHONES AND MAC PLAN, one screen or input at a time, without breaking Windows.
+- **Standing job, so a run is never empty:** pick the weakest part of your own area (a screen that does nothing useful, a logic path with no test, a fault in BUG HUNT added since last time), fix it, and add a test. Do not redo finished work.
+
 ## Every run
 1. **Continue where you stopped.** A run can be cut off without warning. Read `docs/progress/style-b.md` (start it if missing) and your branch's last commits. Finish the half-done piece first. Do not redo or recheck what is pushed.
 2. **Use the whole 5-hour limit well:** take a whole numbered job in a run where you can.
