@@ -4,13 +4,9 @@ Corrected 2 January
 
 Safar picked the wheel and asked for it "simple and friendly". This page replaces the 31 December look ("Obsidian Glass" / "Alabaster Daylight"). Where `docs/ui-premium-screens/` or older notes differ, this page wins: take from them **what a screen must contain**, not how it looks. No left rail or drawer.
 
-Dark:
+The approved picture (a mock-up: build to match it):
 
-![Wheel look, dark](UI-PREMIUM-wheel-dark.jpg)
-
-Light:
-
-![Wheel look, light](UI-PREMIUM-wheel-light.jpg)
+![The wheel look](UI-PREMIUM-wheel.jpg)
 
 ## The rules
 - One thing to do per screen. Big targets, few words, plain words ("Police", "Keeps crime down"), never code names.
