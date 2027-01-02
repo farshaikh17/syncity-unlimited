@@ -120,7 +120,9 @@ func _build_ui() -> void:
 	var title: Label = UiTheme.label("Turning lanes", UiTheme.FONT_TITLE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.close_button(close))
+	var close_lane: Button = UiTheme.close_button(close)
+	head.add_child(close_lane)
+	WheelStyle.band_header(head, title, close_lane)
 	_summary = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_scroll = ScrollContainer.new()

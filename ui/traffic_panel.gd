@@ -109,9 +109,7 @@ func _build_ui() -> void:
 	head.add_child(title)
 	var close_button: Button = UiTheme.close_button(close)
 	head.add_child(close_button)
-	UiTheme.add_listener(func() -> void:
-		if is_instance_valid(close_button):
-			(close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT))
+	WheelStyle.band_header(head, title, close_button)
 	_city = UiTheme.label("", UiTheme.FONT_BODY)
 	_city.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_city.custom_minimum_size = Vector2(410, 0)

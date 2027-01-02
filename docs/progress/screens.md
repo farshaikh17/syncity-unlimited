@@ -27,3 +27,8 @@ tests/test_ui_spacing.gd has not been extended yet.
 - `tests/test_ui_spacing.gd` now opens City Hall Money, Neighbours, Land, Homes, Projects, Goals and Areas at both sizes.
 - The rest of the flagged lines on Departments, Loans, Specialities, Events are rows scrolled below the visible part (false alarms of the scan); Sights (about 500) and Graphs (35 to 42), top bar (16) and Settings (4) are still to do. `tools/spacing_one.gd -- <tab>` lists one City Hall page.
 - Not started: title band on map views, region panels, transit/traffic/lane/vehicle/person panels; Graphics page not in the spacing test.
+
+## Last round
+- Done: title bands on transit, traffic, lane, vehicle and person panels; Settings content has room at the edges; title band is now the class WheelBand (frees its listener when closed); spacing test covers Settings Interface/Audio/Controls/Gameplay and New city.
+- Not done: region map title band (screen belongs to the region-map thread and has no close); rows of Settings Display and Graphics pages below the fold are not in the spacing test; old top bar is hidden (replaced by the wheel line), so left as is.
+- Not photographed: the five new bands (tests only).

@@ -162,20 +162,17 @@ func _build_ui() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.add_child(head)
-	head.add_child(ToolIcon.create("people", 20.0))
-	var title_stack: VBoxContainer = VBoxContainer.new()
-	title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_stack.add_theme_constant_override("separation", UiTheme.SPACE_1)
-	head.add_child(title_stack)
-	_tracking = UiTheme.label("Resident", UiTheme.FONT_SMALL, UiTheme.MUTED)
-	title_stack.add_child(_tracking)
-	_title = UiTheme.label("", UiTheme.FONT_HEADING)
+	_title = UiTheme.label("", UiTheme.FONT_TITLE_SMALL)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_stack.add_child(_title)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_title)
 	var close_button: Button = UiTheme.close_button(_close)
 	UiTheme.enable_keyboard(close_button)
 	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(close_button)
+	WheelStyle.band_header(head, _title, close_button)
+	_tracking = UiTheme.label("Resident", UiTheme.FONT_SMALL, UiTheme.MUTED)
+	box.add_child(_tracking)
 	box.add_child(HSeparator.new())
 	_body = UiTheme.label("", UiTheme.FONT_BODY)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
