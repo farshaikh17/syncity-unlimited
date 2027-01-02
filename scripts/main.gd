@@ -282,6 +282,7 @@ func _connect_ui() -> void:
 	main_menu.closed.connect(func() -> void: sfx.play("close"))
 	main_menu.new_city_requested.connect(_start_new_city)
 	main_menu.random_map_requested.connect(_new_random_map)
+	main_menu.region_chosen.connect(_open_region_seed)
 	main_menu.load_city_requested.connect(_load_city)
 	main_menu.checkpoint_requested.connect(func(label: String) -> void:
 		main_menu.show_message("Checkpoint kept." if _keep_checkpoint(label, false) else "The checkpoint could not be saved. Is the disk full?"))
@@ -611,6 +612,22 @@ func _new_random_map() -> void:
 	_keep_city()
 	await _loading_step(1, "Creating a new region...")
 	await bind_world(_world_on_new_region())
+	_show_region_home(false)
+	_finish_loading()
+
+
+## A region chosen on the menu: its saved map if the player has one, else a fresh map. The city that was open is saved first.
+func _open_region_seed(region_seed: int) -> void:
+	if _loading_in_progress:
+		return
+	await _show_wait("Opening the region...")
+	_keep_city()
+	await _loading_step(1, "Preparing the land...")
+	var world: SimWorld = SimWorld.new(42)
+	world.wide.region_seed = region_seed
+	await _warm_loading_region(world, region_seed)
+	await bind_world(world)
+	_is_players_city = false
 	_show_region_home(false)
 	_finish_loading()
 

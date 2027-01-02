@@ -43,6 +43,10 @@ var _road_d: PackedFloat32Array
 var _road_near: PackedFloat32Array # distance to a highway, while the railway is being laid
 var _rects: Array[Rect2] = []
 var _extra: PackedFloat32Array
+## Set on the regions made from real height data (RegionCatalog): the data, and how the land is planted.
+var _real: RealRegion
+var _real_profile: Dictionary = {}
+var _plot_bases: Array[float] = []
 
 static var _cache: Dictionary = {}
 
@@ -86,6 +90,11 @@ func _init(p_seed: int) -> void:
 	_road_d = _river_d.duplicate()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = p_seed * 6151 + 17
+	_real = RegionCatalog.real_for_seed(p_seed)
+	if _real != null:
+		_real_profile = RegionCatalog.profile_for_seed(p_seed)
+		_init_real(rng)
+		return
 	_place_plots(rng)
 	_make_rivers(rng)
 	_make_lakes(rng)
@@ -595,6 +604,8 @@ func _inside(plot: int, pts: PackedVector2Array) -> int:
 
 ## Tiles inland from the shore; below zero is sea.
 func shore_distance(x: float, y: float) -> float:
+	if _real != null:
+		return 999.0
 	var d: float
 	var along: float
 	match coast:
@@ -645,6 +656,8 @@ func _plot_mask(x: float, y: float) -> float:
 
 ## Height in metres of the corner at region tile (gx, gy).
 func height(gx: int, gy: int) -> float:
+	if _real != null:
+		return _real_height(float(gx), float(gy))
 	var x: float = float(gx)
 	var y: float = float(gy)
 	var shore: float = shore_distance(x, y)
@@ -689,6 +702,8 @@ func river_distance(x: float, y: float) -> float:
 
 ## True where the wild forest stands. The same trees are drawn on the map and planted in the city.
 func forest_at(x: float, y: float) -> bool:
+	if _real != null:
+		return _real_forest_at(x, y)
 	var f: float = _forest.get_noise_2d(x, y)
 	if f < 0.17 or _sample(_road_d, x, y) < 7.0 or _sample(_river_d, x, y) < 3.0:
 		return false
@@ -817,3 +832,189 @@ static func _keep(out: Array[Dictionary], kind: String, run: Array[Vector2i], mi
 			mine[t] = true
 		out.append({"kind": kind, "path": path})
 	run.clear()
+
+
+# ---------------------------------------------------------------------------------------------------------- real data
+
+## The land of a region made from real data: its own height, water and lines. City lands are put on dry, fairly flat ground
+## that no line crosses, and the ground inside them is calmed so that a city can be built there.
+func _init_real(rng: RandomNumberGenerator) -> void:
+	coast = WEST
+	routes = _real.routes(int(_real_profile.get("max_roads", 10)), int(_real_profile.get("max_rails", 6)))
+	_place_real_plots(rng)
+	_real_water_distance()
+	_plot_bases.clear()
+	for i: int in range(plots.size()):
+		_plot_bases.append(_plot_mean_height(i))
+	_cut_beds()
+
+
+func _real_height(x: float, y: float) -> float:
+	var h: float = _real.height(x, y)
+	if h <= 0.0:
+		return h
+	var best: float = 0.0
+	var at: int = -1
+	for i: int in range(_rects.size()):
+		var r: Rect2 = _rects[i]
+		var dx: float = maxf(maxf(r.position.x - x, x - r.end.x), 0.0)
+		var dy: float = maxf(maxf(r.position.y - y, y - r.end.y), 0.0)
+		if dx < 90.0 and dy < 90.0:
+			var m: float = 1.0 - smoothstep(6.0, 90.0, sqrt(dx * dx + dy * dy))
+			if m > best:
+				best = m
+				at = i
+	if at < 0:
+		return h
+	var k: float = best * smoothstep(0.0, 6.0, h)
+	var base: float = _plot_bases[at] if at < _plot_bases.size() else h
+	return lerpf(h, base + (h - base) * 0.3, k)
+
+
+func _plot_mean_height(i: int) -> float:
+	var r: Rect2 = _rects[i]
+	var sum: float = 0.0
+	var n: int = 0
+	var y: float = r.position.y
+	while y < r.end.y:
+		var x: float = r.position.x
+		while x < r.end.x:
+			var h: float = _real.height(x, y)
+			if h > 0.3:
+				sum += h
+				n += 1
+			x += 16.0
+		y += 16.0
+	return sum / float(n) if n > 0 else 2.0
+
+
+func _real_forest_at(x: float, y: float) -> bool:
+	var f: float = _forest.get_noise_2d(x, y)
+	var h: float = _real_height(x, y)
+	if h < 0.6 or h > float(_real_profile.get("tree_line", 1000.0)):
+		return false
+	if f < float(_real_profile.get("forest_threshold", 0.17)) or _sample(_road_d, x, y) < 7.0 or _sample(_river_d, x, y) < 3.0:
+		return false
+	if bool(_real_profile.get("trees_by_water_only", false)) and _sample(_river_d, x, y) > 36.0:
+		return false
+	for i: int in range(plots.size()):
+		if _rects[i].has_point(Vector2(x, y)) and Geometry2D.is_point_in_polygon(Vector2(x, y), plots[i]["poly"] as PackedVector2Array):
+			return f > float(_real_profile.get("forest_threshold", 0.17)) + 0.2
+	return true
+
+
+## Fine grid of the distance to the nearest water: below zero in the water, in tiles on the land.
+func _real_water_distance() -> void:
+	var wet: PackedByteArray = PackedByteArray()
+	wet.resize(FINE_N * FINE_N)
+	for j: int in range(FINE_N):
+		for i: int in range(FINE_N):
+			wet[j * FINE_N + i] = 1 if _real.height(float(i * FINE), float(j * FINE)) < 0.0 else 0
+	var d: PackedFloat32Array = PackedFloat32Array()
+	d.resize(FINE_N * FINE_N)
+	for k: int in range(d.size()):
+		d[k] = 0.0 if wet[k] == 1 else FAR
+	var diag: float = 1.4142
+	for j: int in range(FINE_N):
+		for i: int in range(FINE_N):
+			var k: int = j * FINE_N + i
+			var v: float = d[k]
+			if i > 0:
+				v = minf(v, d[k - 1] + 1.0)
+			if j > 0:
+				v = minf(v, d[k - FINE_N] + 1.0)
+				if i > 0:
+					v = minf(v, d[k - FINE_N - 1] + diag)
+				if i < FINE_N - 1:
+					v = minf(v, d[k - FINE_N + 1] + diag)
+			d[k] = v
+	for j: int in range(FINE_N - 1, -1, -1):
+		for i: int in range(FINE_N - 1, -1, -1):
+			var k: int = j * FINE_N + i
+			var v: float = d[k]
+			if i < FINE_N - 1:
+				v = minf(v, d[k + 1] + 1.0)
+			if j < FINE_N - 1:
+				v = minf(v, d[k + FINE_N] + 1.0)
+				if i < FINE_N - 1:
+					v = minf(v, d[k + FINE_N + 1] + diag)
+				if i > 0:
+					v = minf(v, d[k + FINE_N - 1] + diag)
+			d[k] = v
+	for k: int in range(d.size()):
+		_river_d[k] = -6.0 if wet[k] == 1 else d[k] * float(FINE)
+
+
+## City lands on dry, fairly flat ground that no highway or railway crosses, largest first. Each land is the best place left
+## for its size, within reach of the lines.
+func _place_real_plots(rng: RandomNumberGenerator) -> void:
+	var step: int = 16
+	var n: int = TILES / step + 1
+	var grid: PackedFloat32Array = PackedFloat32Array()
+	grid.resize(n * n)
+	for j: int in range(n):
+		for i: int in range(n):
+			grid[j * n + i] = _real.height(float(i * step), float(j * step))
+	var line_pts: PackedVector2Array = PackedVector2Array()
+	for r: Dictionary in routes:
+		for p: Vector2 in r["pts"] as PackedVector2Array:
+			line_pts.append(p)
+	var rects: Array[Rect2i] = []
+	for pass_no: int in range(3):
+		rects.clear()
+		var need_dry: float = [0.85, 0.7, 0.5][pass_no]
+		var keep_out: float = [30.0, 14.0, 0.0][pass_no]
+		for size: Vector2i in SIZES:
+			var best: Rect2i = Rect2i()
+			var best_score: float = -INF
+			for cy: int in range(1, CELLS - size.y):
+				for cx: int in range(1, CELLS - size.x):
+					var r: Rect2i = Rect2i(Vector2i(cx, cy), size)
+					var clear: bool = true
+					for other: Rect2i in rects:
+						if other.grow(1).intersects(r):
+							clear = false
+							break
+					if not clear:
+						continue
+					var score: float = _real_rect_score(grid, n, step, r, line_pts, need_dry, keep_out)
+					if score > best_score:
+						best_score = score
+						best = r
+			if best_score > -INF:
+				rects.append(best)
+		if rects.size() >= 7:
+			break
+	for r: Rect2i in rects:
+		var px: Rect2 = Rect2(Vector2(r.position * CELL), Vector2(r.size * CELL))
+		_rects.append(px)
+		plots.append({"rect": r, "poly": _outline(px, rng)})
+
+
+func _real_rect_score(grid: PackedFloat32Array, n: int, step: int, r: Rect2i, line_pts: PackedVector2Array, need_dry: float, keep_out: float) -> float:
+	var x0: int = r.position.x * CELL / step
+	var y0: int = r.position.y * CELL / step
+	var x1: int = r.end.x * CELL / step
+	var y1: int = r.end.y * CELL / step
+	var dry: int = 0
+	var total: int = 0
+	var slope: float = 0.0
+	for j: int in range(y0, y1):
+		for i: int in range(x0, x1):
+			var h: float = grid[j * n + i]
+			total += 1
+			if h > 0.5:
+				dry += 1
+				slope += absf(grid[j * n + i + 1] - h) + absf(grid[(j + 1) * n + i] - h)
+	if total == 0 or float(dry) / float(total) < need_dry:
+		return -INF
+	var px: Rect2 = Rect2(Vector2(r.position * CELL), Vector2(r.size * CELL))
+	var near: float = 9999.0
+	for p: Vector2 in line_pts:
+		var dx: float = maxf(maxf(px.position.x - p.x, p.x - px.end.x), 0.0)
+		var dy: float = maxf(maxf(px.position.y - p.y, p.y - px.end.y), 0.0)
+		near = minf(near, sqrt(dx * dx + dy * dy))
+	if near < keep_out:
+		return -INF
+	var reach: float = 1.0 - clampf((near - 40.0) / 240.0, 0.0, 1.0)
+	return 100.0 * float(dry) / float(total) - 3.0 * slope / float(maxi(dry, 1)) + 25.0 * reach

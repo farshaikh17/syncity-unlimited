@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Start screen and pause menu: continue, new city, load, save, settings, controls and quit.
 
 signal random_map_requested
+## The player picked a region on the chooser page: its reserved seed (see RegionCatalog).
+signal region_chosen(region_seed: int)
 
 ## The last city, when its region predates the random maps and so is not the one behind the menu.
 var older_city: String = ""
@@ -49,7 +51,7 @@ signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
-const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 680.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
+const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 680.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0, "regions": 820.0}
 const COLUMN_GAP: int = 24
 const PAGE_INSET: float = 20.0
 const REGION_CARD_WIDTH: float = 300.0
@@ -266,6 +268,8 @@ func _show_page(page: String) -> void:
 			_build_music_page()
 		"credits":
 			_build_credits_page()
+		"regions":
+			_build_regions_page()
 		"help":
 			_build_help_page()
 		"mods":
@@ -355,6 +359,7 @@ func _build_region_home_page() -> void:
 		older.tooltip_text = "Continue " + older_city
 	UiTheme.premium_button(_region_action(card, "New City", _open_new_city), "primary")
 	_region_action(card, "Load City", func() -> void: _open("load"))
+	_region_action(card, "Choose region", func() -> void: _open("regions"))
 	if _active_region().layout != "mumbai":
 		_region_action(card, "New random map", func() -> void: random_map_requested.emit())
 	_region_action(card, "Settings", func() -> void: _open("settings"))
@@ -774,6 +779,79 @@ func _build_samples_page() -> void:
 		button.name = "Sample" + size_label
 		_body.add_child(button)
 		_body.add_child(_note("%s people  ·  %s  ·  Month %d" % [UiTheme.number(int(header.get("population", 0))), UiTheme.money(int(header.get("funds", 0))), int(header.get("month", 0))]))
+
+
+## The region chooser: a picture, a name, one plain sentence and how hard it is for each landscape, then the regions the
+## player has already founded cities in.
+func _build_regions_page() -> void:
+	_head("Choose a region", "home", int(UiTheme.premium_metrics(_root.size)["panel_title"]))
+	_body.add_child(_note("Each region is a different landscape. Your cities stay in the region where you founded them."))
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.name = "RegionList"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_child(scroll)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", UiTheme.ROW_GAP)
+	scroll.add_child(box)
+	var saved: Array[Dictionary] = RegionCatalog.saved_list()
+	var saved_seeds: Dictionary = {}
+	for s: Dictionary in saved:
+		saved_seeds[int(s["seed"])] = true
+	for e: Dictionary in RegionCatalog.ENTRIES:
+		var seed_value: int = int(e["seed"])
+		var opened_before: bool = saved_seeds.has(seed_value)
+		var label: String = "New random region" if seed_value == 0 else ("Open region" if opened_before else "Start here")
+		_region_card(box, str(e["id"]), str(e["name"]), str(e["line"]), int(e["difficulty"]), "", label, func() -> void: _choose_region(seed_value))
+	if not saved.is_empty():
+		box.add_child(HSeparator.new())
+		box.add_child(_caption("YOUR SAVED REGIONS"))
+		for s: Dictionary in saved:
+			var seed_value: int = int(s["seed"])
+			var cities: int = int(s["cities"])
+			_region_card(box, str(s["picture"]), str(s["name"]), "%d %s founded here." % [cities, "city" if cities == 1 else "cities"], 0, str(s["note"]), "Open", func() -> void: _choose_region(seed_value))
+
+
+func _choose_region(seed_value: int) -> void:
+	_open("home")
+	if seed_value == 0:
+		random_map_requested.emit()
+	else:
+		region_chosen.emit(seed_value)
+
+
+func _region_card(parent: Container, picture: String, title: String, line: String, difficulty: int, note: String, action_text: String, action: Callable) -> void:
+	var card: PanelContainer = PanelContainer.new()
+	card.name = "RegionCard_" + picture
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	card.add_child(row)
+	var art: TextureRect = TextureRect.new()
+	art.custom_minimum_size = Vector2(96, 96)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var path: String = "res://assets/regions/%s.png" % picture
+	if ResourceLoader.exists(path):
+		art.texture = load(path) as Texture2D
+	row.add_child(art)
+	var words: VBoxContainer = VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 2)
+	row.add_child(words)
+	words.add_child(UiTheme.label(title, int(UiTheme.metrics_for_window()["panel_title"]), UiTheme.TEXT))
+	if difficulty > 0:
+		words.add_child(_caption("DIFFICULTY · " + RegionCatalog.difficulty_word(difficulty).to_upper()))
+	var sentence: Label = _note(line)
+	words.add_child(sentence)
+	if note != "":
+		words.add_child(_note(note))
+	var go: Button = UiTheme.button(action_text, action)
+	go.custom_minimum_size = Vector2(130, 34)
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiTheme.premium_button(go, "primary")
+	row.add_child(go)
+	parent.add_child(card)
 
 
 func _build_load_page() -> void:

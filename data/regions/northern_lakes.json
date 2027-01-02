@@ -1,0 +1,7373 @@
+{
+  "id": "northern_lakes",
+  "name": "Northern Lakes \u2014 Tampere Lake District",
+  "real_location": "Tampere (Nasijarvi & Pyhajarvi), Pirkanmaa, Finland",
+  "climate": "cold",
+  "binary_path": "res://assets/maps/northern_lakes.bin",
+  "bounds": {
+    "lat_s": 61.36,
+    "lat_n": 61.68,
+    "lon_w": 23.46,
+    "lon_e": 23.98
+  },
+  "grid": {
+    "width": 640,
+    "height": 640,
+    "step": 4,
+    "pad_x": 256,
+    "pad_y": 256,
+    "base_elevation_m": 77.0,
+    "height_scale": 4.0,
+    "region_scale": 1.0,
+    "region_center_x": 320.0,
+    "data_center_x": 320.0
+  },
+  "stats": {
+    "water_share": 0.2146,
+    "land_share": 0.7854,
+    "highest_game_m": 31.26,
+    "lowest_game_m": -7.4,
+    "highway_segments": 90,
+    "railway_segments": 90,
+    "peaks": 25,
+    "places": 35
+  },
+  "peaks": [
+    {
+      "name": "Vuoresvuori",
+      "osm_id": 2656261177,
+      "lat": 61.431407,
+      "lon": 23.765626,
+      "tile": [
+        376,
+        497
+      ],
+      "real_elevation_m": 193.0,
+      "game_height_m": 30.82
+    },
+    {
+      "name": "Huuhkajanvuori",
+      "osm_id": 2682146834,
+      "lat": 61.528918,
+      "lon": 23.47651,
+      "tile": [
+        20,
+        302
+      ],
+      "real_elevation_m": 188.0,
+      "game_height_m": 27.71
+    },
+    {
+      "name": "Huokauskallio",
+      "osm_id": 2682146389,
+      "lat": 61.525298,
+      "lon": 23.467742,
+      "tile": [
+        10,
+        309
+      ],
+      "real_elevation_m": 187.0,
+      "game_height_m": 28.21
+    },
+    {
+      "name": "Tornivuori",
+      "osm_id": 4528963120,
+      "lat": 61.591162,
+      "lon": 23.498405,
+      "tile": [
+        47,
+        178
+      ],
+      "real_elevation_m": 182.6,
+      "game_height_m": 26.39
+    },
+    {
+      "name": "Neevuori",
+      "osm_id": 12521101625,
+      "lat": 61.66201,
+      "lon": 23.874833,
+      "tile": [
+        511,
+        36
+      ],
+      "real_elevation_m": 178.0,
+      "game_height_m": 28.49
+    },
+    {
+      "name": "Julkunm\u00e4ki",
+      "osm_id": 2682149236,
+      "lat": 61.563584,
+      "lon": 23.508564,
+      "tile": [
+        60,
+        233
+      ],
+      "real_elevation_m": 177.8,
+      "game_height_m": 25.19
+    },
+    {
+      "name": "Tunturavuori",
+      "osm_id": 2432281706,
+      "lat": 61.587741,
+      "lon": 23.52844,
+      "tile": [
+        84,
+        185
+      ],
+      "real_elevation_m": 173.4,
+      "game_height_m": 24.1
+    },
+    {
+      "name": "Vieruahde",
+      "osm_id": 2682151061,
+      "lat": 61.561684,
+      "lon": 23.500678,
+      "tile": [
+        50,
+        237
+      ],
+      "real_elevation_m": 173.4,
+      "game_height_m": 24.09
+    },
+    {
+      "name": "Paskovuori",
+      "osm_id": 7402698326,
+      "lat": 61.584073,
+      "lon": 23.648424,
+      "tile": [
+        232,
+        192
+      ],
+      "real_elevation_m": 172.0,
+      "game_height_m": 25.89
+    },
+    {
+      "name": "Lehtivuori",
+      "osm_id": 2255945173,
+      "lat": 61.421972,
+      "lon": 23.781297,
+      "tile": [
+        395,
+        516
+      ],
+      "real_elevation_m": 171.0,
+      "game_height_m": 25.63
+    },
+    {
+      "name": "Naalunvuori",
+      "osm_id": 12521101629,
+      "lat": 61.642089,
+      "lon": 23.867495,
+      "tile": [
+        502,
+        76
+      ],
+      "real_elevation_m": 170.0,
+      "game_height_m": 24.45
+    },
+    {
+      "name": "Teivaalanharju",
+      "osm_id": 12737122104,
+      "lat": 61.529648,
+      "lon": 23.621402,
+      "tile": [
+        199,
+        301
+      ],
+      "real_elevation_m": 170.0,
+      "game_height_m": 25.83
+    },
+    {
+      "name": "V\u00e4livuori",
+      "osm_id": 12393265519,
+      "lat": 61.425339,
+      "lon": 23.776205,
+      "tile": [
+        389,
+        509
+      ],
+      "real_elevation_m": 169.0,
+      "game_height_m": 24.85
+    },
+    {
+      "name": "Sapilasm\u00e4ki",
+      "osm_id": 12730502166,
+      "lat": 61.54719,
+      "lon": 23.499621,
+      "tile": [
+        49,
+        266
+      ],
+      "real_elevation_m": 168.0,
+      "game_height_m": 24.06
+    },
+    {
+      "name": "Haikanvuori",
+      "osm_id": 1906524462,
+      "lat": 61.449604,
+      "lon": 23.697744,
+      "tile": [
+        293,
+        461
+      ],
+      "real_elevation_m": 166.0,
+      "game_height_m": 25.15
+    },
+    {
+      "name": "Niinivuori",
+      "osm_id": 12679677747,
+      "lat": 61.383007,
+      "lon": 23.711801,
+      "tile": [
+        310,
+        594
+      ],
+      "real_elevation_m": 166.0,
+      "game_height_m": 24.73
+    },
+    {
+      "name": "Lintuvuori",
+      "osm_id": 12398716849,
+      "lat": 61.60626,
+      "lon": 23.931109,
+      "tile": [
+        580,
+        147
+      ],
+      "real_elevation_m": 165.0,
+      "game_height_m": 22.57
+    },
+    {
+      "name": "Kolunvuori",
+      "osm_id": 12398726610,
+      "lat": 61.615343,
+      "lon": 23.969604,
+      "tile": [
+        627,
+        129
+      ],
+      "real_elevation_m": 165.0,
+      "game_height_m": 22.52
+    },
+    {
+      "name": "Koivuinenvuori",
+      "osm_id": 12679677724,
+      "lat": 61.380268,
+      "lon": 23.685563,
+      "tile": [
+        278,
+        599
+      ],
+      "real_elevation_m": 164.0,
+      "game_height_m": 24.31
+    },
+    {
+      "name": "Koivusenojanvuori",
+      "osm_id": 12355692278,
+      "lat": 61.46074,
+      "lon": 23.835997,
+      "tile": [
+        463,
+        439
+      ],
+      "real_elevation_m": 163.0,
+      "game_height_m": 24.32
+    },
+    {
+      "name": "Heikinniitynvuori",
+      "osm_id": 12521101628,
+      "lat": 61.639757,
+      "lon": 23.875383,
+      "tile": [
+        511,
+        80
+      ],
+      "real_elevation_m": 163.0,
+      "game_height_m": 24.26
+    },
+    {
+      "name": "L\u00e4hdeniitynvuori",
+      "osm_id": 12521101508,
+      "lat": 61.665468,
+      "lon": 23.920096,
+      "tile": [
+        566,
+        29
+      ],
+      "real_elevation_m": 161.0,
+      "game_height_m": 22.14
+    },
+    {
+      "name": "Siisj\u00e4rvenkukkula",
+      "osm_id": 3255334330,
+      "lat": 61.36864,
+      "lon": 23.726376,
+      "tile": [
+        328,
+        623
+      ],
+      "real_elevation_m": 160.0,
+      "game_height_m": 21.88
+    },
+    {
+      "name": "Mastosvuori",
+      "osm_id": 7402698327,
+      "lat": 61.587114,
+      "lon": 23.650539,
+      "tile": [
+        235,
+        186
+      ],
+      "real_elevation_m": 160.0,
+      "game_height_m": 22.07
+    },
+    {
+      "name": "Koiravuori",
+      "osm_id": 12398716850,
+      "lat": 61.602998,
+      "lon": 23.921009,
+      "tile": [
+        567,
+        154
+      ],
+      "real_elevation_m": 160.0,
+      "game_height_m": 22.82
+    }
+  ],
+  "water_bodies": [],
+  "landmarks": [
+    {
+      "name": "Tampere",
+      "category": "city",
+      "osm_id": 30969480,
+      "lat": 61.497799,
+      "lon": 23.761633,
+      "tile": [
+        371,
+        364
+      ],
+      "game_height_m": 5.4
+    },
+    {
+      "name": "Aitolahti",
+      "category": "town",
+      "osm_id": 8555049292,
+      "lat": 61.545226,
+      "lon": 23.888901,
+      "tile": [
+        528,
+        270
+      ],
+      "game_height_m": 11.33
+    },
+    {
+      "name": "Nokia",
+      "category": "town",
+      "osm_id": 30969532,
+      "lat": 61.478167,
+      "lon": 23.509616,
+      "tile": [
+        61,
+        404
+      ],
+      "game_height_m": 6.33
+    },
+    {
+      "name": "Pirkkala",
+      "category": "town",
+      "osm_id": 30969757,
+      "lat": 61.466146,
+      "lon": 23.646265,
+      "tile": [
+        229,
+        428
+      ],
+      "game_height_m": 8.43
+    },
+    {
+      "name": "Teisko",
+      "category": "town",
+      "osm_id": 366567937,
+      "lat": 61.674101,
+      "lon": 23.847509,
+      "tile": [
+        477,
+        12
+      ],
+      "game_height_m": 9.48
+    },
+    {
+      "name": "Yl\u00f6j\u00e4rvi",
+      "category": "town",
+      "osm_id": 30969878,
+      "lat": 61.548896,
+      "lon": 23.595143,
+      "tile": [
+        166,
+        262
+      ],
+      "game_height_m": 15.22
+    },
+    {
+      "name": "Kattisaari",
+      "category": "island",
+      "osm_id": 13623705486,
+      "lat": 61.453747,
+      "lon": 23.52017,
+      "tile": [
+        74,
+        453
+      ],
+      "game_height_m": -5.4
+    },
+    {
+      "name": "Pukkisaari",
+      "category": "island",
+      "osm_id": 6068901859,
+      "lat": 61.563289,
+      "lon": 23.611894,
+      "tile": [
+        187,
+        233
+      ],
+      "game_height_m": 12.3
+    },
+    {
+      "name": "Rajasaaret",
+      "category": "island",
+      "osm_id": 12073379973,
+      "lat": 61.47434,
+      "lon": 23.587389,
+      "tile": [
+        157,
+        411
+      ],
+      "game_height_m": -3.6
+    },
+    {
+      "name": "Aakkula",
+      "category": "suburb",
+      "osm_id": 1989429711,
+      "lat": 61.483456,
+      "lon": 23.838736,
+      "tile": [
+        466,
+        393
+      ],
+      "game_height_m": 4.63
+    },
+    {
+      "name": "Aaroninkorpi",
+      "category": "suburb",
+      "osm_id": 1094437514,
+      "lat": 61.490932,
+      "lon": 23.490423,
+      "tile": [
+        37,
+        378
+      ],
+      "game_height_m": 15.64
+    },
+    {
+      "name": "Aitoniemi",
+      "category": "suburb",
+      "osm_id": 298438581,
+      "lat": 61.567178,
+      "lon": 23.822284,
+      "tile": [
+        446,
+        226
+      ],
+      "game_height_m": 9.47
+    },
+    {
+      "name": "Alhoniitty",
+      "category": "suburb",
+      "osm_id": 264327277,
+      "lat": 61.484949,
+      "lon": 23.485426,
+      "tile": [
+        31,
+        390
+      ],
+      "game_height_m": 13.35
+    },
+    {
+      "name": "Alisenj\u00e4rvi",
+      "category": "suburb",
+      "osm_id": 1067618736,
+      "lat": 61.492167,
+      "lon": 23.471121,
+      "tile": [
+        14,
+        376
+      ],
+      "game_height_m": 16.74
+    },
+    {
+      "name": "Amuri",
+      "category": "suburb",
+      "osm_id": 259060766,
+      "lat": 61.500276,
+      "lon": 23.74064,
+      "tile": [
+        345,
+        359
+      ],
+      "game_height_m": 10.56
+    },
+    {
+      "name": "Asuntila",
+      "category": "suburb",
+      "osm_id": 313996916,
+      "lat": 61.573332,
+      "lon": 23.621704,
+      "tile": [
+        199,
+        213
+      ],
+      "game_height_m": 12.56
+    },
+    {
+      "name": "Atala",
+      "category": "suburb",
+      "osm_id": 158716733,
+      "lat": 61.502399,
+      "lon": 23.909183,
+      "tile": [
+        553,
+        355
+      ],
+      "game_height_m": 12.68
+    },
+    {
+      "name": "Elovainio",
+      "category": "suburb",
+      "osm_id": 1915173454,
+      "lat": 61.559774,
+      "lon": 23.562095,
+      "tile": [
+        126,
+        240
+      ],
+      "game_height_m": 16.03
+    },
+    {
+      "name": "Epil\u00e4",
+      "category": "suburb",
+      "osm_id": 259058774,
+      "lat": 61.506385,
+      "lon": 23.670869,
+      "tile": [
+        260,
+        347
+      ],
+      "game_height_m": 5.35
+    },
+    {
+      "name": "Epil\u00e4nharju",
+      "category": "suburb",
+      "osm_id": 348233309,
+      "lat": 61.513471,
+      "lon": 23.65293,
+      "tile": [
+        237,
+        333
+      ],
+      "game_height_m": 9.65
+    },
+    {
+      "name": "Finlayson",
+      "category": "suburb",
+      "osm_id": 1868640067,
+      "lat": 61.501933,
+      "lon": 23.75545,
+      "tile": [
+        364,
+        356
+      ],
+      "game_height_m": 7.54
+    },
+    {
+      "name": "Haavisto",
+      "category": "suburb",
+      "osm_id": 1915173459,
+      "lat": 61.568302,
+      "lon": 23.59145,
+      "tile": [
+        162,
+        223
+      ],
+      "game_height_m": 14.46
+    },
+    {
+      "name": "Haihara",
+      "category": "suburb",
+      "osm_id": 1989429722,
+      "lat": 61.475938,
+      "lon": 23.881273,
+      "tile": [
+        518,
+        408
+      ],
+      "game_height_m": 6.21
+    },
+    {
+      "name": "Haikka",
+      "category": "suburb",
+      "osm_id": 390232999,
+      "lat": 61.470321,
+      "lon": 23.661224,
+      "tile": [
+        248,
+        419
+      ],
+      "game_height_m": 5.04
+    },
+    {
+      "name": "Hakamets\u00e4",
+      "category": "suburb",
+      "osm_id": 259232661,
+      "lat": 61.490789,
+      "lon": 23.831195,
+      "tile": [
+        457,
+        378
+      ],
+      "game_height_m": 6.3
+    },
+    {
+      "name": "Halimaa",
+      "category": "suburb",
+      "osm_id": 1587110368,
+      "lat": 61.496196,
+      "lon": 23.509098,
+      "tile": [
+        60,
+        368
+      ],
+      "game_height_m": 15.11
+    },
+    {
+      "name": "Hallila",
+      "category": "suburb",
+      "osm_id": 189198588,
+      "lat": 61.466722,
+      "lon": 23.835807,
+      "tile": [
+        463,
+        427
+      ],
+      "game_height_m": 17.7
+    },
+    {
+      "name": "Hankkio",
+      "category": "suburb",
+      "osm_id": 376881462,
+      "lat": 61.479726,
+      "lon": 23.878932,
+      "tile": [
+        516,
+        401
+      ],
+      "game_height_m": 5.59
+    },
+    {
+      "name": "Harjuniitty",
+      "category": "suburb",
+      "osm_id": 264329356,
+      "lat": 61.47785,
+      "lon": 23.462221,
+      "tile": [
+        3,
+        404
+      ],
+      "game_height_m": 19.47
+    },
+    {
+      "name": "Hatanp\u00e4\u00e4",
+      "category": "suburb",
+      "osm_id": 259232652,
+      "lat": 61.48256,
+      "lon": 23.756213,
+      "tile": [
+        365,
+        395
+      ],
+      "game_height_m": 3.8
+    },
+    {
+      "name": "Hatola",
+      "category": "suburb",
+      "osm_id": 1915995771,
+      "lat": 61.526483,
+      "lon": 23.60192,
+      "tile": [
+        175,
+        307
+      ],
+      "game_height_m": 16.72
+    },
+    {
+      "name": "Haukiluoma",
+      "category": "suburb",
+      "osm_id": 259058221,
+      "lat": 61.516853,
+      "lon": 23.606666,
+      "tile": [
+        181,
+        326
+      ],
+      "game_height_m": 15.8
+    },
+    {
+      "name": "Hervanta",
+      "category": "suburb",
+      "osm_id": 161626319,
+      "lat": 61.450927,
+      "lon": 23.850801,
+      "tile": [
+        481,
+        458
+      ],
+      "game_height_m": 19.79
+    },
+    {
+      "name": "Hervantaj\u00e4rvi",
+      "category": "suburb",
+      "osm_id": 7351146681,
+      "lat": 61.43861,
+      "lon": 23.872733,
+      "tile": [
+        508,
+        483
+      ],
+      "game_height_m": 16.49
+    },
+    {
+      "name": "Hiedanranta",
+      "category": "suburb",
+      "osm_id": 3550637971,
+      "lat": 61.515567,
+      "lon": 23.682564,
+      "tile": [
+        274,
+        329
+      ],
+      "game_height_m": 10.03
+    }
+  ],
+  "routes": [
+    {
+      "kind": "road",
+      "name": "Uusi-Kuruntie",
+      "subtype": "primary",
+      "osm_id": 114443649,
+      "length_tiles": 97.9,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          95,
+          64
+        ],
+        [
+          94,
+          71
+        ],
+        [
+          94,
+          74
+        ],
+        [
+          94,
+          80
+        ],
+        [
+          94,
+          83
+        ],
+        [
+          95,
+          87
+        ],
+        [
+          95,
+          91
+        ],
+        [
+          96,
+          94
+        ],
+        [
+          96,
+          97
+        ],
+        [
+          98,
+          101
+        ],
+        [
+          100,
+          104
+        ],
+        [
+          102,
+          107
+        ],
+        [
+          103,
+          110
+        ],
+        [
+          105,
+          113
+        ],
+        [
+          106,
+          117
+        ],
+        [
+          106,
+          120
+        ],
+        [
+          106,
+          124
+        ],
+        [
+          106,
+          129
+        ],
+        [
+          105,
+          133
+        ],
+        [
+          105,
+          136
+        ],
+        [
+          102,
+          142
+        ],
+        [
+          102,
+          145
+        ],
+        [
+          101,
+          148
+        ],
+        [
+          102,
+          151
+        ],
+        [
+          103,
+          154
+        ],
+        [
+          105,
+          157
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tampere Western Ring Road",
+      "subtype": "motorway",
+      "osm_id": 28451451,
+      "length_tiles": 59.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          283,
+          455
+        ],
+        [
+          280,
+          457
+        ],
+        [
+          277,
+          458
+        ],
+        [
+          274,
+          459
+        ],
+        [
+          271,
+          460
+        ],
+        [
+          266,
+          461
+        ],
+        [
+          262,
+          462
+        ],
+        [
+          257,
+          463
+        ],
+        [
+          253,
+          463
+        ],
+        [
+          250,
+          463
+        ],
+        [
+          247,
+          464
+        ],
+        [
+          244,
+          464
+        ],
+        [
+          241,
+          463
+        ],
+        [
+          237,
+          462
+        ],
+        [
+          233,
+          462
+        ],
+        [
+          229,
+          460
+        ],
+        [
+          226,
+          459
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Ruskontie",
+      "subtype": "primary",
+      "osm_id": 199170350,
+      "length_tiles": 57.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          379,
+          517
+        ],
+        [
+          382,
+          516
+        ],
+        [
+          385,
+          516
+        ],
+        [
+          389,
+          513
+        ],
+        [
+          392,
+          512
+        ],
+        [
+          395,
+          511
+        ],
+        [
+          398,
+          511
+        ],
+        [
+          401,
+          511
+        ],
+        [
+          404,
+          511
+        ],
+        [
+          407,
+          510
+        ],
+        [
+          410,
+          508
+        ],
+        [
+          413,
+          507
+        ],
+        [
+          416,
+          506
+        ],
+        [
+          419,
+          506
+        ],
+        [
+          422,
+          506
+        ],
+        [
+          425,
+          505
+        ],
+        [
+          428,
+          504
+        ],
+        [
+          431,
+          503
+        ],
+        [
+          433,
+          502
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tampere Western Ring Road",
+      "subtype": "motorway",
+      "osm_id": 610316028,
+      "length_tiles": 54.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          232,
+          461
+        ],
+        [
+          236,
+          462
+        ],
+        [
+          240,
+          463
+        ],
+        [
+          243,
+          464
+        ],
+        [
+          246,
+          464
+        ],
+        [
+          249,
+          464
+        ],
+        [
+          252,
+          464
+        ],
+        [
+          255,
+          463
+        ],
+        [
+          260,
+          462
+        ],
+        [
+          264,
+          461
+        ],
+        [
+          269,
+          461
+        ],
+        [
+          273,
+          460
+        ],
+        [
+          276,
+          459
+        ],
+        [
+          279,
+          458
+        ],
+        [
+          281,
+          456
+        ],
+        [
+          284,
+          454
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Porintie",
+      "subtype": "motorway",
+      "osm_id": 114592061,
+      "length_tiles": 53.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          253,
+          362
+        ],
+        [
+          250,
+          363
+        ],
+        [
+          247,
+          363
+        ],
+        [
+          243,
+          364
+        ],
+        [
+          239,
+          364
+        ],
+        [
+          234,
+          365
+        ],
+        [
+          230,
+          366
+        ],
+        [
+          227,
+          367
+        ],
+        [
+          224,
+          368
+        ],
+        [
+          221,
+          368
+        ],
+        [
+          218,
+          369
+        ],
+        [
+          215,
+          369
+        ],
+        [
+          211,
+          369
+        ],
+        [
+          207,
+          370
+        ],
+        [
+          204,
+          370
+        ],
+        [
+          201,
+          370
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Vaasantie",
+      "subtype": "trunk",
+      "osm_id": 239061782,
+      "length_tiles": 49.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          212,
+          296
+        ],
+        [
+          209,
+          295
+        ],
+        [
+          207,
+          293
+        ],
+        [
+          204,
+          290
+        ],
+        [
+          201,
+          286
+        ],
+        [
+          198,
+          284
+        ],
+        [
+          196,
+          282
+        ],
+        [
+          192,
+          279
+        ],
+        [
+          189,
+          277
+        ],
+        [
+          186,
+          276
+        ],
+        [
+          184,
+          274
+        ],
+        [
+          182,
+          272
+        ],
+        [
+          180,
+          270
+        ],
+        [
+          178,
+          268
+        ],
+        [
+          176,
+          265
+        ],
+        [
+          175,
+          265
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Vaasantie",
+      "subtype": "trunk",
+      "osm_id": 26565364,
+      "length_tiles": 49.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          174,
+          263
+        ],
+        [
+          175,
+          266
+        ],
+        [
+          177,
+          268
+        ],
+        [
+          180,
+          270
+        ],
+        [
+          182,
+          273
+        ],
+        [
+          186,
+          276
+        ],
+        [
+          189,
+          278
+        ],
+        [
+          194,
+          281
+        ],
+        [
+          197,
+          283
+        ],
+        [
+          199,
+          285
+        ],
+        [
+          202,
+          288
+        ],
+        [
+          206,
+          292
+        ],
+        [
+          208,
+          294
+        ],
+        [
+          210,
+          295
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Turuntie",
+      "subtype": "motorway",
+      "osm_id": 381004896,
+      "length_tiles": 48.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          169,
+          378
+        ],
+        [
+          166,
+          379
+        ],
+        [
+          163,
+          379
+        ],
+        [
+          161,
+          381
+        ],
+        [
+          157,
+          383
+        ],
+        [
+          153,
+          385
+        ],
+        [
+          150,
+          387
+        ],
+        [
+          147,
+          388
+        ],
+        [
+          143,
+          390
+        ],
+        [
+          140,
+          390
+        ],
+        [
+          137,
+          391
+        ],
+        [
+          134,
+          392
+        ],
+        [
+          129,
+          393
+        ],
+        [
+          124,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Rantatunneli",
+      "subtype": "trunk",
+      "osm_id": 240320214,
+      "length_tiles": 48.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          334,
+          357
+        ],
+        [
+          337,
+          357
+        ],
+        [
+          341,
+          357
+        ],
+        [
+          345,
+          357
+        ],
+        [
+          349,
+          356
+        ],
+        [
+          352,
+          356
+        ],
+        [
+          355,
+          355
+        ],
+        [
+          359,
+          355
+        ],
+        [
+          363,
+          354
+        ],
+        [
+          366,
+          354
+        ],
+        [
+          369,
+          353
+        ],
+        [
+          372,
+          352
+        ],
+        [
+          375,
+          350
+        ],
+        [
+          378,
+          349
+        ],
+        [
+          381,
+          348
+        ],
+        [
+          381,
+          348
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Rantatunneli",
+      "subtype": "trunk",
+      "osm_id": 333091831,
+      "length_tiles": 46.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          379,
+          348
+        ],
+        [
+          376,
+          349
+        ],
+        [
+          373,
+          351
+        ],
+        [
+          370,
+          352
+        ],
+        [
+          367,
+          353
+        ],
+        [
+          363,
+          354
+        ],
+        [
+          360,
+          354
+        ],
+        [
+          357,
+          354
+        ],
+        [
+          353,
+          355
+        ],
+        [
+          350,
+          356
+        ],
+        [
+          347,
+          356
+        ],
+        [
+          344,
+          356
+        ],
+        [
+          341,
+          357
+        ],
+        [
+          338,
+          357
+        ],
+        [
+          335,
+          357
+        ],
+        [
+          334,
+          357
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Valtatie 3",
+      "subtype": "motorway",
+      "osm_id": 589599417,
+      "length_tiles": 44.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          372,
+          473
+        ],
+        [
+          371,
+          476
+        ],
+        [
+          369,
+          480
+        ],
+        [
+          368,
+          483
+        ],
+        [
+          366,
+          486
+        ],
+        [
+          365,
+          490
+        ],
+        [
+          364,
+          493
+        ],
+        [
+          363,
+          497
+        ],
+        [
+          362,
+          501
+        ],
+        [
+          362,
+          504
+        ],
+        [
+          362,
+          509
+        ],
+        [
+          363,
+          513
+        ],
+        [
+          364,
+          515
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Vaasantie",
+      "subtype": "trunk",
+      "osm_id": 4319392,
+      "length_tiles": 43.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          102,
+          241
+        ],
+        [
+          97,
+          239
+        ],
+        [
+          93,
+          237
+        ],
+        [
+          90,
+          235
+        ],
+        [
+          87,
+          234
+        ],
+        [
+          85,
+          232
+        ],
+        [
+          82,
+          231
+        ],
+        [
+          79,
+          230
+        ],
+        [
+          76,
+          230
+        ],
+        [
+          73,
+          229
+        ],
+        [
+          70,
+          228
+        ],
+        [
+          67,
+          227
+        ],
+        [
+          64,
+          226
+        ],
+        [
+          62,
+          225
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Kangasalantie",
+      "subtype": "primary",
+      "osm_id": 23842252,
+      "length_tiles": 40.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          559,
+          410
+        ],
+        [
+          554,
+          409
+        ],
+        [
+          551,
+          409
+        ],
+        [
+          548,
+          409
+        ],
+        [
+          543,
+          408
+        ],
+        [
+          539,
+          408
+        ],
+        [
+          535,
+          408
+        ],
+        [
+          532,
+          407
+        ],
+        [
+          523,
+          407
+        ],
+        [
+          520,
+          406
+        ],
+        [
+          519,
+          406
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tampere Western Ring Road",
+      "subtype": "motorway",
+      "osm_id": 702192832,
+      "length_tiles": 39.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          133,
+          327
+        ],
+        [
+          133,
+          324
+        ],
+        [
+          132,
+          320
+        ],
+        [
+          132,
+          316
+        ],
+        [
+          130,
+          312
+        ],
+        [
+          129,
+          309
+        ],
+        [
+          127,
+          304
+        ],
+        [
+          126,
+          300
+        ],
+        [
+          125,
+          297
+        ],
+        [
+          124,
+          293
+        ],
+        [
+          124,
+          290
+        ],
+        [
+          124,
+          289
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Porintie",
+      "subtype": "trunk",
+      "osm_id": 215571766,
+      "length_tiles": 39.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          7,
+          364
+        ],
+        [
+          12,
+          364
+        ],
+        [
+          18,
+          364
+        ],
+        [
+          21,
+          363
+        ],
+        [
+          30,
+          361
+        ],
+        [
+          33,
+          360
+        ],
+        [
+          36,
+          360
+        ],
+        [
+          39,
+          360
+        ],
+        [
+          46,
+          360
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Porintie",
+      "subtype": "motorway",
+      "osm_id": 381004895,
+      "length_tiles": 38.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          163,
+          380
+        ],
+        [
+          166,
+          379
+        ],
+        [
+          169,
+          378
+        ],
+        [
+          173,
+          378
+        ],
+        [
+          176,
+          377
+        ],
+        [
+          179,
+          376
+        ],
+        [
+          182,
+          376
+        ],
+        [
+          185,
+          375
+        ],
+        [
+          188,
+          374
+        ],
+        [
+          191,
+          373
+        ],
+        [
+          195,
+          372
+        ],
+        [
+          198,
+          371
+        ],
+        [
+          200,
+          371
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Jyv\u00e4skyl\u00e4ntie",
+      "subtype": "trunk",
+      "osm_id": 4302233,
+      "length_tiles": 38.1,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          542,
+          349
+        ],
+        [
+          545,
+          346
+        ],
+        [
+          548,
+          344
+        ],
+        [
+          551,
+          342
+        ],
+        [
+          553,
+          340
+        ],
+        [
+          555,
+          337
+        ],
+        [
+          557,
+          335
+        ],
+        [
+          559,
+          332
+        ],
+        [
+          561,
+          328
+        ],
+        [
+          564,
+          325
+        ],
+        [
+          566,
+          323
+        ],
+        [
+          567,
+          321
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Sammon valtatie",
+      "subtype": "primary",
+      "osm_id": 200123774,
+      "length_tiles": 34.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          547,
+          393
+        ],
+        [
+          544,
+          393
+        ],
+        [
+          539,
+          392
+        ],
+        [
+          535,
+          391
+        ],
+        [
+          531,
+          390
+        ],
+        [
+          528,
+          389
+        ],
+        [
+          524,
+          388
+        ],
+        [
+          521,
+          388
+        ],
+        [
+          518,
+          386
+        ],
+        [
+          514,
+          385
+        ],
+        [
+          514,
+          385
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tampere Eastern Ring Road",
+      "subtype": "motorway",
+      "osm_id": 121857441,
+      "length_tiles": 34.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          486,
+          420
+        ],
+        [
+          489,
+          420
+        ],
+        [
+          492,
+          419
+        ],
+        [
+          495,
+          417
+        ],
+        [
+          498,
+          416
+        ],
+        [
+          500,
+          414
+        ],
+        [
+          502,
+          412
+        ],
+        [
+          504,
+          409
+        ],
+        [
+          505,
+          405
+        ],
+        [
+          507,
+          402
+        ],
+        [
+          508,
+          399
+        ],
+        [
+          508,
+          398
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Valtatie 3",
+      "subtype": "motorway",
+      "osm_id": 382242874,
+      "length_tiles": 33.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          395,
+          563
+        ],
+        [
+          398,
+          568
+        ],
+        [
+          400,
+          571
+        ],
+        [
+          401,
+          575
+        ],
+        [
+          403,
+          579
+        ],
+        [
+          404,
+          582
+        ],
+        [
+          405,
+          586
+        ],
+        [
+          406,
+          589
+        ],
+        [
+          407,
+          592
+        ],
+        [
+          407,
+          594
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Teiskontie",
+      "subtype": "trunk",
+      "osm_id": 404390152,
+      "length_tiles": 32.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          478,
+          350
+        ],
+        [
+          481,
+          351
+        ],
+        [
+          484,
+          352
+        ],
+        [
+          487,
+          353
+        ],
+        [
+          493,
+          353
+        ],
+        [
+          496,
+          354
+        ],
+        [
+          499,
+          355
+        ],
+        [
+          502,
+          357
+        ],
+        [
+          505,
+          358
+        ],
+        [
+          509,
+          359
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tampere Eastern Ring Road",
+      "subtype": "motorway",
+      "osm_id": 202300750,
+      "length_tiles": 31.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          454,
+          421
+        ],
+        [
+          457,
+          420
+        ],
+        [
+          460,
+          420
+        ],
+        [
+          464,
+          420
+        ],
+        [
+          467,
+          419
+        ],
+        [
+          470,
+          419
+        ],
+        [
+          474,
+          419
+        ],
+        [
+          478,
+          420
+        ],
+        [
+          481,
+          420
+        ],
+        [
+          484,
+          420
+        ],
+        [
+          485,
+          420
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tampere Eastern Ring Road",
+      "subtype": "motorway",
+      "osm_id": 121857436,
+      "length_tiles": 31.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          485,
+          420
+        ],
+        [
+          482,
+          420
+        ],
+        [
+          479,
+          420
+        ],
+        [
+          476,
+          419
+        ],
+        [
+          472,
+          419
+        ],
+        [
+          469,
+          419
+        ],
+        [
+          465,
+          419
+        ],
+        [
+          462,
+          419
+        ],
+        [
+          458,
+          420
+        ],
+        [
+          454,
+          420
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Paasikiventie",
+      "subtype": "trunk",
+      "osm_id": 239061779,
+      "length_tiles": 29.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          215,
+          299
+        ],
+        [
+          218,
+          300
+        ],
+        [
+          220,
+          302
+        ],
+        [
+          222,
+          304
+        ],
+        [
+          224,
+          306
+        ],
+        [
+          226,
+          310
+        ],
+        [
+          228,
+          313
+        ],
+        [
+          231,
+          317
+        ],
+        [
+          232,
+          320
+        ],
+        [
+          233,
+          321
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Uusi-Kuruntie",
+      "subtype": "primary",
+      "osm_id": 25201355,
+      "length_tiles": 27.1,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          110,
+          190
+        ],
+        [
+          112,
+          195
+        ],
+        [
+          113,
+          198
+        ],
+        [
+          113,
+          202
+        ],
+        [
+          113,
+          209
+        ],
+        [
+          114,
+          212
+        ],
+        [
+          114,
+          215
+        ],
+        [
+          115,
+          216
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Valtatie 3",
+      "subtype": "motorway",
+      "osm_id": 26566083,
+      "length_tiles": 26.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          407,
+          592
+        ],
+        [
+          406,
+          588
+        ],
+        [
+          405,
+          584
+        ],
+        [
+          404,
+          581
+        ],
+        [
+          403,
+          577
+        ],
+        [
+          401,
+          573
+        ],
+        [
+          399,
+          570
+        ],
+        [
+          398,
+          567
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Kekkosentie",
+      "subtype": "trunk",
+      "osm_id": 454066706,
+      "length_tiles": 25.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          400,
+          347
+        ],
+        [
+          404,
+          347
+        ],
+        [
+          407,
+          348
+        ],
+        [
+          410,
+          348
+        ],
+        [
+          413,
+          349
+        ],
+        [
+          416,
+          350
+        ],
+        [
+          419,
+          351
+        ],
+        [
+          422,
+          353
+        ],
+        [
+          424,
+          354
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Turuntie",
+      "subtype": "motorway",
+      "osm_id": 141264492,
+      "length_tiles": 23.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          142,
+          390
+        ],
+        [
+          145,
+          389
+        ],
+        [
+          148,
+          388
+        ],
+        [
+          152,
+          386
+        ],
+        [
+          155,
+          384
+        ],
+        [
+          159,
+          382
+        ],
+        [
+          162,
+          380
+        ],
+        [
+          163,
+          380
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lahdentie",
+      "subtype": "trunk",
+      "osm_id": 843445660,
+      "length_tiles": 23.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          588,
+          374
+        ],
+        [
+          591,
+          374
+        ],
+        [
+          594,
+          375
+        ],
+        [
+          597,
+          377
+        ],
+        [
+          600,
+          378
+        ],
+        [
+          602,
+          380
+        ],
+        [
+          605,
+          382
+        ],
+        [
+          608,
+          384
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Kekkosentie",
+      "subtype": "trunk",
+      "osm_id": 174158943,
+      "length_tiles": 21.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          422,
+          353
+        ],
+        [
+          420,
+          351
+        ],
+        [
+          417,
+          350
+        ],
+        [
+          413,
+          349
+        ],
+        [
+          410,
+          348
+        ],
+        [
+          406,
+          347
+        ],
+        [
+          402,
+          347
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Paasikiventie",
+      "subtype": "trunk",
+      "osm_id": 4815307,
+      "length_tiles": 20.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          283,
+          341
+        ],
+        [
+          286,
+          341
+        ],
+        [
+          290,
+          343
+        ],
+        [
+          295,
+          344
+        ],
+        [
+          298,
+          345
+        ],
+        [
+          302,
+          345
+        ],
+        [
+          303,
+          345
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lahdentie",
+      "subtype": "trunk",
+      "osm_id": 4911678,
+      "length_tiles": 20.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          569,
+          368
+        ],
+        [
+          572,
+          370
+        ],
+        [
+          575,
+          371
+        ],
+        [
+          578,
+          372
+        ],
+        [
+          581,
+          372
+        ],
+        [
+          584,
+          373
+        ],
+        [
+          587,
+          373
+        ],
+        [
+          588,
+          374
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lahdentie",
+      "subtype": "trunk",
+      "osm_id": 673450338,
+      "length_tiles": 20.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          556,
+          364
+        ],
+        [
+          553,
+          364
+        ],
+        [
+          550,
+          364
+        ],
+        [
+          546,
+          363
+        ],
+        [
+          543,
+          363
+        ],
+        [
+          540,
+          363
+        ],
+        [
+          537,
+          363
+        ],
+        [
+          536,
+          364
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Uusi-Kuruntie",
+      "subtype": "primary",
+      "osm_id": 613381824,
+      "length_tiles": 20.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          98,
+          12
+        ],
+        [
+          97,
+          17
+        ],
+        [
+          97,
+          21
+        ],
+        [
+          96,
+          25
+        ],
+        [
+          96,
+          29
+        ],
+        [
+          96,
+          32
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Paasikiventie",
+      "subtype": "trunk",
+      "osm_id": 142418663,
+      "length_tiles": 20.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          249,
+          330
+        ],
+        [
+          252,
+          331
+        ],
+        [
+          257,
+          333
+        ],
+        [
+          260,
+          334
+        ],
+        [
+          267,
+          336
+        ],
+        [
+          268,
+          336
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Teiskontie",
+      "subtype": "trunk",
+      "osm_id": 1436699930,
+      "length_tiles": 19.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          513,
+          360
+        ],
+        [
+          509,
+          359
+        ],
+        [
+          504,
+          357
+        ],
+        [
+          500,
+          356
+        ],
+        [
+          498,
+          354
+        ],
+        [
+          495,
+          353
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Ilmailunkatu",
+      "subtype": "primary",
+      "osm_id": 147469133,
+      "length_tiles": 19.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          340,
+          434
+        ],
+        [
+          343,
+          434
+        ],
+        [
+          346,
+          434
+        ],
+        [
+          349,
+          434
+        ],
+        [
+          352,
+          434
+        ],
+        [
+          355,
+          434
+        ],
+        [
+          359,
+          435
+        ],
+        [
+          359,
+          435
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Ruskonkeh\u00e4",
+      "subtype": "primary",
+      "osm_id": 200588270,
+      "length_tiles": 18.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          476,
+          487
+        ],
+        [
+          479,
+          487
+        ],
+        [
+          482,
+          487
+        ],
+        [
+          485,
+          486
+        ],
+        [
+          488,
+          485
+        ],
+        [
+          491,
+          484
+        ],
+        [
+          494,
+          483
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Jyv\u00e4skyl\u00e4ntie",
+      "subtype": "trunk",
+      "osm_id": 146908187,
+      "length_tiles": 18.1,
+      "bridge": true,
+      "tunnel": true,
+      "pts": [
+        [
+          583,
+          307
+        ],
+        [
+          586,
+          306
+        ],
+        [
+          589,
+          304
+        ],
+        [
+          592,
+          303
+        ],
+        [
+          595,
+          302
+        ],
+        [
+          598,
+          300
+        ],
+        [
+          599,
+          299
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Turuntie",
+      "subtype": "trunk",
+      "osm_id": 4013902,
+      "length_tiles": 17.9,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          95,
+          408
+        ],
+        [
+          92,
+          410
+        ],
+        [
+          89,
+          412
+        ],
+        [
+          87,
+          414
+        ],
+        [
+          85,
+          416
+        ],
+        [
+          83,
+          418
+        ],
+        [
+          81,
+          419
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Nokianvaltatie",
+      "subtype": "primary",
+      "osm_id": 24063079,
+      "length_tiles": 17.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          24,
+          410
+        ],
+        [
+          27,
+          409
+        ],
+        [
+          30,
+          408
+        ],
+        [
+          33,
+          407
+        ],
+        [
+          37,
+          407
+        ],
+        [
+          40,
+          407
+        ],
+        [
+          40,
+          406
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Teiskontie",
+      "subtype": "trunk",
+      "osm_id": 196675207,
+      "length_tiles": 17.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          461,
+          349
+        ],
+        [
+          465,
+          348
+        ],
+        [
+          468,
+          349
+        ],
+        [
+          471,
+          349
+        ],
+        [
+          474,
+          349
+        ],
+        [
+          478,
+          350
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Sammon valtatie",
+      "subtype": "primary",
+      "osm_id": 200614490,
+      "length_tiles": 16.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          502,
+          382
+        ],
+        [
+          498,
+          383
+        ],
+        [
+          495,
+          383
+        ],
+        [
+          492,
+          382
+        ],
+        [
+          489,
+          382
+        ],
+        [
+          486,
+          381
+        ],
+        [
+          486,
+          381
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Naistenmatkantie",
+      "subtype": "primary",
+      "osm_id": 128853278,
+      "length_tiles": 15.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          289,
+          419
+        ],
+        [
+          292,
+          419
+        ],
+        [
+          295,
+          419
+        ],
+        [
+          298,
+          419
+        ],
+        [
+          301,
+          420
+        ],
+        [
+          304,
+          420
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Jyv\u00e4skyl\u00e4ntie",
+      "subtype": "trunk",
+      "osm_id": 293833061,
+      "length_tiles": 15.1,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          613,
+          290
+        ],
+        [
+          616,
+          288
+        ],
+        [
+          619,
+          287
+        ],
+        [
+          623,
+          286
+        ],
+        [
+          626,
+          285
+        ],
+        [
+          627,
+          285
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Ruskonkeh\u00e4",
+      "subtype": "primary",
+      "osm_id": 200588273,
+      "length_tiles": 14.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          461,
+          495
+        ],
+        [
+          463,
+          493
+        ],
+        [
+          465,
+          491
+        ],
+        [
+          468,
+          489
+        ],
+        [
+          471,
+          488
+        ],
+        [
+          473,
+          487
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Hervannan valtav\u00e4yl\u00e4",
+      "subtype": "trunk",
+      "osm_id": 198085114,
+      "length_tiles": 14.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          429,
+          359
+        ],
+        [
+          431,
+          361
+        ],
+        [
+          434,
+          363
+        ],
+        [
+          437,
+          364
+        ],
+        [
+          440,
+          366
+        ],
+        [
+          441,
+          367
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Sammon valtatie",
+      "subtype": "primary",
+      "osm_id": 213570527,
+      "length_tiles": 14.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          446,
+          373
+        ],
+        [
+          452,
+          373
+        ],
+        [
+          455,
+          373
+        ],
+        [
+          459,
+          374
+        ],
+        [
+          460,
+          373
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Hervannan valtav\u00e4yl\u00e4",
+      "subtype": "trunk",
+      "osm_id": 213524209,
+      "length_tiles": 14.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          441,
+          366
+        ],
+        [
+          438,
+          364
+        ],
+        [
+          434,
+          363
+        ],
+        [
+          431,
+          361
+        ],
+        [
+          429,
+          359
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Vestonkatu",
+      "subtype": "primary",
+      "osm_id": 5113198,
+      "length_tiles": 13.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          550,
+          394
+        ],
+        [
+          554,
+          395
+        ],
+        [
+          557,
+          395
+        ],
+        [
+          560,
+          395
+        ],
+        [
+          563,
+          396
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Nokianvaltatie",
+      "subtype": "primary",
+      "osm_id": 322123278,
+      "length_tiles": 12.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          85,
+          400
+        ],
+        [
+          82,
+          400
+        ],
+        [
+          78,
+          399
+        ],
+        [
+          75,
+          399
+        ],
+        [
+          73,
+          398
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Ruskonkeh\u00e4",
+      "subtype": "primary",
+      "osm_id": 200596063,
+      "length_tiles": 12.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          444,
+          500
+        ],
+        [
+          450,
+          499
+        ],
+        [
+          454,
+          498
+        ],
+        [
+          456,
+          497
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Nokianvaltatie",
+      "subtype": "primary",
+      "osm_id": 202315378,
+      "length_tiles": 12.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          73,
+          399
+        ],
+        [
+          76,
+          399
+        ],
+        [
+          80,
+          399
+        ],
+        [
+          83,
+          400
+        ],
+        [
+          85,
+          400
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Kangasalantie",
+      "subtype": "primary",
+      "osm_id": 23842222,
+      "length_tiles": 12.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          591,
+          411
+        ],
+        [
+          587,
+          411
+        ],
+        [
+          584,
+          412
+        ],
+        [
+          580,
+          412
+        ],
+        [
+          579,
+          412
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Messukyl\u00e4nkatu",
+      "subtype": "primary",
+      "osm_id": 18918251,
+      "length_tiles": 12.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          501,
+          403
+        ],
+        [
+          498,
+          403
+        ],
+        [
+          495,
+          402
+        ],
+        [
+          492,
+          400
+        ],
+        [
+          490,
+          399
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Messukyl\u00e4nkatu",
+      "subtype": "primary",
+      "osm_id": 28175654,
+      "length_tiles": 11.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          490,
+          399
+        ],
+        [
+          493,
+          401
+        ],
+        [
+          496,
+          402
+        ],
+        [
+          501,
+          403
+        ],
+        [
+          501,
+          403
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Sarankulmankatu",
+      "subtype": "primary",
+      "osm_id": 1304911095,
+      "length_tiles": 11.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          370,
+          426
+        ],
+        [
+          371,
+          423
+        ],
+        [
+          373,
+          420
+        ],
+        [
+          374,
+          417
+        ],
+        [
+          374,
+          415
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Pirkkalaistie",
+      "subtype": "primary",
+      "osm_id": 40287040,
+      "length_tiles": 11.8,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          56,
+          414
+        ],
+        [
+          56,
+          411
+        ],
+        [
+          58,
+          408
+        ],
+        [
+          61,
+          407
+        ],
+        [
+          63,
+          407
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Paasikivenkatu",
+      "subtype": "primary",
+      "osm_id": 26626599,
+      "length_tiles": 11.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          340,
+          357
+        ],
+        [
+          337,
+          358
+        ],
+        [
+          333,
+          359
+        ],
+        [
+          330,
+          359
+        ],
+        [
+          329,
+          358
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Paasikivenkatu",
+      "subtype": "primary",
+      "osm_id": 31093936,
+      "length_tiles": 11.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          329,
+          358
+        ],
+        [
+          332,
+          359
+        ],
+        [
+          336,
+          359
+        ],
+        [
+          339,
+          358
+        ],
+        [
+          340,
+          357
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tampereen valtatie",
+      "subtype": "primary",
+      "osm_id": 597671768,
+      "length_tiles": 11.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          380,
+          375
+        ],
+        [
+          376,
+          376
+        ],
+        [
+          373,
+          376
+        ],
+        [
+          370,
+          377
+        ],
+        [
+          369,
+          377
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tampereen valtatie",
+      "subtype": "primary",
+      "osm_id": 5059889,
+      "length_tiles": 11.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          369,
+          377
+        ],
+        [
+          372,
+          377
+        ],
+        [
+          375,
+          376
+        ],
+        [
+          378,
+          376
+        ],
+        [
+          380,
+          376
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tesoman valtatie",
+      "subtype": "primary",
+      "osm_id": 27866156,
+      "length_tiles": 11.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          227,
+          356
+        ],
+        [
+          223,
+          356
+        ],
+        [
+          220,
+          356
+        ],
+        [
+          217,
+          355
+        ],
+        [
+          216,
+          355
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Kangasalantie",
+      "subtype": "primary",
+      "osm_id": 256203695,
+      "length_tiles": 11.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          629,
+          414
+        ],
+        [
+          625,
+          414
+        ],
+        [
+          618,
+          414
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Viinikankatu",
+      "subtype": "primary",
+      "osm_id": 27622436,
+      "length_tiles": 10.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          401,
+          366
+        ],
+        [
+          399,
+          368
+        ],
+        [
+          397,
+          370
+        ],
+        [
+          396,
+          373
+        ],
+        [
+          396,
+          375
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Sarankulmankatu",
+      "subtype": "primary",
+      "osm_id": 373749655,
+      "length_tiles": 10.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          363,
+          434
+        ],
+        [
+          367,
+          431
+        ],
+        [
+          369,
+          428
+        ],
+        [
+          370,
+          426
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Kalevantie",
+      "subtype": "primary",
+      "osm_id": 1342526981,
+      "length_tiles": 10.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          443,
+          382
+        ],
+        [
+          439,
+          380
+        ],
+        [
+          433,
+          378
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Naistenmatkantie",
+      "subtype": "primary",
+      "osm_id": 640599301,
+      "length_tiles": 10.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          209,
+          426
+        ],
+        [
+          212,
+          427
+        ],
+        [
+          216,
+          427
+        ],
+        [
+          219,
+          426
+        ],
+        [
+          219,
+          426
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Hervannan valtav\u00e4yl\u00e4",
+      "subtype": "trunk",
+      "osm_id": 30801161,
+      "length_tiles": 9.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          459,
+          405
+        ],
+        [
+          461,
+          407
+        ],
+        [
+          463,
+          409
+        ],
+        [
+          464,
+          412
+        ],
+        [
+          465,
+          412
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lielahdenkatu",
+      "subtype": "primary",
+      "osm_id": 27954588,
+      "length_tiles": 9.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          267,
+          315
+        ],
+        [
+          264,
+          316
+        ],
+        [
+          260,
+          319
+        ],
+        [
+          259,
+          320
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lielahdenkatu",
+      "subtype": "primary",
+      "osm_id": 142495339,
+      "length_tiles": 9.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          259,
+          320
+        ],
+        [
+          262,
+          318
+        ],
+        [
+          264,
+          316
+        ],
+        [
+          267,
+          315
+        ],
+        [
+          267,
+          315
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lemp\u00e4\u00e4l\u00e4ntie",
+      "subtype": "primary",
+      "osm_id": 1560559920,
+      "length_tiles": 9.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          372,
+          439
+        ],
+        [
+          371,
+          442
+        ],
+        [
+          370,
+          446
+        ],
+        [
+          369,
+          448
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tesoman valtatie",
+      "subtype": "primary",
+      "osm_id": 210681739,
+      "length_tiles": 9.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          221,
+          356
+        ],
+        [
+          225,
+          356
+        ],
+        [
+          228,
+          357
+        ],
+        [
+          230,
+          358
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Naistenmatkantie",
+      "subtype": "primary",
+      "osm_id": 158251807,
+      "length_tiles": 9.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          186,
+          426
+        ],
+        [
+          189,
+          425
+        ],
+        [
+          195,
+          425
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Kalevantie",
+      "subtype": "primary",
+      "osm_id": 196796003,
+      "length_tiles": 8.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          406,
+          370
+        ],
+        [
+          403,
+          370
+        ],
+        [
+          400,
+          369
+        ],
+        [
+          398,
+          370
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lemp\u00e4\u00e4l\u00e4ntie",
+      "subtype": "primary",
+      "osm_id": 5059921,
+      "length_tiles": 8.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          369,
+          448
+        ],
+        [
+          370,
+          445
+        ],
+        [
+          371,
+          442
+        ],
+        [
+          371,
+          440
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Messukyl\u00e4nkatu",
+      "subtype": "primary",
+      "osm_id": 26492471,
+      "length_tiles": 8.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          465,
+          387
+        ],
+        [
+          462,
+          387
+        ],
+        [
+          459,
+          387
+        ],
+        [
+          457,
+          387
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lemp\u00e4\u00e4l\u00e4ntie",
+      "subtype": "trunk",
+      "osm_id": 204370947,
+      "length_tiles": 7.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          392,
+          386
+        ],
+        [
+          391,
+          389
+        ],
+        [
+          390,
+          392
+        ],
+        [
+          390,
+          393
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lahdenper\u00e4nkatu",
+      "subtype": "primary",
+      "osm_id": 156897714,
+      "length_tiles": 7.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          383,
+          408
+        ],
+        [
+          380,
+          407
+        ],
+        [
+          377,
+          406
+        ],
+        [
+          376,
+          406
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Pirkkalaistie",
+      "subtype": "primary",
+      "osm_id": 42720060,
+      "length_tiles": 7.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          62,
+          407
+        ],
+        [
+          59,
+          408
+        ],
+        [
+          56,
+          409
+        ],
+        [
+          56,
+          410
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lahdenper\u00e4nkatu",
+      "subtype": "primary",
+      "osm_id": 8031073,
+      "length_tiles": 7.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          389,
+          409
+        ],
+        [
+          393,
+          409
+        ],
+        [
+          396,
+          410
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Lahdenper\u00e4nkatu",
+      "subtype": "primary",
+      "osm_id": 174157510,
+      "length_tiles": 7.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          398,
+          410
+        ],
+        [
+          395,
+          409
+        ],
+        [
+          392,
+          409
+        ],
+        [
+          391,
+          409
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Em\u00e4koskentie",
+      "subtype": "primary",
+      "osm_id": 312846200,
+      "length_tiles": 7.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          54,
+          423
+        ],
+        [
+          54,
+          420
+        ],
+        [
+          55,
+          417
+        ],
+        [
+          56,
+          417
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Kekkosentie",
+      "subtype": "trunk",
+      "osm_id": 240315450,
+      "length_tiles": 7.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          396,
+          346
+        ],
+        [
+          393,
+          346
+        ],
+        [
+          390,
+          345
+        ],
+        [
+          389,
+          345
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Rantatunneli",
+      "subtype": "trunk",
+      "osm_id": 240320210,
+      "length_tiles": 6.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          385,
+          345
+        ],
+        [
+          382,
+          347
+        ],
+        [
+          379,
+          348
+        ],
+        [
+          379,
+          348
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00e4lim\u00e4enkatu",
+      "subtype": "primary",
+      "osm_id": 1140216265,
+      "length_tiles": 6.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          68,
+          403
+        ],
+        [
+          70,
+          401
+        ],
+        [
+          72,
+          399
+        ],
+        [
+          73,
+          399
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00e4lim\u00e4enkatu",
+      "subtype": "primary",
+      "osm_id": 1140216266,
+      "length_tiles": 6.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          73,
+          399
+        ],
+        [
+          70,
+          401
+        ],
+        [
+          68,
+          403
+        ],
+        [
+          68,
+          403
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "H\u00e4meenpuisto",
+      "subtype": "primary",
+      "osm_id": 44919575,
+      "length_tiles": 6.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          360,
+          366
+        ],
+        [
+          360,
+          363
+        ],
+        [
+          359,
+          360
+        ],
+        [
+          359,
+          360
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Vestonkatu",
+      "subtype": "primary",
+      "osm_id": 1468278805,
+      "length_tiles": 6.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          563,
+          396
+        ],
+        [
+          566,
+          396
+        ],
+        [
+          569,
+          397
+        ],
+        [
+          569,
+          397
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Em\u00e4koskentie",
+      "subtype": "primary",
+      "osm_id": 27247706,
+      "length_tiles": 6.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          55,
+          417
+        ],
+        [
+          54,
+          420
+        ],
+        [
+          54,
+          423
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Tampere\u2013Sein\u00e4joki-rata",
+      "subtype": "rail",
+      "osm_id": 319832348,
+      "length_tiles": 85.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          145,
+          239
+        ],
+        [
+          141,
+          236
+        ],
+        [
+          139,
+          234
+        ],
+        [
+          136,
+          232
+        ],
+        [
+          134,
+          229
+        ],
+        [
+          131,
+          225
+        ],
+        [
+          129,
+          222
+        ],
+        [
+          127,
+          219
+        ],
+        [
+          126,
+          214
+        ],
+        [
+          124,
+          210
+        ],
+        [
+          123,
+          207
+        ],
+        [
+          121,
+          202
+        ],
+        [
+          119,
+          197
+        ],
+        [
+          116,
+          191
+        ],
+        [
+          115,
+          187
+        ],
+        [
+          112,
+          180
+        ],
+        [
+          111,
+          177
+        ],
+        [
+          109,
+          174
+        ],
+        [
+          107,
+          169
+        ],
+        [
+          106,
+          166
+        ],
+        [
+          106,
+          165
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Tampere\u2013Sein\u00e4joki-rata",
+      "subtype": "rail",
+      "osm_id": 34700990,
+      "length_tiles": 73.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          234,
+          318
+        ],
+        [
+          231,
+          315
+        ],
+        [
+          229,
+          312
+        ],
+        [
+          227,
+          309
+        ],
+        [
+          224,
+          306
+        ],
+        [
+          221,
+          301
+        ],
+        [
+          218,
+          297
+        ],
+        [
+          216,
+          295
+        ],
+        [
+          214,
+          293
+        ],
+        [
+          210,
+          289
+        ],
+        [
+          203,
+          283
+        ],
+        [
+          201,
+          281
+        ],
+        [
+          195,
+          277
+        ],
+        [
+          191,
+          274
+        ],
+        [
+          187,
+          271
+        ],
+        [
+          184,
+          269
+        ],
+        [
+          182,
+          267
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_121860113",
+      "subtype": "rail",
+      "osm_id": 121860113,
+      "length_tiles": 58.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          510,
+          394
+        ],
+        [
+          515,
+          394
+        ],
+        [
+          523,
+          394
+        ],
+        [
+          531,
+          394
+        ],
+        [
+          534,
+          394
+        ],
+        [
+          538,
+          395
+        ],
+        [
+          541,
+          395
+        ],
+        [
+          544,
+          396
+        ],
+        [
+          548,
+          397
+        ],
+        [
+          552,
+          397
+        ],
+        [
+          558,
+          398
+        ],
+        [
+          561,
+          399
+        ],
+        [
+          568,
+          400
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_23691078",
+      "subtype": "rail",
+      "osm_id": 23691078,
+      "length_tiles": 57.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          510,
+          394
+        ],
+        [
+          523,
+          394
+        ],
+        [
+          531,
+          394
+        ],
+        [
+          534,
+          394
+        ],
+        [
+          541,
+          395
+        ],
+        [
+          544,
+          396
+        ],
+        [
+          548,
+          397
+        ],
+        [
+          552,
+          397
+        ],
+        [
+          558,
+          398
+        ],
+        [
+          567,
+          400
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Tampere\u2013Sein\u00e4joki-rata",
+      "subtype": "rail",
+      "osm_id": 319836894,
+      "length_tiles": 57.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          78,
+          98
+        ],
+        [
+          77,
+          95
+        ],
+        [
+          76,
+          92
+        ],
+        [
+          70,
+          78
+        ],
+        [
+          67,
+          69
+        ],
+        [
+          64,
+          62
+        ],
+        [
+          62,
+          58
+        ],
+        [
+          60,
+          56
+        ],
+        [
+          57,
+          52
+        ],
+        [
+          55,
+          49
+        ],
+        [
+          53,
+          47
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "002",
+      "subtype": "rail",
+      "osm_id": 4984603,
+      "length_tiles": 50.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          213,
+          353
+        ],
+        [
+          210,
+          353
+        ],
+        [
+          207,
+          353
+        ],
+        [
+          204,
+          353
+        ],
+        [
+          201,
+          354
+        ],
+        [
+          192,
+          355
+        ],
+        [
+          183,
+          357
+        ],
+        [
+          180,
+          357
+        ],
+        [
+          176,
+          358
+        ],
+        [
+          169,
+          358
+        ],
+        [
+          166,
+          358
+        ],
+        [
+          163,
+          358
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_146904808",
+      "subtype": "rail",
+      "osm_id": 146904808,
+      "length_tiles": 50.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          590,
+          398
+        ],
+        [
+          594,
+          395
+        ],
+        [
+          597,
+          394
+        ],
+        [
+          600,
+          393
+        ],
+        [
+          603,
+          391
+        ],
+        [
+          606,
+          390
+        ],
+        [
+          609,
+          390
+        ],
+        [
+          612,
+          389
+        ],
+        [
+          614,
+          387
+        ],
+        [
+          617,
+          385
+        ],
+        [
+          620,
+          383
+        ],
+        [
+          622,
+          381
+        ],
+        [
+          624,
+          378
+        ],
+        [
+          626,
+          376
+        ],
+        [
+          629,
+          375
+        ],
+        [
+          632,
+          373
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "002",
+      "subtype": "rail",
+      "osm_id": 143861535,
+      "length_tiles": 50.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          132,
+          369
+        ],
+        [
+          129,
+          370
+        ],
+        [
+          122,
+          372
+        ],
+        [
+          116,
+          374
+        ],
+        [
+          112,
+          375
+        ],
+        [
+          108,
+          376
+        ],
+        [
+          105,
+          377
+        ],
+        [
+          102,
+          377
+        ],
+        [
+          99,
+          377
+        ],
+        [
+          95,
+          377
+        ],
+        [
+          90,
+          377
+        ],
+        [
+          83,
+          377
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_24512100",
+      "subtype": "rail",
+      "osm_id": 24512100,
+      "length_tiles": 49.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          590,
+          398
+        ],
+        [
+          594,
+          395
+        ],
+        [
+          597,
+          394
+        ],
+        [
+          600,
+          393
+        ],
+        [
+          604,
+          391
+        ],
+        [
+          608,
+          390
+        ],
+        [
+          611,
+          389
+        ],
+        [
+          614,
+          388
+        ],
+        [
+          616,
+          386
+        ],
+        [
+          619,
+          384
+        ],
+        [
+          625,
+          378
+        ],
+        [
+          627,
+          376
+        ],
+        [
+          630,
+          374
+        ],
+        [
+          632,
+          373
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_5182701",
+      "subtype": "rail",
+      "osm_id": 5182701,
+      "length_tiles": 43.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          407,
+          377
+        ],
+        [
+          411,
+          377
+        ],
+        [
+          414,
+          377
+        ],
+        [
+          417,
+          377
+        ],
+        [
+          420,
+          378
+        ],
+        [
+          423,
+          379
+        ],
+        [
+          427,
+          380
+        ],
+        [
+          430,
+          382
+        ],
+        [
+          433,
+          382
+        ],
+        [
+          436,
+          383
+        ],
+        [
+          439,
+          383
+        ],
+        [
+          442,
+          383
+        ],
+        [
+          445,
+          383
+        ],
+        [
+          449,
+          383
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_86421561",
+      "subtype": "rail",
+      "osm_id": 86421561,
+      "length_tiles": 42.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          407,
+          377
+        ],
+        [
+          411,
+          377
+        ],
+        [
+          414,
+          377
+        ],
+        [
+          417,
+          377
+        ],
+        [
+          420,
+          378
+        ],
+        [
+          423,
+          379
+        ],
+        [
+          426,
+          380
+        ],
+        [
+          429,
+          381
+        ],
+        [
+          433,
+          382
+        ],
+        [
+          436,
+          383
+        ],
+        [
+          439,
+          383
+        ],
+        [
+          442,
+          383
+        ],
+        [
+          445,
+          383
+        ],
+        [
+          449,
+          383
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_121860118",
+      "subtype": "rail",
+      "osm_id": 121860118,
+      "length_tiles": 40.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          450,
+          383
+        ],
+        [
+          453,
+          382
+        ],
+        [
+          456,
+          382
+        ],
+        [
+          459,
+          382
+        ],
+        [
+          462,
+          383
+        ],
+        [
+          465,
+          383
+        ],
+        [
+          468,
+          383
+        ],
+        [
+          471,
+          384
+        ],
+        [
+          474,
+          384
+        ],
+        [
+          477,
+          386
+        ],
+        [
+          480,
+          387
+        ],
+        [
+          483,
+          388
+        ],
+        [
+          486,
+          389
+        ],
+        [
+          489,
+          390
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_23691126",
+      "subtype": "rail",
+      "osm_id": 23691126,
+      "length_tiles": 40.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          450,
+          383
+        ],
+        [
+          453,
+          382
+        ],
+        [
+          456,
+          382
+        ],
+        [
+          459,
+          382
+        ],
+        [
+          462,
+          383
+        ],
+        [
+          465,
+          383
+        ],
+        [
+          468,
+          383
+        ],
+        [
+          471,
+          384
+        ],
+        [
+          474,
+          385
+        ],
+        [
+          477,
+          386
+        ],
+        [
+          480,
+          387
+        ],
+        [
+          483,
+          388
+        ],
+        [
+          486,
+          389
+        ],
+        [
+          489,
+          390
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "002",
+      "subtype": "rail",
+      "osm_id": 156695395,
+      "length_tiles": 35.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          32,
+          408
+        ],
+        [
+          29,
+          409
+        ],
+        [
+          26,
+          410
+        ],
+        [
+          23,
+          411
+        ],
+        [
+          19,
+          413
+        ],
+        [
+          16,
+          414
+        ],
+        [
+          14,
+          417
+        ],
+        [
+          11,
+          418
+        ],
+        [
+          9,
+          420
+        ],
+        [
+          5,
+          421
+        ],
+        [
+          1,
+          422
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_143861550",
+      "subtype": "rail",
+      "osm_id": 143861550,
+      "length_tiles": 24.9,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          82,
+          377
+        ],
+        [
+          79,
+          377
+        ],
+        [
+          76,
+          378
+        ],
+        [
+          72,
+          379
+        ],
+        [
+          69,
+          381
+        ],
+        [
+          66,
+          382
+        ],
+        [
+          64,
+          384
+        ],
+        [
+          62,
+          387
+        ],
+        [
+          61,
+          388
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "P\u00e4\u00e4rata",
+      "subtype": "rail",
+      "osm_id": 257770875,
+      "length_tiles": 23.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          354,
+          503
+        ],
+        [
+          352,
+          500
+        ],
+        [
+          351,
+          496
+        ],
+        [
+          351,
+          493
+        ],
+        [
+          349,
+          490
+        ],
+        [
+          347,
+          486
+        ],
+        [
+          345,
+          482
+        ],
+        [
+          345,
+          482
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_257770876",
+      "subtype": "rail",
+      "osm_id": 257770876,
+      "length_tiles": 23.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          354,
+          503
+        ],
+        [
+          352,
+          500
+        ],
+        [
+          351,
+          496
+        ],
+        [
+          351,
+          493
+        ],
+        [
+          349,
+          490
+        ],
+        [
+          347,
+          486
+        ],
+        [
+          345,
+          482
+        ],
+        [
+          345,
+          482
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "P\u00e4\u00e4rata",
+      "subtype": "rail",
+      "osm_id": 156898311,
+      "length_tiles": 22.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          353,
+          503
+        ],
+        [
+          352,
+          500
+        ],
+        [
+          351,
+          496
+        ],
+        [
+          350,
+          493
+        ],
+        [
+          349,
+          490
+        ],
+        [
+          347,
+          486
+        ],
+        [
+          345,
+          482
+        ],
+        [
+          345,
+          482
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_412951305",
+      "subtype": "rail",
+      "osm_id": 412951305,
+      "length_tiles": 19.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          489,
+          390
+        ],
+        [
+          493,
+          391
+        ],
+        [
+          497,
+          392
+        ],
+        [
+          501,
+          393
+        ],
+        [
+          504,
+          393
+        ],
+        [
+          507,
+          394
+        ],
+        [
+          508,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_412951306",
+      "subtype": "rail",
+      "osm_id": 412951306,
+      "length_tiles": 19.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          489,
+          390
+        ],
+        [
+          497,
+          392
+        ],
+        [
+          501,
+          393
+        ],
+        [
+          504,
+          393
+        ],
+        [
+          507,
+          394
+        ],
+        [
+          508,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "P\u00e4\u00e4rata",
+      "subtype": "rail",
+      "osm_id": 51775778,
+      "length_tiles": 17.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          404
+        ],
+        [
+          384,
+          392
+        ],
+        [
+          386,
+          388
+        ],
+        [
+          386,
+          387
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256853356",
+      "subtype": "rail",
+      "osm_id": 256853356,
+      "length_tiles": 17.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          404
+        ],
+        [
+          385,
+          392
+        ],
+        [
+          386,
+          388
+        ],
+        [
+          386,
+          387
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256826418",
+      "subtype": "rail",
+      "osm_id": 256826418,
+      "length_tiles": 17.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          367,
+          432
+        ],
+        [
+          369,
+          430
+        ],
+        [
+          371,
+          428
+        ],
+        [
+          375,
+          417
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_449122739",
+      "subtype": "rail",
+      "osm_id": 449122739,
+      "length_tiles": 17.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          56,
+          392
+        ],
+        [
+          51,
+          396
+        ],
+        [
+          48,
+          398
+        ],
+        [
+          45,
+          400
+        ],
+        [
+          42,
+          402
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_1206733714",
+      "subtype": "rail",
+      "osm_id": 1206733714,
+      "length_tiles": 16.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          367,
+          431
+        ],
+        [
+          369,
+          429
+        ],
+        [
+          371,
+          427
+        ],
+        [
+          375,
+          419
+        ],
+        [
+          375,
+          417
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413007789",
+      "subtype": "rail",
+      "osm_id": 413007789,
+      "length_tiles": 16.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          406
+        ],
+        [
+          385,
+          392
+        ],
+        [
+          386,
+          391
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899636",
+      "subtype": "rail",
+      "osm_id": 156899636,
+      "length_tiles": 15.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          406
+        ],
+        [
+          385,
+          393
+        ],
+        [
+          386,
+          391
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256838784",
+      "subtype": "rail",
+      "osm_id": 256838784,
+      "length_tiles": 15.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          370,
+          429
+        ],
+        [
+          372,
+          427
+        ],
+        [
+          377,
+          415
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256853343",
+      "subtype": "rail",
+      "osm_id": 256853343,
+      "length_tiles": 15.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          406
+        ],
+        [
+          385,
+          393
+        ],
+        [
+          386,
+          391
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256853344",
+      "subtype": "rail",
+      "osm_id": 256853344,
+      "length_tiles": 15.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          406
+        ],
+        [
+          385,
+          392
+        ],
+        [
+          385,
+          391
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256838790",
+      "subtype": "rail",
+      "osm_id": 256838790,
+      "length_tiles": 15.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          371,
+          428
+        ],
+        [
+          376,
+          418
+        ],
+        [
+          377,
+          415
+        ],
+        [
+          377,
+          414
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413032498",
+      "subtype": "rail",
+      "osm_id": 413032498,
+      "length_tiles": 15.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          371,
+          428
+        ],
+        [
+          377,
+          415
+        ],
+        [
+          377,
+          414
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_319832349",
+      "subtype": "rail",
+      "osm_id": 319832349,
+      "length_tiles": 15.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          161,
+          251
+        ],
+        [
+          155,
+          247
+        ],
+        [
+          149,
+          242
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256853342",
+      "subtype": "rail",
+      "osm_id": 256853342,
+      "length_tiles": 14.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          406
+        ],
+        [
+          386,
+          393
+        ],
+        [
+          386,
+          392
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413032550",
+      "subtype": "rail",
+      "osm_id": 413032550,
+      "length_tiles": 14.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          369,
+          429
+        ],
+        [
+          371,
+          427
+        ],
+        [
+          376,
+          416
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256853392",
+      "subtype": "rail",
+      "osm_id": 256853392,
+      "length_tiles": 14.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          382,
+          404
+        ],
+        [
+          386,
+          394
+        ],
+        [
+          386,
+          391
+        ],
+        [
+          386,
+          390
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413007777",
+      "subtype": "rail",
+      "osm_id": 413007777,
+      "length_tiles": 14.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          406
+        ],
+        [
+          385,
+          392
+        ],
+        [
+          385,
+          392
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413007790",
+      "subtype": "rail",
+      "osm_id": 413007790,
+      "length_tiles": 14.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          406
+        ],
+        [
+          385,
+          392
+        ],
+        [
+          385,
+          392
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413007793",
+      "subtype": "rail",
+      "osm_id": 413007793,
+      "length_tiles": 14.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          406
+        ],
+        [
+          385,
+          392
+        ],
+        [
+          385,
+          392
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_190039180",
+      "subtype": "rail",
+      "osm_id": 190039180,
+      "length_tiles": 14.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          342,
+          470
+        ],
+        [
+          342,
+          467
+        ],
+        [
+          342,
+          464
+        ],
+        [
+          343,
+          461
+        ],
+        [
+          344,
+          458
+        ],
+        [
+          344,
+          456
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_319836899",
+      "subtype": "rail",
+      "osm_id": 319836899,
+      "length_tiles": 13.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          84,
+          115
+        ],
+        [
+          83,
+          111
+        ],
+        [
+          82,
+          107
+        ],
+        [
+          80,
+          103
+        ],
+        [
+          80,
+          102
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413007803",
+      "subtype": "rail",
+      "osm_id": 413007803,
+      "length_tiles": 13.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          382,
+          404
+        ],
+        [
+          386,
+          393
+        ],
+        [
+          386,
+          391
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_86317671",
+      "subtype": "rail",
+      "osm_id": 86317671,
+      "length_tiles": 13.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          161,
+          251
+        ],
+        [
+          155,
+          247
+        ],
+        [
+          150,
+          243
+        ],
+        [
+          150,
+          243
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156897790",
+      "subtype": "rail",
+      "osm_id": 156897790,
+      "length_tiles": 13.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          372,
+          426
+        ],
+        [
+          377,
+          415
+        ],
+        [
+          378,
+          414
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256838795",
+      "subtype": "rail",
+      "osm_id": 256838795,
+      "length_tiles": 13.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          372,
+          427
+        ],
+        [
+          377,
+          415
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_412995001",
+      "subtype": "rail",
+      "osm_id": 412995001,
+      "length_tiles": 12.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          382,
+          404
+        ],
+        [
+          386,
+          394
+        ],
+        [
+          386,
+          392
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413007772",
+      "subtype": "rail",
+      "osm_id": 413007772,
+      "length_tiles": 12.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          382,
+          404
+        ],
+        [
+          386,
+          393
+        ],
+        [
+          386,
+          392
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899605",
+      "subtype": "rail",
+      "osm_id": 156899605,
+      "length_tiles": 12.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          382,
+          406
+        ],
+        [
+          386,
+          394
+        ],
+        [
+          386,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899611",
+      "subtype": "rail",
+      "osm_id": 156899611,
+      "length_tiles": 12.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          382,
+          406
+        ],
+        [
+          386,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899623",
+      "subtype": "rail",
+      "osm_id": 156899623,
+      "length_tiles": 12.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          382,
+          406
+        ],
+        [
+          386,
+          394
+        ],
+        [
+          386,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413007802",
+      "subtype": "rail",
+      "osm_id": 413007802,
+      "length_tiles": 12.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          381,
+          404
+        ],
+        [
+          385,
+          392
+        ],
+        [
+          385,
+          392
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_412994993",
+      "subtype": "rail",
+      "osm_id": 412994993,
+      "length_tiles": 12.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          383,
+          404
+        ],
+        [
+          386,
+          394
+        ],
+        [
+          386,
+          392
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256838781",
+      "subtype": "rail",
+      "osm_id": 256838781,
+      "length_tiles": 12.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          372,
+          427
+        ],
+        [
+          377,
+          416
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256838791",
+      "subtype": "rail",
+      "osm_id": 256838791,
+      "length_tiles": 12.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          372,
+          426
+        ],
+        [
+          377,
+          415
+        ],
+        [
+          377,
+          415
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899621",
+      "subtype": "rail",
+      "osm_id": 156899621,
+      "length_tiles": 11.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          383,
+          406
+        ],
+        [
+          384,
+          403
+        ],
+        [
+          386,
+          396
+        ],
+        [
+          387,
+          395
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899628",
+      "subtype": "rail",
+      "osm_id": 156899628,
+      "length_tiles": 11.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          383,
+          406
+        ],
+        [
+          384,
+          403
+        ],
+        [
+          386,
+          396
+        ],
+        [
+          387,
+          395
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_449122672",
+      "subtype": "rail",
+      "osm_id": 449122672,
+      "length_tiles": 11.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          55,
+          393
+        ],
+        [
+          50,
+          396
+        ],
+        [
+          48,
+          398
+        ],
+        [
+          45,
+          399
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156897748",
+      "subtype": "rail",
+      "osm_id": 156897748,
+      "length_tiles": 11.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          371,
+          428
+        ],
+        [
+          373,
+          426
+        ],
+        [
+          376,
+          418
+        ],
+        [
+          376,
+          418
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899606",
+      "subtype": "rail",
+      "osm_id": 156899606,
+      "length_tiles": 11.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          383,
+          406
+        ],
+        [
+          384,
+          403
+        ],
+        [
+          386,
+          395
+        ],
+        [
+          386,
+          395
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899620",
+      "subtype": "rail",
+      "osm_id": 156899620,
+      "length_tiles": 11.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          383,
+          406
+        ],
+        [
+          384,
+          403
+        ],
+        [
+          386,
+          396
+        ],
+        [
+          386,
+          395
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_27086152",
+      "subtype": "rail",
+      "osm_id": 27086152,
+      "length_tiles": 10.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          580,
+          401
+        ],
+        [
+          583,
+          400
+        ],
+        [
+          586,
+          400
+        ],
+        [
+          589,
+          398
+        ],
+        [
+          590,
+          398
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_146904573",
+      "subtype": "rail",
+      "osm_id": 146904573,
+      "length_tiles": 10.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          580,
+          401
+        ],
+        [
+          583,
+          400
+        ],
+        [
+          586,
+          399
+        ],
+        [
+          589,
+          398
+        ],
+        [
+          590,
+          398
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_412994992",
+      "subtype": "rail",
+      "osm_id": 412994992,
+      "length_tiles": 10.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          383,
+          404
+        ],
+        [
+          386,
+          394
+        ],
+        [
+          386,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_412994994",
+      "subtype": "rail",
+      "osm_id": 412994994,
+      "length_tiles": 10.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          383,
+          404
+        ],
+        [
+          386,
+          394
+        ],
+        [
+          386,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_412995004",
+      "subtype": "rail",
+      "osm_id": 412995004,
+      "length_tiles": 10.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          383,
+          404
+        ],
+        [
+          386,
+          394
+        ],
+        [
+          386,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_23732279",
+      "subtype": "rail",
+      "osm_id": 23732279,
+      "length_tiles": 10.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          570,
+          400
+        ],
+        [
+          573,
+          401
+        ],
+        [
+          576,
+          401
+        ],
+        [
+          579,
+          401
+        ],
+        [
+          580,
+          401
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_121860111",
+      "subtype": "rail",
+      "osm_id": 121860111,
+      "length_tiles": 10.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          570,
+          400
+        ],
+        [
+          573,
+          401
+        ],
+        [
+          576,
+          401
+        ],
+        [
+          579,
+          401
+        ],
+        [
+          580,
+          401
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899619",
+      "subtype": "rail",
+      "osm_id": 156899619,
+      "length_tiles": 10.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          385,
+          404
+        ],
+        [
+          387,
+          396
+        ],
+        [
+          387,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899622",
+      "subtype": "rail",
+      "osm_id": 156899622,
+      "length_tiles": 10.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          385,
+          404
+        ],
+        [
+          387,
+          396
+        ],
+        [
+          387,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899616",
+      "subtype": "rail",
+      "osm_id": 156899616,
+      "length_tiles": 9.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          385,
+          403
+        ],
+        [
+          387,
+          396
+        ],
+        [
+          387,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899618",
+      "subtype": "rail",
+      "osm_id": 156899618,
+      "length_tiles": 9.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          385,
+          403
+        ],
+        [
+          387,
+          396
+        ],
+        [
+          387,
+          394
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899643",
+      "subtype": "rail",
+      "osm_id": 156899643,
+      "length_tiles": 8.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          384,
+          403
+        ],
+        [
+          387,
+          396
+        ],
+        [
+          387,
+          395
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413007784",
+      "subtype": "rail",
+      "osm_id": 413007784,
+      "length_tiles": 8.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          384,
+          403
+        ],
+        [
+          387,
+          396
+        ],
+        [
+          387,
+          395
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_446725089",
+      "subtype": "rail",
+      "osm_id": 446725089,
+      "length_tiles": 8.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          632,
+          373
+        ],
+        [
+          637,
+          371
+        ],
+        [
+          640,
+          370
+        ],
+        [
+          640,
+          370
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_446725090",
+      "subtype": "rail",
+      "osm_id": 446725090,
+      "length_tiles": 8.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          632,
+          373
+        ],
+        [
+          637,
+          371
+        ],
+        [
+          640,
+          370
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_88820964",
+      "subtype": "rail",
+      "osm_id": 88820964,
+      "length_tiles": 8.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          273,
+          340
+        ],
+        [
+          269,
+          340
+        ],
+        [
+          266,
+          341
+        ],
+        [
+          265,
+          341
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_408006755",
+      "subtype": "rail",
+      "osm_id": 408006755,
+      "length_tiles": 8.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          360,
+          520
+        ],
+        [
+          359,
+          516
+        ],
+        [
+          358,
+          512
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_143861523",
+      "subtype": "rail",
+      "osm_id": 143861523,
+      "length_tiles": 7.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          62,
+          386
+        ],
+        [
+          60,
+          389
+        ],
+        [
+          58,
+          391
+        ],
+        [
+          57,
+          392
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_413032540",
+      "subtype": "rail",
+      "osm_id": 413032540,
+      "length_tiles": 7.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          345,
+          482
+        ],
+        [
+          344,
+          479
+        ],
+        [
+          342,
+          476
+        ],
+        [
+          342,
+          475
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_1424214157",
+      "subtype": "rail",
+      "osm_id": 1424214157,
+      "length_tiles": 7.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          56,
+          392
+        ],
+        [
+          50,
+          397
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256826419",
+      "subtype": "rail",
+      "osm_id": 256826419,
+      "length_tiles": 7.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          358,
+          512
+        ],
+        [
+          357,
+          508
+        ],
+        [
+          355,
+          505
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899594",
+      "subtype": "rail",
+      "osm_id": 156899594,
+      "length_tiles": 7.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          384,
+          403
+        ],
+        [
+          387,
+          396
+        ],
+        [
+          387,
+          396
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899601",
+      "subtype": "rail",
+      "osm_id": 156899601,
+      "length_tiles": 7.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          384,
+          403
+        ],
+        [
+          387,
+          396
+        ],
+        [
+          387,
+          396
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156899649",
+      "subtype": "rail",
+      "osm_id": 156899649,
+      "length_tiles": 7.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          388,
+          389
+        ],
+        [
+          389,
+          384
+        ],
+        [
+          390,
+          382
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_319828625",
+      "subtype": "rail",
+      "osm_id": 319828625,
+      "length_tiles": 7.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          273,
+          340
+        ],
+        [
+          269,
+          340
+        ],
+        [
+          266,
+          341
+        ],
+        [
+          266,
+          341
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_156897733",
+      "subtype": "rail",
+      "osm_id": 156897733,
+      "length_tiles": 7.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          376,
+          423
+        ],
+        [
+          377,
+          419
+        ],
+        [
+          377,
+          416
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_1188428638",
+      "subtype": "rail",
+      "osm_id": 1188428638,
+      "length_tiles": 7.1,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          88,
+          375
+        ],
+        [
+          82,
+          376
+        ],
+        [
+          82,
+          377
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_88821982",
+      "subtype": "rail",
+      "osm_id": 88821982,
+      "length_tiles": 6.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          272,
+          339
+        ],
+        [
+          268,
+          338
+        ],
+        [
+          266,
+          337
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_319827668",
+      "subtype": "rail",
+      "osm_id": 319827668,
+      "length_tiles": 6.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          265,
+          337
+        ],
+        [
+          260,
+          335
+        ],
+        [
+          259,
+          335
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "northern_lakes_rail_256838826",
+      "subtype": "rail",
+      "osm_id": 256838826,
+      "length_tiles": 6.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          385,
+          403
+        ],
+        [
+          387,
+          397
+        ]
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "Copernicus DEM GLO-30 (DEM + Water Body Mask)",
+      "tiles": [
+        "N61_00_E023"
+      ],
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/",
+      "licence": "Copernicus WorldDEM-30 Licence \u2014 produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."
+    },
+    {
+      "name": "OpenStreetMap (highways, railways, peaks, towns, airports & stations via Overpass API)",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "Open Database License (ODbL) 1.0 \u2014 (c) OpenStreetMap contributors"
+    }
+  ]
+}

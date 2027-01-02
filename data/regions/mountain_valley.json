@@ -1,0 +1,3166 @@
+{
+  "id": "mountain_valley",
+  "name": "Mountain Valley \u2014 Inn Valley (Innsbruck)",
+  "real_location": "Innsbruck & Inn Valley, Tyrol, Austria",
+  "climate": "cold",
+  "binary_path": "res://assets/maps/mountain_valley.bin",
+  "bounds": {
+    "lat_s": 47.18,
+    "lat_n": 47.38,
+    "lon_w": 11.18,
+    "lon_e": 11.62
+  },
+  "grid": {
+    "width": 768,
+    "height": 512,
+    "step": 4,
+    "pad_x": 256,
+    "pad_y": 256,
+    "base_elevation_m": 565.0,
+    "height_scale": 18.0,
+    "region_scale": 1.0,
+    "region_center_x": 384.0,
+    "data_center_x": 384.0
+  },
+  "stats": {
+    "water_share": 0.0056,
+    "land_share": 0.9944,
+    "highest_game_m": 120.0,
+    "lowest_game_m": -3.2,
+    "highway_segments": 22,
+    "railway_segments": 25,
+    "peaks": 25,
+    "places": 24
+  },
+  "peaks": [
+    {
+      "name": "Rosenjoch",
+      "osm_id": 1650631542,
+      "lat": 47.180201,
+      "lon": 11.543159,
+      "tile": [
+        634,
+        511
+      ],
+      "real_elevation_m": 2796.0,
+      "game_height_m": 120.0
+    },
+    {
+      "name": "Malgr\u00fcbler",
+      "osm_id": 2825971108,
+      "lat": 47.200646,
+      "lon": 11.588404,
+      "tile": [
+        713,
+        459
+      ],
+      "real_elevation_m": 2749.0,
+      "game_height_m": 120.0
+    },
+    {
+      "name": "Kreuzspitze",
+      "osm_id": 1650631543,
+      "lat": 47.18509,
+      "lon": 11.536136,
+      "tile": [
+        622,
+        499
+      ],
+      "real_elevation_m": 2746.0,
+      "game_height_m": 120.0
+    },
+    {
+      "name": "Gro\u00dfer Bettelwurf",
+      "osm_id": 1617864095,
+      "lat": 47.344229,
+      "lon": 11.519873,
+      "tile": [
+        593,
+        92
+      ],
+      "real_elevation_m": 2725.0,
+      "game_height_m": 119.72
+    },
+    {
+      "name": "Gro\u00dfer Lafatscher",
+      "osm_id": 26863055,
+      "lat": 47.34566,
+      "lon": 11.452566,
+      "tile": [
+        476,
+        88
+      ],
+      "real_elevation_m": 2696.0,
+      "game_height_m": 118.02
+    },
+    {
+      "name": "Gamslahnerspitze",
+      "osm_id": 1650631568,
+      "lat": 47.198351,
+      "lon": 11.531848,
+      "tile": [
+        614,
+        465
+      ],
+      "real_elevation_m": 2681.0,
+      "game_height_m": 117.47
+    },
+    {
+      "name": "Glungezer",
+      "osm_id": 256041742,
+      "lat": 47.207598,
+      "lon": 11.528384,
+      "tile": [
+        608,
+        441
+      ],
+      "real_elevation_m": 2677.0,
+      "game_height_m": 118.54
+    },
+    {
+      "name": "Hintere Bachofenspitze",
+      "osm_id": 524798219,
+      "lat": 47.345592,
+      "lon": 11.438344,
+      "tile": [
+        451,
+        88
+      ],
+      "real_elevation_m": 2668.0,
+      "game_height_m": 115.67
+    },
+    {
+      "name": "Sunntiger",
+      "osm_id": 1645475761,
+      "lat": 47.193994,
+      "lon": 11.582421,
+      "tile": [
+        702,
+        476
+      ],
+      "real_elevation_m": 2667.0,
+      "game_height_m": 115.01
+    },
+    {
+      "name": "Vordere Bachofenspitze",
+      "osm_id": 1620258649,
+      "lat": 47.345909,
+      "lon": 11.443921,
+      "tile": [
+        461,
+        87
+      ],
+      "real_elevation_m": 2663.0,
+      "game_height_m": 113.08
+    },
+    {
+      "name": "Durrenseespitze",
+      "osm_id": 1650631544,
+      "lat": 47.185858,
+      "lon": 11.524598,
+      "tile": [
+        601,
+        497
+      ],
+      "real_elevation_m": 2651.0,
+      "game_height_m": 116.56
+    },
+    {
+      "name": "Kleiner Bettelwurf",
+      "osm_id": 1979180220,
+      "lat": 47.345467,
+      "lon": 11.510031,
+      "tile": [
+        576,
+        88
+      ],
+      "real_elevation_m": 2650.0,
+      "game_height_m": 114.94
+    },
+    {
+      "name": "Ro\u00dfkopf",
+      "osm_id": 524813677,
+      "lat": 47.339541,
+      "lon": 11.441892,
+      "tile": [
+        457,
+        104
+      ],
+      "real_elevation_m": 2646.0,
+      "game_height_m": 116.09
+    },
+    {
+      "name": "Seekarspitze",
+      "osm_id": 2824174708,
+      "lat": 47.18302,
+      "lon": 11.582326,
+      "tile": [
+        702,
+        504
+      ],
+      "real_elevation_m": 2646.0,
+      "game_height_m": 116.57
+    },
+    {
+      "name": "Westliche Praxmarerkarspitze",
+      "osm_id": 1620258657,
+      "lat": 47.350857,
+      "lon": 11.401977,
+      "tile": [
+        387,
+        75
+      ],
+      "real_elevation_m": 2644.0,
+      "game_height_m": 115.36
+    },
+    {
+      "name": "Sonnenspitze",
+      "osm_id": 2131082823,
+      "lat": 47.210225,
+      "lon": 11.523831,
+      "tile": [
+        600,
+        435
+      ],
+      "real_elevation_m": 2639.0,
+      "game_height_m": 115.35
+    },
+    {
+      "name": "\u00d6stliche Praxmarerkarspitze",
+      "osm_id": 1620258653,
+      "lat": 47.351451,
+      "lon": 11.403618,
+      "tile": [
+        390,
+        73
+      ],
+      "real_elevation_m": 2638.0,
+      "game_height_m": 112.94
+    },
+    {
+      "name": "Kleiner Solstein",
+      "osm_id": 1612610972,
+      "lat": 47.302483,
+      "lon": 11.3244,
+      "tile": [
+        252,
+        198
+      ],
+      "real_elevation_m": 2637.0,
+      "game_height_m": 114.14
+    },
+    {
+      "name": "Kleiner Lafatscher",
+      "osm_id": 1620258646,
+      "lat": 47.347101,
+      "lon": 11.457451,
+      "tile": [
+        484,
+        84
+      ],
+      "real_elevation_m": 2635.0,
+      "game_height_m": 110.52
+    },
+    {
+      "name": "Brantlspitze",
+      "osm_id": 526232433,
+      "lat": 47.363463,
+      "lon": 11.508147,
+      "tile": [
+        573,
+        42
+      ],
+      "real_elevation_m": 2626.0,
+      "game_height_m": 111.95
+    },
+    {
+      "name": "Speckkarspitze",
+      "osm_id": 4370197144,
+      "lat": 47.346259,
+      "lon": 11.487381,
+      "tile": [
+        537,
+        86
+      ],
+      "real_elevation_m": 2621.0,
+      "game_height_m": 113.57
+    },
+    {
+      "name": "Fallbachkart\u00fcrme",
+      "osm_id": 2329366377,
+      "lat": 47.344849,
+      "lon": 11.523834,
+      "tile": [
+        600,
+        90
+      ],
+      "real_elevation_m": 2620.0,
+      "game_height_m": 112.99
+    },
+    {
+      "name": "Eiskarlspitze",
+      "osm_id": 1370322683,
+      "lat": 47.376998,
+      "lon": 11.558749,
+      "tile": [
+        661,
+        8
+      ],
+      "real_elevation_m": 2610.0,
+      "game_height_m": 113.0
+    },
+    {
+      "name": "Mittlere J\u00e4gerkarspitze",
+      "osm_id": 524778994,
+      "lat": 47.353714,
+      "lon": 11.375375,
+      "tile": [
+        341,
+        67
+      ],
+      "real_elevation_m": 2608.0,
+      "game_height_m": 113.02
+    },
+    {
+      "name": "Morgenkogel",
+      "osm_id": 1650631556,
+      "lat": 47.187416,
+      "lon": 11.508424,
+      "tile": [
+        573,
+        493
+      ],
+      "real_elevation_m": 2607.0,
+      "game_height_m": 114.68
+    }
+  ],
+  "water_bodies": [],
+  "landmarks": [
+    {
+      "name": "Seefeld in Tirol",
+      "category": "station",
+      "osm_id": 32854094,
+      "lat": 47.328842,
+      "lon": 11.189209,
+      "tile": [
+        16,
+        131
+      ],
+      "game_height_m": 36.24
+    },
+    {
+      "name": "Reith bei Seefeld",
+      "category": "station",
+      "osm_id": 32854131,
+      "lat": 47.301048,
+      "lon": 11.200634,
+      "tile": [
+        36,
+        202
+      ],
+      "game_height_m": 32.7
+    },
+    {
+      "name": "Hochzirl",
+      "category": "station",
+      "osm_id": 32854199,
+      "lat": 47.280998,
+      "lon": 11.249718,
+      "tile": [
+        122,
+        253
+      ],
+      "game_height_m": 22.67
+    },
+    {
+      "name": "Innsbruck H\u00f6tting",
+      "category": "station",
+      "osm_id": 32854316,
+      "lat": 47.261476,
+      "lon": 11.373725,
+      "tile": [
+        338,
+        303
+      ],
+      "game_height_m": 2.69
+    },
+    {
+      "name": "Innsbruck Westbf",
+      "category": "station",
+      "osm_id": 32854340,
+      "lat": 47.255518,
+      "lon": 11.391476,
+      "tile": [
+        369,
+        319
+      ],
+      "game_height_m": 2.99
+    },
+    {
+      "name": "Innsbruck",
+      "category": "city",
+      "osm_id": 34840064,
+      "lat": 47.26543,
+      "lon": 11.392769,
+      "tile": [
+        371,
+        293
+      ],
+      "game_height_m": 2.77
+    },
+    {
+      "name": "Wattens",
+      "category": "town",
+      "osm_id": 240112659,
+      "lat": 47.293579,
+      "lon": 11.590733,
+      "tile": [
+        717,
+        221
+      ],
+      "game_height_m": 2.0
+    },
+    {
+      "name": "Zirl",
+      "category": "station",
+      "osm_id": 247482878,
+      "lat": 47.265893,
+      "lon": 11.229839,
+      "tile": [
+        87,
+        292
+      ],
+      "game_height_m": 3.7
+    },
+    {
+      "name": "Axamer Lizum",
+      "category": "station",
+      "osm_id": 267118882,
+      "lat": 47.193863,
+      "lon": 11.302863,
+      "tile": [
+        214,
+        477
+      ],
+      "game_height_m": 58.4
+    },
+    {
+      "name": "Hoadl",
+      "category": "station",
+      "osm_id": 267118896,
+      "lat": 47.183178,
+      "lon": 11.282235,
+      "tile": [
+        178,
+        504
+      ],
+      "game_height_m": 99.96
+    },
+    {
+      "name": "V\u00f6ls",
+      "category": "station",
+      "osm_id": 286389462,
+      "lat": 47.255757,
+      "lon": 11.321363,
+      "tile": [
+        247,
+        318
+      ],
+      "game_height_m": 2.94
+    },
+    {
+      "name": "Mutters Au\u00dferkreith",
+      "category": "station",
+      "osm_id": 293731789,
+      "lat": 47.209409,
+      "lon": 11.378171,
+      "tile": [
+        346,
+        437
+      ],
+      "game_height_m": 23.4
+    },
+    {
+      "name": "Mutters Brandeck",
+      "category": "station",
+      "osm_id": 293732921,
+      "lat": 47.196869,
+      "lon": 11.382744,
+      "tile": [
+        354,
+        469
+      ],
+      "game_height_m": 25.81
+    },
+    {
+      "name": "Innsbruck Hauptbahnhof",
+      "category": "station",
+      "osm_id": 337863237,
+      "lat": 47.263297,
+      "lon": 11.401021,
+      "tile": [
+        386,
+        299
+      ],
+      "game_height_m": 3.03
+    },
+    {
+      "name": "Hall in Tirol",
+      "category": "town",
+      "osm_id": 1612589807,
+      "lat": 47.281665,
+      "lon": 11.507534,
+      "tile": [
+        572,
+        252
+      ],
+      "game_height_m": 2.81
+    },
+    {
+      "name": "Fritzens-Wattens",
+      "category": "station",
+      "osm_id": 3002744263,
+      "lat": 47.302147,
+      "lon": 11.588933,
+      "tile": [
+        714,
+        199
+      ],
+      "game_height_m": 2.0
+    },
+    {
+      "name": "Innsbruck Sonnenburgerhof",
+      "category": "station",
+      "osm_id": 3045545134,
+      "lat": 47.246451,
+      "lon": 11.393585,
+      "tile": [
+        373,
+        342
+      ],
+      "game_height_m": 8.66
+    },
+    {
+      "name": "Natters H\u00f6lltal",
+      "category": "station",
+      "osm_id": 3118273249,
+      "lat": 47.23856,
+      "lon": 11.384687,
+      "tile": [
+        357,
+        362
+      ],
+      "game_height_m": 11.45
+    },
+    {
+      "name": "Mutters",
+      "category": "station",
+      "osm_id": 3120627289,
+      "lat": 47.228736,
+      "lon": 11.378413,
+      "tile": [
+        346,
+        387
+      ],
+      "game_height_m": 15.97
+    },
+    {
+      "name": "Mutters Feldeler",
+      "category": "station",
+      "osm_id": 3122767793,
+      "lat": 47.21497,
+      "lon": 11.375348,
+      "tile": [
+        341,
+        422
+      ],
+      "game_height_m": 22.09
+    },
+    {
+      "name": "Mutters Kreith",
+      "category": "station",
+      "osm_id": 3123231256,
+      "lat": 47.202613,
+      "lon": 11.380829,
+      "tile": [
+        351,
+        454
+      ],
+      "game_height_m": 24.72
+    },
+    {
+      "name": "Telfes Telfer Wiesen",
+      "category": "station",
+      "osm_id": 3123691265,
+      "lat": 47.189253,
+      "lon": 11.385987,
+      "tile": [
+        360,
+        488
+      ],
+      "game_height_m": 26.19
+    },
+    {
+      "name": "Mutters Nockhofweg/Muttereralmbahn",
+      "category": "station",
+      "osm_id": 3742471538,
+      "lat": 47.224252,
+      "lon": 11.371749,
+      "tile": [
+        335,
+        399
+      ],
+      "game_height_m": 19.31
+    },
+    {
+      "name": "Innsbruck Stubaitalbf",
+      "category": "station",
+      "osm_id": 9176098138,
+      "lat": 47.253545,
+      "lon": 11.397706,
+      "tile": [
+        380,
+        324
+      ],
+      "game_height_m": 3.27
+    }
+  ],
+  "routes": [
+    {
+      "kind": "road",
+      "name": "Inntal Autobahn",
+      "subtype": "motorway",
+      "osm_id": 204214556,
+      "length_tiles": 69.6,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          167,
+          294
+        ],
+        [
+          170,
+          294
+        ],
+        [
+          174,
+          294
+        ],
+        [
+          177,
+          294
+        ],
+        [
+          180,
+          295
+        ],
+        [
+          183,
+          296
+        ],
+        [
+          187,
+          298
+        ],
+        [
+          190,
+          299
+        ],
+        [
+          193,
+          300
+        ],
+        [
+          196,
+          300
+        ],
+        [
+          199,
+          300
+        ],
+        [
+          202,
+          300
+        ],
+        [
+          205,
+          299
+        ],
+        [
+          209,
+          299
+        ],
+        [
+          213,
+          298
+        ],
+        [
+          217,
+          298
+        ],
+        [
+          220,
+          298
+        ],
+        [
+          223,
+          297
+        ],
+        [
+          227,
+          297
+        ],
+        [
+          230,
+          297
+        ],
+        [
+          233,
+          297
+        ],
+        [
+          235,
+          297
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Inntal Autobahn",
+      "subtype": "motorway",
+      "osm_id": 189527996,
+      "length_tiles": 57.8,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          718,
+          205
+        ],
+        [
+          722,
+          206
+        ],
+        [
+          725,
+          206
+        ],
+        [
+          728,
+          207
+        ],
+        [
+          731,
+          207
+        ],
+        [
+          734,
+          207
+        ],
+        [
+          737,
+          206
+        ],
+        [
+          741,
+          204
+        ],
+        [
+          744,
+          203
+        ],
+        [
+          746,
+          200
+        ],
+        [
+          749,
+          198
+        ],
+        [
+          752,
+          195
+        ],
+        [
+          755,
+          192
+        ],
+        [
+          758,
+          190
+        ],
+        [
+          760,
+          188
+        ],
+        [
+          764,
+          186
+        ],
+        [
+          768,
+          185
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Inntal Autobahn",
+      "subtype": "motorway",
+      "osm_id": 44082636,
+      "length_tiles": 53.4,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          768,
+          185
+        ],
+        [
+          764,
+          186
+        ],
+        [
+          761,
+          187
+        ],
+        [
+          759,
+          189
+        ],
+        [
+          756,
+          191
+        ],
+        [
+          751,
+          195
+        ],
+        [
+          749,
+          198
+        ],
+        [
+          747,
+          200
+        ],
+        [
+          744,
+          202
+        ],
+        [
+          741,
+          204
+        ],
+        [
+          737,
+          205
+        ],
+        [
+          734,
+          206
+        ],
+        [
+          731,
+          207
+        ],
+        [
+          728,
+          207
+        ],
+        [
+          725,
+          206
+        ],
+        [
+          722,
+          206
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Brenner Autobahn",
+      "subtype": "motorway",
+      "osm_id": 149967433,
+      "length_tiles": 46.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          388,
+          436
+        ],
+        [
+          386,
+          433
+        ],
+        [
+          385,
+          430
+        ],
+        [
+          383,
+          427
+        ],
+        [
+          380,
+          423
+        ],
+        [
+          378,
+          420
+        ],
+        [
+          376,
+          417
+        ],
+        [
+          375,
+          414
+        ],
+        [
+          373,
+          411
+        ],
+        [
+          372,
+          407
+        ],
+        [
+          371,
+          404
+        ],
+        [
+          370,
+          401
+        ],
+        [
+          370,
+          398
+        ],
+        [
+          371,
+          395
+        ],
+        [
+          371,
+          395
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Brenner Autobahn",
+      "subtype": "motorway",
+      "osm_id": 320124122,
+      "length_tiles": 35.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          370,
+          404
+        ],
+        [
+          371,
+          407
+        ],
+        [
+          373,
+          410
+        ],
+        [
+          374,
+          413
+        ],
+        [
+          375,
+          416
+        ],
+        [
+          377,
+          418
+        ],
+        [
+          379,
+          421
+        ],
+        [
+          382,
+          426
+        ],
+        [
+          384,
+          429
+        ],
+        [
+          385,
+          432
+        ],
+        [
+          387,
+          434
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tunnel Amras",
+      "subtype": "motorway",
+      "osm_id": 103497843,
+      "length_tiles": 21.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          443,
+          310
+        ],
+        [
+          440,
+          311
+        ],
+        [
+          438,
+          313
+        ],
+        [
+          435,
+          314
+        ],
+        [
+          431,
+          316
+        ],
+        [
+          428,
+          318
+        ],
+        [
+          425,
+          319
+        ],
+        [
+          424,
+          320
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Galerie Sch\u00f6nberg",
+      "subtype": "motorway",
+      "osm_id": 25625873,
+      "length_tiles": 20.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          381,
+          481
+        ],
+        [
+          383,
+          483
+        ],
+        [
+          385,
+          486
+        ],
+        [
+          387,
+          489
+        ],
+        [
+          387,
+          492
+        ],
+        [
+          386,
+          495
+        ],
+        [
+          385,
+          498
+        ],
+        [
+          384,
+          499
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Brenner Autobahn",
+      "subtype": "motorway",
+      "osm_id": 149967432,
+      "length_tiles": 20.0,
+      "bridge": true,
+      "tunnel": true,
+      "pts": [
+        [
+          383,
+          464
+        ],
+        [
+          386,
+          457
+        ],
+        [
+          388,
+          454
+        ],
+        [
+          390,
+          451
+        ],
+        [
+          391,
+          448
+        ],
+        [
+          391,
+          446
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tunnel Amras",
+      "subtype": "motorway",
+      "osm_id": 102516915,
+      "length_tiles": 18.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          427,
+          319
+        ],
+        [
+          429,
+          317
+        ],
+        [
+          432,
+          316
+        ],
+        [
+          435,
+          315
+        ],
+        [
+          438,
+          313
+        ],
+        [
+          441,
+          311
+        ],
+        [
+          443,
+          310
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Galerie Sch\u00f6nberg",
+      "subtype": "motorway",
+      "osm_id": 300632498,
+      "length_tiles": 15.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          387,
+          495
+        ],
+        [
+          387,
+          492
+        ],
+        [
+          387,
+          489
+        ],
+        [
+          386,
+          486
+        ],
+        [
+          383,
+          483
+        ],
+        [
+          382,
+          481
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tunnel Wilten",
+      "subtype": "motorway",
+      "osm_id": 4531652,
+      "length_tiles": 12.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          376,
+          330
+        ],
+        [
+          379,
+          331
+        ],
+        [
+          382,
+          331
+        ],
+        [
+          385,
+          330
+        ],
+        [
+          388,
+          329
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Tunnel Wilten",
+      "subtype": "motorway",
+      "osm_id": 4531651,
+      "length_tiles": 11.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          388,
+          328
+        ],
+        [
+          385,
+          330
+        ],
+        [
+          382,
+          330
+        ],
+        [
+          379,
+          330
+        ],
+        [
+          377,
+          330
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Bergiseltunnel",
+      "subtype": "motorway",
+      "osm_id": 24768141,
+      "length_tiles": 11.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          388,
+          336
+        ],
+        [
+          386,
+          338
+        ],
+        [
+          383,
+          339
+        ],
+        [
+          380,
+          340
+        ],
+        [
+          378,
+          341
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Bergiseltunnel",
+      "subtype": "motorway",
+      "osm_id": 24767913,
+      "length_tiles": 10.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          379,
+          341
+        ],
+        [
+          382,
+          340
+        ],
+        [
+          385,
+          339
+        ],
+        [
+          387,
+          337
+        ],
+        [
+          388,
+          336
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Westast Innsbruck",
+      "subtype": "motorway",
+      "osm_id": 445948758,
+      "length_tiles": 9.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          358,
+          325
+        ],
+        [
+          361,
+          325
+        ],
+        [
+          364,
+          325
+        ],
+        [
+          367,
+          325
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Westast Innsbruck",
+      "subtype": "motorway",
+      "osm_id": 149964610,
+      "length_tiles": 7.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          359,
+          324
+        ],
+        [
+          356,
+          325
+        ],
+        [
+          353,
+          324
+        ],
+        [
+          352,
+          324
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Westast Innsbruck",
+      "subtype": "motorway",
+      "osm_id": 25919220,
+      "length_tiles": 7.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          351,
+          324
+        ],
+        [
+          354,
+          325
+        ],
+        [
+          357,
+          325
+        ],
+        [
+          358,
+          325
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Bergiselbr\u00fccke",
+      "subtype": "motorway",
+      "osm_id": 24768143,
+      "length_tiles": 5.4,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          390,
+          331
+        ],
+        [
+          389,
+          334
+        ],
+        [
+          388,
+          336
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Bergiselbr\u00fccke",
+      "subtype": "motorway",
+      "osm_id": 24768142,
+      "length_tiles": 4.8,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          388,
+          336
+        ],
+        [
+          390,
+          334
+        ],
+        [
+          390,
+          332
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Sonnenburgerhof Tunnel",
+      "subtype": "motorway",
+      "osm_id": 149964558,
+      "length_tiles": 4.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          375,
+          342
+        ],
+        [
+          375,
+          339
+        ],
+        [
+          375,
+          338
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Galerie Sch\u00f6nberg",
+      "subtype": "motorway",
+      "osm_id": 875909331,
+      "length_tiles": 3.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          385,
+          498
+        ],
+        [
+          387,
+          495
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Sonnenburgerhof Tunnel",
+      "subtype": "motorway",
+      "osm_id": 4782625,
+      "length_tiles": 3.2,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          375,
+          339
+        ],
+        [
+          374,
+          342
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Umfahrung Innsbruck",
+      "subtype": "rail",
+      "osm_id": 24832797,
+      "length_tiles": 296.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          624,
+          261
+        ],
+        [
+          623,
+          264
+        ],
+        [
+          622,
+          267
+        ],
+        [
+          620,
+          271
+        ],
+        [
+          617,
+          275
+        ],
+        [
+          615,
+          278
+        ],
+        [
+          613,
+          280
+        ],
+        [
+          611,
+          284
+        ],
+        [
+          609,
+          286
+        ],
+        [
+          607,
+          288
+        ],
+        [
+          604,
+          290
+        ],
+        [
+          601,
+          293
+        ],
+        [
+          599,
+          295
+        ],
+        [
+          595,
+          298
+        ],
+        [
+          591,
+          300
+        ],
+        [
+          589,
+          302
+        ],
+        [
+          585,
+          304
+        ],
+        [
+          581,
+          305
+        ],
+        [
+          577,
+          307
+        ],
+        [
+          574,
+          308
+        ],
+        [
+          570,
+          309
+        ],
+        [
+          567,
+          310
+        ],
+        [
+          564,
+          311
+        ],
+        [
+          559,
+          312
+        ],
+        [
+          555,
+          314
+        ],
+        [
+          552,
+          314
+        ],
+        [
+          548,
+          316
+        ],
+        [
+          545,
+          317
+        ],
+        [
+          542,
+          317
+        ],
+        [
+          539,
+          318
+        ],
+        [
+          535,
+          319
+        ],
+        [
+          530,
+          320
+        ],
+        [
+          526,
+          322
+        ],
+        [
+          522,
+          323
+        ],
+        [
+          519,
+          323
+        ],
+        [
+          515,
+          325
+        ],
+        [
+          510,
+          326
+        ],
+        [
+          507,
+          327
+        ],
+        [
+          504,
+          328
+        ],
+        [
+          500,
+          329
+        ],
+        [
+          497,
+          330
+        ],
+        [
+          493,
+          331
+        ],
+        [
+          490,
+          332
+        ],
+        [
+          485,
+          333
+        ],
+        [
+          480,
+          334
+        ],
+        [
+          477,
+          335
+        ],
+        [
+          464,
+          339
+        ],
+        [
+          461,
+          339
+        ],
+        [
+          458,
+          340
+        ],
+        [
+          455,
+          341
+        ],
+        [
+          452,
+          341
+        ],
+        [
+          448,
+          342
+        ],
+        [
+          444,
+          343
+        ],
+        [
+          441,
+          344
+        ],
+        [
+          437,
+          345
+        ],
+        [
+          432,
+          346
+        ],
+        [
+          428,
+          347
+        ],
+        [
+          423,
+          348
+        ],
+        [
+          419,
+          349
+        ],
+        [
+          414,
+          350
+        ],
+        [
+          410,
+          351
+        ],
+        [
+          405,
+          352
+        ],
+        [
+          401,
+          353
+        ],
+        [
+          396,
+          354
+        ],
+        [
+          392,
+          356
+        ],
+        [
+          388,
+          358
+        ],
+        [
+          384,
+          361
+        ],
+        [
+          380,
+          363
+        ],
+        [
+          377,
+          367
+        ],
+        [
+          374,
+          370
+        ],
+        [
+          372,
+          374
+        ],
+        [
+          370,
+          376
+        ],
+        [
+          369,
+          380
+        ],
+        [
+          368,
+          380
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Umfahrung Innsbruck",
+      "subtype": "rail",
+      "osm_id": 421780278,
+      "length_tiles": 295.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          624,
+          261
+        ],
+        [
+          623,
+          264
+        ],
+        [
+          622,
+          267
+        ],
+        [
+          620,
+          271
+        ],
+        [
+          617,
+          275
+        ],
+        [
+          615,
+          278
+        ],
+        [
+          612,
+          282
+        ],
+        [
+          609,
+          286
+        ],
+        [
+          607,
+          288
+        ],
+        [
+          604,
+          291
+        ],
+        [
+          601,
+          293
+        ],
+        [
+          599,
+          295
+        ],
+        [
+          595,
+          298
+        ],
+        [
+          591,
+          300
+        ],
+        [
+          589,
+          302
+        ],
+        [
+          585,
+          304
+        ],
+        [
+          581,
+          305
+        ],
+        [
+          577,
+          307
+        ],
+        [
+          574,
+          308
+        ],
+        [
+          570,
+          310
+        ],
+        [
+          567,
+          310
+        ],
+        [
+          564,
+          311
+        ],
+        [
+          559,
+          313
+        ],
+        [
+          555,
+          314
+        ],
+        [
+          552,
+          315
+        ],
+        [
+          548,
+          316
+        ],
+        [
+          545,
+          317
+        ],
+        [
+          542,
+          317
+        ],
+        [
+          539,
+          318
+        ],
+        [
+          535,
+          319
+        ],
+        [
+          530,
+          321
+        ],
+        [
+          526,
+          322
+        ],
+        [
+          522,
+          323
+        ],
+        [
+          519,
+          324
+        ],
+        [
+          515,
+          325
+        ],
+        [
+          510,
+          326
+        ],
+        [
+          507,
+          327
+        ],
+        [
+          504,
+          328
+        ],
+        [
+          500,
+          329
+        ],
+        [
+          497,
+          330
+        ],
+        [
+          493,
+          331
+        ],
+        [
+          487,
+          333
+        ],
+        [
+          482,
+          334
+        ],
+        [
+          478,
+          335
+        ],
+        [
+          475,
+          336
+        ],
+        [
+          464,
+          339
+        ],
+        [
+          461,
+          339
+        ],
+        [
+          458,
+          340
+        ],
+        [
+          455,
+          341
+        ],
+        [
+          450,
+          342
+        ],
+        [
+          446,
+          343
+        ],
+        [
+          441,
+          344
+        ],
+        [
+          437,
+          345
+        ],
+        [
+          432,
+          346
+        ],
+        [
+          428,
+          347
+        ],
+        [
+          423,
+          348
+        ],
+        [
+          419,
+          349
+        ],
+        [
+          414,
+          350
+        ],
+        [
+          410,
+          351
+        ],
+        [
+          405,
+          352
+        ],
+        [
+          401,
+          353
+        ],
+        [
+          396,
+          355
+        ],
+        [
+          392,
+          356
+        ],
+        [
+          388,
+          358
+        ],
+        [
+          384,
+          361
+        ],
+        [
+          380,
+          363
+        ],
+        [
+          377,
+          367
+        ],
+        [
+          374,
+          370
+        ],
+        [
+          372,
+          374
+        ],
+        [
+          370,
+          378
+        ],
+        [
+          369,
+          381
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Arlbergbahn",
+      "subtype": "rail",
+      "osm_id": 239805116,
+      "length_tiles": 63.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          226,
+          315
+        ],
+        [
+          214,
+          314
+        ],
+        [
+          210,
+          314
+        ],
+        [
+          204,
+          314
+        ],
+        [
+          199,
+          314
+        ],
+        [
+          196,
+          314
+        ],
+        [
+          193,
+          313
+        ],
+        [
+          190,
+          313
+        ],
+        [
+          187,
+          312
+        ],
+        [
+          183,
+          310
+        ],
+        [
+          178,
+          308
+        ],
+        [
+          173,
+          306
+        ],
+        [
+          168,
+          304
+        ],
+        [
+          165,
+          303
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Arlbergbahn",
+      "subtype": "rail",
+      "osm_id": 239805118,
+      "length_tiles": 63.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          226,
+          315
+        ],
+        [
+          213,
+          314
+        ],
+        [
+          210,
+          314
+        ],
+        [
+          204,
+          314
+        ],
+        [
+          199,
+          314
+        ],
+        [
+          196,
+          314
+        ],
+        [
+          193,
+          313
+        ],
+        [
+          190,
+          313
+        ],
+        [
+          187,
+          312
+        ],
+        [
+          182,
+          310
+        ],
+        [
+          178,
+          308
+        ],
+        [
+          172,
+          305
+        ],
+        [
+          169,
+          304
+        ],
+        [
+          165,
+          303
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Unterinntalbahn",
+      "subtype": "rail",
+      "osm_id": 147254426,
+      "length_tiles": 58.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          597,
+          258
+        ],
+        [
+          594,
+          258
+        ],
+        [
+          591,
+          258
+        ],
+        [
+          588,
+          258
+        ],
+        [
+          582,
+          260
+        ],
+        [
+          579,
+          260
+        ],
+        [
+          576,
+          261
+        ],
+        [
+          572,
+          261
+        ],
+        [
+          568,
+          262
+        ],
+        [
+          565,
+          263
+        ],
+        [
+          560,
+          264
+        ],
+        [
+          556,
+          265
+        ],
+        [
+          553,
+          266
+        ],
+        [
+          550,
+          266
+        ],
+        [
+          547,
+          266
+        ],
+        [
+          543,
+          266
+        ],
+        [
+          540,
+          265
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Karwendelbahn",
+      "subtype": "rail",
+      "osm_id": 4961958,
+      "length_tiles": 56.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          332,
+          294
+        ],
+        [
+          329,
+          294
+        ],
+        [
+          322,
+          294
+        ],
+        [
+          319,
+          294
+        ],
+        [
+          317,
+          292
+        ],
+        [
+          315,
+          290
+        ],
+        [
+          313,
+          288
+        ],
+        [
+          310,
+          286
+        ],
+        [
+          306,
+          284
+        ],
+        [
+          303,
+          284
+        ],
+        [
+          300,
+          284
+        ],
+        [
+          297,
+          284
+        ],
+        [
+          294,
+          283
+        ],
+        [
+          292,
+          281
+        ],
+        [
+          288,
+          281
+        ],
+        [
+          285,
+          281
+        ],
+        [
+          282,
+          281
+        ],
+        [
+          280,
+          281
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Arlbergbahn",
+      "subtype": "rail",
+      "osm_id": 294843386,
+      "length_tiles": 46.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          68,
+          281
+        ],
+        [
+          54,
+          273
+        ],
+        [
+          50,
+          271
+        ],
+        [
+          45,
+          269
+        ],
+        [
+          41,
+          266
+        ],
+        [
+          38,
+          265
+        ],
+        [
+          36,
+          263
+        ],
+        [
+          33,
+          262
+        ],
+        [
+          31,
+          260
+        ],
+        [
+          28,
+          259
+        ],
+        [
+          28,
+          259
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Karwendelbahn",
+      "subtype": "rail",
+      "osm_id": 130911522,
+      "length_tiles": 41.9,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          176,
+          284
+        ],
+        [
+          174,
+          282
+        ],
+        [
+          149,
+          252
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Karwendelbahn",
+      "subtype": "rail",
+      "osm_id": 112401140,
+      "length_tiles": 40.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          88,
+          234
+        ],
+        [
+          85,
+          233
+        ],
+        [
+          82,
+          232
+        ],
+        [
+          79,
+          232
+        ],
+        [
+          77,
+          230
+        ],
+        [
+          73,
+          228
+        ],
+        [
+          70,
+          228
+        ],
+        [
+          67,
+          227
+        ],
+        [
+          64,
+          226
+        ],
+        [
+          61,
+          225
+        ],
+        [
+          58,
+          223
+        ],
+        [
+          55,
+          221
+        ],
+        [
+          52,
+          221
+        ],
+        [
+          52,
+          220
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Unterinntalbahn",
+      "subtype": "rail",
+      "osm_id": 539432622,
+      "length_tiles": 39.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          597,
+          257
+        ],
+        [
+          594,
+          257
+        ],
+        [
+          591,
+          258
+        ],
+        [
+          588,
+          258
+        ],
+        [
+          582,
+          259
+        ],
+        [
+          579,
+          260
+        ],
+        [
+          576,
+          261
+        ],
+        [
+          573,
+          261
+        ],
+        [
+          570,
+          262
+        ],
+        [
+          565,
+          263
+        ],
+        [
+          561,
+          264
+        ],
+        [
+          559,
+          264
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Unterinntalbahn",
+      "subtype": "rail",
+      "osm_id": 459793304,
+      "length_tiles": 35.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          497,
+          262
+        ],
+        [
+          488,
+          262
+        ],
+        [
+          485,
+          261
+        ],
+        [
+          479,
+          261
+        ],
+        [
+          471,
+          260
+        ],
+        [
+          462,
+          260
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Brennerbahn",
+      "subtype": "rail",
+      "osm_id": 239795200,
+      "length_tiles": 34.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          398,
+          473
+        ],
+        [
+          400,
+          475
+        ],
+        [
+          403,
+          476
+        ],
+        [
+          406,
+          477
+        ],
+        [
+          409,
+          477
+        ],
+        [
+          412,
+          478
+        ],
+        [
+          416,
+          481
+        ],
+        [
+          418,
+          483
+        ],
+        [
+          420,
+          485
+        ],
+        [
+          421,
+          488
+        ],
+        [
+          420,
+          491
+        ],
+        [
+          419,
+          493
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Brennerbahn",
+      "subtype": "rail",
+      "osm_id": 274649927,
+      "length_tiles": 34.5,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          398,
+          473
+        ],
+        [
+          401,
+          475
+        ],
+        [
+          404,
+          477
+        ],
+        [
+          407,
+          477
+        ],
+        [
+          410,
+          477
+        ],
+        [
+          413,
+          478
+        ],
+        [
+          416,
+          481
+        ],
+        [
+          418,
+          483
+        ],
+        [
+          420,
+          485
+        ],
+        [
+          420,
+          488
+        ],
+        [
+          420,
+          491
+        ],
+        [
+          419,
+          493
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Neue Unterinntalbahn",
+      "subtype": "rail",
+      "osm_id": 1180381956,
+      "length_tiles": 26.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          743,
+          192
+        ],
+        [
+          740,
+          194
+        ],
+        [
+          737,
+          195
+        ],
+        [
+          734,
+          196
+        ],
+        [
+          731,
+          197
+        ],
+        [
+          728,
+          198
+        ],
+        [
+          725,
+          199
+        ],
+        [
+          722,
+          199
+        ],
+        [
+          719,
+          199
+        ],
+        [
+          718,
+          199
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Neue Unterinntalbahn",
+      "subtype": "rail",
+      "osm_id": 1180381986,
+      "length_tiles": 26.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          743,
+          193
+        ],
+        [
+          740,
+          194
+        ],
+        [
+          737,
+          195
+        ],
+        [
+          734,
+          196
+        ],
+        [
+          731,
+          197
+        ],
+        [
+          728,
+          198
+        ],
+        [
+          725,
+          199
+        ],
+        [
+          722,
+          199
+        ],
+        [
+          719,
+          199
+        ],
+        [
+          718,
+          199
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Neue Unterinntalbahn",
+      "subtype": "rail",
+      "osm_id": 1180381983,
+      "length_tiles": 24.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          714,
+          200
+        ],
+        [
+          711,
+          199
+        ],
+        [
+          707,
+          199
+        ],
+        [
+          704,
+          199
+        ],
+        [
+          701,
+          200
+        ],
+        [
+          698,
+          200
+        ],
+        [
+          695,
+          200
+        ],
+        [
+          692,
+          201
+        ],
+        [
+          690,
+          202
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Brennerbahn",
+      "subtype": "rail",
+      "osm_id": 202398548,
+      "length_tiles": 23.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          378,
+          429
+        ],
+        [
+          380,
+          431
+        ],
+        [
+          382,
+          433
+        ],
+        [
+          384,
+          435
+        ],
+        [
+          385,
+          438
+        ],
+        [
+          386,
+          441
+        ],
+        [
+          386,
+          444
+        ],
+        [
+          387,
+          447
+        ],
+        [
+          387,
+          449
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "101 18",
+      "subtype": "rail",
+      "osm_id": 370148047,
+      "length_tiles": 17.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          389,
+          297
+        ],
+        [
+          388,
+          305
+        ],
+        [
+          387,
+          308
+        ],
+        [
+          388,
+          311
+        ],
+        [
+          389,
+          314
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "101 18",
+      "subtype": "rail",
+      "osm_id": 165542788,
+      "length_tiles": 15.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          372,
+          319
+        ],
+        [
+          369,
+          319
+        ],
+        [
+          358,
+          320
+        ],
+        [
+          357,
+          320
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Umfahrung Innsbruck",
+      "subtype": "rail",
+      "osm_id": 201284861,
+      "length_tiles": 12.0,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          631,
+          251
+        ],
+        [
+          629,
+          253
+        ],
+        [
+          627,
+          256
+        ],
+        [
+          625,
+          259
+        ],
+        [
+          625,
+          261
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "302 02",
+      "subtype": "rail",
+      "osm_id": 1102547775,
+      "length_tiles": 6.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          386,
+          299
+        ],
+        [
+          385,
+          305
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "101 18",
+      "subtype": "rail",
+      "osm_id": 620996656,
+      "length_tiles": 5.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          387,
+          320
+        ],
+        [
+          382,
+          321
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "302 02",
+      "subtype": "rail",
+      "osm_id": 1102547774,
+      "length_tiles": 5.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          386,
+          299
+        ],
+        [
+          385,
+          304
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "101 04",
+      "subtype": "rail",
+      "osm_id": 239756130,
+      "length_tiles": 4.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          386,
+          295
+        ],
+        [
+          386,
+          299
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "101 04",
+      "subtype": "rail",
+      "osm_id": 239756508,
+      "length_tiles": 4.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          386,
+          295
+        ],
+        [
+          386,
+          299
+        ]
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "Copernicus DEM GLO-30 (DEM + Water Body Mask)",
+      "tiles": [
+        "N47_00_E011"
+      ],
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/",
+      "licence": "Copernicus WorldDEM-30 Licence \u2014 produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."
+    },
+    {
+      "name": "OpenStreetMap (highways, railways, peaks, islands, towns & stations via Overpass API)",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "Open Database License (ODbL) 1.0 \u2014 (c) OpenStreetMap contributors"
+    }
+  ]
+}

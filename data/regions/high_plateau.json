@@ -1,0 +1,5808 @@
+{
+  "id": "high_plateau",
+  "name": "High Plateau \u2014 Bogota Altiplano",
+  "real_location": "Sabana de Bogota (Andean High Plateau), Colombia",
+  "climate": "temperate",
+  "binary_path": "res://assets/maps/high_plateau.bin",
+  "bounds": {
+    "lat_s": 4.52,
+    "lat_n": 4.92,
+    "lon_w": -74.28,
+    "lon_e": -73.92
+  },
+  "grid": {
+    "width": 640,
+    "height": 640,
+    "step": 4,
+    "pad_x": 256,
+    "pad_y": 256,
+    "base_elevation_m": 2540.0,
+    "height_scale": 12.0,
+    "region_scale": 1.0,
+    "region_center_x": 320.0,
+    "data_center_x": 320.0
+  },
+  "stats": {
+    "water_share": 0.0141,
+    "land_share": 0.9859,
+    "highest_game_m": 94.85,
+    "lowest_game_m": -7.4,
+    "highway_segments": 90,
+    "railway_segments": 16,
+    "peaks": 25,
+    "places": 15
+  },
+  "peaks": [
+    {
+      "name": "Alto de la Viga",
+      "osm_id": 4069947165,
+      "lat": 4.570738,
+      "lon": -74.031628,
+      "tile": [
+        442,
+        559
+      ],
+      "real_elevation_m": 3678.2,
+      "game_height_m": 94.85
+    },
+    {
+      "name": "Alto Los Tunjos",
+      "osm_id": 753633562,
+      "lat": 4.558519,
+      "lon": -74.0289,
+      "tile": [
+        446,
+        578
+      ],
+      "real_elevation_m": 3669.0,
+      "game_height_m": 91.79
+    },
+    {
+      "name": "Cerro El Aguanoso",
+      "osm_id": 3800083189,
+      "lat": 4.575099,
+      "lon": -74.053339,
+      "tile": [
+        403,
+        552
+      ],
+      "real_elevation_m": 3600.0,
+      "game_height_m": 81.68
+    },
+    {
+      "name": "Alto de La Teta",
+      "osm_id": 496818496,
+      "lat": 4.520582,
+      "lon": -74.073791,
+      "tile": [
+        367,
+        639
+      ],
+      "real_elevation_m": 3578.1,
+      "game_height_m": 86.51
+    },
+    {
+      "name": "Pe\u00f1a Azul",
+      "osm_id": 703340243,
+      "lat": 4.541102,
+      "lon": -73.968319,
+      "tile": [
+        554,
+        606
+      ],
+      "real_elevation_m": 3570.0,
+      "game_height_m": 84.35
+    },
+    {
+      "name": "Cerro Tunjaque",
+      "osm_id": 496818684,
+      "lat": 4.638474,
+      "lon": -73.933737,
+      "tile": [
+        616,
+        450
+      ],
+      "real_elevation_m": 3564.0,
+      "game_height_m": 85.51
+    },
+    {
+      "name": "Cerro de Bocatorta",
+      "osm_id": 496818976,
+      "lat": 4.53978,
+      "lon": -73.980283,
+      "tile": [
+        533,
+        608
+      ],
+      "real_elevation_m": 3547.0,
+      "game_height_m": 82.08
+    },
+    {
+      "name": "Pe\u00f1a Negra",
+      "osm_id": 496818603,
+      "lat": 4.531226,
+      "lon": -73.992644,
+      "tile": [
+        511,
+        622
+      ],
+      "real_elevation_m": 3477.9,
+      "game_height_m": 78.16
+    },
+    {
+      "name": "Alto De La Cruz",
+      "osm_id": 7911595701,
+      "lat": 4.614336,
+      "lon": -73.994781,
+      "tile": [
+        507,
+        489
+      ],
+      "real_elevation_m": 3330.0,
+      "game_height_m": 65.83
+    },
+    {
+      "name": "Cerro de Guadalupe",
+      "osm_id": 349432002,
+      "lat": 4.591427,
+      "lon": -74.054576,
+      "tile": [
+        401,
+        526
+      ],
+      "real_elevation_m": 3317.0,
+      "game_height_m": 60.57
+    },
+    {
+      "name": "Las Moyas",
+      "osm_id": 7930195908,
+      "lat": 4.654544,
+      "lon": -74.028487,
+      "tile": [
+        447,
+        425
+      ],
+      "real_elevation_m": 3315.7,
+      "game_height_m": 64.64
+    },
+    {
+      "name": "Cuchilla Casaleras",
+      "osm_id": 703340729,
+      "lat": 4.629581,
+      "lon": -73.981028,
+      "tile": [
+        532,
+        465
+      ],
+      "real_elevation_m": 3310.8,
+      "game_height_m": 64.23
+    },
+    {
+      "name": "Pe\u00f1as de La Bolsa",
+      "osm_id": 496818968,
+      "lat": 4.578053,
+      "lon": -73.964991,
+      "tile": [
+        560,
+        547
+      ],
+      "real_elevation_m": 3289.6,
+      "game_height_m": 62.47
+    },
+    {
+      "name": "Cerro de Sop\u00f3",
+      "osm_id": 496818717,
+      "lat": 4.890948,
+      "lon": -73.921781,
+      "tile": [
+        637,
+        46
+      ],
+      "real_elevation_m": 3260.0,
+      "game_height_m": 62.34
+    },
+    {
+      "name": "Cuchilla Cachimal",
+      "osm_id": 703340768,
+      "lat": 4.654857,
+      "lon": -73.956043,
+      "tile": [
+        576,
+        424
+      ],
+      "real_elevation_m": 3226.0,
+      "game_height_m": 63.77
+    },
+    {
+      "name": "Cerro Pan de Azucar (Ch\u00eda)",
+      "osm_id": 1081242877,
+      "lat": 4.904701,
+      "lon": -74.129589,
+      "tile": [
+        267,
+        24
+      ],
+      "real_elevation_m": 3226.0,
+      "game_height_m": 57.17
+    },
+    {
+      "name": "Alto Bonito",
+      "osm_id": 7911563856,
+      "lat": 4.615505,
+      "lon": -74.006712,
+      "tile": [
+        486,
+        487
+      ],
+      "real_elevation_m": 3216.1,
+      "game_height_m": 56.34
+    },
+    {
+      "name": "Cerro del Purgatorio",
+      "osm_id": 496818768,
+      "lat": 4.620895,
+      "lon": -73.945434,
+      "tile": [
+        595,
+        479
+      ],
+      "real_elevation_m": 3215.0,
+      "game_height_m": 56.63
+    },
+    {
+      "name": "Cerro de Monserrate",
+      "osm_id": 753703692,
+      "lat": 4.607254,
+      "lon": -74.054309,
+      "tile": [
+        401,
+        500
+      ],
+      "real_elevation_m": 3202.0,
+      "game_height_m": 55.86
+    },
+    {
+      "name": "Pe\u00f1a de Juaica",
+      "osm_id": 6078042312,
+      "lat": 4.904975,
+      "lon": -74.128469,
+      "tile": [
+        269,
+        24
+      ],
+      "real_elevation_m": 3200.0,
+      "game_height_m": 58.62
+    },
+    {
+      "name": "Cerro Cazadores",
+      "osm_id": 4069947164,
+      "lat": 4.66551,
+      "lon": -74.028637,
+      "tile": [
+        447,
+        407
+      ],
+      "real_elevation_m": 3199.3,
+      "game_height_m": 54.94
+    },
+    {
+      "name": "Alto Tominejas o Cabras",
+      "osm_id": 7911596336,
+      "lat": 4.613056,
+      "lon": -74.021928,
+      "tile": [
+        459,
+        491
+      ],
+      "real_elevation_m": 3186.2,
+      "game_height_m": 53.85
+    },
+    {
+      "name": "Monta\u00f1a del Oso",
+      "osm_id": 9914376000,
+      "lat": 4.824304,
+      "lon": -74.013978,
+      "tile": [
+        473,
+        153
+      ],
+      "real_elevation_m": 3173.0,
+      "game_height_m": 53.05
+    },
+    {
+      "name": "Alto De Emira",
+      "osm_id": 703340152,
+      "lat": 4.53868,
+      "lon": -74.021383,
+      "tile": [
+        460,
+        610
+      ],
+      "real_elevation_m": 3162.3,
+      "game_height_m": 51.86
+    },
+    {
+      "name": "Alto El Perro",
+      "osm_id": 7911596584,
+      "lat": 4.602188,
+      "lon": -74.020311,
+      "tile": [
+        462,
+        508
+      ],
+      "real_elevation_m": 3157.0,
+      "game_height_m": 51.42
+    }
+  ],
+  "water_bodies": [],
+  "landmarks": [
+    {
+      "name": "Bogota",
+      "category": "city",
+      "osm_id": 671806634,
+      "lat": 4.653382,
+      "lon": -74.083633,
+      "tile": [
+        349,
+        427
+      ],
+      "game_height_m": 3.05
+    },
+    {
+      "name": "Ch\u00eda",
+      "category": "city",
+      "osm_id": 11177573513,
+      "lat": 4.861278,
+      "lon": -74.0602,
+      "tile": [
+        391,
+        94
+      ],
+      "game_height_m": 3.6
+    },
+    {
+      "name": "Soacha",
+      "category": "city",
+      "osm_id": 311484945,
+      "lat": 4.582855,
+      "lon": -74.212203,
+      "tile": [
+        121,
+        539
+      ],
+      "game_height_m": 3.27
+    },
+    {
+      "name": "Cajic\u00e1",
+      "category": "town",
+      "osm_id": 13283974021,
+      "lat": 4.91728,
+      "lon": -74.025584,
+      "tile": [
+        452,
+        4
+      ],
+      "game_height_m": 3.88
+    },
+    {
+      "name": "Choach\u00ed",
+      "category": "town",
+      "osm_id": 11177526003,
+      "lat": 4.532683,
+      "lon": -73.923483,
+      "tile": [
+        634,
+        620
+      ],
+      "game_height_m": 2.0
+    },
+    {
+      "name": "Cota",
+      "category": "town",
+      "osm_id": 703168687,
+      "lat": 4.808387,
+      "lon": -74.103677,
+      "tile": [
+        313,
+        179
+      ],
+      "game_height_m": 3.64
+    },
+    {
+      "name": "El Rosal",
+      "category": "town",
+      "osm_id": 310263847,
+      "lat": 4.851846,
+      "lon": -74.26206,
+      "tile": [
+        32,
+        109
+      ],
+      "game_height_m": 7.69
+    },
+    {
+      "name": "Funza",
+      "category": "town",
+      "osm_id": 703168627,
+      "lat": 4.717747,
+      "lon": -74.203155,
+      "tile": [
+        137,
+        324
+      ],
+      "game_height_m": 2.7
+    },
+    {
+      "name": "La Calera",
+      "category": "town",
+      "osm_id": 11177573514,
+      "lat": 4.723608,
+      "lon": -73.968903,
+      "tile": [
+        553,
+        314
+      ],
+      "game_height_m": 17.88
+    },
+    {
+      "name": "La Punta",
+      "category": "town",
+      "osm_id": 703340673,
+      "lat": 4.795997,
+      "lon": -74.207115,
+      "tile": [
+        130,
+        198
+      ],
+      "game_height_m": 4.08
+    },
+    {
+      "name": "Madrid",
+      "category": "town",
+      "osm_id": 703168608,
+      "lat": 4.736726,
+      "lon": -74.265468,
+      "tile": [
+        26,
+        293
+      ],
+      "game_height_m": 2.88
+    },
+    {
+      "name": "Mosquera",
+      "category": "town",
+      "osm_id": 310264548,
+      "lat": 4.7002,
+      "lon": -74.238506,
+      "tile": [
+        74,
+        352
+      ],
+      "game_height_m": -0.6
+    },
+    {
+      "name": "Sop\u00f3",
+      "category": "town",
+      "osm_id": 703168682,
+      "lat": 4.907916,
+      "lon": -73.940233,
+      "tile": [
+        604,
+        19
+      ],
+      "game_height_m": 4.9
+    },
+    {
+      "name": "Tabio",
+      "category": "town",
+      "osm_id": 703168690,
+      "lat": 4.916396,
+      "lon": -74.099095,
+      "tile": [
+        322,
+        6
+      ],
+      "game_height_m": 6.19
+    },
+    {
+      "name": "Tenjo",
+      "category": "town",
+      "osm_id": 703168684,
+      "lat": 4.871304,
+      "lon": -74.147325,
+      "tile": [
+        236,
+        78
+      ],
+      "game_height_m": 5.55
+    }
+  ],
+  "routes": [
+    {
+      "kind": "road",
+      "name": "V\u00eda La Calera-Sop\u00f3",
+      "subtype": "primary",
+      "osm_id": 218287201,
+      "length_tiles": 89.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          576,
+          234
+        ],
+        [
+          574,
+          236
+        ],
+        [
+          571,
+          238
+        ],
+        [
+          570,
+          241
+        ],
+        [
+          570,
+          245
+        ],
+        [
+          571,
+          248
+        ],
+        [
+          571,
+          252
+        ],
+        [
+          573,
+          254
+        ],
+        [
+          576,
+          256
+        ],
+        [
+          578,
+          258
+        ],
+        [
+          580,
+          261
+        ],
+        [
+          582,
+          264
+        ],
+        [
+          583,
+          268
+        ],
+        [
+          583,
+          271
+        ],
+        [
+          584,
+          274
+        ],
+        [
+          583,
+          278
+        ],
+        [
+          582,
+          282
+        ],
+        [
+          583,
+          285
+        ],
+        [
+          583,
+          288
+        ],
+        [
+          584,
+          291
+        ],
+        [
+          585,
+          294
+        ],
+        [
+          585,
+          298
+        ],
+        [
+          586,
+          301
+        ],
+        [
+          584,
+          303
+        ],
+        [
+          584,
+          306
+        ],
+        [
+          583,
+          309
+        ],
+        [
+          582,
+          312
+        ],
+        [
+          581,
+          313
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda La Calera - Sop\u00f3",
+      "subtype": "primary",
+      "osm_id": 361436380,
+      "length_tiles": 85.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          594,
+          43
+        ],
+        [
+          594,
+          46
+        ],
+        [
+          595,
+          49
+        ],
+        [
+          597,
+          52
+        ],
+        [
+          599,
+          55
+        ],
+        [
+          599,
+          58
+        ],
+        [
+          600,
+          62
+        ],
+        [
+          601,
+          65
+        ],
+        [
+          603,
+          70
+        ],
+        [
+          604,
+          73
+        ],
+        [
+          605,
+          76
+        ],
+        [
+          605,
+          79
+        ],
+        [
+          606,
+          82
+        ],
+        [
+          607,
+          85
+        ],
+        [
+          606,
+          88
+        ],
+        [
+          605,
+          91
+        ],
+        [
+          604,
+          94
+        ],
+        [
+          604,
+          97
+        ],
+        [
+          604,
+          100
+        ],
+        [
+          604,
+          103
+        ],
+        [
+          604,
+          106
+        ],
+        [
+          606,
+          109
+        ],
+        [
+          608,
+          114
+        ],
+        [
+          609,
+          117
+        ],
+        [
+          610,
+          120
+        ],
+        [
+          611,
+          124
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Cota - Siberia",
+      "subtype": "primary",
+      "osm_id": 275861564,
+      "length_tiles": 71.8,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          294,
+          200
+        ],
+        [
+          292,
+          202
+        ],
+        [
+          291,
+          205
+        ],
+        [
+          289,
+          207
+        ],
+        [
+          287,
+          209
+        ],
+        [
+          284,
+          210
+        ],
+        [
+          281,
+          212
+        ],
+        [
+          279,
+          214
+        ],
+        [
+          276,
+          215
+        ],
+        [
+          274,
+          217
+        ],
+        [
+          271,
+          218
+        ],
+        [
+          268,
+          219
+        ],
+        [
+          264,
+          220
+        ],
+        [
+          260,
+          221
+        ],
+        [
+          257,
+          222
+        ],
+        [
+          253,
+          224
+        ],
+        [
+          250,
+          225
+        ],
+        [
+          247,
+          227
+        ],
+        [
+          245,
+          229
+        ],
+        [
+          243,
+          231
+        ],
+        [
+          241,
+          233
+        ],
+        [
+          239,
+          235
+        ],
+        [
+          237,
+          237
+        ],
+        [
+          236,
+          238
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogota - Funza",
+      "subtype": "primary",
+      "osm_id": 532999156,
+      "length_tiles": 58.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          154,
+          354
+        ],
+        [
+          151,
+          355
+        ],
+        [
+          148,
+          355
+        ],
+        [
+          145,
+          355
+        ],
+        [
+          141,
+          355
+        ],
+        [
+          138,
+          355
+        ],
+        [
+          134,
+          355
+        ],
+        [
+          130,
+          356
+        ],
+        [
+          127,
+          356
+        ],
+        [
+          123,
+          356
+        ],
+        [
+          120,
+          356
+        ],
+        [
+          117,
+          357
+        ],
+        [
+          114,
+          357
+        ],
+        [
+          111,
+          357
+        ],
+        [
+          108,
+          356
+        ],
+        [
+          106,
+          354
+        ],
+        [
+          102,
+          352
+        ],
+        [
+          99,
+          350
+        ],
+        [
+          98,
+          349
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - La Punta - Siberia",
+      "subtype": "trunk",
+      "osm_id": 938397704,
+      "length_tiles": 58.7,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          170,
+          225
+        ],
+        [
+          173,
+          226
+        ],
+        [
+          177,
+          229
+        ],
+        [
+          179,
+          231
+        ],
+        [
+          182,
+          232
+        ],
+        [
+          184,
+          234
+        ],
+        [
+          186,
+          236
+        ],
+        [
+          189,
+          237
+        ],
+        [
+          192,
+          239
+        ],
+        [
+          198,
+          243
+        ],
+        [
+          201,
+          245
+        ],
+        [
+          204,
+          248
+        ],
+        [
+          207,
+          249
+        ],
+        [
+          209,
+          251
+        ],
+        [
+          212,
+          252
+        ],
+        [
+          214,
+          254
+        ],
+        [
+          216,
+          256
+        ],
+        [
+          218,
+          257
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - Siberia - La Punta",
+      "subtype": "trunk",
+      "osm_id": 940258370,
+      "length_tiles": 58.4,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          218,
+          257
+        ],
+        [
+          215,
+          254
+        ],
+        [
+          207,
+          249
+        ],
+        [
+          204,
+          247
+        ],
+        [
+          198,
+          243
+        ],
+        [
+          195,
+          241
+        ],
+        [
+          191,
+          238
+        ],
+        [
+          188,
+          236
+        ],
+        [
+          185,
+          234
+        ],
+        [
+          183,
+          232
+        ],
+        [
+          178,
+          229
+        ],
+        [
+          173,
+          226
+        ],
+        [
+          170,
+          224
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Longitudinal de Occidente",
+      "subtype": "primary",
+      "osm_id": 322776957,
+      "length_tiles": 57.5,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          31,
+          544
+        ],
+        [
+          31,
+          547
+        ],
+        [
+          32,
+          550
+        ],
+        [
+          34,
+          554
+        ],
+        [
+          35,
+          557
+        ],
+        [
+          37,
+          560
+        ],
+        [
+          37,
+          563
+        ],
+        [
+          37,
+          566
+        ],
+        [
+          37,
+          570
+        ],
+        [
+          37,
+          573
+        ],
+        [
+          37,
+          576
+        ],
+        [
+          37,
+          579
+        ],
+        [
+          37,
+          582
+        ],
+        [
+          37,
+          586
+        ],
+        [
+          37,
+          592
+        ],
+        [
+          38,
+          598
+        ],
+        [
+          38,
+          600
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Funza - Bogota",
+      "subtype": "primary",
+      "osm_id": 528463394,
+      "length_tiles": 56.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          99,
+          351
+        ],
+        [
+          102,
+          352
+        ],
+        [
+          104,
+          354
+        ],
+        [
+          109,
+          356
+        ],
+        [
+          112,
+          357
+        ],
+        [
+          115,
+          357
+        ],
+        [
+          118,
+          357
+        ],
+        [
+          121,
+          357
+        ],
+        [
+          124,
+          357
+        ],
+        [
+          127,
+          356
+        ],
+        [
+          131,
+          356
+        ],
+        [
+          134,
+          356
+        ],
+        [
+          137,
+          356
+        ],
+        [
+          141,
+          355
+        ],
+        [
+          144,
+          355
+        ],
+        [
+          147,
+          355
+        ],
+        [
+          151,
+          355
+        ],
+        [
+          154,
+          355
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 7",
+      "subtype": "primary",
+      "osm_id": 585484396,
+      "length_tiles": 52.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          444,
+          191
+        ],
+        [
+          443,
+          194
+        ],
+        [
+          442,
+          197
+        ],
+        [
+          442,
+          200
+        ],
+        [
+          444,
+          202
+        ],
+        [
+          446,
+          204
+        ],
+        [
+          447,
+          207
+        ],
+        [
+          447,
+          210
+        ],
+        [
+          448,
+          213
+        ],
+        [
+          448,
+          216
+        ],
+        [
+          449,
+          219
+        ],
+        [
+          450,
+          222
+        ],
+        [
+          450,
+          225
+        ],
+        [
+          451,
+          228
+        ],
+        [
+          451,
+          231
+        ],
+        [
+          451,
+          234
+        ],
+        [
+          449,
+          237
+        ],
+        [
+          450,
+          240
+        ],
+        [
+          450,
+          240
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - Puente Piedra - El Rosal",
+      "subtype": "trunk",
+      "osm_id": 530363343,
+      "length_tiles": 48.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          85,
+          158
+        ],
+        [
+          82,
+          156
+        ],
+        [
+          74,
+          150
+        ],
+        [
+          61,
+          143
+        ],
+        [
+          57,
+          139
+        ],
+        [
+          54,
+          138
+        ],
+        [
+          52,
+          136
+        ],
+        [
+          49,
+          135
+        ],
+        [
+          47,
+          133
+        ],
+        [
+          45,
+          132
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - El Rosal - Puente Piedra",
+      "subtype": "trunk",
+      "osm_id": 282188258,
+      "length_tiles": 46.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          45,
+          132
+        ],
+        [
+          47,
+          134
+        ],
+        [
+          50,
+          136
+        ],
+        [
+          53,
+          137
+        ],
+        [
+          56,
+          139
+        ],
+        [
+          63,
+          144
+        ],
+        [
+          68,
+          147
+        ],
+        [
+          74,
+          151
+        ],
+        [
+          81,
+          155
+        ],
+        [
+          83,
+          157
+        ],
+        [
+          84,
+          157
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogot\u00e1 - La Caro",
+      "subtype": "primary",
+      "osm_id": 426885468,
+      "length_tiles": 44.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          450,
+          102
+        ],
+        [
+          451,
+          105
+        ],
+        [
+          453,
+          108
+        ],
+        [
+          453,
+          111
+        ],
+        [
+          452,
+          114
+        ],
+        [
+          451,
+          117
+        ],
+        [
+          450,
+          120
+        ],
+        [
+          449,
+          123
+        ],
+        [
+          448,
+          127
+        ],
+        [
+          447,
+          130
+        ],
+        [
+          446,
+          133
+        ],
+        [
+          446,
+          136
+        ],
+        [
+          446,
+          139
+        ],
+        [
+          446,
+          142
+        ],
+        [
+          445,
+          144
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda La Mesa - Mosquera",
+      "subtype": "primary",
+      "osm_id": 326590802,
+      "length_tiles": 43.0,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          37,
+          393
+        ],
+        [
+          33,
+          396
+        ],
+        [
+          30,
+          396
+        ],
+        [
+          27,
+          396
+        ],
+        [
+          25,
+          398
+        ],
+        [
+          23,
+          400
+        ],
+        [
+          22,
+          403
+        ],
+        [
+          19,
+          403
+        ],
+        [
+          16,
+          404
+        ],
+        [
+          13,
+          405
+        ],
+        [
+          10,
+          405
+        ],
+        [
+          7,
+          407
+        ],
+        [
+          4,
+          408
+        ],
+        [
+          0,
+          409
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Variante de Madrid",
+      "subtype": "primary",
+      "osm_id": 77330420,
+      "length_tiles": 37.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          35,
+          285
+        ],
+        [
+          38,
+          286
+        ],
+        [
+          41,
+          286
+        ],
+        [
+          51,
+          287
+        ],
+        [
+          54,
+          287
+        ],
+        [
+          57,
+          288
+        ],
+        [
+          59,
+          290
+        ],
+        [
+          62,
+          294
+        ],
+        [
+          65,
+          301
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogot\u00e1 - La Calera",
+      "subtype": "primary",
+      "osm_id": 511587940,
+      "length_tiles": 37.6,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          528,
+          354
+        ],
+        [
+          526,
+          356
+        ],
+        [
+          524,
+          358
+        ],
+        [
+          522,
+          360
+        ],
+        [
+          521,
+          363
+        ],
+        [
+          520,
+          366
+        ],
+        [
+          519,
+          369
+        ],
+        [
+          518,
+          372
+        ],
+        [
+          517,
+          375
+        ],
+        [
+          516,
+          378
+        ],
+        [
+          515,
+          381
+        ],
+        [
+          514,
+          384
+        ],
+        [
+          512,
+          386
+        ],
+        [
+          512,
+          387
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogot\u00e1 - Tunja",
+      "subtype": "trunk",
+      "osm_id": 355672131,
+      "length_tiles": 37.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          473,
+          55
+        ],
+        [
+          471,
+          58
+        ],
+        [
+          468,
+          62
+        ],
+        [
+          466,
+          65
+        ],
+        [
+          464,
+          67
+        ],
+        [
+          462,
+          69
+        ],
+        [
+          460,
+          71
+        ],
+        [
+          459,
+          74
+        ],
+        [
+          458,
+          77
+        ],
+        [
+          457,
+          81
+        ],
+        [
+          455,
+          84
+        ],
+        [
+          454,
+          86
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - La Punta - Puente Piedra",
+      "subtype": "trunk",
+      "osm_id": 372725697,
+      "length_tiles": 35.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          125,
+          192
+        ],
+        [
+          124,
+          188
+        ],
+        [
+          122,
+          184
+        ],
+        [
+          121,
+          181
+        ],
+        [
+          119,
+          179
+        ],
+        [
+          116,
+          177
+        ],
+        [
+          111,
+          174
+        ],
+        [
+          103,
+          169
+        ],
+        [
+          101,
+          168
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Variante de Madrid",
+      "subtype": "primary",
+      "osm_id": 160690242,
+      "length_tiles": 34.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          64,
+          297
+        ],
+        [
+          61,
+          292
+        ],
+        [
+          59,
+          289
+        ],
+        [
+          57,
+          287
+        ],
+        [
+          54,
+          287
+        ],
+        [
+          50,
+          286
+        ],
+        [
+          45,
+          286
+        ],
+        [
+          40,
+          286
+        ],
+        [
+          35,
+          285
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - Puente Piedra - La Punta",
+      "subtype": "trunk",
+      "osm_id": 24020489,
+      "length_tiles": 34.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          101,
+          168
+        ],
+        [
+          104,
+          170
+        ],
+        [
+          108,
+          172
+        ],
+        [
+          111,
+          174
+        ],
+        [
+          114,
+          176
+        ],
+        [
+          117,
+          178
+        ],
+        [
+          120,
+          179
+        ],
+        [
+          121,
+          182
+        ],
+        [
+          123,
+          186
+        ],
+        [
+          125,
+          190
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 72",
+      "subtype": "trunk",
+      "osm_id": 541116576,
+      "length_tiles": 34.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          308,
+          398
+        ],
+        [
+          306,
+          400
+        ],
+        [
+          304,
+          402
+        ],
+        [
+          301,
+          404
+        ],
+        [
+          299,
+          406
+        ],
+        [
+          297,
+          408
+        ],
+        [
+          295,
+          410
+        ],
+        [
+          293,
+          412
+        ],
+        [
+          291,
+          414
+        ],
+        [
+          289,
+          416
+        ],
+        [
+          286,
+          419
+        ],
+        [
+          284,
+          422
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Variante de Cota",
+      "subtype": "primary",
+      "osm_id": 529758110,
+      "length_tiles": 33.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          334,
+          181
+        ],
+        [
+          334,
+          178
+        ],
+        [
+          336,
+          173
+        ],
+        [
+          337,
+          170
+        ],
+        [
+          338,
+          167
+        ],
+        [
+          339,
+          164
+        ],
+        [
+          339,
+          161
+        ],
+        [
+          339,
+          156
+        ],
+        [
+          336,
+          151
+        ],
+        [
+          335,
+          150
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Sur",
+      "subtype": "trunk",
+      "osm_id": 637614500,
+      "length_tiles": 32.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          86,
+          575
+        ],
+        [
+          84,
+          577
+        ],
+        [
+          82,
+          579
+        ],
+        [
+          80,
+          582
+        ],
+        [
+          78,
+          584
+        ],
+        [
+          76,
+          586
+        ],
+        [
+          74,
+          589
+        ],
+        [
+          71,
+          591
+        ],
+        [
+          69,
+          594
+        ],
+        [
+          67,
+          596
+        ],
+        [
+          65,
+          598
+        ],
+        [
+          64,
+          599
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Calle 26",
+      "subtype": "primary",
+      "osm_id": 939326657,
+      "length_tiles": 32.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          279,
+          379
+        ],
+        [
+          282,
+          382
+        ],
+        [
+          284,
+          384
+        ],
+        [
+          286,
+          387
+        ],
+        [
+          288,
+          390
+        ],
+        [
+          290,
+          393
+        ],
+        [
+          292,
+          396
+        ],
+        [
+          294,
+          399
+        ],
+        [
+          296,
+          401
+        ],
+        [
+          298,
+          404
+        ],
+        [
+          298,
+          405
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Sur",
+      "subtype": "trunk",
+      "osm_id": 637614502,
+      "length_tiles": 32.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          64,
+          599
+        ],
+        [
+          67,
+          597
+        ],
+        [
+          72,
+          591
+        ],
+        [
+          76,
+          587
+        ],
+        [
+          78,
+          585
+        ],
+        [
+          80,
+          583
+        ],
+        [
+          82,
+          581
+        ],
+        [
+          84,
+          578
+        ],
+        [
+          86,
+          576
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - La Punta - Siberia",
+      "subtype": "trunk",
+      "osm_id": 372725701,
+      "length_tiles": 32.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          138,
+          202
+        ],
+        [
+          140,
+          204
+        ],
+        [
+          142,
+          206
+        ],
+        [
+          146,
+          208
+        ],
+        [
+          149,
+          210
+        ],
+        [
+          152,
+          212
+        ],
+        [
+          154,
+          214
+        ],
+        [
+          157,
+          215
+        ],
+        [
+          160,
+          218
+        ],
+        [
+          164,
+          220
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Funza - Bogota",
+      "subtype": "primary",
+      "osm_id": 532999170,
+      "length_tiles": 31.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          154,
+          355
+        ],
+        [
+          158,
+          354
+        ],
+        [
+          162,
+          354
+        ],
+        [
+          165,
+          354
+        ],
+        [
+          168,
+          354
+        ],
+        [
+          172,
+          353
+        ],
+        [
+          175,
+          354
+        ],
+        [
+          185,
+          357
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - Puente Piedra - El Rosal",
+      "subtype": "trunk",
+      "osm_id": 480686157,
+      "length_tiles": 31.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          38,
+          128
+        ],
+        [
+          35,
+          125
+        ],
+        [
+          31,
+          123
+        ],
+        [
+          22,
+          118
+        ],
+        [
+          17,
+          114
+        ],
+        [
+          12,
+          111
+        ],
+        [
+          12,
+          111
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - Siberia - La Punta",
+      "subtype": "trunk",
+      "osm_id": 1338018460,
+      "length_tiles": 30.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          167,
+          222
+        ],
+        [
+          163,
+          219
+        ],
+        [
+          159,
+          216
+        ],
+        [
+          156,
+          214
+        ],
+        [
+          153,
+          213
+        ],
+        [
+          151,
+          211
+        ],
+        [
+          148,
+          209
+        ],
+        [
+          146,
+          207
+        ],
+        [
+          143,
+          205
+        ],
+        [
+          142,
+          205
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Soacha - Mosquera - La Mesa",
+      "subtype": "primary",
+      "osm_id": 935287263,
+      "length_tiles": 30.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          23,
+          536
+        ],
+        [
+          20,
+          534
+        ],
+        [
+          18,
+          532
+        ],
+        [
+          15,
+          530
+        ],
+        [
+          13,
+          528
+        ],
+        [
+          11,
+          526
+        ],
+        [
+          4,
+          521
+        ],
+        [
+          2,
+          519
+        ],
+        [
+          0,
+          517
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "RN50-09",
+      "subtype": "primary",
+      "osm_id": 824279894,
+      "length_tiles": 29.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          586,
+          205
+        ],
+        [
+          585,
+          208
+        ],
+        [
+          583,
+          215
+        ],
+        [
+          581,
+          223
+        ],
+        [
+          580,
+          228
+        ],
+        [
+          579,
+          231
+        ],
+        [
+          577,
+          233
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medell\u00edn",
+      "subtype": "trunk",
+      "osm_id": 940258371,
+      "length_tiles": 29.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          247,
+          279
+        ],
+        [
+          245,
+          277
+        ],
+        [
+          242,
+          275
+        ],
+        [
+          240,
+          273
+        ],
+        [
+          238,
+          271
+        ],
+        [
+          236,
+          269
+        ],
+        [
+          234,
+          267
+        ],
+        [
+          231,
+          265
+        ],
+        [
+          228,
+          263
+        ],
+        [
+          225,
+          261
+        ],
+        [
+          224,
+          261
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogot\u00e1 - La Caro",
+      "subtype": "primary",
+      "osm_id": 1175209330,
+      "length_tiles": 29.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          446,
+          133
+        ],
+        [
+          447,
+          130
+        ],
+        [
+          448,
+          127
+        ],
+        [
+          449,
+          124
+        ],
+        [
+          449,
+          121
+        ],
+        [
+          451,
+          118
+        ],
+        [
+          452,
+          114
+        ],
+        [
+          454,
+          112
+        ],
+        [
+          454,
+          109
+        ],
+        [
+          452,
+          106
+        ],
+        [
+          452,
+          106
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Funza - Siberia",
+      "subtype": "primary",
+      "osm_id": 528557325,
+      "length_tiles": 29.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          168,
+          300
+        ],
+        [
+          170,
+          298
+        ],
+        [
+          172,
+          296
+        ],
+        [
+          178,
+          291
+        ],
+        [
+          180,
+          289
+        ],
+        [
+          183,
+          287
+        ],
+        [
+          188,
+          284
+        ],
+        [
+          191,
+          282
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Siber\u00eda - Cota",
+      "subtype": "primary",
+      "osm_id": 938614379,
+      "length_tiles": 28.7,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          236,
+          239
+        ],
+        [
+          238,
+          236
+        ],
+        [
+          240,
+          234
+        ],
+        [
+          242,
+          232
+        ],
+        [
+          244,
+          230
+        ],
+        [
+          246,
+          228
+        ],
+        [
+          249,
+          226
+        ],
+        [
+          251,
+          224
+        ],
+        [
+          256,
+          223
+        ],
+        [
+          258,
+          222
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 45",
+      "subtype": "trunk",
+      "osm_id": 1158819923,
+      "length_tiles": 27.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          427,
+          210
+        ],
+        [
+          427,
+          207
+        ],
+        [
+          428,
+          204
+        ],
+        [
+          428,
+          201
+        ],
+        [
+          429,
+          197
+        ],
+        [
+          430,
+          194
+        ],
+        [
+          431,
+          191
+        ],
+        [
+          431,
+          186
+        ],
+        [
+          432,
+          183
+        ],
+        [
+          432,
+          183
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 3 Este",
+      "subtype": "primary",
+      "osm_id": 614556639,
+      "length_tiles": 27.8,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          389,
+          482
+        ],
+        [
+          389,
+          485
+        ],
+        [
+          387,
+          487
+        ],
+        [
+          386,
+          490
+        ],
+        [
+          386,
+          493
+        ],
+        [
+          385,
+          496
+        ],
+        [
+          385,
+          499
+        ],
+        [
+          385,
+          502
+        ],
+        [
+          387,
+          504
+        ],
+        [
+          389,
+          506
+        ],
+        [
+          389,
+          507
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogot\u00e1 - Tunja",
+      "subtype": "trunk",
+      "osm_id": 808869474,
+      "length_tiles": 26.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          441,
+          125
+        ],
+        [
+          441,
+          128
+        ],
+        [
+          440,
+          131
+        ],
+        [
+          440,
+          134
+        ],
+        [
+          439,
+          137
+        ],
+        [
+          438,
+          140
+        ],
+        [
+          438,
+          144
+        ],
+        [
+          437,
+          147
+        ],
+        [
+          436,
+          151
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogot\u00e1 - Tunja",
+      "subtype": "trunk",
+      "osm_id": 528207584,
+      "length_tiles": 26.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          439,
+          141
+        ],
+        [
+          440,
+          138
+        ],
+        [
+          441,
+          134
+        ],
+        [
+          441,
+          131
+        ],
+        [
+          442,
+          128
+        ],
+        [
+          442,
+          125
+        ],
+        [
+          443,
+          121
+        ],
+        [
+          444,
+          118
+        ],
+        [
+          444,
+          115
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "RN50-09",
+      "subtype": "primary",
+      "osm_id": 24036574,
+      "length_tiles": 25.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          593,
+          181
+        ],
+        [
+          592,
+          184
+        ],
+        [
+          590,
+          186
+        ],
+        [
+          588,
+          189
+        ],
+        [
+          587,
+          192
+        ],
+        [
+          587,
+          195
+        ],
+        [
+          588,
+          198
+        ],
+        [
+          587,
+          201
+        ],
+        [
+          586,
+          204
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "RN50-09",
+      "subtype": "primary",
+      "osm_id": 634059333,
+      "length_tiles": 24.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          611,
+          154
+        ],
+        [
+          608,
+          155
+        ],
+        [
+          606,
+          157
+        ],
+        [
+          604,
+          159
+        ],
+        [
+          602,
+          162
+        ],
+        [
+          600,
+          164
+        ],
+        [
+          599,
+          167
+        ],
+        [
+          598,
+          170
+        ],
+        [
+          597,
+          173
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogot\u00e1 - La Calera",
+      "subtype": "primary",
+      "osm_id": 511587931,
+      "length_tiles": 24.7,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          546,
+          338
+        ],
+        [
+          544,
+          340
+        ],
+        [
+          541,
+          341
+        ],
+        [
+          539,
+          343
+        ],
+        [
+          536,
+          345
+        ],
+        [
+          534,
+          347
+        ],
+        [
+          532,
+          349
+        ],
+        [
+          530,
+          351
+        ],
+        [
+          528,
+          353
+        ],
+        [
+          528,
+          354
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Siber\u00eda - Cota",
+      "subtype": "primary",
+      "osm_id": 109198453,
+      "length_tiles": 24.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          276,
+          215
+        ],
+        [
+          279,
+          214
+        ],
+        [
+          284,
+          211
+        ],
+        [
+          286,
+          209
+        ],
+        [
+          289,
+          207
+        ],
+        [
+          292,
+          204
+        ],
+        [
+          293,
+          201
+        ],
+        [
+          294,
+          200
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Fusagasug\u00e1 - Silvania - Soacha",
+      "subtype": "trunk",
+      "osm_id": 548367601,
+      "length_tiles": 24.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          32,
+          608
+        ],
+        [
+          35,
+          607
+        ],
+        [
+          41,
+          606
+        ],
+        [
+          44,
+          606
+        ],
+        [
+          48,
+          606
+        ],
+        [
+          51,
+          606
+        ],
+        [
+          56,
+          606
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Diagonal 16",
+      "subtype": "primary",
+      "osm_id": 941989902,
+      "length_tiles": 23.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          249,
+          410
+        ],
+        [
+          246,
+          409
+        ],
+        [
+          243,
+          408
+        ],
+        [
+          240,
+          407
+        ],
+        [
+          236,
+          406
+        ],
+        [
+          233,
+          405
+        ],
+        [
+          230,
+          403
+        ],
+        [
+          228,
+          401
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogota - Funza",
+      "subtype": "primary",
+      "osm_id": 25688146,
+      "length_tiles": 22.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          176,
+          354
+        ],
+        [
+          173,
+          353
+        ],
+        [
+          170,
+          353
+        ],
+        [
+          164,
+          354
+        ],
+        [
+          161,
+          354
+        ],
+        [
+          158,
+          354
+        ],
+        [
+          155,
+          354
+        ],
+        [
+          154,
+          354
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Variante de Madrid",
+      "subtype": "primary",
+      "osm_id": 66213070,
+      "length_tiles": 21.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          14,
+          287
+        ],
+        [
+          19,
+          286
+        ],
+        [
+          25,
+          285
+        ],
+        [
+          28,
+          285
+        ],
+        [
+          31,
+          284
+        ],
+        [
+          34,
+          284
+        ],
+        [
+          35,
+          285
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Diagonal 16",
+      "subtype": "primary",
+      "osm_id": 91078347,
+      "length_tiles": 21.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          226,
+          393
+        ],
+        [
+          225,
+          390
+        ],
+        [
+          224,
+          387
+        ],
+        [
+          223,
+          384
+        ],
+        [
+          221,
+          382
+        ],
+        [
+          220,
+          379
+        ],
+        [
+          218,
+          377
+        ],
+        [
+          216,
+          375
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Carrera 2",
+      "subtype": "primary",
+      "osm_id": 741972926,
+      "length_tiles": 21.1,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          439,
+          388
+        ],
+        [
+          436,
+          389
+        ],
+        [
+          434,
+          391
+        ],
+        [
+          432,
+          393
+        ],
+        [
+          429,
+          394
+        ],
+        [
+          429,
+          397
+        ],
+        [
+          429,
+          400
+        ],
+        [
+          428,
+          403
+        ],
+        [
+          428,
+          403
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Troncal de los Andes",
+      "subtype": "primary",
+      "osm_id": 889019223,
+      "length_tiles": 21.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          422,
+          135
+        ],
+        [
+          422,
+          138
+        ],
+        [
+          424,
+          140
+        ],
+        [
+          432,
+          143
+        ],
+        [
+          435,
+          144
+        ],
+        [
+          437,
+          147
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medell\u00edn",
+      "subtype": "trunk",
+      "osm_id": 606479911,
+      "length_tiles": 20.9,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          272,
+          305
+        ],
+        [
+          269,
+          303
+        ],
+        [
+          267,
+          301
+        ],
+        [
+          265,
+          299
+        ],
+        [
+          263,
+          296
+        ],
+        [
+          261,
+          294
+        ],
+        [
+          258,
+          291
+        ],
+        [
+          257,
+          291
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 7",
+      "subtype": "primary",
+      "osm_id": 1313521663,
+      "length_tiles": 20.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          443,
+          171
+        ],
+        [
+          443,
+          174
+        ],
+        [
+          444,
+          177
+        ],
+        [
+          445,
+          180
+        ],
+        [
+          445,
+          183
+        ],
+        [
+          445,
+          186
+        ],
+        [
+          444,
+          189
+        ],
+        [
+          444,
+          191
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Troncal de los Andes",
+      "subtype": "primary",
+      "osm_id": 889019231,
+      "length_tiles": 20.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          438,
+          141
+        ],
+        [
+          436,
+          143
+        ],
+        [
+          432,
+          143
+        ],
+        [
+          425,
+          140
+        ],
+        [
+          423,
+          138
+        ],
+        [
+          422,
+          135
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 10",
+      "subtype": "primary",
+      "osm_id": 89078954,
+      "length_tiles": 20.1,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          365,
+          504
+        ],
+        [
+          363,
+          507
+        ],
+        [
+          361,
+          509
+        ],
+        [
+          359,
+          512
+        ],
+        [
+          357,
+          515
+        ],
+        [
+          355,
+          518
+        ],
+        [
+          353,
+          520
+        ],
+        [
+          353,
+          520
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Calle 183",
+      "subtype": "primary",
+      "osm_id": 688441822,
+      "length_tiles": 20.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          410,
+          251
+        ],
+        [
+          407,
+          249
+        ],
+        [
+          404,
+          247
+        ],
+        [
+          401,
+          246
+        ],
+        [
+          399,
+          244
+        ],
+        [
+          396,
+          242
+        ],
+        [
+          393,
+          241
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Siber\u00eda - Cota",
+      "subtype": "primary",
+      "osm_id": 938614378,
+      "length_tiles": 19.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          258,
+          222
+        ],
+        [
+          262,
+          221
+        ],
+        [
+          265,
+          220
+        ],
+        [
+          268,
+          219
+        ],
+        [
+          271,
+          218
+        ],
+        [
+          274,
+          217
+        ],
+        [
+          276,
+          215
+        ],
+        [
+          276,
+          215
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 72",
+      "subtype": "trunk",
+      "osm_id": 585212200,
+      "length_tiles": 19.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          283,
+          422
+        ],
+        [
+          280,
+          426
+        ],
+        [
+          277,
+          428
+        ],
+        [
+          275,
+          430
+        ],
+        [
+          273,
+          432
+        ],
+        [
+          271,
+          434
+        ],
+        [
+          269,
+          435
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Soacha - Mosquera - La Mesa",
+      "subtype": "primary",
+      "osm_id": 326590803,
+      "length_tiles": 19.1,
+      "bridge": true,
+      "tunnel": false,
+      "pts": [
+        [
+          32,
+          542
+        ],
+        [
+          34,
+          544
+        ],
+        [
+          37,
+          545
+        ],
+        [
+          40,
+          544
+        ],
+        [
+          43,
+          545
+        ],
+        [
+          45,
+          547
+        ],
+        [
+          48,
+          547
+        ],
+        [
+          49,
+          547
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Calle 183",
+      "subtype": "primary",
+      "osm_id": 688441823,
+      "length_tiles": 19.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          393,
+          241
+        ],
+        [
+          397,
+          243
+        ],
+        [
+          400,
+          245
+        ],
+        [
+          402,
+          247
+        ],
+        [
+          406,
+          249
+        ],
+        [
+          409,
+          251
+        ],
+        [
+          409,
+          251
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogot\u00e1 - Ch\u00eda",
+      "subtype": "trunk",
+      "osm_id": 128830331,
+      "length_tiles": 18.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          432,
+          92
+        ],
+        [
+          433,
+          95
+        ],
+        [
+          433,
+          98
+        ],
+        [
+          436,
+          100
+        ],
+        [
+          438,
+          102
+        ],
+        [
+          441,
+          103
+        ],
+        [
+          444,
+          104
+        ],
+        [
+          444,
+          104
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - El Rosal - Puente Piedra",
+      "subtype": "trunk",
+      "osm_id": 530363344,
+      "length_tiles": 18.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          22,
+          118
+        ],
+        [
+          33,
+          125
+        ],
+        [
+          38,
+          128
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Fusagasug\u00e1 - Silvania - Soacha",
+      "subtype": "trunk",
+      "osm_id": 662933103,
+      "length_tiles": 18.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          28,
+          608
+        ],
+        [
+          26,
+          606
+        ],
+        [
+          24,
+          604
+        ],
+        [
+          21,
+          604
+        ],
+        [
+          18,
+          604
+        ],
+        [
+          16,
+          606
+        ],
+        [
+          16,
+          609
+        ],
+        [
+          15,
+          610
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medell\u00edn - V\u00eda Rosal Bogot\u00e1",
+      "subtype": "trunk",
+      "osm_id": 96058433,
+      "length_tiles": 18.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          225,
+          262
+        ],
+        [
+          229,
+          264
+        ],
+        [
+          232,
+          266
+        ],
+        [
+          234,
+          268
+        ],
+        [
+          237,
+          270
+        ],
+        [
+          239,
+          272
+        ],
+        [
+          240,
+          273
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Calle 26",
+      "subtype": "primary",
+      "osm_id": 532646527,
+      "length_tiles": 18.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          319,
+          433
+        ],
+        [
+          317,
+          430
+        ],
+        [
+          315,
+          427
+        ],
+        [
+          313,
+          424
+        ],
+        [
+          311,
+          422
+        ],
+        [
+          309,
+          419
+        ],
+        [
+          308,
+          418
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 72",
+      "subtype": "trunk",
+      "osm_id": 24234815,
+      "length_tiles": 18.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          248,
+          489
+        ],
+        [
+          249,
+          486
+        ],
+        [
+          250,
+          483
+        ],
+        [
+          251,
+          480
+        ],
+        [
+          251,
+          477
+        ],
+        [
+          252,
+          473
+        ],
+        [
+          252,
+          471
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Calle 26",
+      "subtype": "primary",
+      "osm_id": 532646526,
+      "length_tiles": 18.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          310,
+          421
+        ],
+        [
+          312,
+          424
+        ],
+        [
+          314,
+          427
+        ],
+        [
+          316,
+          429
+        ],
+        [
+          318,
+          432
+        ],
+        [
+          320,
+          434
+        ],
+        [
+          320,
+          436
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Fusagasug\u00e1 - Silvania - Soacha",
+      "subtype": "trunk",
+      "osm_id": 812933015,
+      "length_tiles": 18.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          13,
+          614
+        ],
+        [
+          10,
+          620
+        ],
+        [
+          8,
+          622
+        ],
+        [
+          5,
+          623
+        ],
+        [
+          2,
+          623
+        ],
+        [
+          0,
+          621
+        ],
+        [
+          0,
+          621
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Bogot\u00e1 - La Calera",
+      "subtype": "primary",
+      "osm_id": 77372762,
+      "length_tiles": 18.4,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          504,
+          397
+        ],
+        [
+          502,
+          399
+        ],
+        [
+          501,
+          402
+        ],
+        [
+          498,
+          403
+        ],
+        [
+          496,
+          405
+        ],
+        [
+          494,
+          407
+        ],
+        [
+          492,
+          410
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "La Calera - Sop\u00f3",
+      "subtype": "primary",
+      "osm_id": 1074426173,
+      "length_tiles": 18.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          614,
+          135
+        ],
+        [
+          614,
+          138
+        ],
+        [
+          615,
+          142
+        ],
+        [
+          615,
+          145
+        ],
+        [
+          614,
+          149
+        ],
+        [
+          614,
+          152
+        ],
+        [
+          614,
+          153
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Siberia - Funza",
+      "subtype": "primary",
+      "osm_id": 25498370,
+      "length_tiles": 17.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          219,
+          259
+        ],
+        [
+          217,
+          262
+        ],
+        [
+          215,
+          264
+        ],
+        [
+          213,
+          266
+        ],
+        [
+          211,
+          270
+        ],
+        [
+          209,
+          272
+        ],
+        [
+          208,
+          272
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Calle 71 Sur",
+      "subtype": "trunk",
+      "osm_id": 540770728,
+      "length_tiles": 17.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          273,
+          626
+        ],
+        [
+          272,
+          623
+        ],
+        [
+          272,
+          620
+        ],
+        [
+          271,
+          617
+        ],
+        [
+          270,
+          614
+        ],
+        [
+          267,
+          612
+        ],
+        [
+          266,
+          611
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 9",
+      "subtype": "primary",
+      "osm_id": 745855005,
+      "length_tiles": 17.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          442,
+          258
+        ],
+        [
+          442,
+          261
+        ],
+        [
+          442,
+          265
+        ],
+        [
+          441,
+          268
+        ],
+        [
+          441,
+          271
+        ],
+        [
+          441,
+          274
+        ],
+        [
+          441,
+          275
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 14",
+      "subtype": "primary",
+      "osm_id": 727174369,
+      "length_tiles": 17.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          283,
+          602
+        ],
+        [
+          283,
+          605
+        ],
+        [
+          283,
+          608
+        ],
+        [
+          283,
+          612
+        ],
+        [
+          284,
+          615
+        ],
+        [
+          284,
+          618
+        ],
+        [
+          284,
+          619
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Funza - Siberia",
+      "subtype": "primary",
+      "osm_id": 160691872,
+      "length_tiles": 17.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          144,
+          321
+        ],
+        [
+          146,
+          319
+        ],
+        [
+          148,
+          317
+        ],
+        [
+          152,
+          315
+        ],
+        [
+          154,
+          313
+        ],
+        [
+          156,
+          311
+        ],
+        [
+          157,
+          310
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 68",
+      "subtype": "primary",
+      "osm_id": 1083631426,
+      "length_tiles": 17.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          345,
+          388
+        ],
+        [
+          347,
+          386
+        ],
+        [
+          349,
+          384
+        ],
+        [
+          351,
+          382
+        ],
+        [
+          355,
+          380
+        ],
+        [
+          357,
+          378
+        ],
+        [
+          358,
+          377
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 30",
+      "subtype": "trunk",
+      "osm_id": 541062106,
+      "length_tiles": 16.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          359,
+          427
+        ],
+        [
+          359,
+          424
+        ],
+        [
+          360,
+          421
+        ],
+        [
+          361,
+          418
+        ],
+        [
+          361,
+          415
+        ],
+        [
+          362,
+          412
+        ],
+        [
+          363,
+          411
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Calle 127A",
+      "subtype": "primary",
+      "osm_id": 91279706,
+      "length_tiles": 16.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          356,
+          334
+        ],
+        [
+          354,
+          332
+        ],
+        [
+          352,
+          334
+        ],
+        [
+          349,
+          334
+        ],
+        [
+          347,
+          332
+        ],
+        [
+          344,
+          331
+        ],
+        [
+          342,
+          330
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - La Punta - Siberia",
+      "subtype": "trunk",
+      "osm_id": 817360970,
+      "length_tiles": 16.7,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          125,
+          192
+        ],
+        [
+          127,
+          194
+        ],
+        [
+          129,
+          196
+        ],
+        [
+          131,
+          198
+        ],
+        [
+          134,
+          200
+        ],
+        [
+          137,
+          202
+        ],
+        [
+          138,
+          202
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Medellin - Siberia - La Punta",
+      "subtype": "trunk",
+      "osm_id": 817360969,
+      "length_tiles": 16.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          138,
+          202
+        ],
+        [
+          134,
+          200
+        ],
+        [
+          131,
+          198
+        ],
+        [
+          129,
+          196
+        ],
+        [
+          127,
+          194
+        ],
+        [
+          125,
+          192
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Calle 59 Sur",
+      "subtype": "primary",
+      "osm_id": 662538144,
+      "length_tiles": 16.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          182,
+          513
+        ],
+        [
+          180,
+          510
+        ],
+        [
+          179,
+          507
+        ],
+        [
+          177,
+          503
+        ],
+        [
+          176,
+          500
+        ],
+        [
+          176,
+          498
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 5A Este",
+      "subtype": "primary",
+      "osm_id": 857708543,
+      "length_tiles": 16.3,
+      "bridge": false,
+      "tunnel": true,
+      "pts": [
+        [
+          393,
+          509
+        ],
+        [
+          391,
+          511
+        ],
+        [
+          388,
+          512
+        ],
+        [
+          385,
+          513
+        ],
+        [
+          382,
+          513
+        ],
+        [
+          383,
+          516
+        ],
+        [
+          382,
+          516
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Calle 71 Sur",
+      "subtype": "trunk",
+      "osm_id": 727186639,
+      "length_tiles": 16.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          266,
+          612
+        ],
+        [
+          268,
+          614
+        ],
+        [
+          270,
+          616
+        ],
+        [
+          271,
+          619
+        ],
+        [
+          271,
+          622
+        ],
+        [
+          272,
+          625
+        ],
+        [
+          272,
+          626
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 3",
+      "subtype": "primary",
+      "osm_id": 935196906,
+      "length_tiles": 15.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          63,
+          361
+        ],
+        [
+          65,
+          359
+        ],
+        [
+          68,
+          357
+        ],
+        [
+          71,
+          355
+        ],
+        [
+          74,
+          353
+        ],
+        [
+          76,
+          352
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 14",
+      "subtype": "primary",
+      "osm_id": 939121391,
+      "length_tiles": 15.2,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          284,
+          618
+        ],
+        [
+          284,
+          615
+        ],
+        [
+          284,
+          612
+        ],
+        [
+          284,
+          609
+        ],
+        [
+          284,
+          606
+        ],
+        [
+          283,
+          603
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 45",
+      "subtype": "trunk",
+      "osm_id": 933709305,
+      "length_tiles": 14.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          404,
+          330
+        ],
+        [
+          405,
+          327
+        ],
+        [
+          405,
+          324
+        ],
+        [
+          406,
+          321
+        ],
+        [
+          407,
+          318
+        ],
+        [
+          407,
+          316
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "V\u00eda Fusagasug\u00e1 - Silvania - Sibat\u00e9 - Soacha",
+      "subtype": "primary",
+      "osm_id": 935377265,
+      "length_tiles": 14.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          62,
+          612
+        ],
+        [
+          64,
+          615
+        ],
+        [
+          68,
+          618
+        ],
+        [
+          70,
+          621
+        ],
+        [
+          71,
+          623
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 45",
+      "subtype": "trunk",
+      "osm_id": 601794960,
+      "length_tiles": 14.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          423,
+          232
+        ],
+        [
+          423,
+          229
+        ],
+        [
+          424,
+          226
+        ],
+        [
+          424,
+          223
+        ],
+        [
+          425,
+          220
+        ],
+        [
+          425,
+          218
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Carrera 9",
+      "subtype": "primary",
+      "osm_id": 525726167,
+      "length_tiles": 14.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          442,
+          275
+        ],
+        [
+          442,
+          272
+        ],
+        [
+          442,
+          269
+        ],
+        [
+          442,
+          265
+        ],
+        [
+          442,
+          262
+        ],
+        [
+          442,
+          261
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Diagonal 16",
+      "subtype": "primary",
+      "osm_id": 966637527,
+      "length_tiles": 14.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          237,
+          406
+        ],
+        [
+          241,
+          408
+        ],
+        [
+          244,
+          409
+        ],
+        [
+          247,
+          410
+        ],
+        [
+          250,
+          411
+        ],
+        [
+          250,
+          411
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Avenida Calle 127A",
+      "subtype": "primary",
+      "osm_id": 894470900,
+      "length_tiles": 13.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          341,
+          330
+        ],
+        [
+          344,
+          331
+        ],
+        [
+          347,
+          332
+        ],
+        [
+          349,
+          334
+        ],
+        [
+          352,
+          334
+        ],
+        [
+          353,
+          333
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "name": "Autopista Sur",
+      "subtype": "trunk",
+      "osm_id": 322750107,
+      "length_tiles": 13.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          116,
+          542
+        ],
+        [
+          113,
+          544
+        ],
+        [
+          110,
+          545
+        ],
+        [
+          106,
+          547
+        ],
+        [
+          104,
+          548
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Ferrocarril de La Sabana",
+      "subtype": "rail",
+      "osm_id": 329398541,
+      "length_tiles": 281.3,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          437,
+          181
+        ],
+        [
+          438,
+          185
+        ],
+        [
+          438,
+          190
+        ],
+        [
+          439,
+          198
+        ],
+        [
+          440,
+          202
+        ],
+        [
+          440,
+          206
+        ],
+        [
+          441,
+          209
+        ],
+        [
+          441,
+          212
+        ],
+        [
+          442,
+          215
+        ],
+        [
+          443,
+          221
+        ],
+        [
+          443,
+          224
+        ],
+        [
+          443,
+          227
+        ],
+        [
+          443,
+          231
+        ],
+        [
+          442,
+          241
+        ],
+        [
+          442,
+          244
+        ],
+        [
+          442,
+          247
+        ],
+        [
+          442,
+          251
+        ],
+        [
+          442,
+          255
+        ],
+        [
+          442,
+          259
+        ],
+        [
+          442,
+          266
+        ],
+        [
+          442,
+          270
+        ],
+        [
+          441,
+          274
+        ],
+        [
+          441,
+          281
+        ],
+        [
+          441,
+          284
+        ],
+        [
+          441,
+          287
+        ],
+        [
+          441,
+          291
+        ],
+        [
+          441,
+          295
+        ],
+        [
+          441,
+          298
+        ],
+        [
+          441,
+          301
+        ],
+        [
+          441,
+          304
+        ],
+        [
+          440,
+          308
+        ],
+        [
+          440,
+          311
+        ],
+        [
+          440,
+          314
+        ],
+        [
+          440,
+          317
+        ],
+        [
+          440,
+          321
+        ],
+        [
+          440,
+          324
+        ],
+        [
+          440,
+          328
+        ],
+        [
+          440,
+          331
+        ],
+        [
+          440,
+          336
+        ],
+        [
+          440,
+          339
+        ],
+        [
+          439,
+          342
+        ],
+        [
+          439,
+          345
+        ],
+        [
+          439,
+          348
+        ],
+        [
+          439,
+          352
+        ],
+        [
+          439,
+          355
+        ],
+        [
+          438,
+          358
+        ],
+        [
+          437,
+          361
+        ],
+        [
+          435,
+          364
+        ],
+        [
+          433,
+          366
+        ],
+        [
+          430,
+          367
+        ],
+        [
+          427,
+          369
+        ],
+        [
+          423,
+          370
+        ],
+        [
+          414,
+          375
+        ],
+        [
+          411,
+          376
+        ],
+        [
+          404,
+          380
+        ],
+        [
+          402,
+          382
+        ],
+        [
+          399,
+          383
+        ],
+        [
+          394,
+          386
+        ],
+        [
+          391,
+          387
+        ],
+        [
+          387,
+          389
+        ],
+        [
+          383,
+          391
+        ],
+        [
+          380,
+          393
+        ],
+        [
+          377,
+          394
+        ],
+        [
+          375,
+          396
+        ],
+        [
+          373,
+          398
+        ],
+        [
+          370,
+          400
+        ],
+        [
+          368,
+          403
+        ],
+        [
+          366,
+          405
+        ],
+        [
+          364,
+          407
+        ],
+        [
+          362,
+          412
+        ],
+        [
+          361,
+          416
+        ],
+        [
+          360,
+          418
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Ferrocarril del Nordeste",
+      "subtype": "rail",
+      "osm_id": 47837688,
+      "length_tiles": 108.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          449,
+          97
+        ],
+        [
+          449,
+          94
+        ],
+        [
+          449,
+          91
+        ],
+        [
+          452,
+          88
+        ],
+        [
+          454,
+          86
+        ],
+        [
+          455,
+          82
+        ],
+        [
+          456,
+          77
+        ],
+        [
+          457,
+          73
+        ],
+        [
+          459,
+          70
+        ],
+        [
+          463,
+          67
+        ],
+        [
+          465,
+          65
+        ],
+        [
+          467,
+          63
+        ],
+        [
+          470,
+          58
+        ],
+        [
+          472,
+          55
+        ],
+        [
+          475,
+          51
+        ],
+        [
+          478,
+          47
+        ],
+        [
+          480,
+          43
+        ],
+        [
+          484,
+          36
+        ],
+        [
+          490,
+          26
+        ],
+        [
+          492,
+          22
+        ],
+        [
+          492,
+          19
+        ],
+        [
+          492,
+          16
+        ],
+        [
+          494,
+          11
+        ],
+        [
+          495,
+          8
+        ],
+        [
+          495,
+          5
+        ],
+        [
+          496,
+          3
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Ferrocarril de La Sabana",
+      "subtype": "rail",
+      "osm_id": 947007750,
+      "length_tiles": 85.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          449,
+          97
+        ],
+        [
+          450,
+          100
+        ],
+        [
+          450,
+          103
+        ],
+        [
+          450,
+          106
+        ],
+        [
+          449,
+          109
+        ],
+        [
+          448,
+          113
+        ],
+        [
+          447,
+          116
+        ],
+        [
+          446,
+          119
+        ],
+        [
+          445,
+          124
+        ],
+        [
+          444,
+          128
+        ],
+        [
+          443,
+          133
+        ],
+        [
+          442,
+          136
+        ],
+        [
+          441,
+          139
+        ],
+        [
+          440,
+          144
+        ],
+        [
+          439,
+          147
+        ],
+        [
+          438,
+          152
+        ],
+        [
+          437,
+          155
+        ],
+        [
+          437,
+          160
+        ],
+        [
+          437,
+          163
+        ],
+        [
+          437,
+          168
+        ],
+        [
+          437,
+          172
+        ],
+        [
+          437,
+          175
+        ],
+        [
+          437,
+          178
+        ],
+        [
+          437,
+          181
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Ferrocarril del Norte",
+      "subtype": "rail",
+      "osm_id": 275617865,
+      "length_tiles": 66.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          458,
+          2
+        ],
+        [
+          457,
+          5
+        ],
+        [
+          455,
+          10
+        ],
+        [
+          455,
+          13
+        ],
+        [
+          454,
+          16
+        ],
+        [
+          453,
+          19
+        ],
+        [
+          453,
+          22
+        ],
+        [
+          452,
+          28
+        ],
+        [
+          452,
+          31
+        ],
+        [
+          451,
+          39
+        ],
+        [
+          449,
+          48
+        ],
+        [
+          448,
+          61
+        ],
+        [
+          447,
+          64
+        ],
+        [
+          448,
+          67
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Ferrocarril de La Sabana",
+      "subtype": "rail",
+      "osm_id": 58378255,
+      "length_tiles": 56.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          359,
+          418
+        ],
+        [
+          356,
+          419
+        ],
+        [
+          350,
+          422
+        ],
+        [
+          346,
+          423
+        ],
+        [
+          343,
+          424
+        ],
+        [
+          340,
+          425
+        ],
+        [
+          335,
+          427
+        ],
+        [
+          332,
+          428
+        ],
+        [
+          324,
+          431
+        ],
+        [
+          320,
+          433
+        ],
+        [
+          312,
+          435
+        ],
+        [
+          308,
+          437
+        ],
+        [
+          306,
+          438
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Ferrocarril del Norte",
+      "subtype": "rail",
+      "osm_id": 160018782,
+      "length_tiles": 22.4,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          452,
+          75
+        ],
+        [
+          452,
+          78
+        ],
+        [
+          452,
+          81
+        ],
+        [
+          451,
+          86
+        ],
+        [
+          449,
+          92
+        ],
+        [
+          449,
+          97
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "high_plateau_rail_881770219",
+      "subtype": "rail",
+      "osm_id": 881770219,
+      "length_tiles": 12.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          303,
+          442
+        ],
+        [
+          301,
+          444
+        ],
+        [
+          301,
+          447
+        ],
+        [
+          305,
+          445
+        ],
+        [
+          304,
+          443
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "Ferrocarril del Norte",
+      "subtype": "rail",
+      "osm_id": 697666468,
+      "length_tiles": 8.9,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          448,
+          67
+        ],
+        [
+          452,
+          75
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "high_plateau_rail_690557057",
+      "subtype": "rail",
+      "osm_id": 690557057,
+      "length_tiles": 7.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          433,
+          366
+        ],
+        [
+          429,
+          367
+        ],
+        [
+          427,
+          369
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "high_plateau_rail_1284261444",
+      "subtype": "rail",
+      "osm_id": 1284261444,
+      "length_tiles": 6.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          303,
+          442
+        ],
+        [
+          304,
+          445
+        ],
+        [
+          302,
+          447
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "high_plateau_rail_948583133",
+      "subtype": "rail",
+      "osm_id": 948583133,
+      "length_tiles": 5.0,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          442,
+          261
+        ],
+        [
+          442,
+          257
+        ],
+        [
+          442,
+          256
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "high_plateau_rail_1284261448",
+      "subtype": "rail",
+      "osm_id": 1284261448,
+      "length_tiles": 4.5,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          303,
+          442
+        ],
+        [
+          301,
+          446
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "high_plateau_rail_946549942",
+      "subtype": "rail",
+      "osm_id": 946549942,
+      "length_tiles": 3.8,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          303,
+          447
+        ],
+        [
+          305,
+          445
+        ],
+        [
+          306,
+          445
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "high_plateau_rail_1284261450",
+      "subtype": "rail",
+      "osm_id": 1284261450,
+      "length_tiles": 3.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          304,
+          442
+        ],
+        [
+          302,
+          445
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "high_plateau_rail_1284261455",
+      "subtype": "rail",
+      "osm_id": 1284261455,
+      "length_tiles": 3.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          303,
+          442
+        ],
+        [
+          306,
+          444
+        ]
+      ]
+    },
+    {
+      "kind": "rail",
+      "name": "high_plateau_rail_1284261456",
+      "subtype": "rail",
+      "osm_id": 1284261456,
+      "length_tiles": 3.6,
+      "bridge": false,
+      "tunnel": false,
+      "pts": [
+        [
+          303,
+          442
+        ],
+        [
+          306,
+          444
+        ]
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "Copernicus DEM GLO-30 (DEM + Water Body Mask)",
+      "tiles": [
+        "N04_00_W075",
+        "N04_00_W074"
+      ],
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/",
+      "licence": "Copernicus WorldDEM-30 Licence \u2014 produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."
+    },
+    {
+      "name": "OpenStreetMap (highways, railways, peaks, towns, airports & stations via Overpass API)",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "Open Database License (ODbL) 1.0 \u2014 (c) OpenStreetMap contributors"
+    }
+  ]
+}

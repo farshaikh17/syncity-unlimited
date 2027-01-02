@@ -1,0 +1,22 @@
+# More regions (job 12 of docs/SAKSHI-BUILD-LIST.md)
+
+Branch: `claude/regions-chooser` (from claude/final). Never merged into main.
+
+## Drive files
+All eight landscapes of Syncity queue / Results 2 (W2-01..W2-08) were reachable. Used: the height files (`*.bin`, SCMP format), the data files
+(`*.json`: routes, landmarks, sources, licences) and the CONNECT notes. Not used as written: the loaders and tests in Drive (code that was never run);
+`sim/real_region.gd` and `tests/test_region_real.gd` are new, built on the same file format.
+
+## Design
+- `sim/real_region.gd` loads one landscape (height, routes, landmarks, sources); the region (1792 x 1792 tiles) is a square window on the data.
+- `sim/region_natural.gd` gets a real-data mode (`_init_real`): height, water, trees and routes come from the data; city lands are put on dry, fairly
+  flat ground that no highway or railway crosses; the ground inside a land is calmed (relief x 0.3) so it can be built on.
+  The region map, the city on a plot, trade and map growth all read RegionNatural, so they work unchanged and the ground is the same place.
+- `sim/region_catalog.gd`: the list of regions with reserved seeds 15010002..15010008 (Mumbai, mountain valley, island chain, desert river, northern lakes,
+  tropical delta, high plateau), their sentence, difficulty, climate and planting. The old Mumbai (seed 15010001) and all random regions are untouched.
+- Main menu: "Choose region" page (`MainMenu._build_regions_page`): picture, name, sentence, difficulty, "Start here" / "Open region", and "Your saved regions".
+  Pictures are `assets/regions/*.png`, made by `tools/regions/make_pictures.py` from the height data.
+
+## Status
+- done (written, first run pending): RealRegion, RegionNatural real mode, catalog, chooser page, pictures, test `tests/test_region_real.gd`.
+- next: run the tests here, fix; climate/planting per region; credits page; full tests.

@@ -200,6 +200,9 @@ func fill(terrain: TerrainMap, origin: Vector2i) -> void:
 static func climate_for_seed(region_seed: int) -> String:
 	if region_seed == MUMBAI_SEED:
 		return "wet"
+	var fixed: String = RegionCatalog.climate_for_seed(region_seed)
+	if fixed != "":
+		return fixed
 	var climates: Array[String] = ["temperate", "cold", "hot", "wet", "dry"]
 	return climates[posmod(region_seed, climates.size())]
 
