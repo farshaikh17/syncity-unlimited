@@ -87,6 +87,28 @@ static func report_text(gpu: String, renderer: String, window: String, buildings
 	return "\n".join(lines)
 
 
+## The short result the panel shows, small enough for one screenshot: the recommended quality first, then one line per quality with its
+## worst view. `report_text` (every view) is what "Copy result" copies.
+static func summary_text(gpu: String, window: String, buildings: int, by_preset: Dictionary, best_idx: int) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	var slow: Dictionary = slowest(by_preset, best_idx)
+	if by_preset.has(best_idx) and float(slow["fps"]) < GOOD_FPS:
+		lines.append("Recommended: %s. Below %d fps in some views: this city is heavy for this computer." % [PRESETS[best_idx], int(GOOD_FPS)])
+	else:
+		lines.append("Recommended: %s (%.0f fps or more in every view)" % [PRESETS[best_idx], float(slow["fps"])])
+	lines.append("%s, %s, %d buildings" % [gpu, window, buildings])
+	lines.append("")
+	lines.append("%-10s %9s %12s" % ["Quality", "Slowest view", "Slowest moments"])
+	var keys: Array = by_preset.keys()
+	keys.sort()
+	for idx_v: Variant in keys:
+		var w: Dictionary = slowest(by_preset, int(idx_v))
+		var ok: bool = float(w["fps"]) >= GOOD_FPS and float(w["low1"]) >= GOOD_LOW
+		lines.append("%-10s %7.0f fps %9.0f fps   %s" % [PRESETS[int(idx_v)], float(w["fps"]), float(w["low1"]), "smooth" if ok else "not smooth"])
+	return "\n".join(lines)
+
+
+
 static func _aim(rig: CameraRig, focus: Vector3, v: Dictionary) -> void:
 	rig.position = focus
 	rig.set("_goal_pos", focus)
