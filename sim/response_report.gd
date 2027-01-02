@@ -41,17 +41,20 @@ static func nearest(world: SimWorld, kind: String, tile: Vector2i) -> Dictionary
 		return best
 	var live: ResponseTimes = world.services.response
 	live.prepare(world)
-	var free: ResponseTimes = _free_times(world)
 	var i: int = tile.y * world.width + tile.x
 	if live.tile_edge.size() <= i or live.tile_edge[i] < 0:
 		# Too far from any road for a vehicle to come to the door; walk time is not counted.
 		return best
+	var doors: Array[Vector2i] = []
 	for st: Dictionary in stations:
-		var door: Vector2i = st["door"] as Vector2i
-		var m: float = live.to_tile(live.from_station(world, door), i)
-		if m < float(best["minutes"]):
-			best = {"station": int(st["id"]), "minutes": m, "free_minutes": free.to_tile(free.from_station(world, door), i)}
-	return best
+		doors.append(st["door"] as Vector2i)
+	var found: Dictionary = live.nearest_station(world, doors, i)
+	if int(found["index"]) < 0:
+		return best
+	# Only the station that goes is timed on empty roads.
+	var free: ResponseTimes = _free_times(world)
+	var door: Vector2i = doors[int(found["index"])]
+	return {"station": int(stations[int(found["index"])]["id"]), "minutes": float(found["minutes"]), "free_minutes": free.to_tile(free.from_station(world, door), i)}
 
 
 ## One sentence on why help is slow (or "" when it is not).
