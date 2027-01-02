@@ -22,3 +22,22 @@ Run here on a copy without `assets/models` (the full model import takes about 40
 - The full suite with the real model files (about 480 of the failing lines need them). GitHub's tests do not run on pull requests into `claude/final`.
 - The Windows build (not started, as asked).
 - 👀 LOOK AT THIS: `docs/progress/duet/wheel-roads.png`, the Roads wheel after the join (copy without models, so no buildings). It matches the approved wheel look. The new one-way road picture from `ag2/menu-pictures-roads` is a slanted 3D card, unlike the flat road pictures beside it.
+
+# Duet play, 2 January afternoon (branch `claude/duet-play`)
+
+Job 2: play the joined game with the real models, look for freezes, run the full tests with the real models, fix what fails.
+
+## What I played
+- The Big City sample (Union Harbor, 32,971 people, 1,931 buildings) three times with drawing on (`tools/freeze_check.gd`, new: 12 camera stops near and far, the game running for the second half). No freeze in any run: all 1,080 frames drawn each time. Slow frames: run 1 had 11 frames of 1 to 10 seconds (the first frames, while pictures and models load; the test suite ran at the same time), runs 2 and 3 one frame each of about 1.6 seconds. Software drawing on this machine, so these are not laptop numbers.
+- `tools/final_check.gd`: new city from the region map, roads, zones, power, water, police, 12 months, Save and Quit, load, then all four sample plots.
+
+## What I found and fixed
+1. **Nothing grew in a new city.** Since the style B fix "seed utility networks only from operational sources" (came in with PR 886 this morning), a plant still being built is not a source, and when it opened nothing found the network again (the daily sharing keeps the old reach). No lot got power, so a new city stayed empty. `MegaProjects.step_month` now recomputes the utilities when a plant or water source opens. Test: `test_utilities.gd` "Once the plant opens, the zoned land along its road has power" (fails without the fix).
+2. Same cause for a plant mended after a disaster: `RepairCrews._mend` now recomputes. Test: "A mended plant powers the street again".
+
+## Tests with the real models
+Full suite, three parts, with the real import: parts 1 and 3 pass completely; part 2 fails only two speed checks ("20,000 picks stay quick" 1,611 ms, "50k pop benchmark ... slowest whole day under 90 ms" 100.5 ms). Both are timing lines owned by the speed work, and the freeze runs were using the machine at the same time. Not changed.
+
+## Not checked
+- The Windows build (not started, as asked). Frame rates on a real graphics card.
+- The new join work (`ag2/menu-pictures-zones-services`, newest `gpt/style-b`) and `auto/models-import`: not mine for this job.
