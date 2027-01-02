@@ -98,6 +98,64 @@ func _click_button(label: String) -> bool:
 	return true
 
 
+## The build menu is a wheel: click the Build button, click the group, click the tab, click the item. Real mouse clicks only.
+func _wheel_pick(category: String, label: String) -> bool:
+	var wheel: WheelMenu = _main.get("wheel") as WheelMenu
+	if wheel == null:
+		_say("NO WHEEL")
+		return false
+	var spot: Array = WheelCatalogue.place(category, label)
+	if not wheel.is_open():
+		var b: Button = wheel.get("_build") as Button
+		await _click_at(b.get_global_rect().get_center())
+		await _wait(6)
+	if not wheel.is_open():
+		_say("FINDING: the Build button did not open the wheel")
+		return false
+	var ring: WheelRing = wheel.get("_ring") as WheelRing
+	var bubbles: Control = wheel.get("_bubbles") as Control
+	if bubbles.visible and not ring.visible:
+		for bub: Node in bubbles.get_children():
+			if bub is Button and str(bub.get_meta("choice", "")) == str(spot[0]):
+				await _click_at((bub as Button).get_global_rect().get_center())
+				await _wait(6)
+				break
+	else:
+		if not str(wheel.get("_group")).is_empty():
+			wheel.back()
+			await _wait(4)
+		var first: Array = wheel.slices()
+		for i: int in first.size():
+			if str((first[i] as Dictionary).get("group", "")) == str(spot[0]):
+				await _click_at(ring.get_global_rect().get_center() + ring.slice_centre(i))
+				await _wait(6)
+	for t: Node in (wheel.get("_tabs") as Control).get_children():
+		if t is Button and str(t.get_meta("label", "")) == str(spot[1]):
+			await _click_at((t as Button).get_global_rect().get_center())
+			await _wait(6)
+			break
+	for page: int in range(4):
+		var shown: Array = wheel.slices()
+		var names: Array[String] = []
+		for sl0: Variant in shown:
+			names.append(str((sl0 as Dictionary).get("name", "?")))
+		_say("wheel: group '%s' tab %s page %d shows %s" % [str(wheel.get("_group")), str(wheel.get("_tab")), page, str(names)])
+		for i: int in shown.size():
+			var sl: Dictionary = shown[i] as Dictionary
+			if str(sl.get("name", "")) == label or (sl.has("item") and str((sl["item"] as Dictionary).get("label", "")) == label):
+				await _click_at(ring.get_global_rect().get_center() + ring.slice_centre(i))
+				await _wait(6)
+				_say("wheel: picked '%s' (group %s, tab %s)" % [label, str(spot[0]), str(spot[1])])
+				return true
+		for i: int in shown.size():
+			if (shown[i] as Dictionary).has("more"):
+				await _click_at(ring.get_global_rect().get_center() + ring.slice_centre(i))
+				await _wait(6)
+				break
+	_say("FINDING: '%s' not found on the wheel (group %s, tab %s)" % [label, str(spot[0]), str(spot[1])])
+	return false
+
+
 func _screen_of(tile: Vector2i) -> Vector2:
 	return _cam.camera.unproject_position(_world.terrain.tile_to_world(tile.x, tile.y))
 
@@ -195,47 +253,77 @@ func _run() -> void:
 	var ts: float = _world.terrain.tile_size
 	var centre: Vector2i = from + dir * 10
 	_cam.look_at_point(_world.terrain.tile_to_world(centre.x, centre.y), 150.0)
-	await _wait(15)
+	await _wait(90)
 	var tb: BottomToolbar = _main.get_node("BottomToolbar") as BottomToolbar
 	# The first click after a city opens sometimes did not open the drawer; a person would simply click again.
-	await _click_button("Roads")
-	if not tb.is_tray_open():
-		_say("FINDING: first click on Roads did not open the drawer; clicking again")
-		await _click_button("Roads")
-	_say("Roads drawer open: %s" % str(tb.is_tray_open()))
+	var roads_ok: bool = await _wheel_pick("roads", "Street")
+	var tcx: ToolController = _main.get_node("ToolController") as ToolController
+	_say("Street tool in hand: %s, mode %s, road %s, wheel open %s" % [str(roads_ok), str(tcx.tool_state.mode), str(tcx.tool_state.road_type), str((_main.get("wheel") as WheelMenu).is_open())])
 	await _shot("04-roads-open")
 	var before: int = _world.road_graph.road_tiles.size()
+	for probe: int in [0, 4, 8, 16]:
+		var want: Vector2i = from + dir * probe
+		var at_px: Vector2 = _screen_of(want)
+		var pm: InputEventMouseMotion = InputEventMouseMotion.new()
+		pm.position = at_px
+		pm.global_position = at_px
+		root.push_input(pm)
+		await _wait(3)
+		var hc: Control = root.gui_get_hovered_control()
+		_say("probe: hovered control %s (%s) filter %s" % [str(hc.get_path()) if hc != null else "none", hc.get_class() if hc != null else "", str(hc.mouse_filter) if hc != null else "-"])
+		if hc != null and probe == 0:
+			var up: Node = hc
+			while up != null and up != root:
+				_say("probe: chain %s %s script %s children %d" % [up.name, up.get_class(), str(up.get_script().resource_path) if up.get_script() != null else "-", up.get_child_count()])
+				up = up.get_parent()
+		if hc != null:
+			_say("probe: that control rect %s visible %s parent %s script %s" % [str(hc.get_global_rect()), str(hc.is_visible_in_tree()), hc.get_parent().get_class(), str(hc.get_script().resource_path) if hc.get_script() != null else "none"])
+		_say("probe: tile %s at pixel %s, hovered %s (window %s, camera height %s)" % [str(want), str(at_px), str(tcx.tool_state.hovered_tile), str(root.get_visible_rect().size), str(_cam.camera.global_position.y)])
 	await _drag(from, from + dir * 16)
+	_say("after the drag: hovered %s mode %s drawing %s" % [str(tcx.tool_state.hovered_tile), str(tcx.tool_state.mode), str(tcx.tool_state.road_start if "road_start" in tcx.tool_state else "?")])
 	_say("road tiles built by dragging: %d (error: %s) funds %d" % [_world.road_graph.road_tiles.size() - before, _world.last_action_error, _world.funds])
 	for i: int in [5, 10, 15]:
 		await _drag(from + dir * i - side * 3, from + dir * i + side * 3)
 	_say("after side streets: road tiles %d funds %d" % [_world.road_graph.road_tiles.size() - before, _world.funds])
 	await _shot("05-roads")
-	await _click_button("Zones")
+	await _wheel_pick("homes", "Small Homes")
 	await _drag(from + dir * 3 + side * 1, from + dir * 12 + side * 3)
 	await _drag(from + dir * 3 - side * 1, from + dir * 12 - side * 3)
 	_say("zoned homes; error '%s'" % _world.last_action_error)
-	tb.open_tool("shops", "Small Shops")
-	await _wait(3)
+	await _wheel_pick("shops", "Small Shops")
 	await _drag(from + dir * 13 + side * 1, from + dir * 15 + side * 3)
-	tb.open_tool("industry", "Workshops")
-	await _wait(3)
+	await _wheel_pick("industry", "Workshops")
 	await _drag(from + dir * 13 - side * 1, from + dir * 15 - side * 3)
 	await _shot("06-zoned")
-	await _place_card("Utilities", "Coal Plant", _spot("coal_plant", from, dir, side))
-	await _place_card("Utilities", "Water Tower", _spot("water_tower", from, dir, side))
-	await _place_card("Services", "Police Station", _spot("police_station", from, dir, side))
-	await _place_card("Services", "Fire Station", _spot("fire_station", from, dir, side))
-	await _place_card("Parks", "Park", _spot("park", from, dir, side))
+	await _place_card("power", "Coal Plant", _spot("coal_plant", from, dir, side))
+	await _place_card("water", "Water Tower", _spot("water_tower", from, dir, side))
+	await _place_card("services", "Police", _spot("police_station", from, dir, side))
+	await _place_card("services", "Fire Station", _spot("fire_station", from, dir, side))
+	await _place_card("parks", "Park", _spot("park", from, dir, side))
+	var zb: PackedByteArray = _world.zone_layer.raw_bytes()
+	var zoned: int = 0
+	for zi: int in range(zb.size()):
+		if zb[zi] != 0:
+			zoned += 1
+	_say("state: zoned tiles %d, unpowered zoned %d, no road near %s, demand homes %s" % [zoned, _world.count_unpowered_zoned_tiles(), str(_world.count_unpowered_zoned_tiles_without_road()), str(_world.demand_model.get("pop_total"))])
 	await _shot("07-power-water")
 	_say("funds now %d; days to run" % _world.funds)
 	for m: int in range(6):
-		_world.tick(30)
+		for day_n: int in range(30):
+			_world.tick(1)
 		await _wait(2)
+	var tbx: TopBar = _main.get_node("TopBar") as TopBar
+	_say("probe6: unpowered zoned %d, status '%s', power warning '%s', last error '%s'" % [_world.count_unpowered_zoned_tiles(), tbx.get_status_message(), tbx.get_power_warning_text(), _world.last_action_error])
+	var plants: Array[String] = []
+	for u_v: Variant in _world.utilities.utility_buildings.values():
+		var u: Dictionary = u_v as Dictionary
+		plants.append("%s@%s op=%s" % [str(u["kind"]), str(u.get("origin", "?")), str(_world.utilities.is_operational(u))])
+	_say("probe6: utilities %s" % str(plants))
 	_say("after 6 months: pop %d funds %d buildings %d" % [_world.demand_model.pop_total, _world.funds, _world.buildings.size()])
 	await _shot("08-six-months")
 	for m: int in range(18):
-		_world.tick(30)
+		for day_n: int in range(30):
+			_world.tick(1)
 		await _wait(1)
 	_say("after 24 months: pop %d funds %d buildings %d" % [_world.demand_model.pop_total, _world.funds, _world.buildings.size()])
 	await _shot("09-two-years")
@@ -280,8 +368,7 @@ func _spot(id: String, from: Vector2i, dir: Vector2i, side: Vector2i) -> Vector2
 
 func _place_card(category: String, label: String, tile: Vector2i) -> void:
 	var tb: BottomToolbar = _main.get_node("BottomToolbar") as BottomToolbar
-	await _click_button(category)
-	tb.open_tool(category.to_lower(), label)
+	await _wheel_pick(category.to_lower(), label)
 	await _wait(5)
 	var funds: int = _world.funds
 	await _click_at(_screen_of(tile))
