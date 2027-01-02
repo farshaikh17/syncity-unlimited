@@ -251,6 +251,8 @@ static func _test_surface_limit(check: Callable) -> void:
 
 
 static func _test_embedded_texture_cache(check: Callable) -> void:
+	OwnerBuildingBake.clear_caches()
+
 	var red_image := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
 	red_image.fill(Color.RED)
 	var blue_image := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
@@ -269,3 +271,12 @@ static func _test_embedded_texture_cache(check: Callable) -> void:
 	b.normal_texture = blue
 	var mapped: StandardMaterial3D = OwnerBuildingBake.textured_material(b)
 	check.call(mapped != baked_a and mapped.normal_texture == blue and OwnerBuildingBake.textured_material(b) == mapped, "Different normal maps distinguish otherwise shared materials")
+
+	var uv_arrays: Array = []
+	uv_arrays.resize(Mesh.ARRAY_MAX)
+	uv_arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO, Vector2.ONE])
+	OwnerBuildingBake._atlas_colour(red, uv_arrays)
+	OwnerBuildingBake._facades["test"] = ShaderMaterial.new()
+	assert_fn.call(not OwnerBuildingBake._atlas_images.is_empty() and not OwnerBuildingBake._facades.is_empty(), "Bake caches hold temporary facade and atlas data before clearing")
+	OwnerBuildingBake.clear_caches()
+	assert_fn.call(OwnerBuildingBake._atlas_images.is_empty() and OwnerBuildingBake._facades.is_empty(), "Clearing model batches releases facade shaders and decoded atlas images")

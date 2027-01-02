@@ -19,6 +19,15 @@ static var _glass_mat: StandardMaterial3D
 static var _window_mat: ShaderMaterial
 
 
+## Drop strong facade shader and decoded atlas-image references between bounded validation batches.
+## Runtime model materials remain owned by their meshes; this only clears the bake caches.
+static func clear_caches() -> void:
+	_facades.clear()
+	_atlas_images.clear()
+	_textured.clear()
+	_average.clear()
+
+
 static func bake(src: ArrayMesh) -> ArrayMesh:
 	var total: float = 0.0
 	var tris: Array[float] = []

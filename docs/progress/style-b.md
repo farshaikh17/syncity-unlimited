@@ -207,3 +207,5 @@ Verified eight new Style B code fixes are pushed at `294c37a1714410f45220af2a3f3
 - Eight-fix implementation CI 53302718409 still running; latest docs-only CI 53303075205 running, screenshot automation passed with no visual verdict. #909 updated but still has no #906 utility-opening hook at its head `3ab8571`; earlier handoff remains applicable, no new duplicate warning needed. No game-code changes by Dot.
 
 - Bug hunt W1-01-B: remove stale .tmp marker after rename failure; regression added. Tests not run.
+
+- T4 model audit: clear strong facade ShaderMaterial and decoded atlas Image caches at bounded model-batch boundaries; regression proves caches release. Tests not run.

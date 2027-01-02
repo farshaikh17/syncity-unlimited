@@ -45,6 +45,7 @@ static func clear_caches() -> void:
 	_colour_cache.clear()
 	_tree_cache.clear()
 	_mesh_cache.clear()
+	OwnerBuildingBake.clear_caches()
 
 
 ## The folder of an owner building model: where its description file is, or (for parks and other things that are not zone
