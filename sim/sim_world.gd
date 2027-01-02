@@ -269,6 +269,13 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		rules_changed.emit()
 		return true
 	)
+	command_bus.register_handler(CommandBus.CommandType.DEBT, func(payload: Dictionary) -> bool:
+		var why: String = DebtMarket.act(self, str(payload.get("what", "")), int(payload.get("value", 0)))
+		if not why.is_empty():
+			return _fail_action(why)
+		rules_changed.emit()
+		return true
+	)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_RAMP, _handle_place_ramp)
 	command_bus.register_handler(CommandBus.CommandType.FOOTBRIDGE, func(payload: Dictionary) -> bool: return Footbridges.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.SET_JUNCTION, func(payload: Dictionary) -> bool: return RoadBuilder.set_junction(self, payload))
@@ -784,6 +791,10 @@ func _update_demand_mods() -> void:
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
 	demand_model.mod_c = policies.factor("demand_c") + services.sum_bonus("demand_c")
 	demand_model.mod_i = policies.factor("demand_i")
+	var time_mods: Dictionary = TrafficClock.demand_multipliers(self)
+	demand_model.mod_r *= float(time_mods["r"])
+	demand_model.mod_c *= float(time_mods["c"])
+	demand_model.mod_i *= float(time_mods["i"])
 	var base: Dictionary = tuning.get("limits", {}) as Dictionary
 	var routes: float = float(demand_model.trade_routes)
 	for key: String in ["homes", "shops", "offices", "industry"]:
@@ -929,6 +940,33 @@ func count_unpowered_zoned_tiles() -> int:
 		if z_bytes[i] != 0 and p_bytes[i] == 0:
 			count += 1
 	return count
+
+
+## Of the zoned tiles that have no power, how many of the first `sample` have no road within two tiles. A new player who
+## zones before building a road should hear "build a road", not "build a power plant".
+func count_unpowered_zoned_tiles_without_road(sample: int = 300) -> Vector2i:
+	var z_bytes: PackedByteArray = zone_layer.raw_bytes()
+	var p_bytes: PackedByteArray = utilities.power_layer.raw_bytes()
+	var checked: int = 0
+	var roadless: int = 0
+	for i: int in range(width * height):
+		if z_bytes[i] == 0 or p_bytes[i] != 0:
+			continue
+		checked += 1
+		var t: Vector2i = Vector2i(i % width, i / width)
+		var near: bool = false
+		for dy: int in range(-2, 3):
+			for dx: int in range(-2, 3):
+				if road_graph.has_road(t + Vector2i(dx, dy)):
+					near = true
+					break
+			if near:
+				break
+		if not near:
+			roadless += 1
+		if checked >= sample:
+			break
+	return Vector2i(checked, roadless)
 
 
 func _fail_action(reason: String) -> bool:

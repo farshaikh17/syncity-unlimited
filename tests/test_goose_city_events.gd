@@ -6,8 +6,8 @@ static func run(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 32, 32)
 	var ce: CityEvents = world.events
 
-	# 1. all() returns 3 events from events.json
-	assert_fn.call(CityEvents.all().size() == 3, "City Events: all() returns 3 events")
+	# 1. all() returns 6 events from events.json (3 first ones and 3 seasonal ones, Job 22)
+	assert_fn.call(CityEvents.all().size() == 6, "City Events: all() returns 6 events")
 
 	# 2. find("street_festival") returns the street festival
 	var sf: Dictionary = CityEvents.find("street_festival")

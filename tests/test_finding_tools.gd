@@ -82,8 +82,8 @@ static func _clear_zone_densities_and_pricing(check: Callable) -> void:
 	check.call(farm_btn != null, "G-01 3.3: Farm Estate card is visible from the start")
 	if farm_btn != null:
 		bar._explain(farm_btn)
-		check.call(bar._price_text(bar._cards[farm_btn]) == "$2,000" and bar._info_stats.text.contains("$2,000") and bar._info_stats.text.contains("Opens at 60 people"),
-			"G-01 3.3: Farm Estate shows its $2,000 build cost and unlock population instead of reading as free")
+		check.call(bar._price_text(bar._cards[farm_btn]) == "$2,000" and bar._info_stats.text.contains("$2,000") and not bar._info_stats.text.contains("Opens at"),
+			"G-01 3.3: Farm Estate shows its $2,000 build cost, and nothing about waiting for people")
 	bar.free()
 	tc.free()
 
@@ -95,8 +95,8 @@ static func _landmarks_show_coming_and_how_to_earn(check: Callable) -> void:
 	for cat: String in ["rewards", "special", "future"]:
 		bar.open_category(cat)
 		check.call(not bar._cards.is_empty(), "G-01 3.4: Landmarks '%s' tray is not empty in a new city" % cat)
-		check.call(bar._coming_note.visible and not bar._coming_note.text.is_empty(),
-			"G-01 3.4: Landmarks '%s' tray shows what is coming next" % cat)
+		check.call(not bar._coming_note.visible,
+			"G-01 3.4: Landmarks '%s' tray has nothing coming later: everything is open now" % cat)
 	bar.open_category("rewards")
 	var statue_btn: Button = null
 	var mind_btn: Button = null
@@ -108,11 +108,11 @@ static func _landmarks_show_coming_and_how_to_earn(check: Callable) -> void:
 			mind_btn = btn_v as Button
 	if statue_btn != null:
 		bar._explain(statue_btn)
-		check.call(bar._info_stats.text.contains("How to earn") and bar._info_stats.text.contains("200 people") and bar._info_stats.text.contains("mayor rating 55+"),
-			"G-01 3.4: City Statue shows population and mayor rating needed to earn it")
+		check.call(not bar._info_stats.text.contains("How to earn") and not bar._info_stats.text.contains("mayor rating 55+"),
+			"G-01 3.4: City Statue asks for no population or mayor rating")
 	if mind_btn != null:
 		bar._explain(mind_btn)
-		check.call(bar._info_stats.text.contains("8,000 people") and bar._info_stats.text.contains("20,000 people to start"),
-			"G-01 3.4: Mind Campus shows milestone and mega-project population needed")
+		check.call(not bar._info_stats.text.contains("8,000 people") and not bar._info_stats.text.contains("20,000 people to start"),
+			"G-01 3.4: Mind Campus asks for no population either")
 	bar.free()
 	tc.free()

@@ -15,6 +15,7 @@ func _run_tests() -> void:
 	MegaProjects.instant_build = true
 	_test_project_settings()
 	_test_main_scene_loads_and_instantiates()
+	var kept_children: Array[Node] = root.get_children()
 	for file_name: String in _part_of(_find_test_files()):
 		# A file that does not load must fail the run. Calling into it would stop
 		# this function before quit(), and Godot would then run for ever.
@@ -22,7 +23,13 @@ func _run_tests() -> void:
 		if script == null or not script.can_instantiate():
 			_assert_true(false, file_name + " does not load (see the error above)")
 			continue
-		script.call("run", _assert_true)
+		await script.call("run", _assert_true)
+		# Nodes a test left in the tree (menus, panels) would all re-theme themselves on
+		# every later theme change and, after many files, overflow the message queue.
+		for child: Node in root.get_children():
+			if not kept_children.has(child):
+				root.remove_child(child)
+				child.queue_free()
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)

@@ -30,6 +30,6 @@ static func run(check: Callable) -> void:
 	var first: Button = toolbar._category_buttons.values()[0]
 	var layout: VBoxContainer = first.get_child(0) as VBoxContainer
 	var name_label: Label = layout.get_child(1) as Label
-	check.call(layout.get_theme_constant("separation") == UiTheme.SPACE_4 and name_label.get_theme_font_size("font_size") == UiTheme.FONT_CAPTION, "Side menu uses the same spacing and typography tokens")
+	check.call(layout.get_theme_constant("separation") == UiTheme.SPACE_4 and name_label.get_theme_font_size("font_size") == UiTheme.FONT_TINY, "Side menu uses the same spacing and typography tokens")
 	check.call(BottomToolbar.CARD_PADDING == UiTheme.SPACE_8 and is_equal_approx(BottomToolbar.CARD_GAP, UiTheme.SPACE_6), "Build card spacing uses shared tokens")
 	toolbar.free()

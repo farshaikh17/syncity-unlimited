@@ -16,10 +16,10 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(int((r.get("size", [0, 0]) as Array)[0]) == 5 and int((r.get("size", [0, 0]) as Array)[1]) == 5, "Casinos: a casino resort is 5 by 5 tiles")
 
 	# Casinos unlock with population, listed with tourism buildings.
-	assert_fn.call(not world.milestones.is_unlocked("casino"), "Casinos: locked below 1,200 people")
+	assert_fn.call(world.milestones.is_unlocked("casino"), "Casinos: open from the start")
 	world.milestones.evaluate(1500)
 	assert_fn.call(world.milestones.is_unlocked("casino"), "Casinos: unlocked at 1,200 people")
-	assert_fn.call(not world.milestones.is_unlocked("casino_resort"), "Casinos: the resort is locked below 3,000 people")
+	assert_fn.call(world.milestones.is_unlocked("casino_resort"), "Casinos: the resort is open from the start too")
 	world.milestones.evaluate(3500)
 	assert_fn.call(world.milestones.is_unlocked("casino_resort"), "Casinos: the resort unlocks at 3,000 people")
 
