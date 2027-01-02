@@ -15,6 +15,22 @@ static func ensure_buses() -> void:
 			var idx: int = AudioServer.bus_count - 1
 			AudioServer.set_bus_name(idx, bus_name)
 			AudioServer.set_bus_send(idx, "Master")
+			if bus_name == MUSIC:
+				_add_music_lift(idx)
+
+
+## The game's own tracks are recorded quietly (about -22 dB on average, so at the default slider they
+## were almost inaudible). The Music channel lifts them, and a limiter keeps the loudest notes from clipping.
+const MUSIC_LIFT_DB: float = 10.0
+
+
+static func _add_music_lift(bus: int) -> void:
+	var lift: AudioEffectAmplify = AudioEffectAmplify.new()
+	lift.volume_db = MUSIC_LIFT_DB
+	AudioServer.add_bus_effect(bus, lift)
+	var limit: AudioEffectLimiter = AudioEffectLimiter.new()
+	limit.ceiling_db = -1.0
+	AudioServer.add_bus_effect(bus, limit)
 
 
 static func slider_to_db(level: float) -> float:

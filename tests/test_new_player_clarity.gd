@@ -76,7 +76,7 @@ static func _test_road_failure_reasons(assert_fn: Callable) -> void:
 	# Locked
 	world.funds = 50000
 	var ok_locked: bool = world.command_bus.place_road(Vector2i(4, 4), Vector2i(6, 4), "avenue")
-	assert_fn.call(not ok_locked and top_bar.get_status_message().contains("Locked"), "Locked road reports reason (%s)" % top_bar.get_status_message())
+	assert_fn.call(ok_locked and not top_bar.get_status_message().contains("Locked"), "An avenue needs no unlocking (%s)" % top_bar.get_status_message())
 
 	# Water
 	world.terrain.set_corner_height(10, 10, -5.0)

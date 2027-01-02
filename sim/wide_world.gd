@@ -395,7 +395,7 @@ func to_dict() -> Dictionary:
 		"founded": founded, "terrain_edits": terrain_edits, "districts": districts.to_dict(), "weather": weather.to_dict(),
 		"disasters": disasters.to_dict(), "resources": resources.to_dict(), "land_from_region": land_from_region, "region_land_version": region_land_version, "land_gen": land_gen.duplicate(), "land_rect": land_rect, "border_stubs": border_stubs.duplicate(), "region_demand": region_demand.duplicate(), "forest": forest.to_bytes(), "forest_count": forest_count,
 		"scenario": {"id": scenario.active_id, "status": scenario.status, "start": scenario.start_month, "progress": scenario.progress.duplicate()},
-		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
+		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(), "achievement_records": achievements.to_dict(),
 		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "region_exports": region_exports.duplicate(), "empty_sides": empty_sides.duplicate(), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift, "regional_airport": regional_airport, "region_towns": region_towns, "region_projects": region_projects.duplicate(), "visitor_pool": visitor_pool, "goods_demand": goods_demand, "neighbour_openings": neighbour_openings, "neighbour_seekers": neighbour_seekers,
 		"commute_out": commute_out, "commute_in": commute_in,
 		"city_theme": city_theme, "waiting_zones": waiting_zones.duplicate(true), "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
@@ -433,7 +433,7 @@ func from_dict(d: Dictionary) -> void:
 	scenario.start_month = int(sc.get("start", 0))
 	scenario.progress.assign(sc.get("progress", []) as Array)
 	scenario_def = (d.get("scenario_def", {}) as Dictionary).duplicate(true)
-	achievements.unlocked.assign(d.get("achievements", []) as Array)
+	achievements.from_dict(d.get("achievement_records", {}) as Dictionary, d.get("achievements", []) as Array)
 	region_seed = int(d.get("region_seed", 0))
 	plot_id = int(d.get("plot_id", -1))
 	region_bonus = int(d.get("region_bonus", 0))

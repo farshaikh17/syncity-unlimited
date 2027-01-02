@@ -9,7 +9,9 @@ signal milestone_unlocked(milestone_id: String, milestone_name: String)
 var milestones: Array[Dictionary] = []
 var unlocked_milestones: Array[String] = []
 var unlocked_keys: Dictionary = {}
-var enforce_unlocks: bool = true
+## No levels and no unlocking (Sakshi, 31 Dec 2026): every tool, road, zone and building is open from the first day.
+## The population milestones stay only as city-size names and a list of what arrives; nothing waits for them.
+var enforce_unlocks: bool = false
 var current_name: String = "Hamlet"
 var options: CityOptions ## the city's switches: futuristic buildings can be open from the start, or never
 
@@ -76,8 +78,8 @@ func unlock_all() -> void:
 
 
 func is_unlocked(key: String) -> bool:
-	if options != null and options.future != "later" and CityOptions.FUTURE_KEYS.has(key):
-		return options.future == "now"
+	if options != null and options.future == "never" and CityOptions.FUTURE_KEYS.has(key):
+		return false
 	if not enforce_unlocks or ModelDefs.is_always_open(key):
 		return true
 	return unlocked_keys.has(key)

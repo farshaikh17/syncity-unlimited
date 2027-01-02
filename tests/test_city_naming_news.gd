@@ -22,6 +22,17 @@ static func run(check: Callable) -> void:
 	check.call(world.wide.districts.rename(district, "Market district"), "Existing district rename still works")
 	var ticker: NewsTicker = NewsTicker.new()
 	ticker.setup(world, null)
+	var old_blend: float = UiTheme.dark_blend
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	tree.root.add_child(ticker)
+	for dark: bool in [true, false, true]:
+		UiTheme.set_dark_mode(dark)
+		var backing: StyleBoxFlat = ticker._strip.get_theme_stylebox("panel") as StyleBoxFlat
+		check.call(backing.bg_color.is_equal_approx(Color(UiTheme.PANEL, UiTheme.BAR_ALPHA)), "Ticker backing follows the live premium palette (%s)" % dark)
+		check.call(ticker._label.get_theme_color("font_color").is_equal_approx(UiTheme.TEXT), "Ticker text follows the live premium palette (%s)" % dark)
+		check.call(ticker._label.get_theme_font_size("font_size") == UiTheme.FONT_TINY, "Ticker uses the premium caption size")
+	UiTheme.set_dark_blend(old_blend)
+	tree.root.remove_child(ticker)
 	ticker._process(0.5)
 	check.call(world.history.news.size() == 1 and world.history.news[0]["text"] == ticker.current_line, "The actual ticker headline is recorded once")
 	ticker._process(0.5)

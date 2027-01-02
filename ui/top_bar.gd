@@ -45,6 +45,8 @@ var _speed_buttons: Array[Button] = []
 var _nav_buttons: Array[Button] = []
 var _dividers: Array[ColorRect] = []
 var _cards: Array[PanelContainer] = []
+var _header: HBoxContainer
+var _header_cards: Array[PanelContainer] = []
 
 ## Smooth money counter (300 ms, skipped when reduce_motion is on).
 var _shown_funds: float = 0.0
@@ -174,7 +176,11 @@ func _refresh_power_warning() -> void:
 	var unpowered: int = _sim_world.count_unpowered_zoned_tiles()
 	_power_warning_panel.visible = unpowered > 0
 	if unpowered > 0:
-		_power_warning_label.text = "No power on %d zoned tiles. Put a power plant beside a road that reaches them." % unpowered
+		var roads: Vector2i = _sim_world.count_unpowered_zoned_tiles_without_road()
+		if roads.x > 0 and roads.y * 2 > roads.x:
+			_power_warning_label.text = "%d zoned tiles have no road beside them. Nothing grows there until a road reaches them." % unpowered
+		else:
+			_power_warning_label.text = "No power on %d zoned tiles. Put a power plant beside a road that reaches them." % unpowered
 
 
 func _make_card(radius: int = UiTheme.RADIUS_PANEL, pad_x: float = 18.0, pad_y: float = 10.0) -> Array:
@@ -197,21 +203,24 @@ func _divider(parent: Control, height: float = 34.0) -> ColorRect:
 func _build_ui() -> void:
 	if _funds_label != null:
 		return
-	var edge: float = UiTheme.SCREEN_EDGE
+	var metrics: Dictionary = UiTheme.metrics_for_window()
+	var edge: float = float(metrics["outer"])
 	var header: HBoxContainer = HBoxContainer.new()
 	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	header.offset_left = edge
 	header.offset_right = -edge
 	header.offset_top = edge
-	header.add_theme_constant_override("separation", UiTheme.SPACE_6)
+	header.add_theme_constant_override("separation", UiTheme.ICON_LABEL_GAP)
+	_header = header
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(header)
 
 	# --- 1. Top-left: region and city name ----------------
-	var info_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 10.0, 8.0)
+	var info_pair: Array = _make_card(UiTheme.RADIUS_RAIL, UiTheme.ICON_LABEL_GAP, UiTheme.SPACE_2)
 	var info_card: PanelContainer = info_pair[0] as PanelContainer
 	var info_body: MarginContainer = info_pair[1] as MarginContainer
-	info_card.custom_minimum_size = Vector2(0.0, 64.0)
+	info_card.custom_minimum_size = Vector2(0.0, float(metrics["top_height"]))
+	_header_cards.append(info_card)
 	header.add_child(info_card)
 
 	var info_row: HBoxContainer = HBoxContainer.new()
@@ -221,9 +230,10 @@ func _build_ui() -> void:
 
 	_region_button = UiTheme.button("Region", func() -> void: region_requested.emit(), "Save this city and return to the region map")
 	UiTheme.enable_keyboard(_region_button)
+	UiTheme.flat(_region_button)
 	info_row.add_child(_region_button)
 
-	_city_label = UiTheme.label("", UiTheme.FONT_SECTION, UiTheme.HEADLINE)
+	_city_label = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.HEADLINE)
 	_bound_label(_city_label)
 	_city_label.custom_minimum_size.x = 96.0
 	info_row.add_child(_city_label)
@@ -246,10 +256,11 @@ func _build_ui() -> void:
 	clock_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(clock_wrap)
 
-	var clock_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 7.0, 6.0)
+	var clock_pair: Array = _make_card(UiTheme.RADIUS_RAIL, UiTheme.ICON_LABEL_GAP, UiTheme.SPACE_2)
 	var clock_card: PanelContainer = clock_pair[0] as PanelContainer
 	var clock_body: MarginContainer = clock_pair[1] as MarginContainer
-	clock_card.custom_minimum_size = Vector2(0.0, 52.0)
+	clock_card.custom_minimum_size = Vector2(0.0, float(metrics["top_height"]))
+	_header_cards.append(clock_card)
 	clock_wrap.add_child(clock_card)
 
 	var clock_row: HBoxContainer = HBoxContainer.new()
@@ -257,18 +268,17 @@ func _build_ui() -> void:
 	clock_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	clock_body.add_child(clock_row)
 
-	_funds_label = UiTheme.label("", UiTheme.FONT_SECTION, UiTheme.HEADLINE)
-	_net_label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.GOOD)
+	_funds_label = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.HEADLINE)
+	_net_label = UiTheme.label("", UiTheme.FONT_TINY, UiTheme.GOOD)
 	_stack(clock_row, _funds_label, _net_label, 112).tooltip_text = "Money you have, and how it changes every month"
 
-	_pop_label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.HEADLINE)
-	_approval_label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
+	_pop_label = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.HEADLINE)
+	_approval_label = UiTheme.label("", UiTheme.FONT_TINY, UiTheme.MUTED)
 	_stack(clock_row, _pop_label, _approval_label, 94).tooltip_text = "How many people live here and how they rate their mayor"
 	_divider(clock_row, 26.0)
 
-	_date_label = UiTheme.label("", UiTheme.FONT_EMPHASIS, UiTheme.HEADLINE)
-	_date_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
-	_year_label = UiTheme.label("", UiTheme.FONT_CAPTION, UiTheme.MUTED)
+	_date_label = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.HEADLINE)
+	_year_label = UiTheme.label("", UiTheme.FONT_TINY, UiTheme.MUTED)
 	_stack(clock_row, _date_label, _year_label, 68)
 
 	_build_speeds(clock_row)
@@ -285,14 +295,15 @@ func _build_ui() -> void:
 	weather_box.add_child(_weather_icon)
 	_weather_label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_bound_label(_weather_label)
-	_weather_label.custom_minimum_size = Vector2(122.0, 0.0)
+	_weather_label.custom_minimum_size = Vector2(100.0, 0.0)
 	weather_box.add_child(_weather_label)
 
 	# --- 3. Top-right: City Hall, Graphs, World, Menu, Settings ------------------------
-	var nav_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 6.0, 6.0)
+	var nav_pair: Array = _make_card(UiTheme.RADIUS_RAIL, UiTheme.ICON_LABEL_GAP, UiTheme.SPACE_2)
 	var nav_card: PanelContainer = nav_pair[0] as PanelContainer
 	var nav_body: MarginContainer = nav_pair[1] as MarginContainer
-	nav_card.custom_minimum_size = Vector2(0.0, 64.0)
+	nav_card.custom_minimum_size = Vector2(0.0, float(metrics["top_height"]))
+	_header_cards.append(nav_card)
 	header.add_child(nav_card)
 
 	var buttons: HBoxContainer = HBoxContainer.new()
@@ -303,17 +314,20 @@ func _build_ui() -> void:
 		["graphs", "Graphs", func() -> void: graphs_toggled.emit(), "How the city is changing (G)"],
 		["world", "World", func() -> void: world_toggled.emit(), "Land, districts, weather, disasters, scenarios and the region map"],
 		["menu", "Menu", func() -> void: menu_requested.emit(), "Save, load, settings and cheats (Esc)"],
+		["settings", "Settings", func() -> void: settings_requested.emit(), "Open graphics, interface and sound settings"],
 	] as Array[Array]:
-		var b: Button = UiTheme.icon_button(str(entry[0]), str(entry[1]), entry[2] as Callable, str(entry[3]), true, 22.0)
+		var b: Button = UiTheme.icon_button(str(entry[0]), str(entry[1]), entry[2] as Callable, str(entry[3]), true, UiTheme.ICON_SIZE)
 		UiTheme.flat(b)
-		b.custom_minimum_size = Vector2(61, 52)
+		b.custom_minimum_size = Vector2(61, float(metrics["top_height"]) - 4.0)
+		UiTheme.enable_keyboard(b)
+		var caption: Label = b.get_child(0).get_child(1) as Label
+		caption.add_theme_font_size_override("font_size", UiTheme.FONT_TINY)
+		caption.theme_type_variation = &"PremiumMedium"
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		UiTheme.attach_motion(b, false)
 		buttons.add_child(b)
 		_nav_buttons.append(b)
-	_settings_button = UiTheme.button("Settings", func() -> void: settings_requested.emit(), "Open graphics, interface and sound settings")
-	UiTheme.enable_keyboard(_settings_button)
-	buttons.add_child(_settings_button)
+	_settings_button = _nav_buttons.back()
 
 	# --- 5. Banners below the clock card -------------------------------------
 	var banner_stack: VBoxContainer = VBoxContainer.new()
@@ -321,7 +335,7 @@ func _build_ui() -> void:
 	banner_stack.theme = UiTheme.get_theme()
 	banner_stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	banner_stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	banner_stack.offset_top = edge + 64.0
+	banner_stack.offset_top = edge + float(metrics["top_height"]) + UiTheme.ROW_GAP
 	banner_stack.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	banner_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(banner_stack)
@@ -332,8 +346,30 @@ func _build_ui() -> void:
 	_status_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_status_panel = _banner(banner_stack, _status_label)
 
+	for number: Label in [_funds_label, _net_label, _pop_label, _approval_label, _date_label, _year_label]:
+		number.theme_type_variation = &"PremiumNumbers"
+	_city_label.theme_type_variation = &"PremiumMedium"
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_layout_premium_header)
 	UiTheme.add_listener(_restyle)
 	_restyle()
+	_layout_premium_header()
+
+
+func _layout_premium_header() -> void:
+	var metrics: Dictionary = UiTheme.metrics_for_window()
+	var edge: float = float(metrics["outer"])
+	var height: float = float(metrics["top_height"])
+	_header.offset_left = edge
+	_header.offset_right = -edge
+	_header.offset_top = edge
+	for card: PanelContainer in _header_cards:
+		card.custom_minimum_size.y = height
+	for button: Button in _nav_buttons:
+		button.custom_minimum_size.y = height - 4.0
+	for button: Button in _speed_buttons:
+		button.custom_minimum_size.y = height - 6.0
+	banners.offset_top = edge + height + UiTheme.ROW_GAP
 
 
 func _restyle() -> void:
@@ -439,7 +475,10 @@ func _build_speeds(parent: Control) -> void:
 		var btn: Button = UiTheme.icon_button("pause" if i == 0 else "play%d" % i, words[i], func() -> void: select_speed(spd), "Pause or continue (see Controls)" if i == 0 else "Speed %s (see Controls)" % words[i], true, 16.0)
 		btn.toggle_mode = true
 		UiTheme.flat(btn)
-		btn.custom_minimum_size = Vector2(36, 39)
+		btn.custom_minimum_size = Vector2(36, 34)
+		var caption: Label = btn.get_child(0).get_child(1) as Label
+		caption.add_theme_font_size_override("font_size", UiTheme.FONT_TINY)
+		caption.theme_type_variation = &"PremiumMedium"
 		UiTheme.attach_motion(btn, false)
 		speeds.add_child(btn)
 		_speed_buttons.append(btn)

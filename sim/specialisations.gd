@@ -2,6 +2,7 @@ class_name Specialisations
 extends RefCounted
 ## What the city is known for: tourism, food, high technology, trade and learning (P5-6). Once a month the supply chains run,
 ## each track gets a level from what it really produced, and what was sold is paid into the city's account.
+## Extended for JOB 21 (Tourism): landmarks, hotels, airport, and cruise port bring visitors who spend money and use transit.
 
 const DEFAULT_PATH: String = "res://data/specialisations.json"
 const TRACKS: Array[String] = ["tourism", "food", "high_tech", "trade", "learning"]
@@ -15,6 +16,9 @@ var levels: Dictionary = {}
 var incomes: Dictionary = {}
 ## Steps of the chains last month: "crops", "packed", "food_local", "food_out", "crops_out", "chips", "chips_out", "goods_out".
 var chain: Dictionary = {}
+## Detailed breakdown of the last month's tourism sources, hotel occupancy, transit riders, and revenue streams.
+## Auto-saved by SaveLoad._dump_object; defaults to empty on old saves.
+var tourism_breakdown: Dictionary = {}
 ## The one track the city pays to promote, or empty.
 var promoted: String = ""
 var last_shoppers: int = 0 # shop jobs the neighbours' shoppers ask for, set by the world
@@ -142,8 +146,25 @@ func step_month(world: SimWorld) -> int:
 	amounts["trade"] = float(chain["chips_out"]) + float(chain["food_out"]) + float(chain["goods_out"])
 	amounts["learning"] = minf(sv.sum_bonus("college_places"), pop * 0.12 * clampf(world.civics.education / 50.0, 0.3, 1.5)) * _boost("learning")
 
-	# Visitors who find a bed stay the night, and spend as much again.
-	incomes["tourism"] = float(amounts["tourism"]) * float(prices["visitor"]) + guests(world) * float(prices["guest"])
+	# Visitors spend on sights/shops, overnight guests spend in hotels, and visitors riding transit buy day passes.
+	var total_visitors: float = float(amounts["tourism"])
+	var overnight: float = guests(world)
+	var transit_riders: float = visitor_transit_riders(world)
+	var visitor_income: float = total_visitors * float(prices["visitor"])
+	var hotel_income: float = overnight * float(prices["guest"])
+	var transit_income: float = transit_riders * float(prices.get("transit_pass", 0.45))
+	var beds_total: float = sv.sum_bonus("hotel_beds") + zoned_beds(world)
+	incomes["tourism"] = visitor_income + hotel_income + transit_income
+	tourism_breakdown["total_visitors"] = total_visitors
+	tourism_breakdown["guests"] = overnight
+	tourism_breakdown["day_visitors"] = maxf(0.0, total_visitors - overnight)
+	tourism_breakdown["beds_total"] = beds_total
+	tourism_breakdown["occupancy"] = clampf(overnight / beds_total, 0.0, 1.0) if beds_total > 0.0 else 0.0
+	tourism_breakdown["transit_riders"] = transit_riders
+	tourism_breakdown["visitor_income"] = visitor_income
+	tourism_breakdown["hotel_income"] = hotel_income
+	tourism_breakdown["transit_income"] = transit_income
+
 	incomes["food"] = (float(chain["food_local"]) + float(chain["food_out"])) * float(prices["food"]) + float(chain["crops_local"]) * float(prices["crops"])
 	incomes["high_tech"] = float(chain["chips_out"]) * float(prices["chips"])
 	incomes["trade"] = float(chain["goods_out"]) * float(prices["goods"])
@@ -172,6 +193,18 @@ static func _market(world: SimWorld, what: String) -> float:
 ## Visitors who sleep in the city's hotels this month: never more than 6 in 10 of them, and never more than there are beds.
 func guests(world: SimWorld) -> float:
 	return minf(float(amounts.get("tourism", 0.0)) * 0.6, world.services.sum_bonus("hotel_beds") + zoned_beds(world))
+
+
+## Monthly visitors who use the city's public transport network (0 when no transit lines exist).
+func visitor_transit_riders(world: SimWorld) -> float:
+	if not world.transit.has_lines():
+		return 0.0
+	var gw: Dictionary = cfg().get("tourism_gateways", {}) as Dictionary
+	var base_share: float = float(gw.get("transit_base_share", 0.25))
+	var per_side: float = float(gw.get("transit_per_side_share", 0.12))
+	var max_share: float = float(gw.get("transit_max_share", 0.65))
+	var share: float = clampf(base_share + per_side * float(world.transit.sides_reached(world)), 0.0, max_share)
+	return float(amounts.get("tourism", 0.0)) * share
 
 
 ## Beds in the hotels that opened on shop zones.
@@ -221,27 +254,75 @@ static func _level_for(id: String, amount: float) -> int:
 	return out
 
 
-## Sights bring people, but only if they can get in and like what they find.
+## Seasonal tourism modifier derived from WeatherSystem.season_for_month: peak in summer, quieter in winter.
+static func tourism_season_mult(month_count: int) -> float:
+	match WeatherSystem.season_for_month(month_count):
+		WeatherSystem.Season.SPRING:
+			return 1.05
+		WeatherSystem.Season.SUMMER:
+			return 1.20
+		WeatherSystem.Season.AUTUMN:
+			return 1.00
+		_:
+			return 0.80
+
+
+## Sights, airport flights, and cruise ships bring people, provided they can get in and like what they find.
 func _visitors(world: SimWorld, per_point: float) -> float:
-	var sights: float = world.services.sum_bonus("attraction") + MegaProjects.shared_attraction(world) + world.events.sights + world.sanctuary.attraction(world.sanctuary_layer) + world.wide.districts.park_attraction()
+	var gw: Dictionary = cfg().get("tourism_gateways", {}) as Dictionary
+	var sv: ServicesSystem = world.services
+	var landmarks_attr: float = sv.sum_bonus("attraction") + MegaProjects.shared_attraction(world) + world.sanctuary.attraction(world.sanctuary_layer) + world.wide.districts.park_attraction()
+	var event_attr: float = world.events.sights
+	var sights: float = landmarks_attr + event_attr
 	var old_town: float = float(world.heritage.get_city_totals(world.month_count)["total_monthly_tourists"])
-	if sights <= 0.0 and old_town <= 0.0:
+	var has_airport: bool = sv.count_built("airport") > 0 or world.wide.regional_airport
+	var has_cruise: bool = sv.count_built("cruise_port") > 0
+	var air_arrivals: float = float(gw.get("airport_visitors", 280.0)) if has_airport else 0.0
+	var cruise_arrivals: float = float(gw.get("cruise_port_visitors", 340.0)) if has_cruise else 0.0
+	if sights <= 0.0 and old_town <= 0.0 and air_arrivals <= 0.0 and cruise_arrivals <= 0.0:
+		tourism_breakdown = {
+			"landmarks": 0.0, "events": 0.0, "heritage": 0.0,
+			"airport": 0.0, "cruise_port": 0.0, "season_mult": tourism_season_mult(world.month_count),
+		}
 		return 0.0
-	var visitors: float = (maxf(0.0, sights) * per_point + old_town) * access(world) * comfort(world)
-	# Visitors come from the people next door (1 in 100 each month) and, with the region's airport, from further away.
+	var acc: float = access(world)
+	var comf: float = comfort(world)
+	var season_m: float = tourism_season_mult(world.month_count)
+	var from_landmarks: float = maxf(0.0, landmarks_attr) * per_point * acc * comf * season_m
+	var from_events: float = maxf(0.0, event_attr) * per_point * acc * comf
+	var from_heritage: float = old_town * acc * comf * season_m
+	var from_airport: float = air_arrivals * comf * season_m
+	var from_cruise: float = cruise_arrivals * comf * season_m
+	var visitors: float = from_landmarks + from_events + from_heritage + from_airport + from_cruise
+	# Visitors come from the people next door (1 in 100 each month) and, with an airport or cruise port, from further away.
 	if world.wide.visitor_pool >= 0 and world.wide.empty_sides.is_empty():
-		# Hotel beds let people from further away come and stay.
-		visitors = minf(visitors, float(world.wide.visitor_pool) * 0.01 + (400.0 if world.wide.regional_airport else 0.0) + 300.0 * MegaProjects.wonders(world).size() + (world.services.sum_bonus("hotel_beds") + zoned_beds(world)) * 0.5)
+		var cap: float = float(world.wide.visitor_pool) * 0.01
+		cap += 400.0 if has_airport else 0.0
+		cap += 450.0 if has_cruise else 0.0
+		cap += 300.0 * MegaProjects.wonders(world).size()
+		cap += (sv.sum_bonus("hotel_beds") + zoned_beds(world)) * 0.5
+		visitors = minf(visitors, cap)
+	tourism_breakdown = {
+		"landmarks": from_landmarks,
+		"events": from_events,
+		"heritage": from_heritage,
+		"airport": from_airport,
+		"cruise_port": from_cruise,
+		"season_mult": season_m,
+	}
 	return visitors
 
 
-## How easily visitors reach the city: road links first, then ways to get around, a port or an airport.
+## How easily visitors reach the city: road links first, then ways to get around, a port, a cruise port or an airport.
 static func access(world: SimWorld) -> float:
 	var ways: float = 0.15 + 0.35 * minf(2.0, float(world.neighbours.roads_out))
 	if world.transit.has_lines():
 		ways += 0.15 + 0.2 * minf(2.0, float(world.transit.sides_reached(world)))
 	if world.services.count_built("airport") > 0 or world.wide.regional_airport:
 		ways += 0.5
+	if world.services.count_built("cruise_port") > 0:
+		var gw: Dictionary = cfg().get("tourism_gateways", {}) as Dictionary
+		ways += float(gw.get("cruise_access_bonus", 0.45))
 	if world.services.count_built("seaport") > 0:
 		ways += 0.2
 	return ways
@@ -262,13 +343,15 @@ func advice(world: SimWorld, id: String) -> String:
 		"tourism":
 			if sv.sum_bonus("attraction") < 5.0:
 				return "Build something worth a visit: a statue, a large park or a visitor centre."
-			if not linked:
-				return "Build a road to the edge of the map, so visitors can drive in."
+			if not linked and sv.count_built("airport") == 0 and sv.count_built("cruise_port") == 0:
+				return "Build a road to the edge of the map, an airport, or a cruise port so visitors can reach the city."
 			if comfort(world) < 0.8:
 				return "Visitors complain about smoke, crime or garbage. Clean up first."
 			if sv.sum_bonus("hotel_beds") + zoned_beds(world) < float(amounts.get("tourism", 0.0)) * 0.3:
 				return "Build a hotel, so visitors can stay the night and spend more."
-			return "Add more sights, and an airport or public transport to bring more people in."
+			if not world.transit.has_lines():
+				return "Add public transport between your airport, cruise port, hotels and sights to boost visitor spending."
+			return "Add more sights, an airport or a cruise port to bring more visitors in."
 		"food":
 			if int(jobs.get("farming", 0)) < 20:
 				return "Zone Workshops (low industry) on open land. Farms come when land is cheap and few people live nearby."

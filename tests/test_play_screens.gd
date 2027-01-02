@@ -30,10 +30,7 @@ static func _test_build_menu(assert_fn: Callable) -> void:
 	bar.open_category("roads")
 	assert_fn.call(tc.tool_state.mode == ToolState.Mode.ROAD and tc.tool_state.road_type == "street", "Opening a category picks its first tool")
 	bar.open_tool("homes", "Apartments")
-	assert_fn.call(tc.tool_state.zone_type == Zones.Type.RESIDENTIAL_LOW, "A locked tool can't be picked")
-	world.milestones.unlock_all()
-	bar.open_tool("homes", "Apartments")
-	assert_fn.call(tc.tool_state.zone_type == Zones.Type.RESIDENTIAL_MEDIUM, "It can once it is unlocked")
+	assert_fn.call(tc.tool_state.zone_type == Zones.Type.RESIDENTIAL_MEDIUM, "Apartments can be picked from the first day (no levels)")
 	tc.put_tool_away()
 	assert_fn.call(bar.get_open_category() == "select" and tc.tool_state.mode == ToolState.Mode.NONE, "Putting the tool away returns the menu to Select")
 	var missing: Array[String] = []

@@ -27,7 +27,8 @@ static func run(assert_fn: Callable) -> void:
 	panel.refresh()
 	assert_fn.call(w.budget.loans.size() == loans_before + 1 and w.funds == funds_before + BudgetSystem.LOAN_SIZES[0], "A loan adds its money at once and is listed")
 	var loan_text: String = ""
-	for c: Node in panel._loan_box.get_children():
+	# Each loan is a row (text and a pay-off button), so look inside the rows too.
+	for c: Node in panel._loan_box.find_children("*", "Label", true, false):
 		if c is Label:
 			loan_text += (c as Label).text
 	assert_fn.call(loan_text.contains("months"), "The loan list shows what is still owed")

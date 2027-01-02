@@ -292,6 +292,7 @@ var _utility_view: UtilityView
 var _category_buttons: Dictionary = {} # dock group id -> Button
 var _group_last_cat: Dictionary = {} # dock group id -> last opened category id
 var _dock_panel: PanelContainer
+var _drawer_margin: MarginContainer
 var _subtab_row: HFlowContainer
 var _tray_close_icon: ToolIcon
 var _subtab_buttons: Dictionary = {} # category id -> Button
@@ -301,9 +302,9 @@ var _root_box: HBoxContainer
 var _dock_right: bool = false
 var _dock_button_side: Button
 var _card_scroll: ScrollContainer
-const RAIL_WIDTH: float = 84.0
-const DRAWER_WIDTH: float = 322.0
-const DOCK_GAP: float = float(UiTheme.SPACE_6)
+const RAIL_WIDTH: float = 52.0
+const DRAWER_WIDTH: float = 260.0
+const DOCK_GAP: float = float(UiTheme.ROW_GAP)
 signal dock_side_changed(right: bool)
 var _tray: PanelContainer
 var _tray_row: GridContainer
@@ -666,20 +667,23 @@ func _build_ui() -> void:
 	_options_panel.minimum_size_changed.connect(_fit_options.call_deferred)
 	_options_scroll.resized.connect(_fit_options.call_deferred)
 
-	var tray_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.RADIUS_PANEL, false)
+	var pad: float = float(UiTheme.metrics_for_window()["padding"])
+	var tray_pair: Array = UiTheme.make_frosted_panel(pad, pad, pad, pad, UiTheme.RADIUS_PANEL, false)
 	_tray = tray_pair[0] as PanelContainer
 	var tray_body: MarginContainer = tray_pair[1] as MarginContainer
+	_drawer_margin = tray_body
 	_tray.custom_minimum_size.x = DRAWER_WIDTH
 	_tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_box.add_child(_tray)
 	_tray.visibility_changed.connect(func() -> void: cards_visibility_changed.emit(cards_are_open()))
 	var tray_box: VBoxContainer = VBoxContainer.new()
-	tray_box.add_theme_constant_override("separation", UiTheme.SPACE_6)
+	tray_box.add_theme_constant_override("separation", UiTheme.ROW_GAP)
 	tray_body.add_child(tray_box)
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", UiTheme.SPACE_4)
 	tray_box.add_child(header)
-	_tray_heading = UiTheme.label("", UiTheme.FONT_HEADING)
+	_tray_heading = UiTheme.label("", int(UiTheme.metrics_for_window()["panel_title"]))
+	_tray_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tray_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_tray_heading)
 	_dock_button_side = UiTheme.button("Dock right", func() -> void:
@@ -687,6 +691,7 @@ func _build_ui() -> void:
 		set_dock_right(not _dock_right)
 		dock_side_changed.emit(_dock_right), "Move all build tools to the opposite side")
 	UiTheme.enable_keyboard(_dock_button_side)
+	_dock_button_side.add_theme_font_size_override("font_size", UiTheme.FONT_TINY)
 	header.add_child(_dock_button_side)
 	var close: Button = UiTheme.close_button(fold_tray)
 	close.custom_minimum_size = Vector2(30, 30)
@@ -720,9 +725,10 @@ func _build_ui() -> void:
 	_page_row.add_child(_page_label)
 	_next_page = _page_button("›", "Next page", 1)
 
-	var preview_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_12, UiTheme.SPACE_10, UiTheme.SPACE_12, UiTheme.SPACE_10, UiTheme.RADIUS_PANEL, false)
-	_preview_panel = preview_pair[0] as PanelContainer
-	var preview_body: MarginContainer = preview_pair[1] as MarginContainer
+	_preview_panel = PanelContainer.new()
+	_preview_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var preview_body: MarginContainer = MarginContainer.new()
+	_preview_panel.add_child(preview_body)
 	_preview_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	tray_box.add_child(_preview_panel)
 	# Keep the title and real cost/upkeep visible. Only the explanation
@@ -758,7 +764,7 @@ func _build_ui() -> void:
 	_options_panel.visibility_changed.connect(_sync_preview_visibility)
 	_sync_preview_visibility()
 
-	var dock_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_4, UiTheme.SPACE_5, UiTheme.SPACE_4, UiTheme.SPACE_5, UiTheme.RADIUS_PANEL, false)
+	var dock_pair: Array = UiTheme.make_frosted_panel(0, UiTheme.SPACE_4, 0, UiTheme.SPACE_4, UiTheme.RADIUS_RAIL, false)
 	_dock_panel = dock_pair[0] as PanelContainer
 	var dock_body: MarginContainer = dock_pair[1] as MarginContainer
 	_dock_panel.custom_minimum_size.x = RAIL_WIDTH
@@ -780,6 +786,8 @@ func _build_ui() -> void:
 			row.add_child(spacer)
 		row.add_child(_dock_button(g))
 	set_dock_right(_dock_right)
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_position_dock)
 	UiTheme.add_listener(_restyle)
 
 
@@ -795,8 +803,18 @@ func set_dock_right(right: bool) -> void:
 func _position_dock() -> void:
 	if _dock_panel == null:
 		return
-	var width: float = RAIL_WIDTH + (DOCK_GAP + DRAWER_WIDTH if _tray.visible else 0.0)
-	var edge: float = UiTheme.SCREEN_EDGE
+	var metrics: Dictionary = UiTheme.metrics_for_window()
+	var rail_width: float = float(metrics["rail_width"])
+	var drawer_width: float = float(metrics["drawer_width"])
+	_dock_panel.custom_minimum_size.x = rail_width
+	_tray.custom_minimum_size.x = drawer_width
+	for key: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		_drawer_margin.add_theme_constant_override(key, int(metrics["padding"]))
+	_tray_heading.add_theme_font_size_override("font_size", int(metrics["panel_title"]))
+	for button: Button in _category_buttons.values():
+		button.custom_minimum_size = Vector2(rail_width, rail_width)
+	var width: float = rail_width + (DOCK_GAP + drawer_width if _tray.visible else 0.0)
+	var edge: float = float(metrics["outer"])
 	var anchor: float = 1.0 if _dock_right else 0.0
 	_root_box.anchor_left = anchor
 	_root_box.anchor_right = anchor
@@ -804,7 +822,7 @@ func _position_dock() -> void:
 	_root_box.anchor_bottom = 1.0
 	_root_box.offset_left = -edge - width if _dock_right else edge
 	_root_box.offset_right = -edge if _dock_right else edge + width
-	_root_box.offset_top = 88.0
+	_root_box.offset_top = edge + float(metrics["top_height"]) + DOCK_GAP
 	_root_box.offset_bottom = minf(-84.0, _preview_row.offset_top - DOCK_GAP) if _preview_row.visible else -84.0
 
 
@@ -835,19 +853,36 @@ func _dock_button(g: Dictionary) -> Button:
 		press_category(target_cat))
 	btn.toggle_mode = true
 	btn.set_meta("label", str(g["label"]))
-	btn.custom_minimum_size = Vector2(68, 48)
+	var width: float = float(UiTheme.metrics_for_window()["rail_width"])
+	btn.custom_minimum_size = Vector2(width, width)
 	UiTheme.enable_keyboard(btn)
 	UiTheme.flat(btn)
-	var box: VBoxContainer = _fill_box(btn, 4)
+	var box: VBoxContainer = _fill_box(btn, 0)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", UiTheme.SPACE_4)
-	box.add_child(ToolIcon.create_menu(str(g["icon"]), 22.0, UiTheme.TEXT))
-	var lbl: Label = UiTheme.label(str(g["label"]), UiTheme.FONT_CAPTION, UiTheme.TEXT)
+	# The approved X4B artwork has fine detail; give the image more room
+	# than the 20 px line glyphs used on the top bar.
+	box.add_child(ToolIcon.create_menu(str(g["icon"]), 28.0, UiTheme.TEXT))
+	var words: String = str(g["label"])
+	if gid == "transport":
+		words = "Transit"
+	elif gid == "landmarks":
+		words = "Sights"
+	var lbl: Label = UiTheme.label(words, UiTheme.FONT_TINY, UiTheme.TEXT)
+	lbl.theme_type_variation = &"PremiumMedium"
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
 	UiTheme.attach_motion(btn, false)
-	btn.tooltip_text = str(g["tip"])
+	var marker: ColorRect = ColorRect.new()
+	marker.name = "ActiveMarker"
+	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marker.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	marker.offset_right = 2.0
+	marker.offset_top = UiTheme.RADIUS_BUTTON
+	marker.offset_bottom = -UiTheme.RADIUS_BUTTON
+	btn.add_child(marker)
+	btn.tooltip_text = str(g["label"]) + " — " + str(g["tip"])
 	_category_buttons[gid] = btn
 	return btn
 
@@ -871,7 +906,7 @@ func _restyle() -> void:
 	_paint_cards()
 
 
-## Active dock group has an amber outline, warm backing and amber icon/text.
+## Active dock group uses the shared premium rail states and dark-mode accent marker.
 func _paint_categories() -> void:
 	for g: Dictionary in DOCK_GROUPS:
 		var gid: String = str(g["id"])
@@ -879,13 +914,17 @@ func _paint_categories() -> void:
 			continue
 		var btn: Button = _category_buttons[gid] as Button
 		var on: bool = btn.button_pressed
-		btn.add_theme_stylebox_override("normal", UiTheme.hud_selection() if on else UiTheme.box(UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
-		btn.add_theme_stylebox_override("pressed", UiTheme.hud_selection())
-		btn.add_theme_stylebox_override("hover_pressed", UiTheme.hud_selection(true))
-		btn.add_theme_stylebox_override("hover", UiTheme.hud_selection(true) if on else UiTheme.box(UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
+		for state: String in ["normal", "pressed", "hover", "hover_pressed", "disabled"]:
+			var style: StyleBoxFlat = UiTheme.premium_button_box("rail", "pressed" if on and state in ["normal", "hover"] else state)
+			style.set_content_margin_all(0)
+			btn.add_theme_stylebox_override(state, style)
+		var ink: Color = UiTheme._button_ink("rail", "pressed" if on else "normal")
 		var box: VBoxContainer = btn.get_child(0) as VBoxContainer
-		(box.get_child(0) as ToolIcon).set_tint(UiTheme.ACCENT if on else UiTheme.TEXT)
-		(box.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ACCENT if on else UiTheme.TEXT)
+		(box.get_child(0) as ToolIcon).set_tint(ink)
+		(box.get_child(1) as Label).add_theme_color_override("font_color", ink)
+		var marker: ColorRect = btn.get_node("ActiveMarker") as ColorRect
+		marker.color = UiTheme.ACCENT
+		marker.visible = on and UiTheme.is_dark
 
 
 func _fill_box(btn: Button, margin: int) -> VBoxContainer:
@@ -1002,7 +1041,7 @@ func _make_card(item: Dictionary) -> Button:
 	btn.add_child(box)
 	UiTheme.enable_keyboard(btn)
 	var picture: CardPicture = CardPicture.create(CardPicture.id_of(item), btn.disabled)
-	picture.custom_minimum_size = Vector2(78, 50)
+	picture.custom_minimum_size = Vector2(60, 50)
 	box.add_child(picture)
 	if item.has("density"):
 		picture.add_child(_density_badge(item, btn.disabled))
@@ -1018,29 +1057,32 @@ func _make_card(item: Dictionary) -> Button:
 	box.add_child(words)
 	# Two lines at a stable, readable size; the narrower card width is real
 	# (the grid compresses cards when a category contains many entries).
-	var title: Label = UiTheme.label(title_text, UiTheme.FONT_BODY)
+	var title: Label = UiTheme.label(title_text, int(UiTheme.metrics_for_window()["section"]))
+	title.theme_type_variation = &"PremiumMedium"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.custom_minimum_size.y = 32.0
-	title.max_lines_visible = 2
-	title.clip_text = true
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.clip_text = false
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(title)
 	var detail: String = _short_lock(item) if btn.disabled else _price_text(item)
-	var caption: Label = UiTheme.label(detail, UiTheme.FONT_CAPTION)
+	var caption: Label = UiTheme.label(detail, UiTheme.FONT_TINY)
+	caption.theme_type_variation = &"PremiumMedium"
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# Price is essential. Wrap rather than hiding its tail or shrinking it
 	# into the bottom edge. Reserve both lines at the narrowest card width.
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	caption.custom_minimum_size.y = ceilf(UiTheme.FONT.get_height(UiTheme.FONT_CAPTION) * 2.0)
+	caption.custom_minimum_size.y = ceilf(UiTheme.FONT_MEDIUM.get_height(UiTheme.FONT_TINY) * 2.0)
 	caption.clip_text = false
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(caption)
 	# A Button does not include its anchored child in its minimum size.
 	# Account for the real content and padding, including the font metrics.
-	btn.custom_minimum_size.y = maxf(112.0, ceilf(box.get_combined_minimum_size().y) + 2.0 * CARD_PADDING)
+	var fit_height: Callable = func() -> void:
+		btn.custom_minimum_size.y = maxf(112.0, ceilf(box.get_combined_minimum_size().y) + 2.0 * CARD_PADDING)
+	fit_height.call()
+	box.minimum_size_changed.connect(fit_height.call_deferred)
 	btn.tooltip_text += "\n" + _detail_text(item)
 
 	btn.mouse_entered.connect(_explain.bind(btn))
@@ -1126,10 +1168,9 @@ func _paint_cards() -> void:
 		(words.get_child(0) as Label).add_theme_color_override("font_color", UiTheme.MUTED if btn.disabled else UiTheme.TEXT)
 		(words.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.MUTED)
 		for state: String in ["normal", "disabled", "pressed", "hover", "hover_pressed"]:
-			var style: StyleBoxFlat = UiTheme.box(UiTheme.CARD if state != "disabled" else UiTheme.WELL, UiTheme.RADIUS_CARD, 0)
 			var lit: bool = btn.button_pressed or state in ["pressed", "hover_pressed"]
-			style.border_color = UiTheme.PICKED if lit else (UiTheme.ACCENT if state == "hover" else UiTheme.EDGE)
-			style.set_border_width_all(2 if lit else 1)
+			var style: StyleBoxFlat = UiTheme.premium_button_box("rail", "pressed" if lit else state)
+			style.set_content_margin_all(0)
 			btn.add_theme_stylebox_override(state, style)
 		if btn.visible and btn.button_pressed:
 			_explain(btn)

@@ -70,8 +70,10 @@ var _result_note: Label
 var _page_title: Label
 var _amount_bars: Dictionary = {} # row name -> AmountBar
 var _tax_income_labels: Array[Label] = []
+var _utility_box: VBoxContainer
 var _dept_rows: Dictionary = {} # department -> {"slider", "cost", "pct"}
 var _loan_box: VBoxContainer
+var _response_box: VBoxContainer
 var _rules_box: VBoxContainer
 var _deals_box: VBoxContainer
 var _rules_summary: Label
@@ -151,6 +153,7 @@ func refresh() -> void:
 		_forecast_note.text = "Projected balance in a year: %s" % UiTheme.money(_forecast.values[_forecast.values.size() - 1])
 	_refresh_departments()
 	_refresh_loans()
+	_refresh_response()
 	_refresh_rules()
 	_refresh_deals()
 	_refresh_land()
@@ -211,7 +214,51 @@ func _show_result(net: int) -> void:
 
 # ------------------------------------------------------------------ departments
 
+func _refresh_utility_report() -> void:
+	for c: Node in _utility_box.get_children():
+		_utility_box.remove_child(c)
+		c.queue_free()
+	var rep: Dictionary = UtilityReport.describe(_sim_world)
+	_utility_box.add_child(UiTheme.label("Power, water, sewage and air", UiTheme.FONT_EMPHASIS, UiTheme.GOOD if bool(rep["ok"]) else UiTheme.BAD))
+	for row_v: Variant in rep["rows"]:
+		var r: Dictionary = row_v as Dictionary
+		var line: String = "%s: OK" % r["label"]
+		if str(r["id"]) in ["power", "water", "sewage"] and (int(r["supply"]) > 0 or int(r["use"]) > 0):
+			line = "%s: %d made, %d used" % [r["label"], int(r["supply"]), int(r["use"])] if str(r["id"]) != "sewage" else "%s: %d treated, %d made" % [r["label"], int(r["supply"]), int(r["use"])]
+		if bool(r["short"]):
+			line = "%s: SHORT. %s" % [r["label"], " ".join(PackedStringArray(r["reasons"]))]
+		_utility_box.add_child(_wrapped(line, UiTheme.BAD if bool(r["short"]) else UiTheme.MUTED))
+		if bool(r["short"]) and not str(r["fix"]).is_empty():
+			_utility_box.add_child(_wrapped("What to do: " + str(r["fix"]), UiTheme.WARN))
+	_utility_box.add_child(HSeparator.new())
+
+
+func _refresh_response() -> void:
+	for c: Node in _response_box.get_children():
+		_response_box.remove_child(c)
+		c.queue_free()
+	_response_box.add_child(UiTheme.label("How fast help arrives", UiTheme.FONT_EMPHASIS))
+	for row_v: Variant in ResponseReport.describe(_sim_world)["rows"]:
+		var r: Dictionary = row_v as Dictionary
+		var line: String = "%s: %d station%s, homes wait %.1f minutes on average (%.1f on empty roads)." % [r["label"], int(r["stations"]), "" if int(r["stations"]) == 1 else "s", float(r["average_minutes"]), float(r["free_flow_minutes"])]
+		if int(r["stations"]) == 0:
+			line = "%s: no station." % r["label"]
+		_response_box.add_child(_wrapped(line + " " + " ".join(PackedStringArray(r["reasons"])), UiTheme.BAD if not (r["reasons"] as Array).is_empty() else UiTheme.MUTED))
+		if not str(r["fix"]).is_empty():
+			_response_box.add_child(_wrapped("What to do: " + str(r["fix"]), UiTheme.WARN))
+	var recent: Array[Dictionary] = _sim_world.fires.incidents
+	for k: int in range(recent.size() - 1, maxi(-1, recent.size() - 4), -1):
+		var inc: Dictionary = recent[k]
+		var result: String = "burnt down" if str(inc["outcome"]) == "lost" else ("saved, late, repairs %s" % UiTheme.money(int(inc["bill"])) if int(inc["bill"]) > 0 else "saved")
+		_response_box.add_child(_wrapped("Fire, %s: %s. %s" % [inc["name"], result, inc["why"]], UiTheme.MUTED))
+	var crashes: Array[Dictionary] = _sim_world.road_wear.incidents
+	for k: int in range(crashes.size() - 1, maxi(-1, crashes.size() - 4), -1):
+		var c: Dictionary = crashes[k]
+		_response_box.add_child(_wrapped("Road accident at %s: blocked %d days. %s" % [c["tile"], int(c["days"]), c["why"]], UiTheme.MUTED))
+
+
 func _refresh_departments() -> void:
+	_refresh_utility_report()
 	var b: BudgetSystem = _sim_world.budget
 	for d: String in BudgetSystem.DEPARTMENTS:
 		var row: Dictionary = _dept_rows[d] as Dictionary
@@ -260,8 +307,52 @@ func _refresh_loans() -> void:
 	_loan_box.add_child(HSeparator.new())
 	if b.loans.is_empty():
 		_loan_box.add_child(UiTheme.label("You owe nothing.", UiTheme.FONT_BODY, UiTheme.GOOD))
-	for loan: Dictionary in b.loans:
-		_loan_box.add_child(UiTheme.label("%s loan: %s a month for %d more months" % [UiTheme.money(int(loan["amount"])), UiTheme.money(int(loan["monthly"])), int(loan["months_left"])], UiTheme.FONT_BODY, UiTheme.WARN))
+	var info: Dictionary = DebtMarket.describe(_sim_world)
+	for row_v: Variant in info["loans"]:
+		var r: Dictionary = row_v as Dictionary
+		_loan_box.add_child(_debt_row("%s loan: %s a month for %d more months" % [UiTheme.money(int(r["amount"])), UiTheme.money(int(r["monthly"])), int(r["months_left"])], "Pay off for %s" % UiTheme.money(int(r["payoff"])), "repay_loan", int(r["index"])))
+	_loan_box.add_child(HSeparator.new())
+	_loan_box.add_child(_wrapped("City bonds: cheaper and longer than loans (20 years, 20%% extra), but only for a city of %d people or more." % DebtMarket.BOND_MIN_PEOPLE, UiTheme.MUTED))
+	for offer_v: Variant in info["bond_offers"]:
+		var o: Dictionary = offer_v as Dictionary
+		var brow: HBoxContainer = HBoxContainer.new()
+		var btext: Label = UiTheme.label("Sell a %s bond, repay %s a month" % [UiTheme.money(int(o["amount"])), UiTheme.money(int(o["monthly"]))], UiTheme.FONT_BODY)
+		btext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		brow.add_child(btext)
+		var sell: Button = UiTheme.button("Sell bond", func() -> void:
+			_sim_world.command_bus.debt("bond", int(o["amount"]))
+			refresh(), str(o["refusal"]))
+		sell.disabled = not str(o["refusal"]).is_empty()
+		brow.add_child(sell)
+		_loan_box.add_child(brow)
+	for row_v: Variant in info["bonds"]:
+		var r: Dictionary = row_v as Dictionary
+		_loan_box.add_child(_debt_row("%s bond: %s a month for %d more months" % [UiTheme.money(int(r["amount"])), UiTheme.money(int(r["monthly"])), int(r["months_left"])], "Pay off for %s" % UiTheme.money(int(r["payoff"])), "repay_bond", int(r["index"])))
+	_loan_box.add_child(HSeparator.new())
+	var rs: Button = UiTheme.button("Restructure debt: one loan, %s a month" % UiTheme.money(int(info["restructure_monthly"])), func() -> void:
+		_sim_world.command_bus.debt("restructure")
+		refresh(), "Combines all loans and bonds into one 20-year loan, with a 3% fee. Only for a city in trouble.")
+	rs.disabled = not bool(info["can_restructure"])
+	_loan_box.add_child(rs)
+	if not bool(info["can_restructure"]):
+		_loan_box.add_child(_wrapped(str(info["restructure_note"]), UiTheme.MUTED))
+	_loan_box.add_child(HSeparator.new())
+	_loan_box.add_child(UiTheme.label("Tax income last month, by zone and wealth", UiTheme.FONT_BODY))
+	for t_v: Variant in b.income_table():
+		var t: Dictionary = t_v as Dictionary
+		_loan_box.add_child(UiTheme.label("%s, %s: %s" % [t["zone"], t["wealth"], UiTheme.money(int(t["amount"]))], UiTheme.FONT_BODY, UiTheme.MUTED))
+
+
+
+func _debt_row(text: String, button_text: String, what: String, index: int) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	var label: Label = UiTheme.label(text, UiTheme.FONT_BODY, UiTheme.WARN)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	row.add_child(UiTheme.button(button_text, func() -> void:
+		_sim_world.command_bus.debt(what, index)
+		refresh()))
+	return row
 
 
 # ------------------------------------------------------------------ rules
@@ -1149,6 +1240,8 @@ func _gap(height: int) -> Control:
 
 
 func _build_departments(page: VBoxContainer) -> void:
+	_utility_box = VBoxContainer.new()
+	page.add_child(_utility_box)
 	page.add_child(_wrapped("How much to spend on each department. Less money saves cash but weakens the service. More money makes it work a little better.", UiTheme.MUTED))
 	for d: String in BudgetSystem.DEPARTMENTS:
 		page.add_child(_gap(2))
@@ -1183,6 +1276,9 @@ func _build_departments(page: VBoxContainer) -> void:
 				_sim_world.command_bus.set_funding(dept, v / 100.0)
 				_show_note(note, dept, v / 100.0))
 		_dept_rows[d] = {"slider": slider, "cost": cost, "pct": pct, "note": note}
+	page.add_child(HSeparator.new())
+	_response_box = VBoxContainer.new()
+	page.add_child(_response_box)
 
 
 ## The words under a department: amber once the cut can be felt.

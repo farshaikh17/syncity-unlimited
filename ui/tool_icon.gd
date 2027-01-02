@@ -141,6 +141,14 @@ func _draw() -> void:
 				var a: float = TAU * float(i) / 24.0
 				side.append_array([12.0 + cos(a) * 4.0, 12.0 + sin(a) * 9.0])
 			_line(side)
+		"settings":
+			# Three sliders, the conventional settings symbol.
+			_line([4, 6, 20, 6])
+			_line([4, 12, 20, 12])
+			_line([4, 18, 20, 18])
+			_dot(9, 6, 2.2)
+			_dot(15, 12, 2.2)
+			_dot(10, 18, 2.2)
 		"menu":
 			for y: float in [6.0, 12.0, 18.0]:
 				_line([4, y, 20, y])

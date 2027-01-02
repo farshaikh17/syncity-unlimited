@@ -13,7 +13,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(result.size() == 0, "Milestones: evaluate(0) on fresh world returns nothing new")
 
 	# is_unlocked returns false for a milestone not yet reached.
-	assert_fn.call(not world.milestones.is_unlocked("fire_station"), "Milestones: fire_station not unlocked before village")
+	assert_fn.call(world.milestones.is_unlocked("fire_station"), "Milestones: fire_station is open before village (no levels)")
 
 	# evaluate(60) unlocks village and its keys.
 	result = world.milestones.evaluate(60)
