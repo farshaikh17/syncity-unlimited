@@ -19,7 +19,7 @@ Building ageing follows when Gemini has finished it.
 
 **Styling is on hold:** apply the wheel look to settings, graphs, advisers, guide, trade, new city, save and load and the Build confirm dialog **only once `docs/UI-PREMIUM.md` on `main` says "Corrected 2 January" at the top.**
 
-**Do not touch** the playing screen, the wheel, the top line, the building pop-up, City Hall, the map views (Claude is changing them now), or roads and traffic. Put data and functions in `sim/` or in their own screen files, so nothing clashes.
+**Do not touch** the playing screen, the wheel, the top line, the building pop-up, City Hall, the map views (Sakshi's Claude restyles them; Claude has the rest), or roads and traffic. Put data and functions in `sim/` or in their own screen files, so nothing clashes.
 
 **Gemini's files:** Drive, SYNCITY QUEUE 11 order 9: https://drive.google.com/drive/folders/1XAzjOdL5PPTOISgrbh2vjcqkDNKMDmUn . BUG HUNT: https://docs.google.com/document/d/1FwOaLW0mRVW_aeS7TDMDKsymwt3hbtSZZO3HLXfudQ8/edit . SCREEN_TEXTS.json: https://drive.google.com/file/d/1wOYdO5rzDWzW4kxxXS5x86XR12aZw4qB/view . If you cannot open Drive, use the copies on `main`: `docs/gemini-code/policies/`, `docs/gemini-code/trade/`, `docs/gemini-code/farming/`, `docs/gemini-code/BUG-HUNT.txt` and `docs/gemini-code/SCREEN_TEXTS.json` (reference only, NOT RUN).
 
