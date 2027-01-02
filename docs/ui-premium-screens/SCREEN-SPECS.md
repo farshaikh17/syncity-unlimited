@@ -251,3 +251,107 @@ SYNCITY SCREEN SPECS — Premium UI Implementation Guide (Batch 1: Priority 12 S
 - Rail (rail_options.gd): Header Track with 3 segmented/radio options: On the ground, Raised, Underground.
 - Trees (tree_options.gd): Header Plant trees with 3 brush modes: Single tree, Row, Small forest.
 - Road Median (reshape_options.gd): Header In the middle with 3 choices: Lanes back (subtitle Gives the middle back to cars. Free), Trees & park strip, Protected cycle path.
+
+# Order #10 Follow-on Assets — Hover Tooltips & Region / Loading Art
+
+## Hover Tooltips (SCREEN_TEXTS.json)
+- Files: Saved in both Results 2 / SCREEN_TEXTS.json and UI_PREMIUM_SCREENS / SCREEN_TEXTS.json.
+- Scope & Coverage: 263 short, plain-English hover tooltips grounded 100% in farshaikh17/syncity-unlimited (claude/final): 87 UI buttons across 6 control groups (top_bar, toolbar_dock, road_and_lane_tools, zone_rail_tree_options, plan_and_undo_bars, city_hall_and_panels), 19 map views (info_view_bar.gd), 7 roads (roads.json), 9 transit modes (transit.json), 27 utilities (utilities.json), 67 services/parks/landmarks (services.json), and 47 zoned buildings (buildings.json).
+- Tooltip UI Behaviour: Appear after 350ms hover delay in a single-line or max-2-line Obsidian Glass / Alabaster Daylight floating pill (max-width = 280px, 12px Inter / Plus Jakarta Sans, 8px radius, 1px hairline border).
+
+## Region Sample City Pictures & Loading Screen Hero Art
+- Files & Specs: 1344×756 16:9 PNGs in UI_PREMIUM_SCREENS:
+- Contact sheet: Region Cities & Loading Screen Art Sheet
+- Small Town (Alder Vale): sample_city_small_town
+- Farming Town: sample_city_farming_town
+- Industrial City: sample_city_industrial_city
+- Big City: sample_city_big_city
+- Loading Screen Hero Art: loading_screen_hero — full-bleed background for loading_overlay.gd behind the centered glass progress card (with subtle 20% dark / 12% light scrim for legibility).
+
+# Batch 3 — Remaining Build Menu Drawers, City Hall Sub-Tabs, Controls & Mini-Map/Traffic (Screens 25–34)
+- Overview Contact Sheets: in Drive folder UI_PREMIUM_SCREENS: Batch 3 Dark Overview | Batch 3 Light Overview
+- Tokens & Source: All 10 screens below use exact Obsidian Glass (Dark / Inter) and Alabaster Daylight (Light / Plus Jakarta Sans) tokens at 1920×1080 and 1366×768, grounded strictly in farshaikh17/syncity-unlimited (claude/final/ui/*.gd & data/*.json), completing every remaining build drawer in toolbar.gd:
+
+## Screen 25 — Water & Sewage Build Drawers (toolbar.gd, utilities.json, services.json)
+- Files: 25_water_sewage_drawers_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 380px (340px at 1366×768) vertical build drawer anchored right of left rail. Water drawer shows supply badge (Supply 1,640 / 1,210) + Water Tower, Water Pump, Water Works, Deep Wells, Water Treatment Plant, Water Pipe. Sewage & Waste drawer shows treatment % badge + Sewage Outlet, Sewage Treatment Plant, Landfill, Recycling Centre, Zero Waste Tower.
+
+## Screen 26 — Resources & Mines Build Drawer (toolbar.gd, utilities.json)
+- Files: 26_mines_resources_drawer_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 410px (360px at 1366×768) drawer split into Extractors (Farm Estate, Coal Mine, Ore Mine, Oil Well) and Processing Plants (Steel Mill, Plastics Plant, Fuel Refinery, Electronics Factory) with cost, monthly upkeep, and output/mo metadata.
+
+## Screen 27 — Education & Schools Build Drawer (toolbar.gd, services.json)
+- Files: 27_schools_education_drawer_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 410px (360px at 1366×768) drawer with literacy badge + Elementary School, Library, High School, College, University, Learning Spire (seat count, tile reach, cost, upkeep).
+
+## Screen 28 — Parks, Paths & Recreation Build Drawer (toolbar.gd, services.json)
+- Files: 28_parks_paths_drawer_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 410px (360px at 1366×768) drawer with land-value boost pill + Wide Footpath, Cycle Path, City Park, Plaza, Sports Field, Large Park, Holo Plaza.
+
+## Screen 29 — Civic, Rewards & Trade Hubs Build Drawer (toolbar.gd, services.json)
+- Files: 29_civic_rewards_trade_drawer_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 410px (360px at 1366×768) scrollable drawer (All unlocked subtitle per game rules) showing Farmers' Market, Visitor Centre, Parking Garage, City Hall, Hotel, Trade Depot, Freight Rail Station, Seaport, Airport.
+
+## Screen 30 — Landmarks & Monuments Build Drawer (toolbar.gd, services.json)
+- Files: 30_landmarks_special_drawer_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 410px (360px at 1366×768) scrollable drawer (Tourism + Prestige badge) showing Clock Tower, Museum, Opera House, Stadium, Iron Spire, Observation Tower, Hanging Gardens, Skyspire Tower.
+
+## Screen 31 — City Hall — Ordinances (budget_panel.gd, policies.json)
+- Files: 31_city_hall_ordinances_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: Centered 860px (760px at 1366×768) modal with City Hall tab bar (Budget, Taxes, Ordinances (3 active), Loans, City Options), scrollable policy list showing real policies (Neighbourhood Watch, Free Smoke Alarms, Clean Air Rules, Home Recycling, Speed Cameras, Night Curfew) with non-wrapping monthly cost/revenue, Active/Off pill, and clear single-line effect description. Usable before unpausing a new city.
+
+## Screen 32 — City Hall — Loans & City Options (budget_panel.gd)
+- Files: 32_city_hall_loans_options_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: Two-column 860px (760px at 1366×768) modal pairing City Bonds & Loans ($25,000 Municipal Bond, $50,000 Infrastructure Loan, active bond with Repay early) with City Options toggles (Parking Requirements, Fires & Random Disasters, Open New Cities Paused).
+
+## Screen 33 — Controls & Keyboard Shortcuts (main_menu.gd)
+- Files: 33_controls_shortcuts_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: Centered 860px (760px at 1366×768) two-column rebindable shortcut sheet (Camera & Simulation + Build Tools & Editing) with Back to Settings, Reset defaults, and Save shortcuts.
+
+## Screen 34 — City Mini-Map & Traffic Panel (city_map.gd, traffic_panel.gd)
+- Files: 34_minimap_traffic_panel_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: Floating left-side Traffic panel (390px / 340px at 1366×768) with flow % badge, Show the fullest main road, Time the traffic lights together, and Worst junctions rows (Show, Lights $800, Widen $1,800), paired with bottom-right Map widget (340px / 300px) featuring Day/Night/Auto time buttons, interactive viewport rectangle, and hint Click or drag the map to move the camera.
+
+# Batch 4 — Sample Cities, Loading Hero Art & Companion UI Screens (Screens 35–44)
+- Overview Contact Sheets: in Drive folder UI_PREMIUM_SCREENS: Batch 4 Dark Overview | Batch 4 Light Overview
+- Tokens & Source: All 10 screens use exact Obsidian Glass (Dark / Inter) and Alabaster Daylight (Light / Plus Jakarta Sans) tokens at 1920×1080 and 1366×768, grounded strictly in farshaikh17/syncity-unlimited (claude/final/ui/*.gd):
+
+## Screen 35 — Sample Cities Picker (main_menu.gd _build_samples_page)
+- Files: 35_sample_cities_picker_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: Centered 2×2 card modal (1120px / 940px at 1366×768) over loading_screen_hero.png, displaying the 4 region sample city cards (Small Town · Alder Vale, Farming Town · Golden Orchards, Industrial City · Iron Harbour, Big City · Riverfront Metro) using sample_city_*.png, difficulty badge, population/treasury line, short description, and Play sample city CTA.
+
+## Screen 36 — Loading Screen — Final Hero Art (loading_overlay.gd)
+- Files: 36_loading_screen_hero_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: Full-bleed loading_screen_hero.png with subtle dark (28%) or light (14%) scrim and bottom-centered 600px (520px at 1366×768) floating glass progress card (Syncity Unlimited, Loading New Haven…, accent % readout, 8px rounded progress bar, status text, and gameplay tip).
+
+## Screen 37 — Zone Density & Auto-Streets Drawer (toolbar.gd, zone_options.gd, sim/zone_streets.gd)
+- Files: 37_zone_autostreets_drawer_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 410px (360px at 1366×768) build drawer anchored right of left rail featuring the top toggle row Auto-lay small streets inside zone (On/Off, per docs/NEXT-VERSION.md item #10) above Low/Medium/High-Density Homes and Clear Zone (Dezone) cards.
+
+## Screen 38 — Architecture & City Style Picker (theme_panel.gd)
+- Files: 38_architecture_theme_picker_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: Centered 780px (700px at 1366×768) modal listing real regional style packs (Modern Global, European Heritage, Indian Urban & Mumbai, East Asian & Courtyard) with Selected/Use badges and Apply style button.
+
+## Screen 39 — Bridge Choice Popover (bridge_choice.gd)
+- Files: 39_bridge_choice_popover_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: Centered contextual 640px (560px at 1366×768) dialog triggered when crossing water, offering Standard Concrete Bridge, Stone & Steel Arch Bridge, and Cable-Stayed Suspension Bridge with per-tile cost, span summary, Cancel, and Build Bridge ($2,520).
+
+## Screen 40 — Road Drawing Modes & Quick Actions (road_options.gd, road_actions.gd)
+- Files: 40_road_options_actions_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 380px (340px at 1366×768) drawer showing Snap On pill, segmented drawing buttons (Straight, Curved, Freehand, Grid), and quick road action cards (Upgrade Road, One-Way Toggle, Junction Signals, Edit Turning Lanes).
+
+## Screen 41 — World Market & Specialisations (world_panel.gd, specialisations.json)
+- Files: 41_trade_specialisations_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: Two-column 880px (780px at 1366×768) modal combining Regional Commodity Prices (Food, Coal, Metal Ore, Manufactured Goods, Electronics with non-wrapping price and +/- % trend badges) and City Specialisation Tracks (Promote ($600)).
+
+## Screen 42 — Seven City Advisers Overview (advisor_panel.gd, sim_advisors.gd)
+- Files: 42_seven_advisers_overview_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 900px (780px at 1366×768) scrollable modal listing all 7 real departments (Finance, Traffic, Utilities, Safety, Health, Education, Environment) with semantic status badges, one-line actionable summary, and Inspect jump buttons.
+
+## Screen 43 — Installed Mods & Diagnostics (main_menu.gd)
+- Files: 43_mods_and_diagnostics_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 820px (720px at 1366×768) settings support modal featuring the exact amber Crash Recovery Notice (last_crash.txt + Show the report), Installed Mods enable/disable list, Connection and setup status, and Open mods folder CTA.
+
+## Screen 44 — Tooltips, Button States & Overflow Spec (dock_tip.gd, tool_hint.gd, SCREEN_TEXTS.json)
+- Files: 44_tooltips_states_spec_{dark|light}_{1920x1080|1366x768}.png
+- Layout & Geometry: 920px (800px at 1366×768) programmer component reference showing all button states (Default, Hover, Active/Primary, Disabled, Semantic Badges), 350ms hover tooltip pill format (max-width 280px, shortcut/cost right-aligned), and strict ellipsis/non-wrapping rules for all 263 strings in SCREEN_TEXTS.json.
