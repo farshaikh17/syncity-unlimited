@@ -10,6 +10,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_table(assert_fn)
 	_test_singular_model_transform(assert_fn)
 	_test_surface_limit(assert_fn)
+	_test_embedded_texture_cache(assert_fn)
 	_test_choice(assert_fn)
 	_test_fit(assert_fn)
 	_test_distance(assert_fn)
@@ -247,3 +248,24 @@ static func _test_surface_limit(check: Callable) -> void:
 	if merged != null:
 		check.call(OwnerModels.triangle_count(merged) == OwnerModels.triangle_count(source) * count, "Surface limit fallback preserves every triangle")
 	root.free()
+
+
+static func _test_embedded_texture_cache(check: Callable) -> void:
+	var red_image := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+	red_image.fill(Color.RED)
+	var blue_image := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+	blue_image.fill(Color.BLUE)
+	var red := ImageTexture.create_from_image(red_image)
+	var blue := ImageTexture.create_from_image(blue_image)
+	var a := StandardMaterial3D.new()
+	a.albedo_texture = red
+	var b := StandardMaterial3D.new()
+	b.albedo_texture = blue
+	var baked_a: StandardMaterial3D = OwnerBuildingBake.textured_material(a)
+	var baked_b: StandardMaterial3D = OwnerBuildingBake.textured_material(b)
+	check.call(red.resource_path.is_empty() and blue.resource_path.is_empty() and baked_a != baked_b and baked_a.albedo_texture == red and baked_b.albedo_texture == blue, "Pathless GLB textures do not reuse another building's material")
+	check.call(OwnerBuildingBake._average_colour(red) != OwnerBuildingBake._average_colour(blue), "Pathless texture averages stay separate")
+	b.albedo_texture = red
+	b.normal_texture = blue
+	var mapped: StandardMaterial3D = OwnerBuildingBake.textured_material(b)
+	check.call(mapped != baked_a and mapped.normal_texture == blue and OwnerBuildingBake.textured_material(b) == mapped, "Different normal maps distinguish otherwise shared materials")

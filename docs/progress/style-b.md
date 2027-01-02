@@ -94,3 +94,5 @@ Job 4 W1-07-A transit stop rerouting left to transport/traffic owner; W1-07-B fa
 Job 4 W1-07-B: train line reporting excludes free historic rail just like the budget; single line regression verifies matching costs. No route/traffic behavior altered. Next W1-08-B border utility connections. (tests not run; CI pending).
 
 Job 4 W1-08-B: regional utility stubs now connect all three tiles, accept existing conduit, remain free, and avoid blocked terrain. Road branch and map views unchanged; regression added. Next W1-09-A/B owner scope, then W1-10-A. (tests not run; CI pending).
+
+Job 4 W1-09-A/B are top-line/toolbar ownership, deferred. W1-10-A branch has different multi-request loader from audited upstream; defer to existing speed-loader owner rather than repeat upstream changes. W1-10-B: embedded texture identity and normal texture included in material cache; related albedo average/facade cache no longer aliases pathless textures. Regression uses two actual pixel textures. Visual result not seen. Next W1-10-C bridge-owned; check remaining audit and move to next eligible job. (tests not run; CI pending).
