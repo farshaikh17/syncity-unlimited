@@ -12,30 +12,39 @@ Target: 30 fps or more on Low and Medium in a busy city on Safar's laptop (Intel
 - Pictures were counted at 640x360 (same scene, smaller window, because a software renderer needs about 15 minutes per city at 1920x1080).
   Counts may differ slightly from a 1920x1080 window because level of detail can depend on screen size.
 
-## Measured on 2 January 2027 (claude/final at 55159ecff), `tools/draw_budget.gd`, worst of four directions, over the densest part
-City: `grown_union_harbor.city`, 32,971 people, 1,931 buildings. Limit per picture: 1,000 draw calls, 700,000 triangles (shadows included).
+## Measured on 2 January 2027 (claude/final), `tools/draw_budget.gd`, worst of four directions, over the densest part
+City: `grown_union_harbor.city`, 32,971 people, 1,931 buildings, Medium. Limit per picture: 1,000 draw calls, 700,000 triangles (shadows included).
 
-| Zoom (camera distance) | Low draws | Low triangles | Medium draws | Medium triangles |
-|---|---:|---:|---:|---:|
-| 1 (50 m) | 340 | 599,831 | 419 | 681,027 |
-| 2 (95 m) | 444 | 700,068 (over) | 505 | 606,160 |
-| 3 (180 m) | 649 | 812,689 (over) | 722 | 830,195 (over) |
-| 4 (340 m) | 664 | 673,228 | 698 | 709,265 (over) |
-| 5 (640 m) | 482 | 465,851 | 594 | 501,219 |
-| 6 (1200 m) | 492 | 521,899 | 600 | 559,081 |
+**Settled picture (the tool now waits until every detailed building model the camera asked for has loaded; this is what a player sees after a few seconds):**
 
-Small city, `sample_large.city` (722 people, 252 buildings), Medium: 305 to 519 draw calls, 402,399 to 624,998 triangles, all within budget.
+| Zoom (camera distance) | Draw calls | of which shadows | Triangles | Within budget |
+|---|---:|---:|---:|---|
+| 1 (50 m) | 167 | 33 | 269,954 | yes |
+| 2 (95 m) | 696 | 52 | 420,056 | yes |
+| 3 (180 m) | **1,075** | 70 | 577,404 | NO (draw calls) |
+| 4 (340 m) | **1,083** | 43 | 570,383 | NO (draw calls) |
+| 5 (640 m) | 482 | 74 | 427,885 | yes |
+| 6 (1200 m) | 494 | 80 | 469,799 | yes |
 
-Memory (compression off, see above): union harbor Low: video 1,058 MB (textures 797 MB); Medium: video 559 MB (textures 341 MB).
-The two differ a lot for reasons not yet found (which detailed models happen to be loaded when the run ends); treat as noisy.
+Video memory at the end of that run (compression off, see above): 1,937 MB, of which textures 1,653 MB. The real build compresses textures, so the
+real figure is lower; not measured here.
+
+**Unsettled pictures (first 6 frames after the camera moves, models still loading; earlier tool version, shown so nobody trusts them again):**
+Low 340 to 664 draws and up to 812,689 triangles; Medium 419 to 722 draws and up to 830,195 triangles; High up to 989 draws and 1,187,091 triangles.
+These counted far copies and half-loaded models, not the settled city.
+
+Small city, `sample_large.city` (722 people, 252 buildings), Medium, unsettled: 305 to 519 draws, 402,399 to 624,998 triangles.
 
 ### What this says
-1. **Draw calls are not the problem** (at most 722 of 1,000). The old worry of about 2,000 calls is gone after the grouping work.
-2. **Triangles are the problem** in a 33,000-person city from 95 m to 340 m: up to 830,000 against 700,000. Low is hardly cheaper than Medium
-   (812k against 830k at 180 m), so the Low preset saves little geometry; its savings are shadows (0 on Low), resolution and effects.
-3. Buildings are the biggest block of triangles at 180 m (about 450,000 of 830,000 in the parts list); then trees, roads, cars.
-4. The per-part list from `draw_budget.gd ... parts` is **not reliable** (it hides one node after another without restoring the counts
-   between frames, so every line contains noise). Do not use it to rank parts until that tool is fixed.
+1. **Draw calls are the problem in the middle distance (180 m and 340 m: 1,075 and 1,083 against 1,000).** Every loaded detailed model is its own
+   set of draws. Triangles are fine once settled (at most 577k).
+2. While models are still loading (after moving the camera far) the picture holds many far copies and more triangles; the load is one file a frame.
+3. Where the draw calls come from at 180 m is not yet split by part; the per-part list of `draw_budget.gd ... parts` is **not reliable**
+   (it does not wait for loads between parts). Next step: make `parts` settle like the main count, then merge draws of the detailed models
+   (one MultiMesh per model and detail level already exists; the count of distinct models in view is what grows) in `game/owner_building_layer.gd`
+   once the freeze repair there is merged.
+4. Lowering `mid_tri_budget` from 350,000 to 250,000 was tried on the unsettled measure and made triangles go UP (far copies cost more than mid
+   models); reverted. Do not lower it without measuring settled.
 
 ## Ten most expensive things (by the counts above, not by laptop time)
 Buildings' middle-distance models, trees/nature, road meshes, cars, shadows (Medium and up: about 20 to 30 percent of draws and up to 200k

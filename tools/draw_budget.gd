@@ -52,8 +52,7 @@ func _go() -> void:
 			rig._goal_yaw += PI * 0.5 * float(turn)
 			rig._yaw_rad = rig._goal_yaw
 			rig._apply_transform()
-			for i: int in range(6):
-				await process_frame
+			await _settle()
 			var now: Array[int] = _count()
 			for k: int in range(4):
 				worst[k] = maxi(worst[k], now[k])
@@ -69,6 +68,24 @@ func _go() -> void:
 			Performance.get_monitor(Performance.MEMORY_STATIC) / mb,
 			int(Performance.get_monitor(Performance.OBJECT_COUNT)), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
 	quit(0)
+
+
+## Waits until the detailed building models that the camera asked for are all loaded (they load one file a frame), so that the counts
+## are those of a settled picture and not of one still filling up. At most 900 frames.
+func _settle() -> void:
+	for i: int in range(6):
+		await process_frame
+	var layer: Object = (_main.get("building_view") as Object).get("_owner_layer") as Object if _main.get("building_view") != null else null
+	if layer == null:
+		return
+	var quiet: int = 0
+	for i: int in range(900):
+		await process_frame
+		quiet = quiet + 1 if (layer.get("_pending") as Dictionary).is_empty() else 0
+		if quiet >= 12:
+			break
+	for i: int in range(3):
+		await process_frame
 
 
 ## Draw calls, shadow draw calls, triangles, shadow triangles.
