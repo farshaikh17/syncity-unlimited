@@ -93,3 +93,21 @@ Job 24: A short report each game month — what changed, why, and what to do, as
 - What is pushed: this run's commit.
 - Half done: none (Job 24 fully connected, checked, and ready).
 - Exact next step: Push branch `ag2/monthly-report` and open draft pull request to `claude/final`.
+
+# Antigravity progress note
+
+## Current Job
+Job A3: The menu pictures for zones, services, utilities, transport, parks and landmarks.
+
+## Status
+- Files connected:
+  - `assets/menu_pictures/`: 98 master high-resolution (512x304) 3D rendered menu illustrations organized across 6 category directories (`zones/`, `services/`, `utilities/`, `transport/`, `parks/`, `landmarks/`) with individual `MANIFEST.json` files for each category.
+  - `assets/cards/`: connected 13 previously missing build cards (`zone_0.png`, `water_pipe.png`, `lines.png`, `beach.png`, `promenade.png`, `riverfront_walk.png`, `marina.png`, `pier.png`, `lifeguard_post.png`, `cafe.png`, `freight_station.png`, `cruise_port.png`, `monorail.png`) at standard card resolution (256x152) while preserving all existing authoritative cards.
+  - `docs/captures/menus/`: dark and light contact sheets (`MENU_PICTURES_ZONES_SERVICES_DARK.png` and `MENU_PICTURES_ZONES_SERVICES_LIGHT.png`) showcasing representative selections across all 6 categories for Safar's visual inspection.
+  - `ui/card_picture.gd`: added `cruise_port` and `freight_station` to `has_picture()` fallback list.
+  - `tests/test_menu_pictures_all.gd`: added comprehensive test suite verifying 6 category manifests, 98 high-res master files, card resolution across all `BottomToolbar.ITEMS`, and contact sheets.
+  - `assets/CREDITS.md`: added CC0 1.0 credit entry for Job A3 menu pictures.
+  - `docs/TESTED.md`: added test report line.
+- What is pushed: this run's commit.
+- Half done: none (Job A3 fully connected, tested, and ready).
+- Exact next step: Push branch `ag2/menu-pictures-zones-services` and open draft pull request to `origin/claude/final`.

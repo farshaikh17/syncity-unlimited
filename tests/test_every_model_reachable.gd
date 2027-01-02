@@ -38,6 +38,16 @@ static func _test_zone_models(assert_fn: Callable) -> void:
 			no_files.append(id)
 	assert_fn.call(never.is_empty(), "Every zone model can be picked for some building (never picked: %s)" % str(never.slice(0, 10)))
 	assert_fn.call(no_files.is_empty(), "Every zone model has files that load (broken: %s)" % str(no_files.slice(0, 10)))
+	var reload_id: String = ""
+	for row: Dictionary in rows:
+		var candidate: String = str(row["id"])
+		if not OwnerModels.building_info(candidate).is_empty():
+			reload_id = candidate
+			break
+	OwnerModels.clear_caches()
+	var reloaded: bool = not reload_id.is_empty() and not OwnerModels.building_info(reload_id).is_empty()
+	assert_fn.call(reloaded, "A cleared model cache repopulates a real model")
+	OwnerModels.clear_caches()
 
 
 static func _test_placed_models(assert_fn: Callable) -> void:

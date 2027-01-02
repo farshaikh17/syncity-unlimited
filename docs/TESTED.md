@@ -53,6 +53,7 @@ All pass on 1 January.
 
 - Big zones with small streets: AUTO script on 2 Jan over water, a slope and the map edge: every new street joins the road, none on water. Zoning over an existing road now lays small streets on each side of it (automated test). The preview was seen in game pictures on flat land only.
 - Road & traffic menu pictures (Job A2): AUTO test_road_menu_pictures (38 illustrations across roads, lane options, bridge styles and traffic tools verified; contact sheets in docs/captures/menus/).
+- Zones, services, utilities, transport, parks & landmarks menu pictures (Job A3): AUTO test_menu_pictures_all (98 illustrations across 6 category manifests verified, all cards and contact sheets in docs/captures/menus/).
 
 
 ## Never tried: do these next, in this order
