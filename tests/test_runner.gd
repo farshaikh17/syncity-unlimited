@@ -22,7 +22,7 @@ func _run_tests() -> void:
 		if script == null or not script.can_instantiate():
 			_assert_true(false, file_name + " does not load (see the error above)")
 			continue
-		script.call("run", _assert_true)
+		await script.call("run", _assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)
