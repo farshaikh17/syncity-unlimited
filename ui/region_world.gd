@@ -122,7 +122,8 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 		_build_ui()
 	# The card is built once; it follows the dark/light choice each time the map opens.
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(12))
-	_title.text = "Mumbai region" if p_region.land_version == RegionLand.MUMBAI_VERSION else "Region map"
+	var catalogued: Dictionary = RegionCatalog.entry_for_seed(p_region.seed_value)
+	_title.text = "Mumbai region" if p_region.land_version == RegionLand.MUMBAI_VERSION else (("%s region" % str(catalogued["name"])) if not catalogued.is_empty() else "Region map")
 	_title.offset_left = TITLE_LEFT if title_mode else 24.0
 	_back.visible = not title_mode
 	_towns.visible = not title_mode
