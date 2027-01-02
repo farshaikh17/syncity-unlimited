@@ -5,9 +5,17 @@ extends RefCounted
 
 signal fire_started(building_id: int)
 signal fire_ended(building_id: int, saved: bool)
+## After a fire ends: the record (see incidents).
+signal incident_recorded(incident: Dictionary)
 
 var burning: Dictionary = {} # building id -> {"days": int, "arrive": int (-1: nobody comes), "origin": Vector2i, "size": Vector2i, "height": float}
 var fires_total: int = 0
+## The last fires with how help went: {"month", "name", "tile", "arrive_days", "minutes", "outcome" ("saved", "lost"), "late" bool, "bill", "why"}.
+var incidents: Array[Dictionary] = []
+## Each day of waiting for an engine costs this much per tile of the building, when a late rescue saves it.
+const LATE_BILL_PER_TILE_DAY: int = 60
+const LATE_DAYS: int = 3
+const MAX_INCIDENTS: int = 20
 var saved_total: int = 0
 var lost_total: int = 0
 var _roll_state: int = 1
@@ -57,16 +65,37 @@ func step_day(world: SimWorld) -> void:
 		if arrive >= 0 and int(f["days"]) >= arrive + 3:
 			burning.erase(bid)
 			saved_total += 1
+			_record(world, f, "saved")
 			fire_ended.emit(bid, true)
 		elif int(f["days"]) == days_to_burn / 2 + 1 and _roll() < float(cfg.get("spread_chance", 0.35)):
 			_spread(world, f, cfg)
 		elif int(f["days"]) >= days_to_burn:
 			burning.erase(bid)
 			lost_total += 1
+			_record(world, f, "lost")
 			_leave_rubble(world, f)
 			world.remove_building(bid, false)
 			world.utilities.dirty = true
 			fire_ended.emit(bid, false)
+
+
+## Writes down how a fire ended. A late rescue still saves the building, but the city pays for the damage done while it waited.
+func _record(world: SimWorld, f: Dictionary, outcome: String) -> void:
+	var arrive: int = int(f["arrive"])
+	var late: bool = arrive < 0 or arrive >= LATE_DAYS
+	var bill: int = 0
+	if outcome == "saved" and arrive >= LATE_DAYS:
+		var sz: Vector2i = f["size"] as Vector2i
+		bill = sz.x * sz.y * arrive * LATE_BILL_PER_TILE_DAY
+		world.funds -= bill
+	var why: String = str(f.get("why", ""))
+	if arrive < 0 and why.is_empty():
+		why = "No engine was free or in reach."
+	incidents.append({"month": world.month_count, "name": str(f.get("name", "building")), "tile": f["origin"], "arrive_days": arrive,
+		"minutes": float(f.get("minutes", -1.0)), "outcome": outcome, "late": late, "bill": bill, "why": why})
+	while incidents.size() > MAX_INCIDENTS:
+		incidents.remove_at(0)
+	incident_recorded.emit(incidents[incidents.size() - 1])
 
 
 ## Puts out every fire at once, when fires are switched off: nothing is lost.
@@ -94,7 +123,9 @@ func ignite(world: SimWorld, bid: int) -> bool:
 	var arrive: int = -1
 	if cover >= float(world.civics.get_part("fires").get("response_at_coverage", 40.0)) and burning.size() < engines(world):
 		arrive = 1 + roundi((1.0 - cover / 255.0) * 5.0)
-	burning[bid] = {"days": 0, "arrive": arrive, "origin": o, "size": b["size"], "height": float(b.get("height_m", 6.0))}
+	var help: Dictionary = ResponseReport.nearest(world, "fire", o)
+	burning[bid] = {"days": 0, "arrive": arrive, "origin": o, "size": b["size"], "height": float(b.get("height_m", 6.0)),
+		"name": str(b.get("def_id", "building")), "minutes": float(help["minutes"]) if float(help["minutes"]) < 1000.0 else -1.0, "why": ResponseReport.why(help)}
 	fires_total += 1
 	fire_started.emit(bid)
 	return true

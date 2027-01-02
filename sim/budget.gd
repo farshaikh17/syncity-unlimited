@@ -30,6 +30,12 @@ var bankruptcy_enabled: bool = true
 var bankruptcy_triggered: bool = false
 
 var last_tax_by_cat: Array[int] = [0, 0, 0]
+## Tax collected last month by zone (home, shop, industry) and wealth (tier 1..3): nine numbers, zone * 3 + tier - 1.
+var last_tax_grid: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+## City bonds, see DebtMarket: {"amount", "monthly", "months_left", "rate"}.
+var bonds: Array[Dictionary] = []
+## Month of the last debt restructuring (-1000 = never), see DebtMarket.
+var last_restructure_month: int = -1000
 var last_policy_cost: int = 0
 var last_heritage_cost: int = 0 ## Care of protected old buildings
 var last_stamp_duty: int = 0
@@ -48,7 +54,7 @@ var last_farm_income: int = 0 # modest monthly earnings from living farms
 var last_freight_income: int = 0 # cargo and handling fees from stations, port and airport
 var last_department_cost: Dictionary = {} # department -> int
 var funding: Dictionary = {} # department -> 0.5..1.2
-var loans: Array[Dictionary] = [] # {"amount", "monthly", "months_left"}
+var loans: Array[Dictionary] = [] # {"amount", "monthly", "months_left", "rate" (missing in old saves = LOAN_INTEREST)}
 
 
 func _init() -> void:
@@ -70,7 +76,7 @@ func set_funding(department: String, level: float) -> bool:
 func take_loan(world: SimWorld, amount: int) -> bool:
 	if bankruptcy_triggered or not LOAN_SIZES.has(amount) or loans.size() >= MAX_LOANS:
 		return false
-	loans.append({"amount": amount, "monthly": loan_monthly(amount, next_interest()), "months_left": LOAN_MONTHS})
+	loans.append({"amount": amount, "monthly": loan_monthly(amount, next_interest()), "months_left": LOAN_MONTHS, "rate": next_interest()})
 	world.funds += amount
 	return true
 
@@ -88,6 +94,8 @@ func debt_left() -> int:
 	var sum: int = 0
 	for loan: Dictionary in loans:
 		sum += int(loan["monthly"]) * int(loan["months_left"])
+	for bond: Dictionary in bonds:
+		sum += int(bond["monthly"]) * int(bond["months_left"])
 	return sum
 
 
@@ -172,6 +180,11 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 		loans[i]["months_left"] = int(loans[i]["months_left"]) - 1
 		if int(loans[i]["months_left"]) <= 0:
 			loans.remove_at(i)
+	for i: int in range(bonds.size() - 1, -1, -1):
+		last_loan_cost += int(bonds[i]["monthly"])
+		bonds[i]["months_left"] = int(bonds[i]["months_left"]) - 1
+		if int(bonds[i]["months_left"]) <= 0:
+			bonds.remove_at(i)
 	last_deal_net = world.neighbours.settle_month(world) - world.housing.next_door_bill(world)
 	last_resource_net = world.wide.resources.settle_month(world)
 	last_transit_income = world.transit.step_month(world)
@@ -208,6 +221,7 @@ func collect_taxes(world: SimWorld) -> void:
 	var land_rates: Array = econ_cfg.get("land_rates", [0.0, 0.0, 0.0]) as Array
 	var tier_rates: Array = econ_cfg.get("tier_rates", [3.0, 4.5, 7.0]) as Array
 	var sums: Array[float] = [0.0, 0.0, 0.0]
+	var grid: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	# This runs over every building at once, so the rates are looked up beforehand.
 	var dm: DemandModel = world.demand_model
 	var rates: PackedFloat64Array = PackedFloat64Array()
@@ -233,11 +247,29 @@ func collect_taxes(world: SimWorld) -> void:
 			rate = maxf(0.0, rate + districts.tax_mod_at(b["origin"] as Vector2i))
 		# People and jobs pay, and so does the land a building stands on: a street of houses must be worth its road.
 		var plot: Vector2i = b["size"]
-		sums[cat - 1] += (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * rate * 0.01
+		var paid: float = (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * rate * 0.01
+		sums[cat - 1] += paid
+		grid[(cat - 1) * 3 + tier - 1] += paid
 	var work: float = world.housing.work_factor(world.slums.people())
 	last_tax_income = roundi(sums[0] + (sums[1] + sums[2]) * work * Goods.earnings(world) * world.parking.earnings())
 	for i: int in range(3):
 		last_tax_by_cat[i] = roundi(sums[i])
+	# The shop and industry share is scaled the same way as the total, so the table adds up to what the city collected.
+	for i: int in range(9):
+		var scale: float = 1.0 if i < 3 else work * Goods.earnings(world) * world.parking.earnings()
+		last_tax_grid[i] = roundi(grid[i] * scale)
+
+
+## Last month's tax income as rows for a screen: {"zone", "wealth", "amount"}, plus a total row per zone when "totals" is true.
+## Wealth is the building tier: 1 low, 2 middle, 3 high.
+func income_table() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var zones: Array[String] = ["Homes", "Shops", "Industry"]
+	var wealth: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
+	for z: int in range(3):
+		for t: int in range(3):
+			out.append({"zone": zones[z], "wealth": wealth[t], "amount": last_tax_grid[z * 3 + t]})
+	return out
 
 
 ## Money at the end of each of the next months if nothing changes: used for the forecast line in the budget.
@@ -251,6 +283,9 @@ func forecast(world: SimWorld, months: int = 12) -> PackedInt32Array:
 		for loan: Dictionary in loans:
 			if int(loan["months_left"]) > m:
 				net -= int(loan["monthly"])
+		for bond: Dictionary in bonds:
+			if int(bond["months_left"]) > m:
+				net -= int(bond["monthly"])
 		money += net
 		out.append(money)
 	return out

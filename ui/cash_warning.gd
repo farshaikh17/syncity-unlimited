@@ -66,4 +66,9 @@ static func best_actions(world: SimWorld, months: int) -> Array[String]:
 		out.append("If cash is urgent, a %s loan is available in City Hall Loans (%s/month repayment); use only as a bridge." % [UiTheme.money(amount), UiTheme.money(BudgetSystem.loan_monthly(amount, b.next_interest()))])
 	else:
 		out.append("Pause optional construction and land purchases until monthly income covers running costs.")
+	# Second-stage help from DebtMarket: cheaper bonds for a big city, and one long loan instead of many when in trouble.
+	if DebtMarket.restructure_refusal(world).is_empty():
+		out.append("The bank will combine your debts into one long loan with a smaller monthly bill (City Hall, Loans, Restructure debt); it takes a small fee.")
+	elif months <= 6 and world.demand_model.pop_total >= DebtMarket.BOND_MIN_PEOPLE and DebtMarket.bond_refusal(world, DebtMarket.BOND_SIZES[0]).is_empty():
+		out.append("A city bond raises money more cheaply than a loan (City Hall, Loans, Bonds).")
 	return out

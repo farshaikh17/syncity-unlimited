@@ -194,10 +194,12 @@ static func monthly_report(world: SimWorld) -> Dictionary:
 		var rail_bonus_loads: float = (border_loads + station_loads) * shifted_ratio
 		station_loads += rail_bonus_loads
 
-	var port_income: int = roundi(port_loads * 40.0)
-	var airport_income: int = roundi(airport_loads * 60.0)
-	var station_income: int = roundi(station_loads * 30.0)
-	var depot_income: int = roundi(depot_loads * 20.0)
+	# Per load, a tenth of what it was: a trade depot in an 18,000-person town earned $278,000 a month (taxes were $58,000),
+	# so every grown sample city ended its first year millions richer and no budget choice mattered.
+	var port_income: int = roundi(port_loads * 4.0)
+	var airport_income: int = roundi(airport_loads * 6.0)
+	var station_income: int = roundi(station_loads * 3.0)
+	var depot_income: int = roundi(depot_loads * 2.0)
 	var total_income: int = port_income + airport_income + station_income + depot_income
 
 	var total_goods: float = (port_loads + airport_loads + station_loads + depot_loads + border_loads) * 25.0

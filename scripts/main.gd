@@ -644,9 +644,10 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 		world_host.save_and_record_current()
 	else:
 		save_city()
-	if own_land:
-		# Paused, so the land stays free to shape until the player starts building.
+	if own_land or on_plot:
+		# A new city opens paused, so the player can look and plan before time starts.
 		top_bar.select_speed(0)
+	if own_land:
 		world_host.panel.show_page("Land")
 	_finish_loading()
 
@@ -691,7 +692,13 @@ func _load_city(path: String) -> void:
 	if path == SaveFiles.RESIDENTIAL_SAMPLE and world.wide.land_from_region:
 		await _warm_loading_region(world, world.wide.region_seed)
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
-		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
+		if world.wide.plot_id < 0 or world.wide.plot_id >= sample_region.plots.size():
+			# The sample was made on a bigger region than this version draws for its seed: play it as a city of its own
+			# (it used to stop with a script error here, and the player got no city).
+			world.wide.land_from_region = false
+			world.wide.plot_id = -1
+			sample_region = null
+		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", "")) if sample_region != null else ""
 		if not copy_path.is_empty():
 			for candidate: String in SaveFiles.newest_paths(copy_path):
 				var existing: SimWorld = SaveLoad.load_from_file(candidate)

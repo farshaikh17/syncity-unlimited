@@ -5,7 +5,7 @@ extends RefCounted
 
 const HISTORIC_HIGHWAY_MSG: String = "This is the historic highway. You can connect roads to it, not change or remove it"
 const HISTORIC_RAIL_MSG: String = "This is the historic railway. It cannot be changed or removed"
-const NO_HIGHWAY_CONNECTION_MSG: String = "Connect a road to the highway so people and goods can reach your city."
+const NO_HIGHWAY_CONNECTION_MSG: String = "Connect a road to the highway so people and goods can reach your city. Drag a road until its end touches the highway."
 const EDGE_MARGIN: int = 4
 const RAIL_SEPARATION: int = 6
 const TOWN_RAIL_OFFSET: int = 4
