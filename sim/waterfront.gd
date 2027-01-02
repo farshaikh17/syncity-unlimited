@@ -120,7 +120,7 @@ func remove(world: SimWorld, tile: Vector2i) -> bool:
 	if kind == NONE:
 		return false
 	layer.set_value(x, y, 0.0)
-	upkeep_per_month -= UPKEEP[kind]
+	upkeep_per_month = maxi(0, upkeep_per_month - int(UPKEEP[kind]))
 	world.funds += COST[kind]
 	world.services_changed.emit()
 	return true

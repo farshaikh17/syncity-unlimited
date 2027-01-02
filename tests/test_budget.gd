@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_known_buildings_budget(assert_fn)
 	_test_bankruptcy_warning(assert_fn)
 	_test_waterfront_ledger(assert_fn)
+	_test_waterfront_upkeep_clamp(assert_fn)
 
 
 static func _test_known_buildings_budget(assert_fn: Callable) -> void:
@@ -55,3 +56,11 @@ static func _test_waterfront_ledger(check: Callable) -> void:
 	check.call(float(world.civics.opinions.get("Closed beaches", 0.0)) < 0.0, "Closed beaches reduce approval")
 	world.budget.step_month(world)
 	check.call(world.funds - before == world.budget.last_net, "Waterfront costs reconcile with monthly net")
+
+
+static func _test_waterfront_upkeep_clamp(check: Callable) -> void:
+	var world := SimWorld.new(42, 16, 16)
+	var tile := Vector2i(2, 2)
+	world.waterfront.layer.set_value(tile.x, tile.y, WaterfrontSystem.BEACH)
+	world.waterfront.upkeep_per_month = 0
+	check.call(world.waterfront.remove(world, tile) and world.waterfront.upkeep_per_month == 0, "Removing a mismatched saved waterfront never produces negative upkeep")

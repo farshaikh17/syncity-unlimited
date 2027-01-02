@@ -30,3 +30,5 @@ Job 4 (partial, continued): audit #19/#20/#23 fixed. Processor upkeep billed onl
 Job 4 Bug Hunt #12: service upkeep now skips unfinished and broken service buildings while leaving operational upkeep unchanged (sim/services.gd). Added regression coverage in tests/test_services.gd for unfinished, broken, and operational cases. Connector commits: 613c10ba1e43d05887e4bf4ec1a003290fe39f99, dce4ddc6b986a17d2cc924db66a02ea55817c5a4. GitHub CI is the current test run; live clicks and visuals not seen. Next in-scope audit: #14–15 waterfront accounting, then #21/#22/#25.
 
 Job 4 #14: waterfront upkeep now appears in the park budget; polluted beaches affect approval rather than cash. Added budget/approval regression. (tests not run; CI pending).
+
+Job 4 #15: removal clamps waterfront upkeep at zero, including mismatched old-save state; regression added. (tests not run; CI pending).
