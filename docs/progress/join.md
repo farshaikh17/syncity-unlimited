@@ -17,3 +17,4 @@ Workflow "Auto-connect new models" runs the full tests on GitHub. The only faili
 ## Not done / not checked
 - Job 4 (tests with auto/models-import), job 5 (gpt/style-b again), playing the big sample city three times with drawing, map clicks by hand (veil fix PR 907 is in the tested code; no click test of my own), Windows build.
 - Faults for others: the 50k timing lines (speed chat, claude/speed-*).
+- 2 Jan, 19:35: gpt/style-b up to 8f9d6afce is merged into claude/final by the build thread, except 3a9724e30 (model queue after a failed load): left out, not proven safe. Do not merge it again without testing it with the models imported.

@@ -83,3 +83,4 @@ static func _test_detail_cap(assert_fn: Callable) -> void:
 	assert_fn.call(not (layer._slots[ids[0]] as Dictionary).has("detail"), "The model left behind is freed")
 	layer.free()
 	cfg["max_detail_models"] = usual
+

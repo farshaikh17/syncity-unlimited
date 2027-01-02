@@ -20,3 +20,25 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(BridgeTypes.valid(BridgeModels.look_of("beam", "road", true)), "a railway bridge has its own default look")
 	var parts: Dictionary = BridgeModels.bridge_parts("beam", "near")
 	assert_fn.call(parts.has("span") and (parts["span"] as ArrayMesh).get_surface_count() > 0, "the default bridge's span model loads")
+
+
+	# A flattened imported helper must not poison an otherwise valid bridge mesh.
+	var scene_root: Node3D = Node3D.new()
+	var piece: MeshInstance3D = MeshInstance3D.new()
+	piece.mesh = BoxMesh.new()
+	piece.scale = Vector3(0.0, 1.0, 1.0)
+	scene_root.add_child(piece)
+	piece.owner = scene_root
+	var packed: PackedScene = PackedScene.new()
+	var path: String = "user://bridge_singular_test.tscn"
+	var saved: bool = packed.pack(scene_root) == OK and ResourceSaver.save(packed, path) == OK
+	scene_root.free()
+	assert_fn.call(saved, "Bridge normal regression: flattened mesh scene saved")
+	if saved:
+		var flattened: ArrayMesh = BridgeModels._load_raw_mesh(path)
+		var finite: bool = flattened != null and flattened.get_surface_count() > 0
+		if finite:
+			for norm: Vector3 in flattened.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:
+				finite = finite and norm.is_finite()
+		assert_fn.call(finite, "Bridge normal regression: singular transform keeps finite normals")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

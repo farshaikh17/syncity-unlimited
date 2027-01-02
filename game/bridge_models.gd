@@ -69,7 +69,7 @@ static func _load_raw_mesh(full_path: String) -> ArrayMesh:
 		if src == null:
 			continue
 		var xf: Transform3D = _relative_transform(mi, root)
-		var norm_basis: Basis = xf.basis.inverse().transposed()
+		var norm_basis: Basis = xf.basis.inverse().transposed() if absf(xf.basis.determinant()) > 1e-6 else Basis.IDENTITY
 		for s: int in range(src.get_surface_count()):
 			var arrays: Array = src.surface_get_arrays(s)
 			if arrays.is_empty():
