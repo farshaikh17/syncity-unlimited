@@ -16,6 +16,7 @@ static func _sum_money(city_money: Dictionary) -> int:
 
 static func run(assert_fn: Callable) -> void:
 	_test_actual_delivery_rows(assert_fn)
+	_test_deals_tick_prices_once(assert_fn)
 	var td: TradeDeals = TradeDeals.new()
 	assert_fn.call(td.create_deal("A", "A", "power", 100) == "", "self-trade rejected")
 	assert_fn.call(td.create_deal("", "B", "power", 100) == "", "empty seller rejected")
@@ -113,3 +114,24 @@ static func _test_actual_delivery_rows(check: Callable) -> void:
 			check.call(row["delivered"] == 12 and row["contracted"] == 20 and row["unit_cost"] == 3 and row["paid"] == 36, "Trade page uses real partial export and fixed price")
 		else:
 			check.call(row["direction"] == "Import" and row["delivered"] == 10 and row["unit_cost"] == 4 and row["paid"] == 40, "Trade page uses real import and market price")
+
+
+static func _test_deals_tick_prices_once(check: Callable) -> void:
+	var world := SimWorld.new(42, 32, 32)
+	world.neighbours.connected.append("east")
+	world.deposits.stock["coal"] = 100
+	world.deposits.sold_last["coal"] = 20
+	var td := TradeDeals.new()
+	td.create_deal(NeighbourSystem.CITY_ID, "east", "coal", 10, 0, 3)
+	world.neighbours.trade_deals_state = td.to_dict()
+	var before: int = world.deposits.drift.get_months_elapsed()
+	world.neighbours._settle_resource_deals(world)
+	var deliveries: Array[Dictionary] = world.neighbours.resource_delivery_rows()
+	check.call(deliveries.size() == 1 and int(deliveries[0]["delivered"]) > 0, "Standing resource deal delivers goods")
+	var delivered: int = int(deliveries[0]["delivered"]) if not deliveries.is_empty() else 0
+	check.call(world.deposits.drift.get_months_elapsed() == before, "Deal delivery queues volume without advancing market time")
+	var expected := TradePrices.from_dict(world.deposits.drift.to_dict())
+	expected.step_month({"coal": 20 + delivered}, {"coal": world.deposits.market_room(world, "coal") / 2})
+	world.deposits._drift_prices(world)
+	check.call(world.deposits.drift.get_months_elapsed() == before + 1 and world.deposits.drift.history("coal") == expected.history("coal"), "One combined monthly market tick includes ordinary sales and delivered deals")
+	check.call(world.deposits._pending_deal_sold.is_empty() and world.deposits._pending_deal_wanted.is_empty(), "Deal volumes consumed exactly once")

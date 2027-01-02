@@ -88,3 +88,5 @@ Job 4 W1-05-A: tower decline now reduces actual age cohorts proportionally (incl
 Job 4 W1-06-A: disabled weather continues calendar/temperature updates and clears snow and wetness independently of freezing temperatures, without touching traffic or speed scripts; regression. Next W1-06-B. (tests not run; CI pending).
 
 Job 4 W1-06-B: unfinished service and utility construction no longer enters completed-building disaster repair queue; completed sites still do. Added regression. Next W1-07-A/B transit, W1-08-A trade. (tests not run; CI pending).
+
+Job 4 W1-07-A transit stop rerouting left to transport/traffic owner; W1-07-B farebox accounting deferred to next review. W1-08-A: resource deal deliveries now queue volumes for one combined market tick, no double history or shock ageing; regression verifies actual deliveries and combined drift. Next W1-07-B and W1-08-B onward. (tests not run; CI pending).

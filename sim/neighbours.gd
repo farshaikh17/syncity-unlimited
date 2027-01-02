@@ -445,7 +445,7 @@ func _settle_resource_deals(world: SimWorld) -> int:
 		elif str(del.get("buyer_id", "")) == CITY_ID:
 			wanted_drift[g] = float(wanted_drift.get(g, 0.0)) + float(amt)
 	if not sold_drift.is_empty() or not wanted_drift.is_empty():
-		world.deposits.drift.step_month(sold_drift, wanted_drift)
+		world.deposits.queue_deal_drift(sold_drift, wanted_drift)
 	trade_deals_state = td.to_dict()
 	last_trade_deal_deliveries = (report.get("deliveries", []) as Array).duplicate(true)
 	last_trade_deal_warnings = (report.get("warnings", []) as Array).duplicate(true)
