@@ -92,3 +92,5 @@ Job 4 W1-06-B: unfinished service and utility construction no longer enters comp
 Job 4 W1-07-A transit stop rerouting left to transport/traffic owner; W1-07-B farebox accounting deferred to next review. W1-08-A: resource deal deliveries now queue volumes for one combined market tick, no double history or shock ageing; regression verifies actual deliveries and combined drift. Next W1-07-B and W1-08-B onward. (tests not run; CI pending).
 
 Job 4 W1-07-B: train line reporting excludes free historic rail just like the budget; single line regression verifies matching costs. No route/traffic behavior altered. Next W1-08-B border utility connections. (tests not run; CI pending).
+
+Job 4 W1-08-B: regional utility stubs now connect all three tiles, accept existing conduit, remain free, and avoid blocked terrain. Road branch and map views unchanged; regression added. Next W1-09-A/B owner scope, then W1-10-A. (tests not run; CI pending).

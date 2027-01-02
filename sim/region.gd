@@ -481,9 +481,9 @@ func apply_ports(world: SimWorld, plot_id: int) -> int:
 					world.funds = maxi(world.funds, 1000)
 					ok = world.command_bus.place_road(t, inward, "road") if not world.road_graph.has_road(t) else false
 				"power":
-					ok = world.utilities.place_utility(t, "power_line", world) >= 0 and world.utilities.place_utility(inward, "power_line", world) >= 0
+					ok = _apply_utility_stub(world, t, inward, "power_line", world.utilities.power_lines)
 				"water":
-					ok = world.utilities.place_utility(t, "water_pipe", world) >= 0 and world.utilities.place_utility(inward, "water_pipe", world) >= 0
+					ok = _apply_utility_stub(world, t, inward, "water_pipe", world.utilities.water_pipes)
 			if ok:
 				laid += 1
 	world.funds = funds_before
@@ -491,6 +491,26 @@ func apply_ports(world: SimWorld, plot_id: int) -> int:
 	if laid > 0:
 		world.utilities.dirty = true
 	return laid
+
+
+## Complete all three tiles of a gifted conduit, accepting existing sections and avoiding blocked land.
+static func _apply_utility_stub(world: SimWorld, edge: Vector2i, inward: Vector2i, def_id: String, layer: GridLayer) -> bool:
+	var tiles: Array[Vector2i] = [edge, (edge + inward) / 2, inward]
+	for tile: Vector2i in tiles:
+		if not layer.in_bounds(tile.x, tile.y):
+			return false
+		if layer.get_value(tile.x, tile.y) == 1.0:
+			continue
+		if world.terrain.is_water_tile(tile.x, tile.y) or world.tile_to_building[tile.y * world.width + tile.x] >= 0:
+			return false
+	var changed: bool = false
+	var funds: int = world.funds
+	world.funds = maxi(funds, int(world.utilities.get_def(def_id).get("cost", 0)))
+	for tile: Vector2i in tiles:
+		if layer.get_value(tile.x, tile.y) != 1.0:
+			changed = world.utilities.place_utility(tile, def_id, world) >= 0 or changed
+	world.funds = funds
+	return changed
 
 
 ## Simple real numbers for a plot next door: people, jobs, spare power and water, goods. A city the player built reports what it

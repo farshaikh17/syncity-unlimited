@@ -26,6 +26,7 @@ static func run(assert_fn: Callable) -> void:
 	_unfinished_disaster_repairs(assert_fn)
 	_scenarios_and_achievements(assert_fn)
 	_region(assert_fn)
+	_region_utility_stub(assert_fn)
 	_mods(assert_fn)
 	_saving(assert_fn)
 
@@ -328,3 +329,22 @@ static func _unfinished_disaster_repairs(check: Callable) -> void:
 	station.erase("unfinished")
 	check.call(crews.break_building(world, Vector2i(2, 2), 3, 0.4) and crews.break_building(world, Vector2i(4, 4), 3, 0.4), "Completed utility and service can still be damaged")
 	check.call(crews.jobs.size() == 2 and utility.has("broken") and station.has("broken"), "Real damage still schedules both repairs")
+
+
+class TestUtilityPortRegion extends RegionMap:
+	func ports_into(_plot_id: int) -> Dictionary:
+		return {"road": [], "power": [Vector2i(0, 2)], "water": [Vector2i(0, 4)]}
+
+
+static func _region_utility_stub(check: Callable) -> void:
+	var world := SimWorld.new(42, 16, 16)
+	world.terrain.heights.fill(12.0)
+	world.funds = 0
+	world.utilities.power_lines.set_value(0, 2, 1.0)
+	var region := TestUtilityPortRegion.new()
+	check.call(region.apply_ports(world, 0) == 2, "Both utility crossings are completed, even with an existing endpoint")
+	var contiguous: bool = true
+	for x: int in range(3):
+		contiguous = contiguous and world.utilities.power_lines.get_value(x, 2) == 1.0 and world.utilities.water_pipes.get_value(x, 4) == 1.0
+	check.call(contiguous, "Each gifted utility has all three tiles connected")
+	check.call(world.funds == 0 and region.apply_ports(world, 0) == 0, "Gifted utility stubs are free and not repeated")
