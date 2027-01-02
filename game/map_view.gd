@@ -97,6 +97,8 @@ func build(p_terrain: TerrainMap) -> void:
 func set_region_land(land: RefCounted, origin: Vector2i) -> void:
 	_region_land = land
 	_region_origin = origin
+	if land != null and _terrain_material != null and "region_seed" in land:
+		RegionCatalog.apply_ground(_terrain_material, int(land.get("region_seed")))
 	_update_apron_texture()
 	if terrain != null and _horizon_skirt != null:
 		_horizon_skirt.queue_free()

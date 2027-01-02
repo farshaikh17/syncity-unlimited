@@ -134,3 +134,25 @@ static func saved_list() -> Array[Dictionary]:
 			note = "Your earlier Mumbai map, kept as it was."
 		out.append({"seed": seed_value, "name": title, "cities": map.player_cities(), "picture": str(e["id"]) if not e.is_empty() else ("mumbai" if seed_value == RegionLand.MUMBAI_SEED else "random"), "note": note})
 	return out
+
+
+## Ground colours of a region, for the ground shader's colour inputs. Empty for the random and old regions, which keep the
+## game's own green.
+const GROUND: Dictionary = {
+	"mumbai": {"col_grass_lush": Color(0.17, 0.33, 0.09), "col_grass_fresh": Color(0.27, 0.42, 0.12), "col_grass_dry": Color(0.46, 0.42, 0.18)},
+	"mountain_valley": {"col_grass_lush": Color(0.13, 0.27, 0.10), "col_grass_fresh": Color(0.22, 0.34, 0.14), "col_grass_dry": Color(0.36, 0.40, 0.20)},
+	"island_chain": {"col_grass_lush": Color(0.16, 0.33, 0.11), "col_grass_fresh": Color(0.26, 0.42, 0.15), "col_grass_dry": Color(0.40, 0.42, 0.20)},
+	"desert_river": {"col_grass_lush": Color(0.56, 0.47, 0.27), "col_grass_fresh": Color(0.66, 0.56, 0.34), "col_grass_dry": Color(0.74, 0.64, 0.41), "col_soil": Color(0.55, 0.38, 0.22)},
+	"northern_lakes": {"col_grass_lush": Color(0.09, 0.22, 0.12), "col_grass_fresh": Color(0.17, 0.30, 0.15), "col_grass_dry": Color(0.30, 0.34, 0.18)},
+	"tropical_delta": {"col_grass_lush": Color(0.09, 0.36, 0.07), "col_grass_fresh": Color(0.17, 0.46, 0.10), "col_grass_dry": Color(0.33, 0.44, 0.14)},
+	"high_plateau": {"col_grass_lush": Color(0.30, 0.36, 0.15), "col_grass_fresh": Color(0.40, 0.43, 0.21), "col_grass_dry": Color(0.52, 0.48, 0.27)},
+}
+
+
+static func apply_ground(material: ShaderMaterial, p_seed: int) -> void:
+	var e: Dictionary = entry_for_seed(p_seed)
+	if e.is_empty() or material == null:
+		return
+	var colours: Dictionary = GROUND.get(str(e["id"]), {}) as Dictionary
+	for key: String in colours:
+		material.set_shader_parameter(key, colours[key])

@@ -423,6 +423,8 @@ func _ground_material() -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/terrain_ground.gdshader")
 	m.set_shader_parameter("col_grass_lush", MapView.GRASS_LUSH)
 	m.set_shader_parameter("col_grass_fresh", MapView.GRASS_FRESH)
+	if _region != null:
+		RegionCatalog.apply_ground(m, _region.seed_value)
 	for pair: Array in [["grass_lush_tex", "grass_01"], ["sand_tex", "sand_01"], ["soil_tex", "soil_01"], ["rock_tex", "rock_02"], ["snow_tex", "snow_01"]]:
 		m.set_shader_parameter(str(pair[0]), load("res://assets/textures/%s/color.jpg" % str(pair[1])))
 	m.set_shader_parameter("map_metres", METRES_PER_TILE)

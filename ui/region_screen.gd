@@ -117,7 +117,8 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_title.offset_right = -24.0 if title_mode else 24.0
 	_title.offset_top = TITLE_TOP if title_mode else 14.0
 	_title.offset_bottom = _title.offset_top
-	_title.text = "Mumbai region" if p_region.land_version == RegionLand.MUMBAI_VERSION else ("Region map" if title_mode else "Region")
+	var catalogued: Dictionary = RegionCatalog.entry_for_seed(p_region.seed_value)
+	_title.text = "Mumbai region" if p_region.land_version == RegionLand.MUMBAI_VERSION else (("%s region" % str(catalogued["name"])) if not catalogued.is_empty() else ("Region map" if title_mode else "Region"))
 	_details.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT if title_mode else Control.PRESET_BOTTOM_WIDE)
 	_details.grow_vertical = Control.GROW_DIRECTION_END if title_mode else Control.GROW_DIRECTION_BEGIN
 	_details.grow_horizontal = Control.GROW_DIRECTION_BEGIN if title_mode else Control.GROW_DIRECTION_END

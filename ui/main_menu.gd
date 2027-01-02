@@ -613,7 +613,7 @@ func _build_new_page() -> void:
 		else:
 			new_city_plot = -1
 			picture.texture = make_flat_picture() if new_city_own_land else make_map_picture(_seed, _map_size, new_city_land)
-		var auto_climate: String = RegionLand.climate_for_seed(WorldHost.DEFAULT_REGION_SEED) if in_region else ("temperate" if new_city_own_land else LandGen.climate_for_type(new_city_land, _seed))
+		var auto_climate: String = RegionLand.climate_for_seed(_active_region().seed_value) if in_region else ("temperate" if new_city_own_land else LandGen.climate_for_type(new_city_land, _seed))
 		climate_btn.set_item_text(0, "Automatic (%s)" % auto_climate.capitalize())
 	var clear_profile: Callable = func() -> void:
 		_start_profile = ""
