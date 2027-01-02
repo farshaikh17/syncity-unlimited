@@ -2,18 +2,26 @@
 
 **One chat only: "Style B", every 2 hours.** The screens chat is retired; what it pushed is already in `gpt/style-b`. Branch `gpt/style-b`, pull request 618. **Fetch first and start from the newest `gpt/style-b`.**
 
-**The new wheel look is in `claude/final`. Merge `claude/final` into your branch before you do anything else.** The guide is `docs/UI-PREMIUM.md`. The old left rail and drawer are gone: drop any half-done work on them, including the road and bridge picture piece.
+**Merge `claude/final` into your branch before you do anything else.** The old left rail and drawer are gone: drop any half-done work on them, including the road and bridge picture piece.
 
-## ▶ DO THIS NOW, in this order
-1. **Apply the wheel look** to settings, graphs, advisers, guide, trade, new city, save and load, and the grey Build confirm dialog. Follow `docs/UI-PREMIUM.md` and build from `ui/wheel_style.gd`. **Not City Hall and not the map views:** the Claude thread "Redesign the game's menus" does those.
-2. **Policies, trade, and crop seasons with farm income:** connect Gemini Worker 5's code (marked NOT RUN), make it really work, and test it. Do not rewrite it from scratch. Then **building life**, the next one from Worker 5. Code: https://drive.google.com/drive/folders/1XAzjOdL5PPTOISgrbh2vjcqkDNKMDmUn (also see order 9 in SYNCITY QUEUE 11). Sakshi's Claude no longer does these.
-3. **Fix the 18 faults** in Gemini's document BUG HUNT (https://docs.google.com/document/d/1FwOaLW0mRVW_aeS7TDMDKsymwt3hbtSZZO3HLXfudQ8/edit). Check each against the code first, and add a test for each. Skip roads and traffic.
-4. Put **SCREEN_TEXTS.json** into the game: the short explanations on buttons and buildings. https://drive.google.com/file/d/1wOYdO5rzDWzW4kxxXS5x86XR12aZw4qB/view
-5. **Make the screens work** (City Hall, trade, graphs, settings, new city): every button does something real, in the wheel look where job 1 covers them. Do not restyle City Hall.
+## ▶ DO THIS NOW: one long run
+Do these in order. Go straight on to the next job without stopping, and push after each. **One run should finish at least jobs 1 to 3.** After a limit, continue with the exact next step in your progress file.
 
-**If you cannot open a Drive link:** write `NEEDS DRIVE FILES:` and the names at the top of your progress file, push, and go on to the next job. Claude will copy them into the repo.
+1. **Policies:** connect Gemini Worker 5's code (marked NOT RUN), make it work, and test it. Do not rewrite it from scratch.
+2. **Trade**, the same way.
+3. **Farming seasons and farm income**, the same way.
+4. **All faults in BUG HUNT** (about 20), each checked against the code first, with a test. Skip roads and traffic.
+5. **SCREEN_TEXTS.json:** explanations for every button and building, kept as data that any screen can read.
+6. **Working logic, plain look,** for: the trade page; save and load (named slots, picture, date, money, overwrite and delete with a confirmation); autosave keeping the last three; settings that are remembered; a controls list and own keys; history for graphs; a clickable list of warnings.
+7. Then the rest of **Later** below, from the top.
 
-The warnings and notices over the map, the building pop-up and the main menu panels are not yours.
+Building ageing follows when Gemini has finished it.
+
+**Styling is on hold:** apply the wheel look to settings, graphs, advisers, guide, trade, new city, save and load and the Build confirm dialog **only once `docs/UI-PREMIUM.md` on `main` says "Corrected 2 January" at the top.**
+
+**Do not touch** the playing screen, the wheel, the top line, the building pop-up, City Hall, the map views (Claude is changing them now), or roads and traffic. Put data and functions in `sim/` or in their own screen files, so nothing clashes.
+
+**Gemini's files:** Drive, SYNCITY QUEUE 11 order 9: https://drive.google.com/drive/folders/1XAzjOdL5PPTOISgrbh2vjcqkDNKMDmUn . BUG HUNT: https://docs.google.com/document/d/1FwOaLW0mRVW_aeS7TDMDKsymwt3hbtSZZO3HLXfudQ8/edit . SCREEN_TEXTS.json: https://drive.google.com/file/d/1wOYdO5rzDWzW4kxxXS5x86XR12aZw4qB/view . If you cannot open Drive, use the copies in `docs/gemini-code/` on `main` (being added now; merge `main` or read them there).
 
 ## Every run
 1. **Continue where you stopped.** A run can be cut off without warning. Read `docs/progress/style-b.md` (start it if missing) and your branch's last commits. Finish the half-done piece first. Do not redo or recheck what is pushed.
@@ -27,7 +35,7 @@ The warnings and notices over the map, the building pop-up and the main menu pan
 
 ---
 
-# Later, only after jobs 1 to 5
+# Later, only after jobs 1 to 6
 
 ## Logic
 
