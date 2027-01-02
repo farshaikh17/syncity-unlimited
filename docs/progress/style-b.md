@@ -86,3 +86,5 @@ Job 4 W1-04-B: unfinished police, fire and health stations excluded from respons
 Job 4 W1-05-A: tower decline now reduces actual age cohorts proportionally (including tier capacity drops) and blocks newcomer refill while declining; repeated decline regression. Next W1-06-A weather. (tests not run; CI pending).
 
 Job 4 W1-06-A: disabled weather continues calendar/temperature updates and clears snow and wetness independently of freezing temperatures, without touching traffic or speed scripts; regression. Next W1-06-B. (tests not run; CI pending).
+
+Job 4 W1-06-B: unfinished service and utility construction no longer enters completed-building disaster repair queue; completed sites still do. Added regression. Next W1-07-A/B transit, W1-08-A trade. (tests not run; CI pending).

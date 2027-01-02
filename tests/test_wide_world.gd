@@ -23,6 +23,7 @@ static func run(assert_fn: Callable) -> void:
 	_weather(assert_fn)
 	_weather_disabled_in_winter(assert_fn)
 	_disasters(assert_fn)
+	_unfinished_disaster_repairs(assert_fn)
 	_scenarios_and_achievements(assert_fn)
 	_region(assert_fn)
 	_mods(assert_fn)
@@ -310,3 +311,20 @@ static func _weather_disabled_in_winter(check: Callable) -> void:
 	world.month_count = 6
 	weather.step_day(world)
 	check.call(weather.season == weather.season_for_month(6) and weather.season != weather.season_for_month(0), "Disabled weather still follows the calendar seasons")
+
+
+static func _unfinished_disaster_repairs(check: Callable) -> void:
+	var world := SimWorld.new(42, 16, 16)
+	var crews := RepairCrews.new()
+	var utility: Dictionary = {"id": 1, "def_id": "wind_turbine", "origin": Vector2i(2, 2), "unfinished": true}
+	var station: Dictionary = {"id": 2, "def_id": "fire_station", "category": "fire", "origin": Vector2i(4, 4), "unfinished": true}
+	world.utilities.utility_buildings[1] = utility
+	world.utilities.tile_to_utility[2 * world.width + 2] = 1
+	world.services.service_buildings[2] = station
+	world.services.tile_to_service[4 * world.width + 4] = 2
+	check.call(not crews.break_building(world, Vector2i(2, 2), 3, 0.4) and not crews.break_building(world, Vector2i(4, 4), 3, 0.4), "Disasters cannot bill completed-building repairs for unfinished sites")
+	check.call(crews.jobs.is_empty() and not utility.has("broken") and not station.has("broken"), "Unfinished sites remain free of bogus repair jobs")
+	utility.erase("unfinished")
+	station.erase("unfinished")
+	check.call(crews.break_building(world, Vector2i(2, 2), 3, 0.4) and crews.break_building(world, Vector2i(4, 4), 3, 0.4), "Completed utility and service can still be damaged")
+	check.call(crews.jobs.size() == 2 and utility.has("broken") and station.has("broken"), "Real damage still schedules both repairs")
