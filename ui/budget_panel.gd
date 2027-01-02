@@ -260,8 +260,52 @@ func _refresh_loans() -> void:
 	_loan_box.add_child(HSeparator.new())
 	if b.loans.is_empty():
 		_loan_box.add_child(UiTheme.label("You owe nothing.", UiTheme.FONT_BODY, UiTheme.GOOD))
-	for loan: Dictionary in b.loans:
-		_loan_box.add_child(UiTheme.label("%s loan: %s a month for %d more months" % [UiTheme.money(int(loan["amount"])), UiTheme.money(int(loan["monthly"])), int(loan["months_left"])], UiTheme.FONT_BODY, UiTheme.WARN))
+	var info: Dictionary = DebtMarket.describe(_sim_world)
+	for row_v: Variant in info["loans"]:
+		var r: Dictionary = row_v as Dictionary
+		_loan_box.add_child(_debt_row("%s loan: %s a month for %d more months" % [UiTheme.money(int(r["amount"])), UiTheme.money(int(r["monthly"])), int(r["months_left"])], "Pay off for %s" % UiTheme.money(int(r["payoff"])), "repay_loan", int(r["index"])))
+	_loan_box.add_child(HSeparator.new())
+	_loan_box.add_child(_wrapped("City bonds: cheaper and longer than loans (20 years, 20%% extra), but only for a city of %d people or more." % DebtMarket.BOND_MIN_PEOPLE, UiTheme.MUTED))
+	for offer_v: Variant in info["bond_offers"]:
+		var o: Dictionary = offer_v as Dictionary
+		var brow: HBoxContainer = HBoxContainer.new()
+		var btext: Label = UiTheme.label("Sell a %s bond, repay %s a month" % [UiTheme.money(int(o["amount"])), UiTheme.money(int(o["monthly"]))], UiTheme.FONT_BODY)
+		btext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		brow.add_child(btext)
+		var sell: Button = UiTheme.button("Sell bond", func() -> void:
+			_sim_world.command_bus.debt("bond", int(o["amount"]))
+			refresh(), str(o["refusal"]))
+		sell.disabled = not str(o["refusal"]).is_empty()
+		brow.add_child(sell)
+		_loan_box.add_child(brow)
+	for row_v: Variant in info["bonds"]:
+		var r: Dictionary = row_v as Dictionary
+		_loan_box.add_child(_debt_row("%s bond: %s a month for %d more months" % [UiTheme.money(int(r["amount"])), UiTheme.money(int(r["monthly"])), int(r["months_left"])], "Pay off for %s" % UiTheme.money(int(r["payoff"])), "repay_bond", int(r["index"])))
+	_loan_box.add_child(HSeparator.new())
+	var rs: Button = UiTheme.button("Restructure debt: one loan, %s a month" % UiTheme.money(int(info["restructure_monthly"])), func() -> void:
+		_sim_world.command_bus.debt("restructure")
+		refresh(), "Combines all loans and bonds into one 20-year loan, with a 3% fee. Only for a city in trouble.")
+	rs.disabled = not bool(info["can_restructure"])
+	_loan_box.add_child(rs)
+	if not bool(info["can_restructure"]):
+		_loan_box.add_child(_wrapped(str(info["restructure_note"]), UiTheme.MUTED))
+	_loan_box.add_child(HSeparator.new())
+	_loan_box.add_child(UiTheme.label("Tax income last month, by zone and wealth", UiTheme.FONT_BODY))
+	for t_v: Variant in b.income_table():
+		var t: Dictionary = t_v as Dictionary
+		_loan_box.add_child(UiTheme.label("%s, %s: %s" % [t["zone"], t["wealth"], UiTheme.money(int(t["amount"]))], UiTheme.FONT_BODY, UiTheme.MUTED))
+
+
+
+func _debt_row(text: String, button_text: String, what: String, index: int) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	var label: Label = UiTheme.label(text, UiTheme.FONT_BODY, UiTheme.WARN)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	row.add_child(UiTheme.button(button_text, func() -> void:
+		_sim_world.command_bus.debt(what, index)
+		refresh()))
+	return row
 
 
 # ------------------------------------------------------------------ rules

@@ -269,6 +269,13 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		rules_changed.emit()
 		return true
 	)
+	command_bus.register_handler(CommandBus.CommandType.DEBT, func(payload: Dictionary) -> bool:
+		var why: String = DebtMarket.act(self, str(payload.get("what", "")), int(payload.get("value", 0)))
+		if not why.is_empty():
+			return _fail_action(why)
+		rules_changed.emit()
+		return true
+	)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_RAMP, _handle_place_ramp)
 	command_bus.register_handler(CommandBus.CommandType.FOOTBRIDGE, func(payload: Dictionary) -> bool: return Footbridges.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.SET_JUNCTION, func(payload: Dictionary) -> bool: return RoadBuilder.set_junction(self, payload))

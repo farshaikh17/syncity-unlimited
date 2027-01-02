@@ -55,6 +55,14 @@ func _go() -> void:
 		var w2: SimWorld = main.get("sim_world") as SimWorld
 		w2.command_bus.take_loan(BudgetSystem.LOAN_SIZES[0])
 		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(int(page.substr(4)))
+	elif page == "money":
+		menu.close()
+		var wm: SimWorld = main.get("sim_world") as SimWorld
+		wm.demand_model.pop_total = maxi(wm.demand_model.pop_total, 5000)
+		wm.budget.take_loan(wm, BudgetSystem.LOAN_SIZES[0])
+		wm.command_bus.debt("bond", DebtMarket.BOND_SIZES[0])
+		wm.budget.step_month(wm)
+		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(2)
 	elif page.begins_with("graphs"):
 		menu.close()
 		var w3: SimWorld = main.get("sim_world") as SimWorld
