@@ -8,6 +8,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_bankruptcy_warning(assert_fn)
 	_test_waterfront_ledger(assert_fn)
 	_test_waterfront_upkeep_clamp(assert_fn)
+	_test_commuter_ledger(assert_fn)
 
 
 static func _test_known_buildings_budget(assert_fn: Callable) -> void:
@@ -64,3 +65,14 @@ static func _test_waterfront_upkeep_clamp(check: Callable) -> void:
 	world.waterfront.layer.set_value(tile.x, tile.y, WaterfrontSystem.BEACH)
 	world.waterfront.upkeep_per_month = 0
 	check.call(world.waterfront.remove(world, tile) and world.waterfront.upkeep_per_month == 0, "Removing a mismatched saved waterfront never produces negative upkeep")
+
+
+static func _test_commuter_ledger(check: Callable) -> void:
+	var world := SimWorld.new(42, 16, 16)
+	world.neighbours.connected.append("east")
+	world.wide.set_commuters(world, 2, 0)
+	world.traffic.unemployed_workers = 0
+	var before: int = world.funds
+	world.budget.step_month(world)
+	check.call(world.wide.last_commute_net == -50, "Two unused commuter contracts incur their monthly cost")
+	check.call(world.budget.last_deal_net == -50 and world.funds - before == world.budget.last_net, "Commuter cost is part of the monthly ledger and cash movement")

@@ -40,3 +40,5 @@ Job 4 #22: inactive freight buildings cannot be freight anchors, exits, classifi
 Job 4 #25: noise sources now exclude broken/unfinished airports, ports, stadiums and theme parks; regression for all four. (tests not run; CI pending).
 
 Job 4 #6: emergency dispatch and patrol eligibility now reject unfinished stations, with deterministic station eligibility regression. No road routing or traffic behavior changed. (tests not run; CI pending).
+
+Job 4 #18: commuter settlement is calculated in the budget before history recording, rather than applying a separate cash movement later; regression added. (tests not run; CI pending).
