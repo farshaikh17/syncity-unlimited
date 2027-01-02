@@ -80,6 +80,7 @@ var research: ResearchSystem = ResearchSystem.new()
 ## Waterfront drawn along the shore (V3-705): beach, promenade, marina, pier and the like.
 var waterfront: WaterfrontSystem = WaterfrontSystem.new()
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
+var farm_storage: Dictionary = LivingFarms.default_storage_state()
 var deposits: ResourceSystem:
 	get:
 		return wide.resources

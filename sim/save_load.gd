@@ -400,6 +400,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"policies": _dump_object(world.policies),
 		"neighbours": _dump_object(world.neighbours),
 		"deposits": world.deposits.to_dict(),
+		"farm_storage": world.farm_storage.duplicate(true),
 		"civics": _dump_object(world.civics),
 		"housing": _dump_object(world.housing),
 		"slums": _dump_object(world.slums),
@@ -443,6 +444,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	world.policies.after_load()
 	_restore_object(world.neighbours, runtime.get("neighbours", {}) as Dictionary)
 	world.deposits.from_dict(runtime.get("deposits", {}) as Dictionary)
+	world.farm_storage = LivingFarms.restore_storage_state(runtime.get("farm_storage"))
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
 	_restore_object(world.housing, runtime.get("housing", {}) as Dictionary)
 	_restore_object(world.slums, runtime.get("slums", {}) as Dictionary)
