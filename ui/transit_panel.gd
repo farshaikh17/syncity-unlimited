@@ -108,6 +108,7 @@ func _build_ui() -> void:
 	var close_button: Button = UiTheme.close_button(close)
 	head.add_child(close_button)
 	_close_icon = close_button.get_child(0) as ToolIcon
+	WheelStyle.band_header(head, title, close_button)
 	UiTheme.add_listener(_restyle)
 	_summary = UiTheme.label("", UiTheme.FONT_SMALL)
 	_summary.remove_theme_color_override("font_color")
@@ -125,7 +126,6 @@ func _build_ui() -> void:
 
 
 func _restyle() -> void:
-	_close_icon.set_tint(UiTheme.TEXT)
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 
 

@@ -133,8 +133,14 @@ func _build_ui() -> void:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	_panel.add_child(box)
-	_title = UiTheme.label("", UiTheme.FONT_SUBHEADING)
-	box.add_child(_title)
+	_title = UiTheme.label("", UiTheme.FONT_TITLE_SMALL)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var vehicle_head: HBoxContainer = HBoxContainer.new()
+	vehicle_head.add_child(_title)
+	var close_vehicle: Button = UiTheme.close_button(_close)
+	vehicle_head.add_child(close_vehicle)
+	box.add_child(vehicle_head)
+	WheelStyle.band_header(vehicle_head, _title, close_vehicle)
 	_body = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.custom_minimum_size = Vector2(280, 0)
@@ -144,7 +150,6 @@ func _build_ui() -> void:
 	box.add_child(row)
 	_follow_btn = UiTheme.button("Follow", func() -> void: _set_follow(not following), "The camera stays with this vehicle")
 	row.add_child(_follow_btn)
-	row.add_child(UiTheme.close_button(_close))
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:

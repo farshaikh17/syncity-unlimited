@@ -1002,7 +1002,13 @@ func _build_settings_page() -> void:
 	split.add_child(scroll)
 	var content: VBoxContainer = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(content)
+	var content_room: MarginContainer = MarginContainer.new()
+	content_room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_room.add_theme_constant_override("margin_left", 10)
+	content_room.add_theme_constant_override("margin_right", 10)
+	content_room.add_theme_constant_override("margin_top", 8)
+	content_room.add_child(content)
+	scroll.add_child(content_room)
 	_settings_pages.clear()
 	_settings_buttons.clear()
 	for section: String in SETTINGS_SECTIONS:

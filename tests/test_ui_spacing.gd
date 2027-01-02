@@ -13,6 +13,7 @@ static func run(check: Callable) -> void:
 		await _wheel(check, size)
 		await _notices(check, size)
 		await _city_hall(check, size)
+		await _menu_pages(check, size)
 
 
 ## The rule, with made-up names: none of them may go nearer to the circle than 12 percent of its width.
@@ -116,5 +117,33 @@ static func _city_hall(check: Callable, size: Vector2i) -> void:
 		await tree.process_frame
 		var problems: PackedStringArray = UiSpacingAudit.audit(budget, Rect2(Vector2.ZERO, Vector2(size)))
 		check.call(problems.size() <= 1, "City Hall %s keeps its text clear of the edges at %s (%s)" % [BudgetPanel.TABS[tab], size, "; ".join(problems.slice(0, 5))])
+	vp.queue_free()
+	await tree.process_frame
+
+
+## Menu pages with the wheel look: Settings (Interface, Audio, Controls, Gameplay), New city.
+## Settings Display (the Graphics page) still has rows below the fold that the audit counts; see docs/progress/screens.md.
+static func _menu_pages(check: Callable, size: Vector2i) -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var vp: SubViewport = SubViewport.new()
+	vp.size = size
+	tree.root.add_child(vp)
+	var menu: MainMenu = MainMenu.new()
+	vp.add_child(menu)
+	menu.setup(GameSettings.new())
+	menu.show_start(true)
+	await tree.process_frame
+	var wanted: Array[String] = ["settings:Interface", "settings:Audio", "settings:Controls", "settings:Gameplay", "newcity:-"]
+	for entry: String in wanted:
+		var parts: PackedStringArray = entry.split(":")
+		menu._open(parts[0])
+		for i: int in range(4):
+			await tree.process_frame
+		if parts[1] != "-":
+			menu._select_settings_section(parts[1])
+			for i: int in range(4):
+				await tree.process_frame
+		var problems: PackedStringArray = UiSpacingAudit.audit(menu, Rect2(Vector2.ZERO, Vector2(size)))
+		check.call(problems.is_empty(), "Menu page %s keeps its text clear of the edges at %s (%s)" % [entry, size, "; ".join(problems.slice(0, 4))])
 	vp.queue_free()
 	await tree.process_frame
