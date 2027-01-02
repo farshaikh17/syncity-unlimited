@@ -13,6 +13,7 @@ const CIRCLE_CLEAR: float = 0.12
 const EDGE_PAD: float = 6.0
 ## The smallest size a text may be shrunk to before it goes onto more lines instead.
 const MIN_TEXT_SIZE: int = 9
+const SPARE: float = 4.0
 
 static var _medium: Font = load("res://assets/fonts/Barlow-Medium.woff2")
 static var _bold: Font = load("res://assets/fonts/Barlow-Bold.woff2")
@@ -240,10 +241,11 @@ static func _stack_try(items: Array, diameter: float, gap: float, clear: float) 
 			widths.append(diameter * (1.0 - 2.0 * safe))
 			heights.append(0.0)
 		var top: float = 0.0
-		for pass_no: int in 4:
+		for pass_no: int in 8:
 			var total: float = 0.0
 			for i: int in n:
-				heights[i] = _stack_height(items[i] as Dictionary, sizes[i], widths[i])
+				# A line only ever grows from pass to pass, so the widths and heights settle.
+				heights[i] = maxf(heights[i], _stack_height(items[i] as Dictionary, sizes[i], widths[i] - SPARE))
 				total += heights[i] + (gap if i > 0 else 0.0)
 			top = -total * 0.5
 			var y: float = top
@@ -258,8 +260,15 @@ static func _stack_try(items: Array, diameter: float, gap: float, clear: float) 
 			var item: Dictionary = items[i] as Dictionary
 			var far2: float = maxf(absf(y2), absf(y2 + heights[i]))
 			var need: float = (item["fixed"] as Vector2).x if item.has("fixed") else _longest_word(item, sizes[i])
-			if need > circle_room(diameter, far2, safe) + 0.5:
+			var room: float = circle_room(diameter, far2, safe)
+			if need > room + 0.5:
 				fits = false
+			# The line is drawn at this width. Text drawn on a larger screen runs a little wider than it measures here,
+			# so the words and the height are checked against a slightly narrower line.
+			if not item.has("fixed"):
+				widths[i] = room
+				if need > room - SPARE or _stack_height(item, sizes[i], room - SPARE) > heights[i] + 0.5:
+					fits = false
 			y2 += heights[i] + gap
 		result = {"items": items, "sizes": sizes, "widths": widths, "heights": heights, "top": top, "fits": fits}
 		if fits:

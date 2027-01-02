@@ -128,6 +128,7 @@ static func build(visible_only: bool = true) -> Dictionary:
 		for name: String in names:
 			var key: String = "%s/%s" % [id, name]
 			if found.has(key):
+				_name_apart(found[key])
 				tabs.append({"name": name, "entries": found[key]})
 		out[id] = tabs
 	return out
@@ -149,8 +150,41 @@ static func page_count(entries: Array) -> int:
 ## Model files brought their filing names with them; these are dropped on screen only.
 static func plain_name(item: Dictionary) -> String:
 	var text: String = str(item.get("display_label", item["label"]))
-	for pattern: String in ["^(L\\d \\d+b? |M1 \\d+ |Sc72 |Sw 01 |Utility |Wonder )+", "^Civic ", " Redo Anim$| Anim$"]:
+	for pattern: String in ["^(L\\d \\d+b? |M1 \\d+ |Sc72 |Sw 01 |Utility |Wonder )+", "^Civic |^Parks |^Park (?=Small )", " Redo Anim$| Anim$| L1$| V1(?= )"]:
 		if not _patterns.has(pattern):
 			_patterns[pattern] = RegEx.create_from_string(pattern)
 		text = (_patterns[pattern] as RegEx).sub(text, "")
 	return text.replace(" v2", " 2")
+
+
+## Two tools on one ring never carry the same name: the second and later ones are numbered.
+static func _name_apart(entries: Array) -> void:
+	var used: Dictionary = {}
+	for entry: Dictionary in entries:
+		var base: String = plain_name(entry["item"] as Dictionary)
+		var name: String = base
+		var number: int = 1
+		while used.has(name):
+			number += 1
+			name = "%s %d" % [base, number]
+		used[name] = true
+		entry["name"] = name
+
+
+## Words for the middle of the wheel. Buildings brought in with a model came without any, so their kind speaks for them.
+const KIND_TEXT: Dictionary = {
+	"education": "More places for pupils. Nearby homes are happier.",
+	"health": "Looks after the city's people.",
+	"transit": "A big terminal that brings people and trade.",
+	"park": "A place to play or rest. Nearby homes are worth more.",
+	"landmark": "A sight that draws visitors.",
+}
+
+
+static func plain_text(item: Dictionary, def: Dictionary) -> String:
+	var text: String = str(item.get("text", ""))
+	if not text.is_empty() and text != "A new building.":
+		return text
+	if def.has("burial_capacity"):
+		return "A resting place for the city's dead."
+	return str(KIND_TEXT.get(str(def.get("category", "")), "A new building for your city."))
