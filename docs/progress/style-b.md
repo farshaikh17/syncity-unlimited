@@ -82,3 +82,5 @@ Job 4 W1-03-C: both landfill share subtraction and actual intake use staffing st
 Job 4 W1-04-A: inactive or missing hospital services no longer advance upgrades or treat patients; remote hospitals do not inherit citywide residential population when occupied homes exist elsewhere. Regression covers all states. Next W1-04-B. (tests not run; CI pending).
 
 Job 4 W1-04-B: unfinished police, fire and health stations excluded from response reports; regression checks each category at an existing station door. Next W1-05-A growth/aging. (tests not run; CI pending).
+
+Job 4 W1-05-A: tower decline now reduces actual age cohorts proportionally (including tier capacity drops) and blocks newcomer refill while declining; repeated decline regression. Next W1-06-A weather. (tests not run; CI pending).
