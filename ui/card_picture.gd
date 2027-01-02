@@ -49,7 +49,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["zone_0", "street", "road", "avenue", "boulevard", "one_way", "bridge", "tunnel", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet", "beach", "promenade", "riverfront_walk", "marina", "pier", "lifeguard_post", "cafe"]
+	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id.begins_with("bridge_") or picture_id in ["zone_0", "street", "road", "avenue", "boulevard", "grand_boulevard", "one_way", "bridge", "tunnel", "highway", "expressway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet", "beach", "promenade", "riverfront_walk", "marina", "pier", "lifeguard_post", "cafe"]
 
 
 func _draw() -> void:

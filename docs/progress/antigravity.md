@@ -46,3 +46,22 @@ Job 23: City achievements and rewards that unlock nothing but are recorded and s
 - What is pushed: this run's commit.
 - Half done: none (Job 23 fully connected, checked, and ready).
 - Exact next step: Push branch `ag2/achievements` and open draft pull request to `claude/final`.
+
+# Antigravity progress note
+
+## Current Job
+Job A2: Gemini's menu pictures (Results 2 / MENU_PICTURES): roads first.
+
+## Status
+- Files connected:
+  - `assets/menu_pictures/roads/`: 38 master high-resolution (512x304) 3D rendered menu illustrations from Gemini's `Results 2 / MENU_PICTURES` with `MANIFEST.json`.
+  - `assets/cards/`: updated 17 existing road mesh cards and connected 21 previously missing road, traffic, and bridge style illustrations at standard card resolution (256x152) for instant loading in `CardPicture` and `MenuArt`.
+  - `docs/captures/menus/`: dark and light contact sheets (`MENU_PICTURES_ROADS_TRANSIT_DARK.png` and `MENU_PICTURES_ROADS_TRANSIT_LIGHT.png`) for Safar's visual inspection.
+  - `assets/CREDITS.md`: added CC0 1.0 credit entry for Gemini build menu pictures.
+  - `ui/card_picture.gd`: updated `has_picture()` fallback to support `grand_boulevard`, `expressway`, and `bridge_*` styles.
+  - `tests/test_road_menu_pictures.gd`: added test suite exercising road cards, traffic tool cards, road size options, bridge styles, texture loading, and manifest/contact sheet existence.
+  - `docs/TESTED.md`: added test report line.
+- What is pushed: this run's commit.
+- Half done: none (Job A2 fully connected, tested, and ready).
+- Exact next step: Push branch `ag2/menu-pictures-roads` and open draft pull request to `claude/final`.
+
