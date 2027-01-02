@@ -55,6 +55,20 @@ func _go() -> void:
 		var w2: SimWorld = main.get("sim_world") as SimWorld
 		w2.command_bus.take_loan(BudgetSystem.LOAN_SIZES[0])
 		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(int(page.substr(4)))
+	elif page == "responders":
+		menu.close()
+		var wr: SimWorld = main.get("sim_world") as SimWorld
+		wr.milestones.enforce_unlocks = false
+		for b_v: Variant in wr.buildings.values():
+			wr.fires.ignite(wr, int((b_v as Dictionary)["id"]))
+			break
+		for d: int in range(16):
+			wr.fires.step_day(wr)
+		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(1)
+		for i: int in range(5):
+			await process_frame
+		for sc_v: Node in main.get_node("BudgetPanel").find_children("*", "ScrollContainer", true, false):
+			(sc_v as ScrollContainer).scroll_vertical = 100000
 	elif page.begins_with("graphs"):
 		menu.close()
 		var w3: SimWorld = main.get("sim_world") as SimWorld

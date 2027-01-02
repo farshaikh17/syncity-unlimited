@@ -1,0 +1,51 @@
+class_name TestResponseReport
+extends RefCounted
+## How fast help arrives by road, and what a late or missing fire engine costs.
+
+
+static func _a_home(w: SimWorld) -> int:
+	for id_v: Variant in w.buildings.keys():
+		if int((w.buildings[id_v] as Dictionary)["zone_cat"]) == Zones.Category.RESIDENTIAL:
+			return int(id_v)
+	return -1
+
+
+static func run(check: Callable) -> void:
+	var w: SimWorld = TestMapGrowth._town()
+	w.options.fires = true
+	var home: int = _a_home(w)
+	check.call(home >= 0, "Response: the test town has homes")
+	var rows: Array = ResponseReport.describe(w)["rows"]
+	var fire: Dictionary = rows[1] as Dictionary
+	check.call(str(fire["kind"]) == "fire" and int(fire["stations"]) == 0 and str((fire["reasons"] as Array)[0]).contains("no fire station"), "Response: no station is reported as such")
+	# A fire with no station at all burns the building down and says why.
+	w.fires.ignite(w, home)
+	for d: int in range(16):
+		w.fires.step_day(w)
+	check.call(w.fires.incidents.size() >= 1 and str(w.fires.incidents.back()["outcome"]) == "lost", "Response: without a station the building is lost")
+	check.call(bool(w.fires.incidents.back()["late"]) and not str(w.fires.incidents.back()["why"]).is_empty(), "Response: the record says help was late and why")
+	# With a station beside the road, help is found and timed.
+	var w2: SimWorld = TestMapGrowth._town()
+	w2.options.fires = true
+	w2.milestones.enforce_unlocks = false
+	check.call(w2.command_bus.place_service(Vector2i(70, 58), "fire_station"), "Response: the station can be placed")
+	var home2: int = _a_home(w2)
+	var origin: Vector2i = (w2.buildings[home2] as Dictionary)["origin"] as Vector2i
+	var near: Dictionary = ResponseReport.nearest(w2, "fire", origin)
+	check.call(int(near["station"]) >= 0 and float(near["minutes"]) > 0.0 and float(near["minutes"]) < 1000.0, "Response: the station reaches the home (%.2f minutes)" % float(near["minutes"]))
+	check.call(float(near["free_minutes"]) <= float(near["minutes"]) + 0.01, "Response: empty roads are never slower")
+	var r2: Dictionary = (ResponseReport.describe(w2)["rows"] as Array)[1] as Dictionary
+	check.call(int(r2["stations"]) == 1 and float(r2["average_minutes"]) > 0.0, "Response: the report gives the average wait")
+	# A late engine still saves the building, but the city pays.
+	w2.fires.ignite(w2, home2)
+	var size: Vector2i = (w2.buildings[home2] as Dictionary)["size"] as Vector2i
+	(w2.fires.burning[home2] as Dictionary)["arrive"] = 5
+	var funds: int = w2.funds
+	for d: int in range(10):
+		w2.fires.step_day(w2)
+	var inc: Dictionary = w2.fires.incidents.back()
+	check.call(str(inc["outcome"]) == "saved" and bool(inc["late"]) and int(inc["bill"]) == size.x * size.y * 5 * FireSystem.LATE_BILL_PER_TILE_DAY, "Response: a late rescue costs repairs (%d)" % int(inc["bill"]))
+	check.call(w2.funds <= funds - int(inc["bill"]) + 1_000_000, "Response: the bill is charged")
+	# Saved and reloaded.
+	var again: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(w2))
+	check.call(again.fires.incidents.size() == w2.fires.incidents.size() and str(again.fires.incidents.back()["outcome"]) == "saved", "Response: the fire record is saved")

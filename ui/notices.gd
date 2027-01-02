@@ -37,6 +37,7 @@ func setup(p_world: SimWorld) -> void:
 	_world.mission_news.connect(func(title: String, prize: int) -> void: show_notice(title, "Prize " + UiTheme.money(prize) if prize > 0 else "No harm done. It can be tried again.", UiTheme.GOOD if prize > 0 else UiTheme.WARN))
 	_world.fires.fire_started.connect(_on_fire)
 	_world.fires.fire_ended.connect(_on_fire_ended)
+	_world.fires.incident_recorded.connect(_on_incident)
 
 
 func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.lightened(0.3), category: String = "") -> void:
@@ -227,6 +228,15 @@ func _on_fire(building_id: int) -> void:
 func _on_fire_ended(_building_id: int, saved: bool) -> void:
 	if saved:
 		show_notice("Fire put out", "The building was saved.", UiTheme.GOOD)
+
+
+func _on_incident(incident: Dictionary) -> void:
+	var lost: bool = str(incident["outcome"]) == "lost"
+	var text: String = ("The fire burnt the building down. " if lost else "") + str(incident["why"])
+	if int(incident["bill"]) > 0:
+		text += " The engine came late: repairs cost %s." % UiTheme.money(int(incident["bill"]))
+	if not text.strip_edges().is_empty() and (lost or int(incident["bill"]) > 0):
+		show_notice("Help came too late" if not lost else "Building lost to fire", text.strip_edges(), UiTheme.BAD)
 
 
 func _on_milestone(id: String, title: String) -> void:
