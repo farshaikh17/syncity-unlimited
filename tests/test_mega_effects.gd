@@ -159,6 +159,12 @@ static func _models(check: Callable) -> void:
 		check.call(heights.size() == list.size() and heights[-1] >= heights.max() - 0.01, "Giant: the last stage of %s is the highest" % id)
 		var site: Dictionary = {"stage": 0}
 		check.call(ServiceView.stage_model_of(def, site) == "", "Giant: %s is a building site before its first stage" % id)
+		var run: Dictionary = {"stage": 0, "months_left": 12}
+		var first: Dictionary = ServiceView.rising_of(def, run)
+		check.call(str(first.get("model", "")) == str(list[0]) and float(first["fraction"]) == 0.25, "Giant: %s starts to rise from the ground" % id)
+		run["months_left"] = 1
+		check.call(float(ServiceView.rising_of(def, run)["fraction"]) == 0.9, "Giant: and is nearly at full height before the stage ends")
+		check.call(ServiceView.rising_of(def, {"stage": 0, "months_left": 0}).is_empty(), "Giant: nothing rises when no stage runs")
 		site["stage"] = list.size()
 		check.call(ServiceView.stage_model_of(def, site) == str(list[-1]), "Giant: %s shows its last model when finished" % id)
 	var tower: Dictionary = OwnerModels.street_building("skyspire_stage4")

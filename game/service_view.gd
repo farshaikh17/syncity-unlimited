@@ -63,6 +63,11 @@ func rebuild() -> void:
 		if model_id.is_empty():
 			model_id = ModelDefs.model_of(def_id)
 		var stage_model: String = stage_model_of(sim_world.services.get_def(def_id), s)
+		var rise: float = 1.0
+		var rising: Dictionary = rising_of(sim_world.services.get_def(def_id), s)
+		if not rising.is_empty():
+			stage_model = str(rising["model"])
+			rise = float(rising["fraction"])
 		if not stage_model.is_empty():
 			model_id = stage_model
 			MegaNightLights.light_up(stage_model, OwnerModels.street_building(stage_model))
@@ -73,7 +78,7 @@ func rebuild() -> void:
 				model_batches[batch_key] = list_m
 				model_sizes[batch_key] = sz
 			var pos_m: Vector3 = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, UtilityView.footprint_ground(sim_world, origin, sz), (float(origin.y) + float(sz.y) * 0.5) * ts)
-			(model_batches[batch_key] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, UtilityView.yaw_toward_road(sim_world, origin, sz)), pos_m))
+			(model_batches[batch_key] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, UtilityView.yaw_toward_road(sim_world, origin, sz)).scaled(Vector3(1.0, rise, 1.0)), pos_m))
 			_instance_count += 1
 			continue
 		if not batches.has(key):
@@ -100,6 +105,24 @@ static func stage_model_of(def: Dictionary, s: Dictionary) -> String:
 		return ""
 	var id: String = str(list[mini(done, list.size()) - 1])
 	return id if not OwnerModels.building_files(id).is_empty() else ""
+
+
+## While a stage is being built its model rises out of the ground in four steps: a quarter, half, three quarters and nine tenths
+## of its height, then the whole model when the stage is done. {} when no stage is running or there is no model for it.
+static func rising_of(def: Dictionary, s: Dictionary) -> Dictionary:
+	var list: Array = def.get("stage_models", []) as Array
+	var stages: Array = def.get("stages", []) as Array
+	var done: int = int(s.get("stage", 0))
+	var left: int = int(s.get("months_left", 0))
+	if list.is_empty() or left <= 0 or done >= list.size() or done >= stages.size():
+		return {}
+	var id: String = str(list[done])
+	if OwnerModels.building_files(id).is_empty():
+		return {}
+	var total: float = maxf(1.0, float((stages[done] as Dictionary).get("months", 1)))
+	var progress: float = clampf(1.0 - float(left) / total, 0.0, 1.0)
+	var steps: Array[float] = [0.25, 0.5, 0.75, 0.9]
+	return {"model": id, "fraction": steps[mini(3, int(progress * 4.0))]}
 
 
 func _park_model(variant: int) -> Dictionary:

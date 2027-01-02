@@ -8,7 +8,7 @@ static var level: float = 0.0
 static var _done: Dictionary = {} # model id -> true
 ## Warm white with a little blue left in, so the panes keep their colour.
 const GLOW: Color = Color(1.0, 0.92, 0.75)
-const ENERGY: float = 1.6
+const ENERGY: float = 0.9
 
 
 ## Gives every glass surface of the model (near, middle and far) a glow that follows the night. Glass is a surface whose texture is bluish.
