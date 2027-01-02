@@ -856,7 +856,7 @@ func _do(what: String, places: int = 0) -> void:
 	_refresh_homes()
 
 
-## The mega projects: what each does, how far it is, and the button that pays for the next stage.
+## The mega projects: what each does, what it needs, how far it is, and the buttons for the next stage, pause and cancel.
 func _refresh_projects() -> void:
 	for c: Node in _projects_box.get_children():
 		_projects_box.remove_child(c)
@@ -867,6 +867,7 @@ func _refresh_projects() -> void:
 		var list: Array = MegaProjects.stages(w, id)
 		_projects_box.add_child(UiTheme.label(str(def["name"]), UiTheme.FONT_TITLE_SMALL))
 		_projects_box.add_child(_wrapped(str(def["text"]), UiTheme.MUTED))
+		_projects_box.add_child(_wrapped(MegaProjects.facts(w, id), UiTheme.MUTED))
 		var site: Dictionary = MegaProjects.site(w, id)
 		if site.is_empty():
 			var why: String = MegaProjects.site_problem(w, id)
@@ -875,12 +876,29 @@ func _refresh_projects() -> void:
 				total += int(stage["cost"])
 			_projects_box.add_child(_wrapped(why if why != "" else "Place its site from the %s menu (%s), then pay for %d stages, %s in all." % ["Future" if CityOptions.FUTURE_KEYS.has(id) else "Rewards", UiTheme.money(int(def["cost"])), list.size(), UiTheme.money(total)]))
 		elif not site.has("unfinished"):
-			_projects_box.add_child(_wrapped("Finished.", UiTheme.GOOD))
+			_projects_box.add_child(_wrapped("Finished. It works at %d%% of its full effect." % roundi(MegaEffects.fit(site) * 100.0), UiTheme.GOOD))
+			for line: String in MegaEffects.problems(w, site):
+				_projects_box.add_child(_wrapped(line, UiTheme.BAD))
 		else:
 			var done: int = int(site["stage"])
 			var stage: Dictionary = list[done] as Dictionary
 			if int(site["months_left"]) > 0:
-				_projects_box.add_child(_wrapped("Stage %d of %d, %s: %d months to go." % [done + 1, list.size(), str(stage["name"]).to_lower(), int(site["months_left"])]))
+				var state: String = "paused, %d months still to go" % int(site["months_left"]) if bool(site.get("paused", false)) else "%d months to go" % int(site["months_left"])
+				_projects_box.add_child(_wrapped("Stage %d of %d, %s: %s." % [done + 1, list.size(), str(stage["name"]).to_lower(), state]))
+				var row: HBoxContainer = HBoxContainer.new()
+				var chosen_run: String = id
+				if bool(site.get("paused", false)):
+					row.add_child(UiTheme.button("Resume work", func() -> void:
+						_sim_world.command_bus.project_action(chosen_run, "resume")
+						_refresh_projects()))
+				else:
+					row.add_child(UiTheme.button("Pause work", func() -> void:
+						_sim_world.command_bus.project_action(chosen_run, "pause")
+						_refresh_projects()))
+				row.add_child(UiTheme.button("Cancel this stage (half the unused months back)", func() -> void:
+					_sim_world.command_bus.project_action(chosen_run, "cancel")
+					_refresh_projects()))
+				_projects_box.add_child(row)
 			else:
 				var chosen: String = id
 				var btn: Button = UiTheme.button("Start stage %d of %d, %s: %s, %d months" % [done + 1, list.size(), str(stage["name"]).to_lower(), UiTheme.money(MegaProjects.price(w, id)), int(stage["months"])], func() -> void:
@@ -888,6 +906,8 @@ func _refresh_projects() -> void:
 					_refresh_projects())
 				btn.disabled = w.funds < MegaProjects.price(w, id)
 				_projects_box.add_child(btn)
+			for line: String in MegaEffects.problems(w, site):
+				_projects_box.add_child(_wrapped(line, UiTheme.BAD))
 		_projects_box.add_child(_gap(8))
 
 

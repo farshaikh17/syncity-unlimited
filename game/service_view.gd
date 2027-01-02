@@ -62,6 +62,9 @@ func rebuild() -> void:
 		var model_id: String = ModelDefs.pick_model(def_id, variant)
 		if model_id.is_empty():
 			model_id = ModelDefs.model_of(def_id)
+		var stage_model: String = stage_model_of(sim_world.services.get_def(def_id), s)
+		if not stage_model.is_empty():
+			model_id = stage_model
 		if not model_id.is_empty() and not OwnerModels.street_building(model_id).is_empty():
 			var batch_key: String = "%s|%dx%d" % [model_id, sz.x, sz.y]
 			if not model_batches.has(batch_key):
@@ -85,6 +88,17 @@ func rebuild() -> void:
 	var entries: Array[Dictionary] = []
 	entries.assign(batches.values())
 	UtilityView.add_landmarks(self, "Service", entries, ts, facade_material)
+
+
+## The model of a mega project for the stages that are finished, or "" (the building site) before the first one.
+## A definition lists one model per stage in "stage_models" (Gemini's stage files, assets/models/owner/services).
+static func stage_model_of(def: Dictionary, s: Dictionary) -> String:
+	var list: Array = def.get("stage_models", []) as Array
+	var done: int = int(s.get("stage", 0))
+	if list.is_empty() or done < 1:
+		return ""
+	var id: String = str(list[mini(done, list.size()) - 1])
+	return id if not OwnerModels.building_files(id).is_empty() else ""
 
 
 func _park_model(variant: int) -> Dictionary:

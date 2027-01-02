@@ -18,7 +18,7 @@ static func run(check: Callable) -> void:
 	w.milestones.enforce_unlocks = true
 	check.call(MegaProjects.site_problem(w, "sky_tether").contains("50000"), "Mega projects: the Sky Tether needs a big city")
 	w.milestones.enforce_unlocks = false
-	check.call(MegaProjects.ids(w).size() == 3, "Mega projects: three of them")
+	check.call(MegaProjects.ids(w).size() == 4, "Mega projects: four of them (the Skyspire Mega Tower joined the other three)")
 	check.call(not w.command_bus.start_stage("sky_tether"), "Mega projects: no stage without a site")
 	check.call(_place(w, "sky_tether"), "Mega projects: the site can be placed")
 	var site: Dictionary = MegaProjects.site(w, "sky_tether")

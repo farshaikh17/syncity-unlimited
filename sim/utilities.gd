@@ -173,6 +173,7 @@ func get_balance(world: SimWorld, source_kind: String) -> Dictionary:
 		var kind: String = "power" if source_kind == "power_plant" else "water"
 		var mult: float = world.wide.weather.demand_multiplier(world.month_count, kind)
 		use = ceili(float(use) * mult)
+	use += MegaEffects.grid_load(world, source_kind) # mega projects draw power and water like buildings
 	if source_kind == "power_plant":
 		use += world.research.power_needed(world.research.current_branch)
 	return {"supply": supply, "use": use}
@@ -445,7 +446,7 @@ func _supply_in_order(world: SimWorld, source_kind: String, order: PackedInt64Ar
 	for i: int in range(dist.size()):
 		out_b[i] = 1 if dist[i] >= 0 else 0
 	_share_out(world, order, out_layer, "has_power" if is_power else "has_water", "power_use" if is_power else "water_use",
-		floori(float(_city_supply(world, source_kind)) / world.policies.factor("power" if is_power else "water")))
+		maxi(0, floori(float(_city_supply(world, source_kind)) / world.policies.factor("power" if is_power else "water")) - MegaEffects.grid_load(world, source_kind)))
 
 
 ## Steps along the network from the nearest source for every tile, -1 where nothing arrives. Empty without any source.

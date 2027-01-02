@@ -196,6 +196,7 @@ const BASE_ITEMS: Dictionary = {
 	],
 	"future": [
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
+		{"label": "Skyspire Mega Tower", "service": "skyspire_mega", "text": "Mega project: a 445 m city in the sky, built in four stages over six years."},
 		{"label": "Sky Tether", "service": "sky_tether", "text": "Mega project: a lift to space, built in stages over years."},
 		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
 		{"label": "Holo Plaza", "service": "holo_plaza", "text": "Rings of light over a plaza. Makes the area lovely."},

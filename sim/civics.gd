@@ -165,6 +165,7 @@ func measure(world: SimWorld) -> void:
 func _step_garbage(world: SimWorld, pop: float) -> void:
 	var g: Dictionary = _part("garbage")
 	garbage_made = pop * float(g.get("per_resident", 0.011)) + float(world.demand_model.jobs_c) * float(g.get("per_job_c", 0.012)) + float(world.demand_model.jobs_i) * float(g.get("per_job_i", 0.03))
+	garbage_made += MegaEffects.total(world, "waste") # the projects make their own rubbish
 	garbage_made *= world.policies.factor("garbage")
 	var funding: float = world.budget.get_funding("garbage")
 	garbage_capacity = (world.services.sum_bonus("garbage") + world.utilities.sum_field("garbage")) * funding + float(world.neighbours.units("export_garbage"))

@@ -47,6 +47,8 @@ static func model_folder(building_id: String) -> String:
 	var imported: String = ModelDefs.folder_of_model(building_id)
 	if not imported.is_empty():
 		return imported
+	if building_id.contains("_stage") and building_id.right(1).is_valid_int():
+		return "services" # the stages of a mega project
 	if building_id.begins_with("Street_"):
 		return "street_buildings"
 	if building_id.begins_with("suburban_house"):

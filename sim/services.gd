@@ -234,6 +234,8 @@ func sum_bonus(field: String) -> float:
 		if s.has("broken") or s.has("unfinished"):
 			continue
 		var given: float = float(get_def(str(s["def_id"])).get(field, 0.0)) + Extensions.extra(s, field)
+		if s.has("fit"):
+			given *= float(s["fit"]) # a mega project gives only as much as the city carries
 		total += given * (strength(s) if STAFFED_FIELDS.has(field) else 1.0)
 	return total
 
@@ -495,6 +497,8 @@ func _affects_land_value(service: Dictionary, category: String) -> bool:
 
 func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[Vector2i], park_bonus: float) -> void:
 	if s.has("unfinished"):
+		if MegaEffects.abandoned(s):
+			_blight_around(s, park_layer) # an abandoned building site drags the land down
 		return # a building site is no sight yet
 	if get_def(str(s["def_id"])).has("parking_spaces"):
 		return # a car park is nobody's park
@@ -507,7 +511,7 @@ func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[
 		r = int(def.get("bad_radius", 6))
 		park_bonus = float(def["bad_bonus"])
 	else:
-		park_bonus = float(def.get("bonus", park_bonus)) + Extensions.extra(s, "bonus")
+		park_bonus = (float(def.get("bonus", park_bonus)) + Extensions.extra(s, "bonus")) * (MegaEffects.fit(s) if def.has("stages") else 1.0)
 		for py: int in range(0, sz.y, 3):
 			for px: int in range(0, sz.x, 3):
 				park_tiles_out.append(origin + Vector2i(px, py))
@@ -529,6 +533,25 @@ func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[
 					out[idx] += val
 				else:
 					out[idx] = maxf(out[idx], val)
+
+
+## An abandoned mega project site lowers the land value around it (added to the bad-neighbour layer).
+func _blight_around(s: Dictionary, park_layer: GridLayer) -> void:
+	var sz: Vector2i = s["size"] as Vector2i
+	var centre: Vector2i = (s["origin"] as Vector2i) + (sz - Vector2i.ONE) / 2
+	var r: int = MegaEffects.BLIGHT_RADIUS + maxi(sz.x, sz.y) / 2
+	var out: PackedFloat32Array = park_layer.raw_floats()
+	for dy: int in range(-r, r + 1):
+		var ny: int = centre.y + dy
+		if ny < 0 or ny >= height:
+			continue
+		for dx: int in range(-r, r + 1):
+			var nx: int = centre.x + dx
+			if nx < 0 or nx >= width:
+				continue
+			var d: float = sqrt(float(dx * dx + dy * dy))
+			if d <= float(r):
+				out[ny * width + nx] += MegaEffects.BLIGHT * (1.0 - d / float(r + 1))
 
 
 ## How far a station, school or hospital reaches, in tiles. Money makes the circle bigger or smaller.

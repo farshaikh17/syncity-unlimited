@@ -223,7 +223,7 @@ func step_month_income(world: SimWorld) -> Dictionary:
 	var harvest_report: Dictionary = LivingFarms.settle_harvest(world, world.farm_storage)
 	last_farm_income += int(harvest_report.get("sale_income", 0))
 	last_freight_income = Freight.monthly_income(world)
-	last_project_income = MegaProjects.step_month(world)
+	last_project_income = MegaProjects.step_month(world) - MegaEffects.step_month(world) # abandoned sites cost money
 	last_lending_income = world.lending.step_month(world)
 	var offer: Dictionary = world.heritage.step_month(world)
 	if not offer.is_empty():

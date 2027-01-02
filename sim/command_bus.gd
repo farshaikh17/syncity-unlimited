@@ -200,6 +200,11 @@ func start_stage(project_id: String) -> bool:
 	return dispatch(CommandType.PROJECT, {"id": project_id})
 
 
+## Pause, resume or cancel the running stage of a mega project ("pause", "resume", "cancel").
+func project_action(project_id: String, action: String) -> bool:
+	return dispatch(CommandType.PROJECT, {"id": project_id, "action": action})
+
+
 ## Pay to hold a festival, concert or match.
 func hold_event(id: String) -> bool:
 	return dispatch(CommandType.EVENT, {"id": id})

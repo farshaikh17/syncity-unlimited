@@ -257,7 +257,17 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return true
 	)
 	command_bus.register_handler(CommandBus.CommandType.PROJECT, func(payload: Dictionary) -> bool:
-		var why: String = MegaProjects.start(self, str(payload.get("id", "")))
+		var id: String = str(payload.get("id", ""))
+		var why: String
+		match str(payload.get("action", "start")):
+			"pause":
+				why = MegaProjects.pause(self, id)
+			"resume":
+				why = MegaProjects.resume(self, id)
+			"cancel":
+				why = MegaProjects.cancel(self, id)
+			_:
+				why = MegaProjects.start(self, id)
 		if not why.is_empty():
 			return _fail_action(why)
 		rules_changed.emit()
@@ -794,7 +804,7 @@ func _update_demand_mods() -> void:
 	var short_of_work: int = maxi(0, traffic.total_workers - demand_model.jobs_c - demand_model.jobs_i - demand_model.landmark_jobs)
 	demand_model.stranded_workers = maxi(0, traffic.unemployed_workers - short_of_work)
 	demand_model.pull = specialisations.pull()
-	demand_model.landmark_jobs = roundi(services.sum_bonus("landmark_jobs")) + services.staff_jobs(demand_model.pop_total, utilities.utility_buildings)
+	demand_model.landmark_jobs = roundi(services.sum_bonus("landmark_jobs")) + MegaProjects.shared_jobs(self) + services.staff_jobs(demand_model.pop_total, utilities.utility_buildings)
 	demand_model.trade_routes = neighbours.roads_out + wide.region_bonus
 	specialisations.last_shoppers = roundi(shoppers_next_door())
 	demand_model.tourist_commerce = specialisations.tourist_commerce() + shoppers_next_door()

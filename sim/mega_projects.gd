@@ -71,6 +71,41 @@ static func price(world: SimWorld, id: String) -> int:
 	return cost
 
 
+## One plain line about a project: size, what it needs and what it gives. Shown in City Hall, Projects.
+static func facts(world: SimWorld, id: String) -> String:
+	var def: Dictionary = world.services.get_def(id)
+	var sz: Array = def.get("size", [1, 1]) as Array
+	var total: int = 0
+	var months: int = 0
+	for stage_v: Variant in stages(world, id):
+		total += int((stage_v as Dictionary)["cost"])
+		months += int((stage_v as Dictionary)["months"])
+	var parts: PackedStringArray = PackedStringArray()
+	parts.append("Size %d x %d tiles (%d m square)" % [int(sz[0]), int(sz[1]), int(sz[0]) * int(world.terrain.tile_size)])
+	parts.append("%d stages, %s and %.1f years in all" % [stages(world, id).size(), UiTheme.money(total), float(months) / 12.0])
+	var needs: PackedStringArray = PackedStringArray()
+	if int(def.get("needs_people", 0)) > 0:
+		needs.append("a city of about %s people" % UiTheme.number(int(def["needs_people"])))
+	if float(def.get("needs_power", 0.0)) > 0.0:
+		needs.append("%d power" % int(def["needs_power"]))
+	if float(def.get("needs_water", 0.0)) > 0.0:
+		needs.append("%d water" % int(def["needs_water"]))
+	needs.append("a road beside it")
+	parts.append("Needs " + ", ".join(needs))
+	var gives: PackedStringArray = PackedStringArray()
+	if int(def.get("landmark_jobs", 0)) > 0:
+		gives.append("%s jobs" % UiTheme.number(int(def["landmark_jobs"])))
+	if int(def.get("limit_homes", 0)) > 0:
+		gives.append("room for %s more homes" % UiTheme.number(int(def["limit_homes"])))
+	if float(def.get("attraction", 0.0)) > 0.0:
+		gives.append("visitors")
+	if int(def.get("income", 0)) > 0:
+		gives.append("%s a month" % UiTheme.money(int(def["income"])))
+	if gives.size() > 0:
+		parts.append("Gives " + ", ".join(gives) + " once it is finished")
+	return ". ".join(parts) + "."
+
+
 ## Pays for the next stage and starts work on it. Returns why it can't, or "".
 static func start(world: SimWorld, id: String) -> String:
 	var s: Dictionary = site(world, id)
@@ -85,6 +120,57 @@ static func start(world: SimWorld, id: String) -> String:
 		return "Not enough money"
 	world.funds -= cost
 	s["months_left"] = int((stages(world, id)[int(s["stage"])] as Dictionary)["months"])
+	s["started"] = true
+	s["idle"] = 0
+	s.erase("paused")
+	s["paid_now"] = cost
+	return ""
+
+
+## Stops the work on the running stage. The months already done are kept, the crew goes home and the site still counts as started.
+static func pause(world: SimWorld, id: String) -> String:
+	var s: Dictionary = site(world, id)
+	if s.is_empty() or not s.has("unfinished"):
+		return "Nothing is being built"
+	if int(s.get("months_left", 0)) <= 0:
+		return "No stage is running"
+	if bool(s.get("paused", false)):
+		return "Work is paused already"
+	s["paused"] = true
+	world.services.dirty = true
+	return ""
+
+
+## Takes the work on again where it stopped.
+static func resume(world: SimWorld, id: String) -> String:
+	var s: Dictionary = site(world, id)
+	if s.is_empty() or not bool(s.get("paused", false)):
+		return "Work is not paused"
+	s.erase("paused")
+	s["idle"] = 0
+	world.services.dirty = true
+	return ""
+
+
+## Calls off the running stage. Half of what the stage cost comes back for the unused months, the rest is lost. The stages that are
+## finished stay; the next stage can be paid for again later.
+static func cancel(world: SimWorld, id: String) -> String:
+	var s: Dictionary = site(world, id)
+	if s.is_empty() or not s.has("unfinished"):
+		return "Nothing is being built"
+	var left: int = int(s.get("months_left", 0))
+	if left <= 0:
+		return "No stage is running"
+	var total_months: int = maxi(1, int((stages(world, id)[int(s["stage"])] as Dictionary)["months"]))
+	var paid: int = int(s.get("paid_now", int((stages(world, id)[int(s["stage"])] as Dictionary)["cost"])))
+	var refund: int = paid * left / total_months / 2
+	world.funds += refund
+	s["months_left"] = 0
+	s.erase("paused")
+	s.erase("paid_now")
+	s["idle"] = 0
+	world.services.dirty = true
+	world.services_changed.emit()
 	return ""
 
 
@@ -103,15 +189,16 @@ static func step_month(world: SimWorld) -> int:
 		if def.has("stages"):
 			if not s.has("unfinished"):
 				if not s.has("broken"):
-					income += int(def.get("income", 0))
+					income += roundi(float(def.get("income", 0)) * MegaEffects.fit(s))
 				continue
-			if int(s.get("months_left", 0)) <= 0:
+			if int(s.get("months_left", 0)) <= 0 or bool(s.get("paused", false)):
 				continue
 			s["months_left"] = int(s["months_left"]) - 1
 			if int(s["months_left"]) > 0:
 				continue
 			s["stage"] = int(s["stage"]) + 1
 			changed = true
+			s.erase("paid_now")
 			if int(s["stage"]) >= (def["stages"] as Array).size():
 				s.erase("unfinished")
 				s["upkeep"] = int(def.get("upkeep", 0))
@@ -160,7 +247,27 @@ static func step_month(world: SimWorld) -> int:
 		world.services_changed.emit()
 		world.utilities.dirty = true
 		world.utilities_changed.emit()
-	return income
+	return income + shared_income(world)
+
+
+## What another city's finished shared project pays this city each month: a fifth of its income.
+static func shared_income(world: SimWorld) -> int:
+	var total: int = 0
+	for id: String in world.wide.region_projects:
+		var def: Dictionary = world.services.get_def(id)
+		if bool(def.get("shared", false)):
+			total += int(def.get("income", 0)) / 5
+	return total
+
+
+## Jobs that another city's finished shared project gives people here: a third of its own.
+static func shared_jobs(world: SimWorld) -> int:
+	var total: int = 0
+	for id: String in world.wide.region_projects:
+		var def: Dictionary = world.services.get_def(id)
+		if bool(def.get("shared", false)):
+			total += int(def.get("landmark_jobs", 0)) / 3
+	return total
 
 
 ## Visitor points that another city's finished project brings here.
