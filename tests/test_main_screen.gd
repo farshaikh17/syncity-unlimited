@@ -111,6 +111,7 @@ static func _test_city_header(assert_fn: Callable) -> void:
 static func _test_shared_screen_texts(check: Callable) -> void:
 	var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string(ScreenTexts.PATH))
 	check.call(catalog is Dictionary, "Shared screen text catalog is valid JSON")
+	check.call(not FileAccess.get_file_as_string(ScreenTexts.PATH).to_lower().contains("rubbish"), "Shared player-facing explanations use garbage consistently")
 	if not catalog is Dictionary:
 		return
 	var missing: Array[String] = []

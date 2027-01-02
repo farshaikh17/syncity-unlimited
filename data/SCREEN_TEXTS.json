@@ -461,7 +461,7 @@
     },
     "garbage": {
       "label": "Garbage",
-      "tooltip": "Track rubbish build-up where collection or landfill space is short."
+      "tooltip": "Track garbage build-up where collection or landfill space is short."
     },
     "sewage": {
       "label": "Sewage",
@@ -579,7 +579,7 @@
     },
     "waste_plant": {
       "label": "Waste-to-Energy Plant",
-      "tooltip": "Burns city rubbish to generate 300 MW while cutting landfill load."
+      "tooltip": "Burns city garbage to generate 300 MW while cutting landfill load."
     },
     "nuclear_plant": {
       "label": "Nuclear Power Plant",
@@ -734,7 +734,7 @@
     "landfill": {
       "label": "Landfill",
       "category": "garbage",
-      "tooltip": "Stores city rubbish cheaply; keep downwind of homes and water."
+      "tooltip": "Stores city garbage cheaply; keep downwind of homes and water."
     },
     "recycling_center": {
       "label": "Recycling Centre",
