@@ -338,7 +338,7 @@ func set_shadows(on: bool) -> void:
 
 func step_animation(delta: float) -> void:
 	if day_night != null:
-		_busy = TrafficClock.share(day_night.time_of_day)
+		_busy = TrafficClock.share_for_world(sim_world, day_night.time_of_day) if sim_world != null else TrafficClock.share(day_night.time_of_day)
 	var night: bool = _pool_material != null and float(_pool_material.get_shader_parameter("night_factor")) > 0.05
 	if _pool_mmi != null:
 		_pool_mmi.visible = night
