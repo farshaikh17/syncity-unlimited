@@ -12,6 +12,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_nonresidential_sewage(assert_fn)
 	_test_staffed_landfill_intake(assert_fn)
 	_test_finished_plant_starts_network(assert_fn)
+	_test_mended_plant_rejoins_network(assert_fn)
 
 
 static func _test_connectivity_and_bridging(assert_fn: Callable) -> void:
@@ -176,3 +177,27 @@ static func _test_finished_plant_starts_network(check: Callable) -> void:
 		for part: int in range(1, 4):
 			world.utilities.step_share(world, part)
 	check.call(world.lot_has_power(Vector2i(8, 5)), "Once the plant opens, the zoned land along its road has power")
+
+
+## A broken plant is left out when the network is found again; once the crews mend it, it feeds the homes again.
+static func _test_mended_plant_rejoins_network(check: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(2, 4), Vector2i(14, 4), "street")
+	world.command_bus.zone_area(Rect2i(8, 5, 2, 2), Zones.Type.RESIDENTIAL_LOW)
+	world.command_bus.place_service(Vector2i(2, 5), "wind_turbine")
+	var uid: int = -1
+	for id_v: Variant in world.utilities.utility_buildings.keys():
+		if str((world.utilities.utility_buildings[id_v] as Dictionary)["kind"]) == "power_plant":
+			uid = int(id_v)
+	world.utilities.recompute(world)
+	check.call(uid >= 0 and world.lot_has_power(Vector2i(8, 5)), "A working plant powers the street")
+	(world.utilities.utility_buildings[uid] as Dictionary)["broken"] = true
+	world.utilities.recompute(world)
+	check.call(not world.lot_has_power(Vector2i(8, 5)), "A broken plant gives no power")
+	check.call(RepairCrews.new()._mend(world, {"what": "utility", "id": uid}), "The crews mend the plant")
+	if world.utilities.begin_share_if_dirty(world):
+		for part: int in range(1, 4):
+			world.utilities.step_share(world, part)
+	check.call(world.lot_has_power(Vector2i(8, 5)), "A mended plant powers the street again")
