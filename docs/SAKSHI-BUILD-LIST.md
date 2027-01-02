@@ -18,9 +18,11 @@ Read this file from `main` at the start of every run. Do the jobs in order, as m
 
 **City Hall, the map views and all the old screens are DONE** (the screens chat's). Do not redo them.
 
-**Job 7 belongs to a one-off chat** (branches `claude/hour-*`, progress in `docs/progress/first-hour.md`). **Joining branches and the big-city play check belong to the `claude/duet-*` helpers.** This schedule chat does neither.
+**Job 7 belongs to a one-off chat** (branches `claude/hour-*`, progress in `docs/progress/first-hour.md`). **Joining branches, the full test with real models and the big-city check belong to the join chat** (branches `claude/join-*`, progress in `docs/progress/join.md`). This schedule chat does neither.
 
-**This chat's order: the rest of 6, then 11, 12, 13.** Never start several background file loads at once: Godot 4.8 can freeze for good.
+**Job 11 belongs to the mega chat** (branches `claude/mega-*`, progress in `docs/progress/mega.md`) and **job 12 to the regions chat** (branches `claude/regions-*`, progress in `docs/progress/regions.md`). Take job 11 or 12 yourself only if its progress file does not exist on any branch by **3 January, 12:00 IST**.
+
+**This chat's order: the rest of 6, then 14, 15, 16, then 13.** Never start several background file loads at once: Godot 4.8 can freeze for good.
 
 **Jobs 1 to 3 (money, utilities, responders) are DONE and in `claude/final`.** Do not build or merge them again. Start your next branch from the newest `claude/final`.
 
@@ -36,6 +38,9 @@ Read this file from `main` at the start of every run. Do the jobs in order, as m
 **Faults from Safar's play test and laptop speed test go here, and come before everything below (none yet).**
 After the order above:
 10. **Speed: the one-off speed chat's, not yours** (see the top of this page).
-11. **Mega towers and giant projects in the game**, rising in stages (Gemini supplies the models).
-12. **More regions in the game, Mumbai first** (Gemini supplies the region data).
-13. **Standing job:** the weakest part of the game's building and growth (something that looks or behaves wrong, or a rule with no test). Fix it, with a test. Do not redo finished work.
+11. **Mega towers and giant projects: the mega chat's** (see the top of this page).
+12. **More regions, Mumbai first: the regions chat's** (see the top of this page).
+13. **Standing job, always last:** the weakest part of the game's building and growth (something that looks or behaves wrong, or a rule with no test). Fix it, with a test. Do not redo finished work.
+14. **A test for every file in `sim/` that has none,** and a test that old saved cities still load. Fix what they find.
+15. **Sound:** every action the player takes has a fitting sound; put in the sounds that were made but are not in the game. One test each.
+16. **Indian version,** only after Safar has played the build: monsoon, festivals, local trains, street markets. Gemini's drafts are in Drive, Results 2 / GAME_CODE; if you cannot reach them, write it yourself.
