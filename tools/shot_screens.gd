@@ -72,6 +72,10 @@ func _go() -> void:
 			ib2._list.visible = false
 			ib2._select(InfoViewBar.VIEWS[11])
 			close = func() -> void: ib2._select(InfoViewBar.VIEWS[0])
+		elif page == "region":
+			var host: WorldHost = main.get("world_host") as WorldHost
+			host.region_screen.open(host.region, host.world)
+			close = host.region_screen.close
 		elif page == "options":
 			menu._is_start = false
 			menu._open("options")
