@@ -38,6 +38,7 @@ func setup(p_world: SimWorld) -> void:
 	_world.fires.fire_started.connect(_on_fire)
 	_world.fires.fire_ended.connect(_on_fire_ended)
 	_world.fires.incident_recorded.connect(_on_incident)
+	_world.road_wear.incident_recorded.connect(_on_road_incident)
 
 
 func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.lightened(0.3), category: String = "") -> void:
@@ -237,6 +238,12 @@ func _on_incident(incident: Dictionary) -> void:
 		text += " The engine came late: repairs cost %s." % UiTheme.money(int(incident["bill"]))
 	if not text.strip_edges().is_empty() and (lost or int(incident["bill"]) > 0):
 		show_notice("Help came too late" if not lost else "Building lost to fire", text.strip_edges(), UiTheme.BAD)
+
+
+func _on_road_incident(incident: Dictionary) -> void:
+	if str(incident["why"]).is_empty():
+		return
+	show_warning_at("Road accident", str(incident["why"]), UiTheme.WARN, incident["tile"])
 
 
 func _on_milestone(id: String, title: String) -> void:

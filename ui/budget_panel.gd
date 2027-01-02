@@ -231,6 +231,10 @@ func _refresh_response() -> void:
 		var inc: Dictionary = recent[k]
 		var result: String = "burnt down" if str(inc["outcome"]) == "lost" else ("saved, late, repairs %s" % UiTheme.money(int(inc["bill"])) if int(inc["bill"]) > 0 else "saved")
 		_response_box.add_child(_wrapped("Fire, %s: %s. %s" % [inc["name"], result, inc["why"]], UiTheme.MUTED))
+	var crashes: Array[Dictionary] = _sim_world.road_wear.incidents
+	for k: int in range(crashes.size() - 1, maxi(-1, crashes.size() - 4), -1):
+		var c: Dictionary = crashes[k]
+		_response_box.add_child(_wrapped("Road accident at %s: blocked %d days. %s" % [c["tile"], int(c["days"]), c["why"]], UiTheme.MUTED))
 
 
 func _refresh_departments() -> void:

@@ -46,6 +46,31 @@ static func run(check: Callable) -> void:
 	var inc: Dictionary = w2.fires.incidents.back()
 	check.call(str(inc["outcome"]) == "saved" and bool(inc["late"]) and int(inc["bill"]) == size.x * size.y * 5 * FireSystem.LATE_BILL_PER_TILE_DAY, "Response: a late rescue costs repairs (%d)" % int(inc["bill"]))
 	check.call(w2.funds <= funds - int(inc["bill"]) + 1_000_000, "Response: the bill is charged")
+	run_accidents(check)
 	# Saved and reloaded.
 	var again: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(w2))
 	check.call(again.fires.incidents.size() == w2.fires.incidents.size() and str(again.fires.incidents.back()["outcome"]) == "saved", "Response: the fire record is saved")
+
+
+## Road accidents: police and ambulances that cannot come have a price.
+static func run_accidents(check: Callable) -> void:
+	var w: SimWorld = TestMapGrowth._town()
+	var tile: Vector2i = Vector2i(60, 30)
+	check.call(w.road_graph.has_road(tile), "Accidents: the test tile is on a road")
+	w.road_wear.accidents[tile] = 7
+	var funds: int = w.funds
+	w.road_wear._respond(w, tile)
+	var inc: Dictionary = w.road_wear.incidents.back()
+	check.call(int(inc["extra_days"]) == 3 and int(w.road_wear.accidents[tile]) == 10, "Accidents: no police means the road stays blocked 3 days longer")
+	check.call(int(inc["injuries"]) == 3 and int(inc["bill"]) == 3 * RoadWear.INJURY_COST and w.funds == funds - int(inc["bill"]), "Accidents: no ambulance means people are hurt and the city pays")
+	check.call(str(inc["why"]).contains("No police") and str(inc["why"]).contains("No ambulance"), "Accidents: the record says why")
+	var w2: SimWorld = TestMapGrowth._town()
+	w2.milestones.enforce_unlocks = false
+	w2.command_bus.place_service(Vector2i(62, 58), "police_station")
+	w2.command_bus.place_service(Vector2i(58, 57), "health_clinic")
+	w2.road_wear.accidents[tile] = 7
+	w2.road_wear._respond(w2, tile)
+	var ok: Dictionary = w2.road_wear.incidents.back()
+	check.call(int(ok["extra_days"]) < 3 and int(ok["injuries"]) == 0, "Accidents: with stations close by there is little delay and nobody is hurt (%s)" % str(ok))
+	var again: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(w))
+	check.call(again.road_wear.incidents.size() == 1, "Accidents: the record is saved")
