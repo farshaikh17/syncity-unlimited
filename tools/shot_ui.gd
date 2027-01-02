@@ -87,6 +87,15 @@ func _go() -> void:
 			await process_frame
 		for sc_v: Node in main.get_node("BudgetPanel").find_children("*", "ScrollContainer", true, false):
 			(sc_v as ScrollContainer).scroll_vertical = 100000
+	elif page == "education":
+		menu.close()
+		var we: SimWorld = main.get("sim_world") as SimWorld
+		we.demand_model.education = 55.0
+		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(8)
+		for i: int in range(5):
+			await process_frame
+		for sc_v: Node in main.get_node("BudgetPanel").find_children("*", "ScrollContainer", true, false):
+			(sc_v as ScrollContainer).scroll_vertical = 100000
 	elif page.begins_with("graphs"):
 		menu.close()
 		var w3: SimWorld = main.get("sim_world") as SimWorld

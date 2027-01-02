@@ -83,6 +83,7 @@ var _stamp_receipts: Label
 var _stamp_dragging: bool = false
 var _policy_group: String = ""
 var _specialities: SpecialityPage
+var _farm_box: VBoxContainer
 var _sights: SightsPage
 
 
@@ -158,11 +159,13 @@ func refresh() -> void:
 	_refresh_deals()
 	_refresh_land()
 	_refresh_homes()
+	_refresh_education()
 	_refresh_projects()
 	_refresh_goals()
 	_refresh_events()
 	_refresh_areas()
 	_specialities.refresh(_sim_world)
+	_refresh_farm()
 	_sights.refresh(_sim_world)
 
 
@@ -694,6 +697,8 @@ func _build_ui() -> void:
 	_deals_box = _pages[4]
 	_specialities = SpecialityPage.new()
 	_specialities.add_theme_constant_override("separation", UiTheme.SPACE_6)
+	_farm_box = VBoxContainer.new()
+	_pages[5].add_child(_farm_box)
 	_pages[5].add_child(_specialities)
 	_sights = SightsPage.new()
 	_sights.add_theme_constant_override("separation", UiTheme.SPACE_4)
@@ -769,6 +774,26 @@ func _restyle() -> void:
 
 
 ## Who has a home, what it costs, and where people have lost theirs.
+func _refresh_education() -> void:
+	var r: Dictionary = EducationReport.describe(_sim_world)
+	_homes_box.add_child(HSeparator.new())
+	_homes_box.add_child(UiTheme.label("Education: %d of 100" % roundi(float(r["level"])), UiTheme.FONT_EMPHASIS))
+	_homes_box.add_child(_wrapped(str(r["stage"]), UiTheme.MUTED))
+	for p_v: Variant in r["parts"]:
+		var p: Dictionary = p_v as Dictionary
+		_homes_box.add_child(UiTheme.label("%s: %d %s" % [p["label"], int(p["points"]), p["note"]], UiTheme.FONT_BODY, UiTheme.MUTED))
+	for g_v: Variant in r["gaps"]:
+		var g: Dictionary = g_v as Dictionary
+		_homes_box.add_child(UiTheme.label("%s: %d of %d wanted" % [g["label"], int(g["seats"]), int(g["wanted"])], UiTheme.FONT_BODY, UiTheme.BAD if bool(g["short"]) else UiTheme.MUTED))
+	var j: Dictionary = r["job_shares"]
+	var ws: Array = r["wealth_shares"]
+	_homes_box.add_child(_wrapped("Jobs it brings: %d%% offices, %d%% of industry is high-tech, %d%% heavy. Homes: %d%% low, %d%% middle, %d%% high wealth." % [roundi(float(j["offices"]) * 100.0), roundi(float(j["high_tech"]) * 100.0), roundi(float(j["heavy"]) * 100.0), roundi(float(ws[0]) * 100.0), roundi(float(ws[1]) * 100.0), roundi(float(ws[2]) * 100.0)], UiTheme.MUTED))
+	var more: Dictionary = r["ten_more"]
+	_homes_box.add_child(_wrapped("Ten more points of education: high-tech %+d%%, heavy industry %+d%%, high-wealth homes %+d%%." % [roundi(float(more["high_tech"]) * 100.0), roundi(float(more["heavy"]) * 100.0), roundi(float(more["high_wealth"]) * 100.0)], UiTheme.MUTED))
+	if not str(r["advice"]).is_empty():
+		_homes_box.add_child(_wrapped("What to do: " + str(r["advice"]), UiTheme.WARN))
+
+
 func _refresh_homes() -> void:
 	for c: Node in _homes_box.get_children():
 		_homes_box.remove_child(c)
@@ -1364,3 +1389,34 @@ class ForecastChart extends Control:
 		draw_polyline(pts, UiTheme.GOOD if up else UiTheme.BAD, 2.0, true)
 		draw_string(font, Vector2(pad, 14), UiTheme.money(hi), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.MUTED)
 		draw_string(font, Vector2(pad, size.y - 3), UiTheme.money(lo), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.MUTED)
+
+
+## Plain farming summary under the Specialities list. Data: FarmReport.describe().
+func _refresh_farm() -> void:
+	if _farm_box == null or _sim_world == null:
+		return
+	for c: Node in _farm_box.get_children():
+		_farm_box.remove_child(c)
+		c.queue_free()
+	var r: Dictionary = FarmReport.describe(_sim_world)
+	_farm_box.add_child(UiTheme.label("Farming town", UiTheme.FONT_SECTION, UiTheme.TEXT))
+	var inc: Dictionary = r["income"] as Dictionary
+	var lines: Array[String] = [
+		"%d farms on %d tiles, %d farm jobs" % [r["farms"], r["farm_tiles"], r["jobs"]],
+		"Crops grown %d, packed %d, eaten here %d, sold out of town %d (crates a month)" % [roundi(r["crops"]), roundi(r["packed"]), roundi(r["eaten_here"]), roundi(r["sold_out"])],
+		"Townsfolk fed from local food: %d%% (need %d crates)" % [roundi(float(r["fed_share"]) * 100.0), roundi(r["need"])],
+		"Farm money: %s from farmland, %s from food sales (%d%% of income)" % [UiTheme.money(float(inc["farm_land"])), UiTheme.money(float(inc["food_sales"])), roundi(float(r["income_share"]) * 100.0)],
+	]
+	for l: String in lines:
+		var lab: Label = UiTheme.label(l, UiTheme.FONT_BODY, UiTheme.TEXT)
+		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_farm_box.add_child(lab)
+	var p: String = str(r["problem"])
+	if p != "":
+		var pl: Label = UiTheme.label("Problem: " + p, UiTheme.FONT_BODY, UiTheme.BAD)
+		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_farm_box.add_child(pl)
+	var n: Label = UiTheme.label("Next: " + str(r["next_step"]), UiTheme.FONT_BODY, UiTheme.MUTED)
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_farm_box.add_child(n)
+	_farm_box.add_child(HSeparator.new())

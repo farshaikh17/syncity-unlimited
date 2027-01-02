@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "status": "NOT RUN",
+  "freight": {
+    "days_per_month": 30.0,
+    "truck_units_per_trip": 25.0,
+    "train_units_per_trip": 250.0,
+    "rail_auto_min_daily_units": 150.0,
+    "rail_shift_share_with_border": 0.5,
+    "rail_shift_share_with_station": 0.3
+  },
+  "offers": {
+    "max_pending_offers": 4,
+    "offer_expiry_months": 4,
+    "fixed_price_spread_buy": 0.08,
+    "fixed_price_spread_sell": 0.06,
+    "min_deal_units": 30,
+    "max_deal_units": 450
+  },
+  "cargo_types": {
+    "coal": "bulk",
+    "ore": "bulk",
+    "oil": "standard",
+    "food": "perishable",
+    "power": "bulk",
+    "water": "bulk"
+  },
+  "neighbour_profiles": [
+    {
+      "id": "industrial_basin",
+      "wants": ["coal", "ore"],
+      "sells": ["oil"],
+      "price_bias": 1.05
+    },
+    {
+      "id": "coastal_port",
+      "wants": ["food", "oil"],
+      "sells": ["coal", "ore"],
+      "price_bias": 1.02
+    },
+    {
+      "id": "metro_market",
+      "wants": ["food", "coal"],
+      "sells": ["ore"],
+      "price_bias": 1.06
+    },
+    {
+      "id": "valley_refinery",
+      "wants": ["oil", "ore"],
+      "sells": ["food", "coal"],
+      "price_bias": 0.98
+    }
+  ],
+  "market_shocks": [
+    {
+      "id": "regional_coal_shortage",
+      "good": "coal",
+      "delta": 0.14,
+      "months": 4,
+      "label": "Regional coal shortage"
+    },
+    {
+      "id": "bumper_region_harvest",
+      "good": "food",
+      "delta": -0.12,
+      "months": 3,
+      "label": "Bumper regional harvest"
+    },
+    {
+      "id": "oil_supply_crunch",
+      "good": "oil",
+      "delta": 0.16,
+      "months": 4,
+      "label": "Regional oil crunch"
+    },
+    {
+      "id": "ore_foundry_boom",
+      "good": "ore",
+      "delta": 0.12,
+      "months": 5,
+      "label": "Regional foundry boom"
+    },
+    {
+      "id": "food_drought_surge",
+      "good": "food",
+      "delta": 0.15,
+      "months": 4,
+      "label": "Regional food shortage"
+    }
+  ]
+}

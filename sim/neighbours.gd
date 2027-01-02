@@ -1,7 +1,10 @@
+# NOT RUN — statically verified against branch claude/final; not executed in Godot.
+# Project path: res://sim/neighbours.gd
 class_name NeighbourSystem
 extends RefCounted
-## The four cities around the map. A road to the map edge connects you to one of them: more trade, and deals to buy or sell
-## power and water, or to send garbage away.
+## The four cities around the map. A road to the map edge connects you to one of them: more trade,
+## standing resource deals (floating or fixed-price) with real freight delivery checks, and deals
+## to buy or sell power and water, or to send garbage away.
 
 const SIDES: Array[String] = ["north", "east", "south", "west"]
 const NAMES: Array[String] = ["Millbrook", "Harlow Bay", "Eastmere", "Copperfield", "Lindenau", "Port Avery", "Ashdown", "Greyfell", "Saltmarsh", "Rosedale", "Kestrel Point", "Winterbourne"]
@@ -25,6 +28,14 @@ const CITY_ID: String = "player"
 const TRADE_GOOD_TO_STOCK: Dictionary = {"coal": "coal", "oil": "oil", "ore": "ore", "food": "farmland"}
 const NEIGHBOUR_BASE_STOCK: int = 100000
 const NEIGHBOUR_BASE_CASH: int = 1000000
+const OFFER_EXPIRY_MONTHS: int = 4
+const MAX_PENDING_OFFERS: int = 4
+const DEFAULT_PROFILES: Array[Dictionary] = [
+	{"id": "industrial_basin", "wants": ["coal", "ore"], "sells": ["oil"], "price_bias": 1.05},
+	{"id": "coastal_port", "wants": ["food", "oil"], "sells": ["coal", "ore"], "price_bias": 1.02},
+	{"id": "metro_market", "wants": ["food", "coal"], "sells": ["ore"], "price_bias": 1.06},
+	{"id": "valley_refinery", "wants": ["oil", "ore"], "sells": ["food", "coal"], "price_bias": 0.98},
+]
 
 var city_names: Dictionary = {} # side -> name
 var connected: Array[String] = []
@@ -36,6 +47,8 @@ var trade_deals_state: Dictionary = {} # serialized TradeDeals state
 var last_trade_deal_net: int = 0
 var last_trade_deal_warnings: Array = []
 var last_trade_deal_ended: Array = []
+var last_trade_deal_deliveries: Array = []
+var last_trade_traffic_report: Dictionary = {}
 var _next_offer_id: int = 1
 
 
@@ -45,6 +58,21 @@ func setup(seed_value: int) -> void:
 		var pick: int = absi(hash(seed_value * 31 + i * 977)) % pool.size()
 		city_names[SIDES[i]] = pool[pick]
 		pool.remove_at(pick)
+
+
+## Deterministic trade specialty for a neighbour side based on its assigned city name.
+func neighbour_profile(side: String) -> Dictionary:
+	var cname: String = str(city_names.get(side, side))
+	var idx: int = absi(hash(cname)) % DEFAULT_PROFILES.size()
+	var base: Dictionary = DEFAULT_PROFILES[idx] as Dictionary
+	return {
+		"side": side,
+		"city": cname,
+		"profile_id": str(base["id"]),
+		"wants": (base["wants"] as Array).duplicate(),
+		"sells": (base["sells"] as Array).duplicate(),
+		"price_bias": float(base["price_bias"]),
+	}
 
 
 ## Which sides have a road running to the map edge, and somebody living behind it.
@@ -86,6 +114,46 @@ func gate_tiles(world: SimWorld) -> PackedInt32Array:
 			if road_b[i] != 0:
 				out.append(i)
 	return out
+
+
+## Road tiles touching a specific cardinal edge ("north", "east", "south", "west").
+func side_gate_tiles(world: SimWorld, side: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if world == null or not SIDES.has(side):
+		return out
+	var road_b: PackedByteArray = world.road_graph.tile_layer.raw_bytes()
+	var w: int = world.width
+	var h: int = world.height
+	if side == "north":
+		for x: int in range(w):
+			if road_b[x] != 0:
+				out.append(Vector2i(x, 0))
+	elif side == "south":
+		for x: int in range(w):
+			if road_b[(h - 1) * w + x] != 0:
+				out.append(Vector2i(x, h - 1))
+	elif side == "west":
+		for y: int in range(h):
+			if road_b[y * w] != 0:
+				out.append(Vector2i(0, y))
+	elif side == "east":
+		for y: int in range(h):
+			if road_b[y * w + w - 1] != 0:
+				out.append(Vector2i(w - 1, y))
+	return out
+
+
+## True if `side` has an external railway or a train/highspeed line reaching the map border.
+func side_has_rail(world: SimWorld, side: String) -> bool:
+	if world == null:
+		return false
+	if has_edge_connection(world, "rail", side):
+		return true
+	for id_v: Variant in world.transit.lines_next_door(world):
+		var line: Dictionary = world.transit.lines.get(id_v, {}) as Dictionary
+		if str(line.get("mode", "")) in ["train", "highspeed"]:
+			return true
+	return false
 
 
 func count(kind: String) -> int:
@@ -160,7 +228,7 @@ func settle_month(world: SimWorld) -> int:
 
 
 ## Offers a standing resource trade deal with a connected neighbour. Returns the offer_id, or "" if invalid.
-func offer_trade_deal(side: String, direction: String, good: String, amount: int, unit_price: int = 0, world: SimWorld = null) -> String:
+func offer_trade_deal(side: String, direction: String, good: String, amount: int, unit_price: int = 0, world: SimWorld = null, locked: bool = false, expires_month: int = -1) -> String:
 	if not connected.has(side):
 		return ""
 	if direction != "buy" and direction != "sell":
@@ -186,9 +254,72 @@ func offer_trade_deal(side: String, direction: String, good: String, amount: int
 		"good": good,
 		"amount": amount,
 		"unit_price": mini(price_val, TradeDeals.MAX_UNIT_PRICE),
+		"locked": locked,
+		"expires_month": expires_month,
 		"priority": 0,
 	})
 	return offer_id
+
+
+## Deterministically expires stale offers and generates fresh neighbour trade proposals based on
+## connected cities, their specialties, city stock/output, and moving TradePrices.
+func generate_monthly_offers(world: SimWorld, max_offers: int = MAX_PENDING_OFFERS) -> Array[Dictionary]:
+	var created: Array[Dictionary] = []
+	if world == null or connected.is_empty():
+		return created
+	var now_m: int = world.month_count
+	for i: int in range(offered_deals.size() - 1, -1, -1):
+		var exp: int = int((offered_deals[i] as Dictionary).get("expires_month", -1))
+		if exp > 0 and now_m >= exp:
+			offered_deals.remove_at(i)
+	if offered_deals.size() >= max_offers:
+		return created
+	var existing_pairs: Dictionary = {}
+	for o: Dictionary in offered_deals:
+		existing_pairs["%s:%s:%s" % [str(o.get("side", "")), str(o.get("direction", "")), str(o.get("good", ""))]] = true
+	for d: Dictionary in active_trade_deals():
+		var s_id: String = str(d.get("seller_id", ""))
+		var b_id: String = str(d.get("buyer_id", ""))
+		var g_id: String = str(d.get("good", ""))
+		if s_id == CITY_ID:
+			existing_pairs["%s:sell:%s" % [b_id, g_id]] = true
+		elif b_id == CITY_ID:
+			existing_pairs["%s:buy:%s" % [s_id, g_id]] = true
+
+	var cap: int = maxi(1, max_offers)
+	for side_idx: int in range(connected.size()):
+		if offered_deals.size() >= cap:
+			break
+		var side: String = connected[side_idx]
+		var prof: Dictionary = neighbour_profile(side)
+		var wants: Array = prof["wants"] as Array
+		var sells: Array = prof["sells"] as Array
+		var bias: float = float(prof["price_bias"])
+		var roll: int = absi(hash([world.seed_value, now_m, side, 71]))
+		var direction: String = "sell"
+		var chosen_good: String = str(wants[roll % wants.size()]) if not wants.is_empty() else "coal"
+		# Prefer buying from the player when the player has stock; otherwise offer to sell what the neighbour supplies.
+		var chosen_stock_key: String = str(TRADE_GOOD_TO_STOCK.get(chosen_good, "coal"))
+		var player_have: int = int(world.deposits.stock.get(chosen_stock_key, 0))
+		if player_have < 40 and not sells.is_empty() and (roll % 2 == 1):
+			direction = "buy"
+			chosen_good = str(sells[roll % sells.size()])
+			chosen_stock_key = str(TRADE_GOOD_TO_STOCK.get(chosen_good, "coal"))
+		var pair_key: String = "%s:%s:%s" % [side, direction, chosen_good]
+		if existing_pairs.has(pair_key):
+			continue
+		var base_amt: int = 40 + (roll % 6) * 20
+		if direction == "sell" and player_have > 80:
+			base_amt = clampi(int(player_have / 3), 40, 300)
+		var spot: float = world.deposits.price(world, chosen_stock_key)
+		var spread: float = (1.06 if direction == "sell" else 0.94) * bias
+		var offer_price: int = maxi(1, roundi(spot * spread))
+		var is_locked: bool = (roll % 3) != 0
+		var oid: String = offer_trade_deal(side, direction, chosen_good, base_amt, offer_price, world, is_locked, now_m + OFFER_EXPIRY_MONTHS)
+		if oid != "":
+			existing_pairs[pair_key] = true
+			created.append((offered_deals[offered_deals.size() - 1] as Dictionary).duplicate())
+	return created
 
 
 ## Accepts a pending offer and activates it as a monthly standing TradeDeals contract. Returns deal_id, or "" if invalid.
@@ -209,7 +340,8 @@ func accept_trade_deal(offer_id: String, world: SimWorld = null) -> String:
 	var direction: String = str(offer.get("direction", "sell"))
 	var seller: String = CITY_ID if direction == "sell" else side
 	var buyer: String = side if direction == "sell" else CITY_ID
-	var deal_id: String = td.create_deal(seller, buyer, str(offer.get("good", "")), int(offer.get("amount", 0)), int(offer.get("priority", 0)))
+	var locked_price: int = int(offer.get("unit_price", 0)) if bool(offer.get("locked", false)) else 0
+	var deal_id: String = td.create_deal(seller, buyer, str(offer.get("good", "")), int(offer.get("amount", 0)), int(offer.get("priority", 0)), locked_price)
 	if deal_id == "":
 		return ""
 	trade_deals_state = td.to_dict()
@@ -246,10 +378,13 @@ func _settle_resource_deals(world: SimWorld) -> int:
 	last_trade_deal_net = 0
 	last_trade_deal_warnings.clear()
 	last_trade_deal_ended.clear()
+	last_trade_deal_deliveries.clear()
+	last_trade_traffic_report.clear()
 	if trade_deals_state.is_empty():
 		return 0
 	var td: TradeDeals = TradeDeals.from_dict(trade_deals_state)
-	if td.get_active_deals().is_empty():
+	var active: Array[Dictionary] = td.get_active_deals()
+	if active.is_empty():
 		return 0
 	var player_stock: Dictionary = {}
 	var prices: Dictionary = {}
@@ -267,15 +402,34 @@ func _settle_resource_deals(world: SimWorld) -> int:
 			ns[str(good_key_v)] = NEIGHBOUR_BASE_STOCK
 		city_stocks[side] = ns
 		city_money[side] = NEIGHBOUR_BASE_CASH
-	var report: Dictionary = td.step_month(city_stocks, city_money, prices)
+	var traffic_eval: Dictionary = Freight.deal_delivery_ratios(world, active)
+	var ratios: Dictionary = traffic_eval.get("ratios", {}) as Dictionary
+	var report: Dictionary = td.step_month(city_stocks, city_money, prices, ratios)
 	var updated_player_stock: Dictionary = city_stocks[CITY_ID] as Dictionary
 	for good_key_v: Variant in TRADE_GOOD_TO_STOCK.keys():
 		var good_key: String = str(good_key_v)
 		var stock_key: String = str(TRADE_GOOD_TO_STOCK[good_key])
 		world.deposits.stock[stock_key] = clampi(int(updated_player_stock.get(good_key, 0)), 0, ResourceSystem.STORE_CAP)
+	# Feed settled deal volumes into TradePrices so large neighbour deals visibly move prices too.
+	var sold_drift: Dictionary = {}
+	var wanted_drift: Dictionary = {}
+	for del_v: Variant in (report.get("deliveries", []) as Array):
+		var del: Dictionary = del_v as Dictionary
+		var g: String = str(del.get("good", ""))
+		var amt: int = int(del.get("delivered", 0))
+		if amt <= 0 or not TRADE_GOOD_TO_STOCK.has(g):
+			continue
+		if str(del.get("seller_id", "")) == CITY_ID:
+			sold_drift[g] = float(sold_drift.get(g, 0.0)) + float(amt)
+		elif str(del.get("buyer_id", "")) == CITY_ID:
+			wanted_drift[g] = float(wanted_drift.get(g, 0.0)) + float(amt)
+	if not sold_drift.is_empty() or not wanted_drift.is_empty():
+		world.deposits.drift.step_month(sold_drift, wanted_drift)
 	trade_deals_state = td.to_dict()
+	last_trade_deal_deliveries = (report.get("deliveries", []) as Array).duplicate(true)
 	last_trade_deal_warnings = (report.get("warnings", []) as Array).duplicate(true)
 	last_trade_deal_ended = (report.get("ended", []) as Array).duplicate(true)
+	last_trade_traffic_report = traffic_eval.duplicate(true)
 	last_trade_deal_net = int(city_money.get(CITY_ID, start_cash)) - start_cash
 	return last_trade_deal_net
 
