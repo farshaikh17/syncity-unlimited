@@ -4,11 +4,14 @@ extends RefCounted
 ## The models come from the folders (ModelCatalogue): a new model is new files, not new code or a new line in a list.
 ## Settings come from data/owner_buildings.json.
 
+## A corner plot with fewer corner models than this also takes ordinary ones, so the corners of a crossing are not all alike.
+const CORNER_POOL: int = 12
 const PATH: String = "res://data/owner_buildings.json"
 
 static var _data: Dictionary = {}
 static var _catalogue: Dictionary = {}
 static var _rows: Array = []
+static var _by_id: Dictionary = {} # model id -> its rows
 static var _by_slot: Dictionary = {} # Vector4i(zone, density, tier, corner) -> rows, so thousands of models stay quick
 static var _broken: Dictionary = {} # id -> true: its files are there but do not load
 static var _city_seed: int = 0
@@ -93,6 +96,7 @@ static func reject(id: String, why: String) -> void:
 static func _forget() -> void:
 	_rows = []
 	_by_slot.clear()
+	_by_id.clear()
 
 
 static func _slot_rows(zone: int, density: int, tier: int, corner: bool) -> Array:
@@ -108,6 +112,10 @@ static func _slot_rows(zone: int, density: int, tier: int, corner: bool) -> Arra
 				out.append(row)
 		_by_slot[key] = out
 	return _by_slot[key] as Array
+
+
+static func is_broken(id: String) -> bool:
+	return _broken.has(id)
 
 
 static func lod() -> Dictionary:
@@ -150,6 +158,89 @@ static func candidates(zone: int, density: int, tier: int, kind: String, corner:
 				continue
 		out.append(row)
 	return out
+
+
+## The rows a building may choose from, widening step by step the same way pick does when nothing fits (plot size, height, corner).
+static func _rows_for(zone: int, density: int, tier: int, kind: String, corner: bool, height_m: float, plot_tiles: int) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = candidates(zone, density, tier, kind, corner, height_m, plot_tiles)
+	if rows.is_empty() and plot_tiles > 0:
+		rows = candidates(zone, density, tier, kind, corner, height_m)
+	if rows.is_empty() and height_m >= 0.0:
+		rows = candidates(zone, density, tier, kind, corner)
+	if rows.is_empty() and corner:
+		rows = candidates(zone, density, tier, kind, false, height_m, plot_tiles)
+	return rows
+
+
+## How many different models a building of this kind can choose from (what the neighbour rule has to work with).
+static func choice_count(zone: int, density: int, tier: int, kind: String, corner: bool = false, height_m: float = -1.0, plot_tiles: int = 0) -> int:
+	return _rows_for(zone, density, tier, kind, corner, height_m, plot_tiles).size()
+
+
+## True when a model this building already has still suits it (right zone, density, wealth and kind). Height and plot size are not
+## asked again: a building keeps its model when it grows a little.
+static func still_suits(id: String, zone: int, density: int, tier: int, kind: String) -> bool:
+	if _by_id.is_empty():
+		for row: Dictionary in models():
+			if not _by_id.has(row["id"]):
+				_by_id[row["id"]] = []
+			(_by_id[row["id"]] as Array).append(row)
+	for row_v: Variant in _by_id.get(id, []) as Array:
+		var row: Dictionary = row_v as Dictionary
+		var d: Array = row["density"] as Array
+		var t: Array = row["tier"] as Array
+		var kinds: Array = row.get("kinds", []) as Array
+		if _has_int(row["zone"] as Array, zone) and density >= int(d[0]) and density <= int(d[1]) and tier >= int(t[0]) and tier <= int(t[1]) and (kinds.is_empty() or kinds.has(kind)):
+			return true
+	return false
+
+
+## Like pick, but a model in `avoid` (a dictionary of ids) is left alone when there is any other choice. `refuse` (called with an id, true to
+## refuse it) is for models that cannot be used at all (files that do not load). `dislike` is for models that would look like the next door
+## (the same colour): left alone while any other model is free, but better than a repeat. Same building and surroundings, same answer.
+static func pick_away(zone: int, density: int, tier: int, kind: String, corner: bool, building_id: int, avoid: Dictionary, refuse: Callable, dislike: Callable, salt: int = 0, height_m: float = -1.0, plot_tiles: int = 0) -> String:
+	var rows: Array[Dictionary] = _rows_for(zone, density, tier, kind, corner, height_m, plot_tiles)
+	if corner and rows.size() < CORNER_POOL:
+		# Only a few models are made for corners; the four corners of one crossing are all within four plots, so ordinary models join them.
+		for extra: Dictionary in _rows_for(zone, density, tier, kind, false, height_m, plot_tiles):
+			if not rows.has(extra):
+				rows.append(extra)
+	if rows.is_empty():
+		return ""
+	var total: float = 0.0
+	for r: Dictionary in rows:
+		total += float(r.get("weight", 1))
+	var seen: Dictionary = {}
+	for attempt: int in range(48):
+		var roll: float = fposmod(float(building_id * 7919 + (salt + attempt * 31) * 104729) * 0.61803398875, 1.0) * total
+		var chosen: String = str(rows[rows.size() - 1]["id"])
+		for r: Dictionary in rows:
+			roll -= float(r.get("weight", 1))
+			if roll <= 0.0:
+				chosen = str(r["id"])
+				break
+		if seen.has(chosen):
+			continue
+		seen[chosen] = true
+		if not avoid.has(chosen) and not refuse.call(chosen) and not dislike.call(chosen):
+			return chosen
+	# The rolls did not land on a free model: walk the list from a place that depends on the building, so every model gets its turn.
+	var start: int = absi(building_id * 31 + salt) % rows.size()
+	var ok: Array[String] = []
+	for i: int in range(rows.size()):
+		var id: String = str(rows[(start + i) % rows.size()]["id"])
+		if not ok.has(id) and not refuse.call(id):
+			ok.append(id)
+	for id: String in ok:
+		if not avoid.has(id) and not dislike.call(id):
+			return id
+	for id: String in ok:
+		if not avoid.has(id):
+			return id
+	for id: String in ok:
+		if not dislike.call(id):
+			return id
+	return ok[0] if not ok.is_empty() else ""
 
 
 ## The model for a building, or "" when it keeps its old model. Same building, same answer, always.

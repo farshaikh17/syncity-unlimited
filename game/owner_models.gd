@@ -92,6 +92,37 @@ static func building_info(building_id: String) -> Dictionary:
 	return info
 
 
+static var _colour_cache: Dictionary = {}
+
+
+## The colour a model looks from far away (its walls and roof averaged), as the eye sees it. Used to keep two neighbours apart.
+static func model_colour(building_id: String) -> Color:
+	if _colour_cache.has(building_id):
+		return _colour_cache[building_id] as Color
+	var info: Dictionary = building_info(building_id)
+	var col: Color = Color(0.5, 0.5, 0.5)
+	if not info.is_empty():
+		if info.has("far"):
+			col = OwnerBuildingBake.far_average(info["far"] as Mesh).linear_to_srgb()
+		else:
+			col = (info["far_colour"] as Color).linear_to_srgb()
+	_colour_cache[building_id] = col
+	return col
+
+
+## True when two models would look like the same colour standing side by side: the same hue (or both grey) and nearly the same lightness.
+static func similar_colour(a: Color, b: Color) -> bool:
+	if absf(a.v - b.v) > 0.16:
+		return false
+	var grey_a: bool = a.s < 0.14
+	var grey_b: bool = b.s < 0.14
+	if grey_a or grey_b:
+		return grey_a and grey_b
+	var dh: float = absf(a.h - b.h)
+	dh = minf(dh, 1.0 - dh)
+	return dh < 0.07 and absf(a.s - b.s) < 0.3
+
+
 ## The near and middle levels: {"near", "mid", "near_tris", "mid_tris"}, or {} when they do not load. Not kept here: the caller
 ## holds them for as long as it draws the model, and the memory is freed when it lets them go.
 static func building_detail(building_id: String) -> Dictionary:

@@ -16,6 +16,8 @@ const FAR_BLOCK_CHUNKS: int = 2
 const PARTIAL_REBUILD_CHUNKS: int = 8
 
 var sim_world: SimWorld
+var _neighbours: OwnerNeighbours
+var _neighbours_world: SimWorld
 var lod_full_distance: float = DEFAULT_LOD_FULL_DISTANCE
 var lod_cull_distance: float = DEFAULT_LOD_CULL_DISTANCE
 var _chunk_multimeshes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
@@ -335,7 +337,17 @@ func _owner_model_for(b: Dictionary) -> String:
 	var stage_id: String = construction_model_for(b)
 	if not stage_id.is_empty():
 		return stage_id
-	return OwnerBuildingTable.pick_loadable(zone_cat, int(b.get("density", 1)), int(b.get("tier", 1)), str(b.get("kind", "")), _is_corner_lot(b), int(b.get("id", 0)), 0, float(b.get("height_m", -1.0)), _plot_tiles(b))
+	return _neighbour_picker().model_for(b, _is_corner_lot(b))
+
+
+## The picker that looks at neighbours (game/owner_neighbours.gd), made again when another city is opened.
+func _neighbour_picker() -> OwnerNeighbours:
+	if _neighbours == null or _neighbours_world != sim_world:
+		_neighbours = OwnerNeighbours.new()
+		_neighbours.setup(sim_world)
+		_neighbours_world = sim_world
+		_neighbours.prepare(_is_corner_lot)
+	return _neighbours
 
 
 ## Which of the four building stages a new low-density home is in right now (0 to 3), or -1 when it is finished or is not a small home.
