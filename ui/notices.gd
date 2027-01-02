@@ -87,9 +87,12 @@ func _show_card(title: String, text: String, color: Color, category: String = ""
 	panel.set_meta("title", title)
 	panel.set_meta("category", category)
 	panel.set_meta("warning_tile", site)
-	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_RAIL, UiTheme.SPACE_12)
+	var look: StyleBoxFlat = WheelStyle.box(WheelStyle.ground(), 8, 14.0, true)
+	look.border_color = color
+	look.border_width_left = 4
+	look.shadow_color = Color(0, 0, 0, 0.3)
+	look.shadow_size = 12
 	panel.add_theme_stylebox_override("panel", look)
-	UiTheme.apply_frost(panel, UiTheme.RADIUS_RAIL, false)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiTheme.ICON_LABEL_GAP)
 	panel.add_child(row)
@@ -109,7 +112,9 @@ func _show_card(title: String, text: String, color: Color, category: String = ""
 	row.add_child(col)
 	if not category.is_empty():
 		col.add_child(UiTheme.label(category, UiTheme.FONT_SMALL, UiTheme.MUTED))
-	var headline: Label = UiTheme.label(title, UiTheme.FONT_SECTION)
+	var headline: Label = UiTheme.label(title, UiTheme.FONT_SECTION + 3)
+	headline.add_theme_font_override("font", WheelStyle.title_font())
+	headline.uppercase = true
 	headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	headline.custom_minimum_size.x = 270
 	col.add_child(headline)

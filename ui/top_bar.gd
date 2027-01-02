@@ -183,6 +183,46 @@ func _refresh_power_warning() -> void:
 			_power_warning_label.text = "No power on %d zoned tiles. Put a power plant beside a road that reaches them." % unpowered
 
 
+## The top line of the wheel look: no boxes, just words on a shade that fades into the city.
+var _shade: TextureRect
+
+
+func _build_top_line() -> void:
+	_shade = TextureRect.new()
+	_shade.name = "TopShade"
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_shade.offset_bottom = 96.0
+	add_child(_shade)
+	move_child(_shade, 0)
+	for card: PanelContainer in _header_cards:
+		var frost: Node = card.get_node_or_null("FrostBacking")
+		if frost != null:
+			(frost as CanvasItem).visible = false
+		card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	for number: Label in [_city_label, _funds_label, _pop_label, _date_label]:
+		number.add_theme_font_override("font", WheelStyle.title_font())
+		number.add_theme_font_size_override("font_size", 17)
+	_city_label.uppercase = true
+
+
+func _paint_top_line() -> void:
+	if _shade == null:
+		return
+	var fade: Gradient = Gradient.new()
+	fade.set_color(0, WheelStyle.ground(0.92))
+	fade.set_color(1, WheelStyle.ground(0.0))
+	var picture: GradientTexture2D = GradientTexture2D.new()
+	picture.gradient = fade
+	picture.fill_to = Vector2(0, 1)
+	picture.width = 8
+	picture.height = 96
+	_shade.texture = picture
+	for card: PanelContainer in _header_cards:
+		card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+
+
 func _make_card(radius: int = UiTheme.RADIUS_PANEL, pad_x: float = 18.0, pad_y: float = 10.0) -> Array:
 	var pair: Array = UiTheme.make_frosted_panel(pad_x, pad_y, pad_x, pad_y, radius, false)
 	_cards.append(pair[0] as PanelContainer)
@@ -351,6 +391,7 @@ func _build_ui() -> void:
 	_city_label.theme_type_variation = &"PremiumMedium"
 	if is_inside_tree():
 		get_viewport().size_changed.connect(_layout_premium_header)
+	_build_top_line()
 	UiTheme.add_listener(_restyle)
 	_restyle()
 	_layout_premium_header()
@@ -400,6 +441,7 @@ func _restyle() -> void:
 		(col.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.TEXT)
 		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
 	_paint_speeds()
+	_paint_top_line()
 
 
 func _stack(parent: Control, top: Control, bottom: Control, min_width: int) -> VBoxContainer:

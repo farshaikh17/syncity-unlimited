@@ -282,6 +282,9 @@ const LEFT_ROOM: float = 104.0
 const RIGHT_ROOM: float = 148.0
 
 signal clicked()
+## With the wheel in use, a key or the guide asks for a category and the wheel opens it.
+signal wheel_wanted(category: String)
+signal tool_picked()
 signal lines_panel_requested()
 signal jams_panel_requested()
 ## Report panels can give the full build-card drawer priority.
@@ -336,6 +339,8 @@ var _options_panel: PanelContainer
 var _syncing: bool = false
 ## The cards are tucked away while the player draws, so they do not cover the land.
 var _folded: bool = false
+## The rail and drawer are hidden and the wheel picks the tools (ui/wheel_menu.gd).
+var wheel_mode: bool = false
 
 
 func setup(p_controller: ToolController, p_utility_view: UtilityView = null) -> void:
@@ -438,7 +443,7 @@ func menu_top() -> float:
 
 
 ## Opens a category and picks its first unlocked tool, so one click is enough to start building.
-func open_category(id: String) -> void:
+func open_category(id: String, take_first: bool = true) -> void:
 	if not FeatureAvailability.category_visible(id):
 		return
 	_folded = false
@@ -472,7 +477,7 @@ func open_category(id: String) -> void:
 		_set_mode(ToolState.Mode.NONE)
 	elif id == "bulldoze":
 		_set_mode(ToolState.Mode.BULLDOZE)
-	else:
+	elif take_first:
 		for btn: Button in _page_cards():
 			if not btn.disabled:
 				_select_card(btn)
@@ -554,6 +559,9 @@ func is_folded() -> bool:
 func press_category(id: String) -> void:
 	if not FeatureAvailability.category_visible(id):
 		return
+	if wheel_mode and id not in ["select", "bulldoze"]:
+		wheel_wanted.emit(id)
+		return
 	var gid: String = group_of_category(id)
 	if _folded and id == _open_category:
 		_folded = false
@@ -563,6 +571,48 @@ func press_category(id: String) -> void:
 		_fit_cards()
 	else:
 		open_category(id)
+
+
+func set_wheel_mode(on: bool) -> void:
+	wheel_mode = on
+	_root_box.visible = not on
+	if on:
+		_folded = true
+		_tray.visible = false
+
+
+## Takes tool number `index` of a category in hand, as a click on its card would. False when it is locked.
+func pick(category: String, index: int) -> bool:
+	if not FeatureAvailability.category_visible(category):
+		return false
+	open_category(category, false)
+	var buttons: Array = _cards.keys()
+	if index < 0 or index >= buttons.size():
+		return false
+	var btn: Button = buttons[index] as Button
+	if btn.disabled:
+		return false
+	if (_cards[btn] as Dictionary).has("panel"):
+		_set_mode(ToolState.Mode.NONE)
+	_select_card(btn)
+	fold_tray()
+	tool_picked.emit()
+	return true
+
+
+## The tool in hand, or {} for none.
+func current_item() -> Dictionary:
+	for btn_v: Variant in _cards.keys():
+		if (btn_v as Button).button_pressed:
+			return _cards[btn_v] as Dictionary
+	return {}
+
+
+## How far the drawing options reach up from the bottom edge.
+func options_height() -> float:
+	if _preview_row == null or not _preview_row.visible:
+		return 0.0
+	return -_preview_row.offset_top
 
 
 ## Picks a specific tool by its road, zone or building id, for the guide's "Show me" buttons.
@@ -986,7 +1036,7 @@ func _fill_tray(items: Array) -> void:
 	_cards.clear()
 	var waiting: Dictionary = {}
 	var disabled_by_option: bool = false
-	_tray.visible = not items.is_empty() and not _folded
+	_tray.visible = not items.is_empty() and not _folded and not wheel_mode
 	_tray_heading.text = str(_group_def(group_of_category(_open_category))["label"])
 	for item: Dictionary in items:
 		var btn: Button = _make_card(item)
