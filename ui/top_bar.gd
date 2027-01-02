@@ -203,7 +203,7 @@ func _build_top_line() -> void:
 		card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	for number: Label in [_city_label, _funds_label, _pop_label, _date_label]:
 		number.add_theme_font_override("font", WheelStyle.title_font())
-		number.add_theme_font_size_override("font_size", 20)
+		number.add_theme_font_size_override("font_size", 17)
 	_city_label.uppercase = true
 
 
