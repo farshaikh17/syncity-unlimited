@@ -26,9 +26,13 @@ func setup(p_world: SimWorld) -> void:
 	_look = 0.0
 
 
-func _process(delta: float) -> void:
+## Game speed for everything that moves: 0 while paused. Set by main.gd.
+static var speed: float = 1.0
+
+func _process(delta_real: float) -> void:
 	if sim_world == null:
 		return
+	var delta: float = delta_real * speed
 	_look -= delta
 	if _look <= 0.0:
 		_look = 1.0

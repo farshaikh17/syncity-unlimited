@@ -1590,6 +1590,10 @@ func _step_visual_clock(delta: float) -> float:
 	MovingParts.speed = speed
 	PedestrianView.speed = speed
 	AnimalView.speed = speed
+	GoodsView.speed = speed
+	AmbientView.speed = speed
+	EmergencyView.speed = speed
+	RefuseView.speed = speed
 	IndustrySmoke.speed = speed
 	utility_view.advance_turbines(delta * speed)
 	if farm_view != null:

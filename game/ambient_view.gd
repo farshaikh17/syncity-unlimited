@@ -95,8 +95,11 @@ func get_bird_count() -> int:
 	return _birds.size()
 
 
+## Game speed for everything that moves: 0 while paused. Set by main.gd.
+static var speed: float = 1.0
+
 func _process(delta: float) -> void:
-	_time += delta
+	_time += delta * speed
 	_update_transforms()
 
 
