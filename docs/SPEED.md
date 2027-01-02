@@ -66,3 +66,14 @@ game rules (see job 3). Rank by laptop time is **not known**.
 - First start picks a level by graphics adapter (`GameSettings.preset_for_adapter`: integrated starts on Medium).
 - `GraphicsApplier` + `QualityGovernor` lower render scale, shadows and fine detail step by step when the frame rate stays low (switchable in Settings).
 - `game/speed_test.gd` is the in-game speed test (three views per level, 1% lows, best level). Not yet brought up to the one-screenshot result screen asked for.
+
+## Job 3: game rules, month-end day (measured 2 January, `tools/slow_days.gd`, 50,000-person benchmark city)
+Before: the day-30 (month end) day took 133 ms on average, about twice any other day, in four slices of up to 51 ms; a one-off 108 ms slice in the first month.
+Cause (per call, ms): budget income 40 (of which harvest 20, specialisations 9 to 11, freight 7 to 8), city-wide checks `wide.step_month` 22 to 31
+(achievements 7 to 14, season warning 12), beach count `waterfront.step_month` 26, tax sum 10, history 11, and in the first month only
+`road_wear.step_month` 110 (first wear and accident set-up; not yet fixed).
+Change (only in the day-sliced month; the old one-go month is unchanged): the beach count runs on day 20 (for next month's season), the achievement
+and season checks on day 23, the tax sum on day 22. Result in one quiet run: day 30 about 100 ms (from 133), longest slice 40 ms; the
+longest-share check (45 ms) passed in one run and failed with 46.4 ms in another. The whole-day check (90 ms) is **still not met**:
+121 to 135 ms in the test on this noisy machine (it was 170 before), and days 17 to 19 (land value rows) are now as heavy as day 30.
+Next: spread the land-value rows of days 17 to 19 over more days; cheapen `LivingFarms.settle_harvest`; find the first-month `road_wear` one-off.

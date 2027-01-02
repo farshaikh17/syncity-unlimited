@@ -213,14 +213,26 @@ func step_day(world: SimWorld) -> void:
 	disasters.step_day(world)
 
 
+var light_checks_done: bool = false
+
+
 func step_month(world: SimWorld) -> void:
 	districts.apply_policies(world)
 	disasters.step_month(world)
 	region_bonus = region_bonus # set by the game when it opens the city
 	if not scenario.active_id.is_empty():
 		scenario.step_month(world)
+	if not light_checks_done:
+		step_month_checks(world)
+	light_checks_done = false
+
+
+## The monthly checks that only read the city (achievements, the season warning). They are heavy, so the day-sliced month runs them on
+## a light day a week before the month ends and then leaves them out of step_month.
+func step_month_checks(world: SimWorld) -> void:
 	achievements.evaluate(world)
 	season_warning = world.utilities.season_demand_warning(world)
+	light_checks_done = true
 
 
 ## Calculate the commuter net once per budget month; BudgetSystem applies the cash movement.
