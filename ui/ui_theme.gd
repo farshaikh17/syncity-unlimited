@@ -373,6 +373,16 @@ static func _refresh_theme() -> void:
 	_theme.emit_changed()
 
 
+## An invisible box that keeps a switch or tick box and its words 8 px from the edge of the button.
+static func _roomy_empty() -> StyleBoxEmpty:
+	var sb: StyleBoxEmpty = StyleBoxEmpty.new()
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
+	return sb
+
+
 static func _refresh_theme_items() -> void:
 	if _theme == null:
 		return
@@ -428,7 +438,7 @@ static func _refresh_theme_items() -> void:
 			_theme.set_icon(key, type_name, _check_icon(on))
 			_theme.set_icon(key + "_disabled", type_name, _check_icon(on, true))
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		_theme.set_stylebox(state, "CheckButton", StyleBoxEmpty.new())
+		_theme.set_stylebox(state, "CheckButton", _roomy_empty())
 	_theme.set_stylebox("focus", "CheckButton", focus_ring(RADIUS_BUTTON))
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		_theme.set_color(state, "CheckButton", TEXT)
@@ -440,7 +450,7 @@ static func _refresh_theme_items() -> void:
 			_theme.set_icon(state, "CheckButton", _switch_icon(on, disabled))
 			_theme.set_icon(state + "_mirrored", "CheckButton", _switch_icon(on, disabled, true))
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		_theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
+		_theme.set_stylebox(state, "CheckBox", _roomy_empty())
 	_theme.set_stylebox("focus", "CheckBox", focus_ring(RADIUS_BUTTON))
 	_theme.set_color("font_color", "CheckBox", TEXT)
 	_theme.set_color("font_hover_color", "CheckBox", TEXT)
