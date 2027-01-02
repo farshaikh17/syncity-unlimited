@@ -8,7 +8,7 @@ const FILE_MAGIC: String = "SYNCITY2"
 ## A damaged size field must not request a multi-gigabyte allocation.
 const MAX_SAVE_BYTES: int = 1024 * 1024 * 1024
 ## Caches that are rebuilt from scratch, and settings read from data files.
-const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
+const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "_active_clashes", "_last_conflict_error", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
 	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp", "response",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates",

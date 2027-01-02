@@ -8,7 +8,8 @@
   "text": "Neighbours keep an eye on each other. Less crime.",
   "effects": {
    "crime": -0.12
-  }
+  },
+  "starter": true
  },
  {
   "id": "youth_clubs",
@@ -33,7 +34,18 @@
    "traffic_capacity": -0.05,
    "rating": -2,
    "health": 1
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "tourism_ads",
+    "cost_per_1000": 4,
+    "effects": {
+     "rating": -1.0,
+     "demand_c": -0.02
+    },
+    "reason": "Strict speed-camera fines sour the welcome for visiting drivers."
+   }
+  ]
  },
  {
   "id": "smoke_alarms",
@@ -44,7 +56,8 @@
   "text": "Fewer fires start.",
   "effects": {
    "fire": -0.35
-  }
+  },
+  "starter": true
  },
  {
   "id": "fire_inspections",
@@ -69,7 +82,21 @@
    "crime": -0.15,
    "demand_c": -0.08,
    "rating": -3
-  }
+  },
+  "conflicts_with": [
+   "tourism_ads"
+  ],
+  "clashes_with": [
+   {
+    "id": "artisan_market_charter",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.5
+    },
+    "reason": "An evening curfew cuts short the weekend plaza markets."
+   }
+  ]
  },
  {
   "id": "fireproof_roofing_code",
@@ -95,7 +122,11 @@
    "crime": -0.18,
    "rating": 1.0,
    "power": 0.14
-  }
+  },
+  "starter": true,
+  "conflicts_with": [
+   "night_sign_dimming"
+  ]
  },
  {
   "id": "youth_mentorship_corps",
@@ -122,7 +153,8 @@
    "fire": -0.18,
    "pollution": -0.1,
    "demand_i": -0.06
-  }
+  },
+  "starter": true
  },
  {
   "id": "clean_air",
@@ -134,7 +166,18 @@
   "effects": {
    "pollution": -0.3,
    "demand_i": -0.1
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "industrial_export_rebates",
+    "cost_per_1000": 12,
+    "effects": {
+     "demand_i": -0.05,
+     "rating": -1.0
+    },
+    "reason": "Strict chimney scrubbers pull against heavy export subsidies, raising compliance friction."
+   }
+  ]
  },
  {
   "id": "recycling",
@@ -145,7 +188,8 @@
   "text": "Less waste for the landfill.",
   "effects": {
    "garbage": -0.25
-  }
+  },
+  "starter": true
  },
  {
   "id": "water_meters",
@@ -156,7 +200,8 @@
   "text": "People waste less water.",
   "effects": {
    "water": -0.15
-  }
+  },
+  "starter": true
  },
  {
   "id": "energy_saving",
@@ -167,7 +212,8 @@
   "text": "Insulation and good lamps. Less power needed.",
   "effects": {
    "power": -0.12
-  }
+  },
+  "starter": true
  },
  {
   "id": "solar_roofs",
@@ -214,7 +260,8 @@
   "effects": {
    "pollution": -0.05,
    "rating": 1
-  }
+  },
+  "starter": true
  },
  {
   "id": "roof_gardens",
@@ -242,7 +289,18 @@
    "rating": 2.0,
    "demand_r": -0.04,
    "demand_i": -0.05
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "move_here",
+    "cost_per_1000": 10,
+    "effects": {
+     "demand_r": -0.05,
+     "rating": -1.5
+    },
+    "reason": "Capping outward building land while recruiting new families squeezes housing."
+   }
+  ]
  },
  {
   "id": "clean_smokestack_filters",
@@ -256,7 +314,18 @@
    "health": 1.0,
    "demand_i": -0.08,
    "power": 0.06
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "industrial_export_rebates",
+    "cost_per_1000": 10,
+    "effects": {
+     "demand_i": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Mandatory stack scrubbers add red tape to export-focused factories."
+   }
+  ]
  },
  {
   "id": "compost_mandate",
@@ -308,7 +377,8 @@
   "text": "Illness is found early.",
   "effects": {
    "health": 7
-  }
+  },
+  "starter": true
  },
  {
   "id": "smoking_ban",
@@ -320,7 +390,8 @@
   "effects": {
    "health": 4,
    "demand_c": -0.02
-  }
+  },
+  "starter": true
  },
  {
   "id": "school_meals",
@@ -332,7 +403,8 @@
   "effects": {
    "education": 5,
    "health": 2
-  }
+  },
+  "starter": true
  },
  {
   "id": "adult_lessons",
@@ -362,14 +434,18 @@
   "name": "Night Quiet",
   "group": "People",
   "cost_per_1000": 35,
-  "population": 150,
+  "population": 0,
   "text": "Bans loud deliveries, late construction, and amplified street noise between 10 PM and 6 AM.",
   "effects": {
    "health": 2.0,
    "rating": 2.0,
    "demand_c": -0.05,
    "demand_i": -0.04
-  }
+  },
+  "starter": true,
+  "conflicts_with": [
+   "off_peak_freight"
+  ]
  },
  {
   "id": "heritage_protection",
@@ -383,7 +459,18 @@
    "education": 1.5,
    "demand_r": -0.04,
    "demand_c": -0.04
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "first_home_welcome_grant",
+    "cost_per_1000": 8,
+    "effects": {
+     "demand_r": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Restricting redevelopment slows down the housing boom funded by welcome grants."
+   }
+  ]
  },
  {
   "id": "free_public_libraries",
@@ -436,7 +523,18 @@
    "rating": 1.0,
    "water": 0.06,
    "garbage": 0.06
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "heritage_protection",
+    "cost_per_1000": 8,
+    "effects": {
+     "demand_r": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Restricting redevelopment slows down the housing boom funded by welcome grants."
+   }
+  ]
  },
  {
   "id": "coordinated_lights",
@@ -459,7 +557,18 @@
   "effects": {
    "demand_c": -0.05,
    "rating": -1
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "small_business_grants",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Charging shoppers to park undercuts grants meant to bring footfall to local shops."
+   }
+  ]
  },
  {
   "id": "tourism_ads",
@@ -470,7 +579,30 @@
   "text": "Visitors fill the shops.",
   "effects": {
    "demand_c": 0.1
-  }
+  },
+  "conflicts_with": [
+   "curfew"
+  ],
+  "clashes_with": [
+   {
+    "id": "tourist_tax",
+    "cost_per_1000": 8,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.5
+    },
+    "reason": "Taxing visitors while paying to attract them blunts commercial gains and annoys travellers."
+   },
+   {
+    "id": "speed_cameras",
+    "cost_per_1000": 4,
+    "effects": {
+     "rating": -1.0,
+     "demand_c": -0.02
+    },
+    "reason": "Strict speed-camera fines sour the welcome for visiting drivers."
+   }
+  ]
  },
  {
   "id": "business_grants",
@@ -482,7 +614,19 @@
   "effects": {
    "demand_c": 0.06,
    "demand_i": 0.06
-  }
+  },
+  "starter": true,
+  "clashes_with": [
+   {
+    "id": "fair_pay",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.02,
+     "demand_i": -0.02
+    },
+    "reason": "Higher minimum wages raise payroll costs for the startups you are subsidizing."
+   }
+  ]
  },
  {
   "id": "tech_park",
@@ -504,7 +648,28 @@
   "text": "Advertises your city to families elsewhere.",
   "effects": {
    "demand_r": 0.12
-  }
+  },
+  "starter": true,
+  "clashes_with": [
+   {
+    "id": "green_belt_ring",
+    "cost_per_1000": 10,
+    "effects": {
+     "demand_r": -0.05,
+     "rating": -1.5
+    },
+    "reason": "Capping outward building land while recruiting new families squeezes housing."
+   },
+   {
+    "id": "luxury_property_levy",
+    "cost_per_1000": 5,
+    "effects": {
+     "demand_r": -0.03,
+     "rating": -1.0
+    },
+    "reason": "Surtaxing upscale homes dampens the city-wide relocation campaign."
+   }
+  ]
  },
  {
   "id": "rent_help",
@@ -541,7 +706,18 @@
    "pay": 0.12,
    "demand_c": -0.03,
    "demand_i": -0.04
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "business_grants",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.02,
+     "demand_i": -0.02
+    },
+    "reason": "Higher minimum wages raise payroll costs for the startups you are subsidizing."
+   }
+  ]
  },
  {
   "id": "tourist_tax",
@@ -554,7 +730,18 @@
    "garbage": -0.1,
    "rating": 1.5,
    "demand_c": -0.05
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "tourism_ads",
+    "cost_per_1000": 8,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.5
+    },
+    "reason": "Taxing visitors while paying to attract them blunts commercial gains and annoys travellers."
+   }
+  ]
  },
  {
   "id": "small_business_grants",
@@ -568,7 +755,18 @@
    "rating": 1.0,
    "traffic": 0.08,
    "garbage": 0.06
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "paid_parking",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Charging shoppers to park undercuts grants meant to bring footfall to local shops."
+   }
+  ]
  },
  {
   "id": "industrial_export_rebates",
@@ -582,7 +780,31 @@
    "pollution": 0.12,
    "traffic": 0.08,
    "power": 0.08
-  }
+  },
+  "starter": true,
+  "conflicts_with": [
+   "car_free_streets"
+  ],
+  "clashes_with": [
+   {
+    "id": "clean_air",
+    "cost_per_1000": 12,
+    "effects": {
+     "demand_i": -0.05,
+     "rating": -1.0
+    },
+    "reason": "Strict chimney scrubbers pull against heavy export subsidies, raising compliance friction."
+   },
+   {
+    "id": "clean_smokestack_filters",
+    "cost_per_1000": 10,
+    "effects": {
+     "demand_i": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Mandatory stack scrubbers add red tape to export-focused factories."
+   }
+  ]
  },
  {
   "id": "luxury_property_levy",
@@ -595,7 +817,18 @@
    "education": 1.5,
    "health": 1.0,
    "demand_r": -0.04
-  }
+  },
+  "clashes_with": [
+   {
+    "id": "move_here",
+    "cost_per_1000": 5,
+    "effects": {
+     "demand_r": -0.03,
+     "rating": -1.0
+    },
+    "reason": "Surtaxing upscale homes dampens the city-wide relocation campaign."
+   }
+  ]
  },
  {
   "id": "artisan_market_charter",
@@ -609,7 +842,19 @@
    "demand_r": 0.04,
    "garbage": 0.08,
    "traffic": 0.06
-  }
+  },
+  "starter": true,
+  "clashes_with": [
+   {
+    "id": "curfew",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.5
+    },
+    "reason": "An evening curfew cuts short the weekend plaza markets."
+   }
+  ]
  },
  {
   "id": "night_sign_dimming",
@@ -622,7 +867,11 @@
    "power": -0.12,
    "demand_c": -0.02,
    "crime": 0.04
-  }
+  },
+  "starter": true,
+  "conflicts_with": [
+   "street_lighting_upgrade"
+  ]
  },
  {
   "id": "car_sharing",
@@ -633,7 +882,8 @@
   "text": "Fewer cars at rush hour.",
   "effects": {
    "traffic": -0.1
-  }
+  },
+  "starter": true
  },
  {
   "id": "staggered_hours",
@@ -652,12 +902,13 @@
   "name": "Cycle Lanes",
   "group": "Traffic",
   "cost_per_1000": 45,
-  "population": 150,
+  "population": 0,
   "text": "More bicycles, fewer cars, healthier people.",
   "effects": {
    "traffic": -0.08,
    "health": 2
-  }
+  },
+  "starter": true
  },
  {
   "id": "car_free_streets",
@@ -671,7 +922,10 @@
    "pollution": -0.12,
    "rating": 1.5,
    "demand_i": -0.05
-  }
+  },
+  "conflicts_with": [
+   "industrial_export_rebates"
+  ]
  },
  {
   "id": "free_buses",
@@ -725,7 +979,11 @@
    "traffic": -0.12,
    "demand_i": -0.03,
    "rating": -0.5
-  }
+  },
+  "starter": true,
+  "conflicts_with": [
+   "night_quiet"
+  ]
  },
  {
   "id": "commuter_shuttle_pass",

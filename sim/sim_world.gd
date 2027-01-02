@@ -808,10 +808,14 @@ func _handle_set_policy(payload: Dictionary) -> bool:
 	var id: String = str(payload.get("id", ""))
 	var on: bool = bool(payload.get("on", false))
 	var def: Dictionary = policies.get_def(id)
-	if on and demand_model.pop_total < int(def.get("population", 0)) and milestones.enforce_unlocks:
-		return _fail_action("%s opens at %d people" % [str(def.get("name", "")), int(def["population"])])
-	if not policies.set_active(id, on):
+	if def.is_empty():
 		return false
+	if on and not policies.is_available(id, demand_model.pop_total, milestones.enforce_unlocks):
+		return _fail_action("%s opens at %d people" % [str(def.get("name", "")), int(def["population"])])
+	var replace_conflicts: bool = bool(payload.get("replace_conflicts", false))
+	if not policies.set_active(id, on, replace_conflicts):
+		var conflict_err: String = policies.get_last_conflict_error()
+		return _fail_action(conflict_err) if not conflict_err.is_empty() else false
 	road_graph.set_lights_mult(policies.factor("junction_capacity"))
 	utilities.dirty = true
 	_update_demand_mods()
@@ -865,7 +869,12 @@ func get_policy_inspection(id: String) -> Dictionary:
 		"monthly_cost": cost,
 		"effects": (def.get("effects", {}) as Dictionary).duplicate(true),
 		"population_required": int(def.get("population", 0)),
-		"can_activate": pop >= int(def.get("population", 0)) or not milestones.enforce_unlocks,
+		"starter": policies.is_starter(id),
+		"conflicts_with": policies.conflicts_for(id),
+		"active_conflicts": policies.active_conflicts_for(id),
+		"clashes_with": policies.clashes_for(id),
+		"active_clashes": policies.active_clashes(pop),
+		"can_activate": policies.is_available(id, pop, milestones.enforce_unlocks) and policies.active_conflicts_for(id).is_empty(),
 	}
 
 
