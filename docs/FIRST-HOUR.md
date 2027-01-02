@@ -66,12 +66,28 @@ Undo and redo now also cover one-way turn-round, truck ban, bus lane, toll booth
 changes and every control re-themed after each one. It now changes everything with signals blocked and announces once
 (`ui/ui_theme.gd`). The runner also frees nodes a test leaves behind. The three parts now run through (final run on the pushed code): part 1 and part 3 pass, part 2 fails only the 50k speed check (`50k pop benchmark`, about 100 to 113 ms against 90 ms on this machine; it also fails on old claude/final).
 
-### Part B (read from code, most not played)
-1.2 pause stops animation, 1.3 edge pan on, 1.5 quit confirm, 8 way back to the region, 9 region map, 19 garbage, 20 interface sizes,
-23 Mines & Wells tab, 24 Remove Zone tab: present in code. 31/32 gates: gone (Part C). Fault 5 (view turns when a road is made):
-not reproduced, cause unknown. T8 undo covers roads, zones, services, bulldoze; NOT transit lines, tolls, junction controls, one-way.
-10 kinds of farm exist in code and UI; the farm 3D models do not exist in the repo (model work is another thread's). T3, T5, T6, T9,
-T10: only the 80-press `tools/click_through.gd` run (one error found and fixed); not otherwise checked.
+### Part B (PLAYTEST-2 fault numbers; "ran" = run in the game's code with a script or in the real-mouse run, "code" = read only)
+- ran: 1 flyover (a 4-tile drag is refused with "Too short. A flyover needs 7 tiles to climb over and come down", a 12-tile drag works;
+  the message is shown, but nothing shows what is allowed before the player lets go: not done); 3 two bus stops side by side (refused:
+  "Too close to a bus stop. Leave at least one tile between stops."; fixed earlier); 4 low density, 3 tiles zoned (a strip of 3x1 made
+  one house: a home lot needs about 2 tiles, so that is how lots work, not a fault; 9 zoned tiles gave 5 houses in 6 months).
+- ran in the real-mouse run: 8 way back to the region map (Menu, Return to Region, picture `first-hour/back-to-region.png`); 9 region
+  map is shown after Return to Region; 18 sewage, 19 garbage, 24 remove zone, 23 mines and wells: present as named tabs in the
+  menus I opened (Utilities, Zones) but not each one clicked.
+- code only, NOT played: 2 deposits colours while the brush is held; 5 view turns when a road is made (not reproduced in any run);
+  6 wind turbine building sequence; 7 soundtrack (tracks are computer-made, nothing new); 10 graphics settings; 17, 20, 21, 25 (menu
+  design or tool layout: ChatGPT); 22 roads inside one Transport button; 31/32 gates (gone, Part C).
+- T3 stalls, T5 random input, T6 dead buttons, T9 keyboard and camera, T10 sound: only the 80-press `tools/click_through.gd` run (one
+  error found and fixed). Not otherwise checked.
+- Farm kinds (10): in code and UI; farm 3D models are not in the repo (model work is another thread's).
+- PLAYTEST-1: not walked through one by one; the same applies.
+
+### Part D: is 56 people slow because of the game or the zoning?
+It is the zoning. `tools/first_hour.gd big 24` (street twice as long, twice the zoned land): 33 people after month 1, 87 after month 6,
+105 after month 12, then it stops because every zoned lot is built (2 to 4 lots stay empty, too small). The short street (`services`)
+stops at 62 people, the long one at 108: growth follows the zoned land. The real-mouse run zoned two small strips, and gave 46 people
+at month 6 and 56 at month 24. The game's growth rate is fast enough (about 30 people a month at the start); the player needs to be told
+to zone more, and the game does say "Demand is strong ... zone more". Not changed.
 
 ### Part E
 Merged the newest claude/final (clean, no conflicts). Full test run on the merged branch, in 8 parts (`TEST_PART=n/8`): all pass except the known machine-speed check
