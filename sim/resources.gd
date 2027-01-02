@@ -270,6 +270,8 @@ func settle_month(world: SimWorld) -> int:
 	var has_extractors: bool = false
 	for u_v: Variant in world.utilities.utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
+		if not UtilitiesSystem.is_operational(u):
+			continue
 		var def: Dictionary = world.utilities.get_def(str(u["def_id"]))
 		if str(def.get("kind", "")) == "extractor":
 			has_extractors = true
@@ -278,6 +280,8 @@ func settle_month(world: SimWorld) -> int:
 	for tier_i: int in range(1, 4):
 		for u_v: Variant in world.utilities.utility_buildings.values():
 			var pu: Dictionary = u_v as Dictionary
+			if not UtilitiesSystem.is_operational(pu):
+				continue
 			var pdef: Dictionary = world.utilities.get_def(str(pu["def_id"]))
 			if str(pdef.get("kind", "")) == "processor" and int(pdef.get("tier", 1)) == tier_i:
 				has_extractors = true
@@ -285,6 +289,8 @@ func settle_month(world: SimWorld) -> int:
 				_process(world, pu, pdef)
 	for u_v: Variant in world.utilities.utility_buildings.values():
 		var u2: Dictionary = u_v as Dictionary
+		if not UtilitiesSystem.is_operational(u2):
+			continue
 		var fuel: Dictionary = FUEL.get(str(u2["def_id"]), {}) as Dictionary
 		if not fuel.is_empty():
 			_burn(world, u2, fuel)

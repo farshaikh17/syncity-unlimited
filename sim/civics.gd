@@ -232,7 +232,7 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 	# A sewage outlet pollutes the water around it.
 	for u_v: Variant in world.utilities.utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
-		if str(u["kind"]) == "outlet":
+		if str(u["kind"]) == "outlet" and UtilitiesSystem.is_operational(u):
 			var o: Vector2i = u["origin"] as Vector2i
 			f[(o.y / COARSE) * cw + o.x / COARSE] += float(c.get("outlet_pollution", 12.0)) * policy
 	water_pollution.blend_diffuse(0.45, float(c.get("decay", 0.12)))
@@ -241,7 +241,7 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 	var dirty: float = 0.0
 	for u_v: Variant in world.utilities.utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
-		if str(u["kind"]) == "water_source":
+		if str(u["kind"]) == "water_source" and UtilitiesSystem.is_operational(u):
 			var o: Vector2i = u["origin"] as Vector2i
 			made += float(int(u["capacity"]))
 			dirty += float(int(u["capacity"])) * clampf(water_pollution_at(o.x, o.y) / 40.0, 0.0, 1.0)

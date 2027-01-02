@@ -210,8 +210,15 @@ func season_demand_warning(world: SimWorld) -> String:
 	return ""
 
 
+## Construction and disaster damage stop operations independently of age.
+static func is_operational(u: Dictionary) -> bool:
+	return not u.has("unfinished") and not bool(u.get("broken", false))
+
+
 ## What one plant makes now. Old plants wear out, and money below the full budget means less maintenance.
 func plant_output(u: Dictionary, world: SimWorld) -> int:
+	if not is_operational(u):
+		return 0
 	var department: String = "power" if str(u["kind"]) == "power_plant" else "water"
 	var level: float = world.budget.get_funding(department)
 	var share: float = lerpf(1.0, 1.08, (level - 1.0) / 0.2) if level >= 1.0 else lerpf(0.6, 1.0, (level - 0.5) / 0.5)
@@ -281,7 +288,7 @@ func wear(u: Dictionary, month: int) -> float:
 func count_worn_out(month: int) -> int:
 	var n: int = 0
 	for u_v: Variant in utility_buildings.values():
-		n += 1 if wear(u_v as Dictionary, month) < 0.9 and not (u_v as Dictionary).has("broken") else 0
+		n += 1 if is_operational(u_v as Dictionary) and wear(u_v as Dictionary, month) < 0.9 else 0
 	return n
 
 
@@ -303,11 +310,12 @@ func _city_supply(world: SimWorld, source_kind: String) -> int:
 func upkeep_for(department: String) -> int:
 	var total: int = 0
 	for u_v: Variant in utility_buildings.values():
-		if str((u_v as Dictionary)["kind"]) == "extractor":
-			continue # mines and farms pay their own way through the resource books
-		var is_power: bool = str((u_v as Dictionary)["kind"]) == "power_plant"
+		var u: Dictionary = u_v as Dictionary
+		if not is_operational(u) or str(u["kind"]) in ["extractor", "processor"]:
+			continue # resource facilities pay their own way through the resource books
+		var is_power: bool = str(u["kind"]) == "power_plant"
 		if is_power == (department == "power"):
-			total += int((u_v as Dictionary).get("upkeep", 0))
+			total += int(u.get("upkeep", 0))
 	return total
 
 
@@ -315,6 +323,8 @@ func sum_field(field: String) -> float:
 	var total: float = 0.0
 	for u_v: Variant in utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
+		if not is_operational(u):
+			continue
 		var given: float = float(get_def(str(u["def_id"])).get(field, 0.0)) + Extensions.extra(u, field)
 		total += given * (ServicesSystem.strength(u) if ServicesSystem.STAFFED_FIELDS.has(field) else 1.0)
 	return total
@@ -325,6 +335,8 @@ func staffed_flag(field: String) -> float:
 	var total: float = 0.0
 	for u_v: Variant in utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
+		if not is_operational(u):
+			continue
 		total += ServicesSystem.strength(u) if bool(get_def(str(u["def_id"])).get(field, false)) else 0.0
 	return total
 
@@ -332,14 +344,18 @@ func staffed_flag(field: String) -> float:
 func sum_flag(field: String) -> float:
 	var total: float = 0.0
 	for u_v: Variant in utility_buildings.values():
-		total += 1.0 if bool(get_def(str((u_v as Dictionary)["def_id"])).get(field, false)) else 0.0
+		var u: Dictionary = u_v as Dictionary
+		if is_operational(u) and bool(get_def(str(u["def_id"])).get(field, false)):
+			total += 1.0
 	return total
 
 
 func total_upkeep() -> int:
 	var total: int = 0
 	for u_v: Variant in utility_buildings.values():
-		total += int((u_v as Dictionary).get("upkeep", 0))
+		var u: Dictionary = u_v as Dictionary
+		if is_operational(u):
+			total += int(u.get("upkeep", 0))
 	return total
 
 
