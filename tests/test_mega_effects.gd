@@ -14,6 +14,7 @@ static func run(check: Callable) -> void:
 	_abandoned(check)
 	_shared(check)
 	_models(check)
+	_balance(check)
 
 
 static func _pause_cancel(check: Callable) -> void:
@@ -162,3 +163,22 @@ static func _models(check: Callable) -> void:
 		check.call(ServiceView.stage_model_of(def, site) == str(list[-1]), "Giant: %s shows its last model when finished" % id)
 	var tower: Dictionary = OwnerModels.street_building("skyspire_stage4")
 	check.call(not tower.is_empty() and (tower["base_size"] as Vector3).y > 400.0, "Giant: the finished Skyspire is over 400 m tall")
+
+
+## A big healthy city can pay for a project after years of saving, a small town never can.
+static func _balance(check: Callable) -> void:
+	for row: Array in [["Small", 100.0, 1000000.0], ["Big City", 0.0, 15.0]]:
+		var w: SimWorld = SaveLoad.load_from_file(str(SaveFiles.SAMPLE_CITIES[str(row[0])]))
+		if w == null:
+			check.call(false, "Giant: the %s sample loads" % row[0])
+			continue
+		w.tick(30)
+		for id: String in ["glass_gardens", "mind_campus", "skyspire_mega"]:
+			var total: int = 0
+			for st: Variant in MegaProjects.stages(w, id):
+				total += int((st as Dictionary)["cost"])
+			var years: float = float(total) / maxf(1.0, float(w.budget.last_net) * 12.0)
+			if str(row[0]) == "Small":
+				check.call(years > float(row[1]), "Giant: the small town cannot afford %s (%.0f years of income)" % [id, years])
+			else:
+				check.call(years < float(row[2]), "Giant: the big city can afford %s after years of saving (%.1f years)" % [id, years])

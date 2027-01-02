@@ -65,6 +65,7 @@ func rebuild() -> void:
 		var stage_model: String = stage_model_of(sim_world.services.get_def(def_id), s)
 		if not stage_model.is_empty():
 			model_id = stage_model
+			MegaNightLights.light_up(stage_model, OwnerModels.street_building(stage_model))
 		if not model_id.is_empty() and not OwnerModels.street_building(model_id).is_empty():
 			var batch_key: String = "%s|%dx%d" % [model_id, sz.x, sz.y]
 			if not model_batches.has(batch_key):

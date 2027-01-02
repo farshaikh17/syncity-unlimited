@@ -76,9 +76,13 @@ func _run() -> void:
 			site.erase("unfinished")
 		_world.services.dirty = true
 		_world.services_changed.emit()
-		for view: Array in [["near", 90.0, 0.30, 0.5], ["mid", 260.0, 0.42, 0.5], ["far", 700.0, 0.55, 0.5], ["night", 200.0, 0.35, 0.0]]:
-			_rig.position = Vector3(centre.x, 3.0, centre.y)
-			_rig._zoom_distance = float(view[1])
+		var tall: float = 1.0
+		if stage >= 1:
+			var mid_id: String = str((_world.services.get_def(_project).get("stage_models", []) as Array)[mini(stage, list.size()) - 1])
+			tall = maxf(1.0, float((OwnerModels.street_building(mid_id).get("base_size", Vector3(1, 1, 1)) as Vector3).y) / 60.0)
+		for view: Array in [["near", 90.0 * tall, 0.30, 0.5], ["mid", 260.0 * tall, 0.42, 0.5], ["far", 700.0 * tall, 0.55, 0.5], ["night", 200.0 * tall, 0.35, 0.0]]:
+			_rig.position = Vector3(centre.x, 3.0 + tall * 6.0, centre.y)
+			_rig._zoom_distance = minf(float(view[1]), 2300.0)
 			_rig._yaw_rad = deg_to_rad(-25.0)
 			_rig._pitch_rad = deg_to_rad(38.0)
 			_rig._apply_transform()

@@ -273,6 +273,7 @@ func apply_time(t: float) -> void:
 		if fm != null:
 			fm.set_shader_parameter("night_factor", night_w)
 			fm.set_shader_parameter("late_night", late_w)
+	MegaNightLights.set_night(night_w) # giant projects: their glass glows at night
 
 
 ## From high up the whole city is far away, so street-level haze would wash it out.
