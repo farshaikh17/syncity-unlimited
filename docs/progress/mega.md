@@ -22,3 +22,8 @@ Did not: no pause or cancel; no power, water, rubbish or road need (a project in
 - The wheel/City Hall layouts were not screenshotted at 1080p; the Projects page text was not looked at in the running window.
 - Real Windows / Intel UHD speed not measured. Each stage model is 0.4 to 1.7k triangles near.
 - Region-level play (two player cities sharing a project) only tested at data level (`region_projects`), not by playing two cities.
+
+## Final test results (2 January)
+- Full suite in 3 parts: parts 1 and 3 pass. Part 2 had one failure, the 50k-city "slowest whole day under 90 ms" speed check (106 ms), while the machine was busy. Run alone (`test_performance.gd`) it passes (74 ms). Not caused by this work.
+- test_mega_effects, test_mega_projects, test_phase1_life, test_main_screen, test_ui_spacing all pass.
+- Not checked: Windows / Intel UHD speed, Projects page in a running 1080p window, construction trucks (not modelled), workers on site (cranes are in the models only).
