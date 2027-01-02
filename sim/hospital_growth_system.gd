@@ -173,9 +173,11 @@ func step_month(world: SimWorld) -> void:
 		var sid: int = int(sid_v)
 		var h: HospitalGrowth = hospitals[sid] as HospitalGrowth
 
-		# Sync extensions from service building
-		if world != null and world.services.service_buildings.has(sid):
-			var s: Dictionary = world.services.service_buildings[sid] as Dictionary
+		# Construction and damage stop growth and patient care until service resumes.
+		if world != null:
+			var s: Dictionary = world.services.service_buildings.get(sid, {}) as Dictionary
+			if s.is_empty() or s.has("broken") or s.has("unfinished"):
+				continue
 			h.extensions_attached = (s.get("extensions", []) as Array).duplicate(true)
 
 		var step_res: Dictionary = h.step_month()
@@ -208,21 +210,24 @@ func _compute_patient_demand(h: HospitalGrowth, sid: int, world: SimWorld) -> in
 
 	var local_pop: float = 0.0
 	var elderly_pop: float = 0.0
+	var city_has_residents: bool = false
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
 		if int(b.get("zone_cat", 0)) != Zones.Category.RESIDENTIAL or bool(b.get("abandoned", false)):
 			continue
+		var res: float = float(int(b.get("residents", 0)))
+		if res > 0.0:
+			city_has_residents = true
 		var o: Vector2i = b["origin"] as Vector2i
 		var dist: float = (Vector2(o) - Vector2(center)).length()
 		if dist <= radius:
-			var res: float = float(int(b.get("residents", 0)))
 			local_pop += res
 			var bid: int = int(b.get("id", -1))
 			if world.aging != null and world.aging.ages.has(bid):
 				elderly_pop += float(world.aging.elderly(bid))
 
 	# Fallback if local buildings not yet assigned residents
-	if local_pop <= 0.0:
+	if not city_has_residents:
 		local_pop = float(world.demand_model.pop_total)
 
 	# Base medical intake rate: 5% of residents visit hospital per month
