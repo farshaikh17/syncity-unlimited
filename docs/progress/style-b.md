@@ -84,3 +84,5 @@ Job 4 W1-04-A: inactive or missing hospital services no longer advance upgrades 
 Job 4 W1-04-B: unfinished police, fire and health stations excluded from response reports; regression checks each category at an existing station door. Next W1-05-A growth/aging. (tests not run; CI pending).
 
 Job 4 W1-05-A: tower decline now reduces actual age cohorts proportionally (including tier capacity drops) and blocks newcomer refill while declining; repeated decline regression. Next W1-06-A weather. (tests not run; CI pending).
+
+Job 4 W1-06-A: disabled weather continues calendar/temperature updates and clears snow and wetness independently of freezing temperatures, without touching traffic or speed scripts; regression. Next W1-06-B. (tests not run; CI pending).

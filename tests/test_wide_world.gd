@@ -21,6 +21,7 @@ static func run(assert_fn: Callable) -> void:
 	_terrain_tools(assert_fn)
 	_districts(assert_fn)
 	_weather(assert_fn)
+	_weather_disabled_in_winter(assert_fn)
 	_disasters(assert_fn)
 	_scenarios_and_achievements(assert_fn)
 	_region(assert_fn)
@@ -291,3 +292,21 @@ static func _saving(assert_fn: Callable) -> void:
 		loaded.tick(60)
 		assert_fn.call(loaded.state_hash() == world.state_hash(), "Saving: after loading the city carries on exactly the same")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+static func _weather_disabled_in_winter(check: Callable) -> void:
+	var world := SimWorld.new(42, 16, 16)
+	var weather: WeatherSystem = world.wide.weather
+	world.month_count = 0
+	weather.step_day(world)
+	weather.state = WeatherSystem.State.SNOW
+	weather.snow_cover = 1.0
+	weather.wetness = 1.0
+	weather.set_enabled(false)
+	for day: int in range(21):
+		world.tick_count = day
+		weather.step_day(world)
+	check.call(weather.state == WeatherSystem.State.CLEAR and is_zero_approx(weather.snow_cover) and is_zero_approx(weather.wetness), "Switching weather off dries and clears existing winter snow")
+	world.month_count = 6
+	weather.step_day(world)
+	check.call(weather.season == weather.season_for_month(6) and weather.season != weather.season_for_month(0), "Disabled weather still follows the calendar seasons")
