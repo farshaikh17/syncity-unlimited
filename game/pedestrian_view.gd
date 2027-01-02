@@ -7,6 +7,8 @@ const VISIBLE_M: float = 190.0
 ## Beyond this people are drawn without separate arms and legs.
 const DETAIL_M: float = 70.0
 const MAX_PEOPLE: int = 3000
+## The graphics setting People and cars lowers this.
+var max_people: int = MAX_PEOPLE
 ## One figure on a side of a tile for this many walkers a day.
 const WALKERS_PER_FIGURE: float = 14.0
 const CLOTHES: Array[Color] = [
@@ -83,7 +85,7 @@ func _begin() -> void:
 
 ## Goes on with the refresh until the deadline; -1 means until it is finished.
 func _advance(deadline: int) -> void:
-	while _next_tile < _tiles.size() and _count < MAX_PEOPLE:
+	while _next_tile < _tiles.size() and _count < max_people:
 		_place_people(_tiles[_next_tile] as Vector2i)
 		_next_tile += 1
 		if deadline >= 0 and _next_tile % 16 == 0 and Time.get_ticks_usec() > deadline:

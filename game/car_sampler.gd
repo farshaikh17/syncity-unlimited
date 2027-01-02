@@ -58,7 +58,8 @@ var _car_dist: PackedFloat32Array = PackedFloat32Array()
 var _car_speed: PackedFloat32Array = PackedFloat32Array()
 var _car_body: PackedInt32Array = PackedInt32Array()
 var _car_paint: PackedColorArray = PackedColorArray()
-var _max_cars: int = 2500
+const DEFAULT_MAX_CARS: int = 2500
+var _max_cars: int = DEFAULT_MAX_CARS
 var day_night: DayNightController
 var camera_rig: CameraRig
 var _detail: int = 0

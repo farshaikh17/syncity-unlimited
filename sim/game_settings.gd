@@ -118,6 +118,14 @@ var msaa_mode: int = 1 # 0 = off, 1 = 2x, 2 = 4x
 var tree_lod_scale: float = 1.0
 var building_lod_full: float = 340.0
 var building_lod_cull: float = 1600.0
+## True when the player set single items by hand; quality_preset then only says which level they started from.
+var graphics_custom: bool = false
+var frame_limit: int = 0
+var vsync: bool = true
+## Index into GraphicsItems.TEXTURE_BIAS, WEATHER and CROWD_SCALES.
+var texture_level: int = 2
+var weather_level: int = 2
+var crowd_level: int = 2
 
 
 func _init() -> void:
@@ -126,6 +134,13 @@ func _init() -> void:
 
 func apply_preset(preset: QualityPreset) -> void:
 	quality_preset = preset
+	graphics_custom = false
+	var level: int = int(preset)
+	frame_limit = GraphicsItems.FRAME_LIMITS[GraphicsItems.LEVEL_DEFAULTS["frame_limit"][level]]
+	vsync = GraphicsItems.LEVEL_DEFAULTS["vsync"][level] == 1
+	texture_level = GraphicsItems.LEVEL_DEFAULTS["textures"][level]
+	weather_level = GraphicsItems.LEVEL_DEFAULTS["weather"][level]
+	crowd_level = GraphicsItems.LEVEL_DEFAULTS["crowd"][level]
 	ssao_enabled = preset >= QualityPreset.HIGH
 	ssao_half_res = preset < QualityPreset.ULTRA
 	shadows_enabled = preset >= QualityPreset.MEDIUM
@@ -145,6 +160,84 @@ func apply_preset(preset: QualityPreset) -> void:
 		QualityPreset.ULTRA:
 			_set_scales(1.0, 2, 1.35, 520.0, 2200.0)
 			_set_shadows(8192, 3, 1.4)
+
+
+## The choice (an index into the item's options) that is in force now.
+func get_item(id: String) -> int:
+	match id:
+		"window": return window_size_choice
+		"fullscreen": return int(fullscreen)
+		"render_scale": return GraphicsItems.nearest(GraphicsItems.RENDER_SCALES, render_scale)
+		"frame_limit": return maxi(0, GraphicsItems.FRAME_LIMITS.find(frame_limit))
+		"vsync": return int(vsync)
+		"shadows":
+			if not shadows_enabled:
+				return 0
+			for i: int in range(1, GraphicsItems.SHADOW_SETS.size()):
+				if GraphicsItems.SHADOW_SETS[i]["size"] == shadow_map_size:
+					return i
+			return 3
+		"building_detail": return GraphicsItems.nearest(GraphicsItems.DETAIL_FULL, building_lod_full)
+		"view_distance": return GraphicsItems.nearest(GraphicsItems.VIEW_CULL, building_lod_cull)
+		"textures": return texture_level
+		"trees": return GraphicsItems.nearest(GraphicsItems.TREE_SCALES, tree_lod_scale)
+		"lighting":
+			if ssao_enabled:
+				return 2 if ssao_half_res else 3
+			return 1 if glow_enabled else 0
+		"reflections": return int(reflections_enabled)
+		"weather": return weather_level
+		"crowd": return crowd_level
+		"smoothing": return msaa_mode
+	return 0
+
+
+## Sets one item. Items that are part of a level turn the level into Custom; screen setup choices do not.
+func set_item(id: String, index: int) -> void:
+	var def: Dictionary = GraphicsItems.item(id)
+	if def.is_empty():
+		return
+	index = clampi(index, 0, (def["options"] as Array).size() - 1)
+	match id:
+		"window": window_size_choice = index
+		"fullscreen": fullscreen = index == 1
+		"render_scale": render_scale = GraphicsItems.RENDER_SCALES[index]
+		"frame_limit": frame_limit = GraphicsItems.FRAME_LIMITS[index]
+		"vsync": vsync = index == 1
+		"shadows":
+			var set: Dictionary = GraphicsItems.SHADOW_SETS[index]
+			shadows_enabled = set["on"]
+			_set_shadows(set["size"], set["filter"], set["dist"])
+			shadow_splits = set["splits"]
+		"building_detail": building_lod_full = GraphicsItems.DETAIL_FULL[index]
+		"view_distance": building_lod_cull = GraphicsItems.VIEW_CULL[index]
+		"textures": texture_level = index
+		"trees": tree_lod_scale = GraphicsItems.TREE_SCALES[index]
+		"lighting":
+			var light: Dictionary = GraphicsItems.LIGHTING_SETS[index]
+			ssao_enabled = light["ssao"]
+			ssao_half_res = light["half"]
+			glow_enabled = light["glow"]
+		"reflections": reflections_enabled = index == 1
+		"weather": weather_level = index
+		"crowd": crowd_level = index
+		"smoothing": msaa_mode = index
+	if def.get("level", true):
+		graphics_custom = true
+
+
+## Every item of a level, to keep with the file or to put back later.
+func custom_values() -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in GraphicsItems.level_items():
+		out[id] = get_item(id)
+	return out
+
+
+func restore_custom(values: Dictionary, was_custom: bool) -> void:
+	for id: String in values:
+		set_item(id, int(values[id]))
+	graphics_custom = was_custom
 
 
 func _set_scales(p_render: float, p_msaa: int, p_trees: float, p_lod_full: float, p_lod_cull: float) -> void:
@@ -169,6 +262,7 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"graphics_version": GRAPHICS_VERSION,
 		"quality_preset": int(quality_preset),
 		"auto_performance": auto_performance,
+		"graphics_custom": custom_values() if graphics_custom else {},
 		"day_night_enabled": day_night_enabled,
 		"time_of_day_mode": time_of_day_mode,
 		"edge_pan": edge_pan,
@@ -255,6 +349,9 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 		return false
 	auto_performance = bool(d.get("auto_performance", true))
 	apply_preset(clampi(int(d.get("quality_preset", 1)), 0, 3) as QualityPreset)
+	var custom: Variant = d.get("graphics_custom", {})
+	if custom is Dictionary and not (custom as Dictionary).is_empty():
+		restore_custom(custom as Dictionary, true)
 	return true
 
 

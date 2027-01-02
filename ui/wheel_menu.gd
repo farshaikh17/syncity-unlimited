@@ -23,7 +23,7 @@ var _build: Button
 var _veil: ColorRect
 var _ring: WheelRing
 var _face: Control # pictures and words on the ring
-var _middle: VBoxContainer
+var _middle: Control
 var _tabs: HFlowContainer
 var _bar: PanelContainer
 var _bar_row: HBoxContainer
@@ -161,10 +161,8 @@ func _build_ui() -> void:
 	_face = Control.new()
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ring.add_child(_face)
-	_middle = VBoxContainer.new()
-	_middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	_middle = Control.new()
 	_middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_middle.add_theme_constant_override("separation", 2)
 	_ring.add_child(_middle)
 	_tabs = HFlowContainer.new()
 	_tabs.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -402,10 +400,9 @@ func _fill_face(shown: Array) -> void:
 		var picture: Control = _picture(s, side * 0.115)
 		picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(picture)
-		var name: Label = WheelStyle.label(str(s["name"]), maxi(12, int(side * 0.034)), WheelStyle.ink(), true)
+		var name: Label = WheelStyle.label(str(s["name"]), WheelStyle.size_to_fit(str(s["name"]), maxi(12, int(side * 0.034)), wide, 2, true), WheelStyle.ink(), true)
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name.max_lines_visible = 2
 		name.custom_minimum_size.x = wide
 		name.add_theme_constant_override("line_spacing", -3)
 		box.add_child(name)
@@ -447,7 +444,6 @@ func _preview(index: int) -> void:
 		_middle.remove_child(child)
 		child.queue_free()
 	var side: float = _ring.size.x
-	var wide: float = side * 0.34
 	var shown: Array = slices()
 	var small: int = maxi(11, int(side * 0.029))
 	_ring.lit = index
@@ -458,40 +454,62 @@ func _preview(index: int) -> void:
 			if child is Label:
 				(child as Label).add_theme_color_override("font_color", WheelStyle.on_accent() if i == chosen else WheelStyle.ink())
 	var back_words: String = "Close" if _group.is_empty() else "Back"
+	# Every line of the middle is laid out by WheelStyle.circle_stack: clear room on both sides at its own height, long names on two lines.
+	var items: Array[Dictionary] = []
+	var colours: Array[Color] = []
 	if chosen < 0 or chosen >= shown.size():
 		var back_button: Button = WheelStyle.button(back_words, "quiet", small + 4)
 		back_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		back_button.pressed.connect(back)
-		_middle.add_child(back_button)
-		_middle_line("What do you want?" if _group.is_empty() else str(WheelCatalogue.GROUPS[_group_index()]["hint"]), small, WheelStyle.dim(), wide)
+		items.append({"fixed": back_button.get_combined_minimum_size(), "node": back_button})
+		colours.append(Color.WHITE)
+		_stack_line(items, colours, "What do you want?" if _group.is_empty() else str(WheelCatalogue.GROUPS[_group_index()]["hint"]), small, WheelStyle.dim())
 	else:
 		var s: Dictionary = shown[chosen] as Dictionary
-		_middle_line(str(s["name"]), int(side * 0.054), WheelStyle.ink(), wide, true)
+		_stack_line(items, colours, str(s["name"]), int(side * 0.054), WheelStyle.ink(), true)
 		if s.has("item"):
 			var item: Dictionary = s["item"] as Dictionary
 			var lock: String = str(s["lock"])
-			_middle_line(_toolbar._unlock_details(item) if not lock.is_empty() else str(item["text"]), small, WheelStyle.dim(), wide)
-			_middle_line(str(s["price"]).replace("/tile", " a tile"), small + 6, WheelStyle.accent(), wide, true)
+			_stack_line(items, colours, _toolbar._unlock_details(item) if not lock.is_empty() else str(item["text"]), small, WheelStyle.dim(), false, 2)
+			_stack_line(items, colours, str(s["price"]).replace("/tile", " a tile"), small + 6, WheelStyle.accent(), true)
 			var def: Dictionary = _toolbar._get_def(item)
 			if int(def.get("upkeep", 0)) > 0:
-				_middle_line("%s a month" % UiTheme.money(int(def["upkeep"])), small, WheelStyle.dim(), wide)
+				_stack_line(items, colours, "%s a month" % UiTheme.money(int(def["upkeep"])), small, WheelStyle.dim(), false, 1)
 		else:
-			_middle_line(str(s.get("text", "")), small, WheelStyle.dim(), wide)
-		_middle_line("‹ " + back_words, small + 2, WheelStyle.ink(), wide, true)
-	_middle.size = Vector2(wide, side * 0.36)
+			_stack_line(items, colours, str(s.get("text", "")), small, WheelStyle.dim())
+		_stack_line(items, colours, "‹ " + back_words, small + 2, WheelStyle.ink(), true)
+	var diameter: float = side * WheelRing.INNER - 12.0
+	var fit: Dictionary = WheelStyle.circle_stack(items, diameter)
+	var kept: Array = fit["items"] as Array
+	# Each line is put where the layout worked it out, so what was measured is what is drawn.
+	var y: float = 0.0
+	for i: int in kept.size():
+		var it: Dictionary = kept[i] as Dictionary
+		var w: float = float((fit["widths"] as Array)[i])
+		var h: float = float((fit["heights"] as Array)[i])
+		if it.has("node"):
+			var node: Control = it["node"] as Control
+			_middle.add_child(node)
+			node.size = it["fixed"] as Vector2
+			node.position = Vector2((diameter - node.size.x) * 0.5, y)
+		else:
+			var line: Label = WheelStyle.label(str(it["text"]), int((fit["sizes"] as Array)[i]), it["colour"] as Color, bool(it.get("title", false)), bool(it.get("strong", false)))
+			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			line.add_theme_constant_override("line_spacing", 0)
+			_middle.add_child(line)
+			line.size = Vector2(w, h)
+			line.position = Vector2((diameter - w) * 0.5, y)
+		y += h + 2.0
+	_middle.size = Vector2(diameter, maxf(1.0, -2.0 * float(fit["top"])))
 	_middle.position = (_ring.size - _middle.size) * 0.5
 
 
-func _middle_line(text: String, font_size: int, color: Color, wide: float, title: bool = false) -> void:
+func _stack_line(items: Array[Dictionary], colours: Array[Color], text: String, font_size: int, color: Color, title: bool = false, optional: int = 0) -> void:
 	if text.is_empty():
 		return
-	var line: Label = WheelStyle.label(text, font_size, color, title)
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.max_lines_visible = 2
-	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	line.custom_minimum_size.x = wide
-	_middle.add_child(line)
+	items.append({"text": text, "size": font_size, "title": title, "optional": optional, "colour": color})
+	colours.append(color)
 
 
 func _fill_tabs(mid: Vector2, side: float, area: Vector2) -> void:
