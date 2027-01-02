@@ -1,0 +1,162 @@
+{
+  "category": "services",
+  "title": "Gemini MENU_PICTURES Batch 2 (Services)",
+  "source": "Results 2 / MENU_PICTURES",
+  "hires_resolution": "512x304",
+  "card_resolution": "256x152",
+  "count": 19,
+  "pictures": [
+    {
+      "id": "police_station",
+      "label": "Police Station",
+      "description": "Local neighborhood patrol station",
+      "file": "police_station.png",
+      "hires_path": "res://assets/menu_pictures/services/police_station.png",
+      "card_path": "res://assets/cards/police_station.png"
+    },
+    {
+      "id": "police_hq",
+      "label": "Police HQ",
+      "description": "District headquarters with wide coverage",
+      "file": "police_hq.png",
+      "hires_path": "res://assets/menu_pictures/services/police_hq.png",
+      "card_path": "res://assets/cards/police_hq.png"
+    },
+    {
+      "id": "fire_station",
+      "label": "Fire Station",
+      "description": "Neighborhood fire engine response house",
+      "file": "fire_station.png",
+      "hires_path": "res://assets/menu_pictures/services/fire_station.png",
+      "card_path": "res://assets/cards/fire_station.png"
+    },
+    {
+      "id": "fire_hq",
+      "label": "Fire HQ",
+      "description": "Central metropolitan fire brigade headquarters",
+      "file": "fire_hq.png",
+      "hires_path": "res://assets/menu_pictures/services/fire_hq.png",
+      "card_path": "res://assets/cards/fire_hq.png"
+    },
+    {
+      "id": "health_clinic",
+      "label": "Health Clinic",
+      "description": "Local medical outpatient clinic",
+      "file": "health_clinic.png",
+      "hires_path": "res://assets/menu_pictures/services/health_clinic.png",
+      "card_path": "res://assets/cards/health_clinic.png"
+    },
+    {
+      "id": "hospital",
+      "label": "General Hospital",
+      "description": "Major inpatient emergency care hospital",
+      "file": "hospital.png",
+      "hires_path": "res://assets/menu_pictures/services/hospital.png",
+      "card_path": "res://assets/cards/hospital.png"
+    },
+    {
+      "id": "day_centre",
+      "label": "Day Centre",
+      "description": "Daytime elder community support centre",
+      "file": "day_centre.png",
+      "hires_path": "res://assets/menu_pictures/services/day_centre.png",
+      "card_path": "res://assets/cards/day_centre.png"
+    },
+    {
+      "id": "care_home",
+      "label": "Care Home",
+      "description": "Residential elder care home",
+      "file": "care_home.png",
+      "hires_path": "res://assets/menu_pictures/services/care_home.png",
+      "card_path": "res://assets/cards/care_home.png"
+    },
+    {
+      "id": "cemetery",
+      "label": "Cemetery",
+      "description": "Quiet landscaped burial ground",
+      "file": "cemetery.png",
+      "hires_path": "res://assets/menu_pictures/services/cemetery.png",
+      "card_path": "res://assets/cards/cemetery.png"
+    },
+    {
+      "id": "crematorium",
+      "label": "Crematorium",
+      "description": "Continuous bereavement memorial crematorium",
+      "file": "crematorium.png",
+      "hires_path": "res://assets/menu_pictures/services/crematorium.png",
+      "card_path": "res://assets/cards/crematorium.png"
+    },
+    {
+      "id": "landfill",
+      "label": "Landfill",
+      "description": "Bulk solid municipal waste containment",
+      "file": "landfill.png",
+      "hires_path": "res://assets/menu_pictures/services/landfill.png",
+      "card_path": "res://assets/cards/landfill.png"
+    },
+    {
+      "id": "recycling_center",
+      "label": "Recycling Centre",
+      "description": "Eco-friendly material sorting and reclamation",
+      "file": "recycling_center.png",
+      "hires_path": "res://assets/menu_pictures/services/recycling_center.png",
+      "card_path": "res://assets/cards/recycling_center.png"
+    },
+    {
+      "id": "night_shelter",
+      "label": "Night Shelter",
+      "description": "Warm civic beds and emergency shelter",
+      "file": "night_shelter.png",
+      "hires_path": "res://assets/menu_pictures/services/night_shelter.png",
+      "card_path": "res://assets/cards/night_shelter.png"
+    },
+    {
+      "id": "council_homes",
+      "label": "Council Homes",
+      "description": "Affordable municipal social housing",
+      "file": "council_homes.png",
+      "hires_path": "res://assets/menu_pictures/services/council_homes.png",
+      "card_path": "res://assets/cards/council_homes.png"
+    },
+    {
+      "id": "elementary_school",
+      "label": "Elementary School",
+      "description": "Primary neighborhood school",
+      "file": "elementary_school.png",
+      "hires_path": "res://assets/menu_pictures/services/elementary_school.png",
+      "card_path": "res://assets/cards/elementary_school.png"
+    },
+    {
+      "id": "library",
+      "label": "Public Library",
+      "description": "Civic library and quiet study branches",
+      "file": "library.png",
+      "hires_path": "res://assets/menu_pictures/services/library.png",
+      "card_path": "res://assets/cards/library.png"
+    },
+    {
+      "id": "high_school",
+      "label": "High School",
+      "description": "Secondary education and vocational trades",
+      "file": "high_school.png",
+      "hires_path": "res://assets/menu_pictures/services/high_school.png",
+      "card_path": "res://assets/cards/high_school.png"
+    },
+    {
+      "id": "college",
+      "label": "Civic College",
+      "description": "Undergraduate campus and higher learning",
+      "file": "college.png",
+      "hires_path": "res://assets/menu_pictures/services/college.png",
+      "card_path": "res://assets/cards/college.png"
+    },
+    {
+      "id": "university",
+      "label": "City University",
+      "description": "Premier research and university faculties",
+      "file": "university.png",
+      "hires_path": "res://assets/menu_pictures/services/university.png",
+      "card_path": "res://assets/cards/university.png"
+    }
+  ]
+}

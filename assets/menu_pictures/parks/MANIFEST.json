@@ -1,0 +1,122 @@
+{
+  "category": "parks",
+  "title": "Gemini MENU_PICTURES Batch 2 (Parks)",
+  "source": "Results 2 / MENU_PICTURES",
+  "hires_resolution": "512x304",
+  "card_resolution": "256x152",
+  "count": 14,
+  "pictures": [
+    {
+      "id": "trees",
+      "label": "Tree Brush",
+      "description": "Broadleaf landscaping tree species",
+      "file": "trees.png",
+      "hires_path": "res://assets/menu_pictures/parks/trees.png",
+      "card_path": "res://assets/cards/trees.png"
+    },
+    {
+      "id": "footpath",
+      "label": "Pedestrian Footpath",
+      "description": "Paved pedestrian walking thoroughfare",
+      "file": "footpath.png",
+      "hires_path": "res://assets/menu_pictures/parks/footpath.png",
+      "card_path": "res://assets/cards/footpath.png"
+    },
+    {
+      "id": "cycle_path",
+      "label": "Cycle Path",
+      "description": "Dedicated green-surfaced cycle lane",
+      "file": "cycle_path.png",
+      "hires_path": "res://assets/menu_pictures/parks/cycle_path.png",
+      "card_path": "res://assets/cards/cycle_path.png"
+    },
+    {
+      "id": "park",
+      "label": "Neighborhood Park",
+      "description": "Manicured green lawn with shade trees",
+      "file": "park.png",
+      "hires_path": "res://assets/menu_pictures/parks/park.png",
+      "card_path": "res://assets/cards/park.png"
+    },
+    {
+      "id": "plaza",
+      "label": "Urban Plaza",
+      "description": "Stone paved plaza with fountain and cafes",
+      "file": "plaza.png",
+      "hires_path": "res://assets/menu_pictures/parks/plaza.png",
+      "card_path": "res://assets/cards/plaza.png"
+    },
+    {
+      "id": "sports_field",
+      "label": "Sports Ground",
+      "description": "Athletic football and rugby pitch",
+      "file": "sports_field.png",
+      "hires_path": "res://assets/menu_pictures/parks/sports_field.png",
+      "card_path": "res://assets/cards/sports_field.png"
+    },
+    {
+      "id": "large_park",
+      "label": "Grand Park",
+      "description": "Sprawling lake, woodlands and pathways",
+      "file": "large_park.png",
+      "hires_path": "res://assets/menu_pictures/parks/large_park.png",
+      "card_path": "res://assets/cards/large_park.png"
+    },
+    {
+      "id": "beach",
+      "label": "Sandy Beach",
+      "description": "Golden coastal beach sands and ocean surf",
+      "file": "beach.png",
+      "hires_path": "res://assets/menu_pictures/parks/beach.png",
+      "card_path": "res://assets/cards/beach.png"
+    },
+    {
+      "id": "promenade",
+      "label": "Shore Promenade",
+      "description": "Paved coastal promenade with lampposts",
+      "file": "promenade.png",
+      "hires_path": "res://assets/menu_pictures/parks/promenade.png",
+      "card_path": "res://assets/cards/promenade.png"
+    },
+    {
+      "id": "riverfront_walk",
+      "label": "Riverfront Walk",
+      "description": "Lush riverside promenade with weeping willows",
+      "file": "riverfront_walk.png",
+      "hires_path": "res://assets/menu_pictures/parks/riverfront_walk.png",
+      "card_path": "res://assets/cards/riverfront_walk.png"
+    },
+    {
+      "id": "marina",
+      "label": "Yacht Marina",
+      "description": "Floating finger piers and boat berths",
+      "file": "marina.png",
+      "hires_path": "res://assets/menu_pictures/parks/marina.png",
+      "card_path": "res://assets/cards/marina.png"
+    },
+    {
+      "id": "pier",
+      "label": "Boardwalk Pier",
+      "description": "Timber ocean boardwalk extending over waves",
+      "file": "pier.png",
+      "hires_path": "res://assets/menu_pictures/parks/pier.png",
+      "card_path": "res://assets/cards/pier.png"
+    },
+    {
+      "id": "lifeguard_post",
+      "label": "Lifeguard Post",
+      "description": "Coastal observation watchtower on sand",
+      "file": "lifeguard_post.png",
+      "hires_path": "res://assets/menu_pictures/parks/lifeguard_post.png",
+      "card_path": "res://assets/cards/lifeguard_post.png"
+    },
+    {
+      "id": "cafe",
+      "label": "Waterfront Cafe",
+      "description": "Seaside open-air cafe with shaded terrace",
+      "file": "cafe.png",
+      "hires_path": "res://assets/menu_pictures/parks/cafe.png",
+      "card_path": "res://assets/cards/cafe.png"
+    }
+  ]
+}

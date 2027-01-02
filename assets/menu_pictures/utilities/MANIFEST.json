@@ -1,0 +1,170 @@
+{
+  "category": "utilities",
+  "title": "Gemini MENU_PICTURES Batch 2 (Utilities)",
+  "source": "Results 2 / MENU_PICTURES",
+  "hires_resolution": "512x304",
+  "card_resolution": "256x152",
+  "count": 20,
+  "pictures": [
+    {
+      "id": "wind_turbine",
+      "label": "Wind Turbine",
+      "description": "Clean renewable wind generation",
+      "file": "wind_turbine.png",
+      "hires_path": "res://assets/menu_pictures/utilities/wind_turbine.png",
+      "card_path": "res://assets/cards/wind_turbine.png"
+    },
+    {
+      "id": "coal_plant",
+      "label": "Coal Plant",
+      "description": "Inexpensive baseline fossil electricity",
+      "file": "coal_plant.png",
+      "hires_path": "res://assets/menu_pictures/utilities/coal_plant.png",
+      "card_path": "res://assets/cards/coal_plant.png"
+    },
+    {
+      "id": "gas_plant",
+      "label": "Gas Plant",
+      "description": "Efficient gas turbine peaking plant",
+      "file": "gas_plant.png",
+      "hires_path": "res://assets/menu_pictures/utilities/gas_plant.png",
+      "card_path": "res://assets/cards/gas_plant.png"
+    },
+    {
+      "id": "oil_plant",
+      "label": "Oil Plant",
+      "description": "High-output industrial oil plant",
+      "file": "oil_plant.png",
+      "hires_path": "res://assets/menu_pictures/utilities/oil_plant.png",
+      "card_path": "res://assets/cards/oil_plant.png"
+    },
+    {
+      "id": "solar_farm",
+      "label": "Solar Farm",
+      "description": "Zero-emission photovoltaic solar fields",
+      "file": "solar_farm.png",
+      "hires_path": "res://assets/menu_pictures/utilities/solar_farm.png",
+      "card_path": "res://assets/cards/solar_farm.png"
+    },
+    {
+      "id": "waste_plant",
+      "label": "Waste-to-Energy",
+      "description": "Garbage incineration generating grid power",
+      "file": "waste_plant.png",
+      "hires_path": "res://assets/menu_pictures/utilities/waste_plant.png",
+      "card_path": "res://assets/cards/waste_plant.png"
+    },
+    {
+      "id": "nuclear_plant",
+      "label": "Nuclear Plant",
+      "description": "Massive clean baseload nuclear reactor",
+      "file": "nuclear_plant.png",
+      "hires_path": "res://assets/menu_pictures/utilities/nuclear_plant.png",
+      "card_path": "res://assets/cards/nuclear_plant.png"
+    },
+    {
+      "id": "geothermal_plant",
+      "label": "Geothermal Plant",
+      "description": "Subterranean steam geothermal power",
+      "file": "geothermal_plant.png",
+      "hires_path": "res://assets/menu_pictures/utilities/geothermal_plant.png",
+      "card_path": "res://assets/cards/geothermal_plant.png"
+    },
+    {
+      "id": "power_line",
+      "label": "Power Line",
+      "description": "High-voltage transmission lattice pylon",
+      "file": "power_line.png",
+      "hires_path": "res://assets/menu_pictures/utilities/power_line.png",
+      "card_path": "res://assets/cards/power_line.png"
+    },
+    {
+      "id": "water_tower",
+      "label": "Water Tower",
+      "description": "Elevated pressurized water storage tower",
+      "file": "water_tower.png",
+      "hires_path": "res://assets/menu_pictures/utilities/water_tower.png",
+      "card_path": "res://assets/cards/water_tower.png"
+    },
+    {
+      "id": "water_pump",
+      "label": "Water Pump",
+      "description": "Shoreline water intake pumping station",
+      "file": "water_pump.png",
+      "hires_path": "res://assets/menu_pictures/utilities/water_pump.png",
+      "card_path": "res://assets/cards/water_pump.png"
+    },
+    {
+      "id": "water_works",
+      "label": "Water Works",
+      "description": "Central water purification and pumping complex",
+      "file": "water_works.png",
+      "hires_path": "res://assets/menu_pictures/utilities/water_works.png",
+      "card_path": "res://assets/cards/water_works.png"
+    },
+    {
+      "id": "deep_wells",
+      "label": "Deep Wells",
+      "description": "Subterranean aquifer extraction wells",
+      "file": "deep_wells.png",
+      "hires_path": "res://assets/menu_pictures/utilities/deep_wells.png",
+      "card_path": "res://assets/cards/deep_wells.png"
+    },
+    {
+      "id": "water_treatment",
+      "label": "Water Treatment",
+      "description": "Advanced chemical potable water facility",
+      "file": "water_treatment.png",
+      "hires_path": "res://assets/menu_pictures/utilities/water_treatment.png",
+      "card_path": "res://assets/cards/water_treatment.png"
+    },
+    {
+      "id": "water_pipe",
+      "label": "Water Pipe",
+      "description": "Underground high-pressure distribution pipeline",
+      "file": "water_pipe.png",
+      "hires_path": "res://assets/menu_pictures/utilities/water_pipe.png",
+      "card_path": "res://assets/cards/water_pipe.png"
+    },
+    {
+      "id": "sewage_outlet",
+      "label": "Sewage Outlet",
+      "description": "Direct shoreline effluent drainage discharge",
+      "file": "sewage_outlet.png",
+      "hires_path": "res://assets/menu_pictures/utilities/sewage_outlet.png",
+      "card_path": "res://assets/cards/sewage_outlet.png"
+    },
+    {
+      "id": "sewage_plant",
+      "label": "Sewage Treatment",
+      "description": "Modern wastewater purification facility",
+      "file": "sewage_plant.png",
+      "hires_path": "res://assets/menu_pictures/utilities/sewage_plant.png",
+      "card_path": "res://assets/cards/sewage_plant.png"
+    },
+    {
+      "id": "coal_mine",
+      "label": "Coal Mine",
+      "description": "Heavy mechanical coal extraction colliery",
+      "file": "coal_mine.png",
+      "hires_path": "res://assets/menu_pictures/utilities/coal_mine.png",
+      "card_path": "res://assets/cards/coal_mine.png"
+    },
+    {
+      "id": "oil_well",
+      "label": "Oil Well",
+      "description": "Petroleum pumpjack and drill assembly",
+      "file": "oil_well.png",
+      "hires_path": "res://assets/menu_pictures/utilities/oil_well.png",
+      "card_path": "res://assets/cards/oil_well.png"
+    },
+    {
+      "id": "ore_mine",
+      "label": "Ore Mine",
+      "description": "Mineral and metallic ore extraction mine",
+      "file": "ore_mine.png",
+      "hires_path": "res://assets/menu_pictures/utilities/ore_mine.png",
+      "card_path": "res://assets/cards/ore_mine.png"
+    }
+  ]
+}
