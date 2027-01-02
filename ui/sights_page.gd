@@ -71,5 +71,5 @@ func _add_building(title: String, count: int, lines: Array[String]) -> void:
 static func _wrapped(text: String, color: Color) -> Label:
 	var l: Label = UiTheme.label(text, UiTheme.FONT_SMALL, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(470, 0)
+	l.custom_minimum_size = Vector2(0, 0)
 	return l
