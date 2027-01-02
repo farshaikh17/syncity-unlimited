@@ -51,7 +51,7 @@ The original game lettering was **Overpass** (Regular and SemiBold), in `assets/
 
 ### The real-data regions (Mumbai coast, Mountain valley, Island chain, Desert river, Northern lakes, Tropical delta, High plateau)
 
-Heights are `assets/maps/<region>.bin` (Mumbai uses `mumbai.bin`), from the **Copernicus DEM GLO-30** (licence and notices above; the tiles used are listed in each `data/regions/<region>.json`). Highways, railways, places and peaks in `data/regions/*.json` are from **OpenStreetMap**, © OpenStreetMap contributors, under the **Open Database Licence (ODbL) 1.0**, https://www.openstreetmap.org/copyright. Both notices are on the game's Credits page (`ui/licences.gd`). The shaded pictures of the region chooser (`assets/regions/`) are drawn from the same heights by `tools/regions/make_pictures.py`.
+Heights are `assets/maps/<region>.bin` (Mumbai uses `mumbai.bin`): `assets/maps/mountain_valley.bin`, `assets/maps/island_chain.bin`, `assets/maps/desert_river.bin`, `assets/maps/northern_lakes.bin`, `assets/maps/tropical_delta.bin`, `assets/maps/high_plateau.bin`, from the **Copernicus DEM GLO-30** (licence and notices above; the tiles used are listed in each `data/regions/<region>.json`). Highways, railways, places and peaks in `data/regions/*.json` are from **OpenStreetMap**, © OpenStreetMap contributors, under the **Open Database Licence (ODbL) 1.0**, https://www.openstreetmap.org/copyright. Both notices are on the game's Credits page (`ui/licences.gd`). The shaded pictures of the region chooser (`assets/regions/`) are drawn from the same heights by `tools/regions/make_pictures.py`.
 
 ## Free CC0 PBR Surfaces and Nature Textures (V3-720)
 
