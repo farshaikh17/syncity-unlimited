@@ -40,6 +40,11 @@ func _go() -> void:
 	day_night.apply_time(0.42)
 	var rig: CameraRig = _main.get_node("CameraRig") as CameraRig
 	rig.set_city_view(true)
+	rig.edge_pan_enabled = false # a mouse parked in a corner of the test window otherwise pans the camera away from the city
+	rig.input_enabled = false
+	rig.idle_spin = 0.0
+	if OS.get_environment("MAXDET") != "":
+		(OwnerBuildingTable.data().get("catalogue", {}) as Dictionary)["max_detail_models"] = int(OS.get_environment("MAXDET"))
 	var focus: Vector3 = _densest(world)
 	RenderingServer.viewport_set_measure_render_time(_vp.get_viewport_rid(), true)
 	print("%d people, %d buildings, quality %d, %dx%d" % [world.demand_model.pop_total, world.buildings.size(), int(settings.quality_preset), _vp.size.x, _vp.size.y])
@@ -49,6 +54,7 @@ func _go() -> void:
 		var worst: Array[int] = [0, 0, 0, 0]
 		for turn: int in range(4):
 			rig.start_at(focus, CameraRig.CITY_ZOOMS[step])
+			rig._goal_pos = rig.position
 			rig._goal_yaw += PI * 0.5 * float(turn)
 			rig._yaw_rad = rig._goal_yaw
 			rig._apply_transform()
