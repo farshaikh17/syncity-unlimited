@@ -357,6 +357,9 @@ func _connect_ui() -> void:
 	consequence_card.cancelled.connect(tool_controller.cancel_confirmed)
 	tool_controller.built.connect(func(ok: bool) -> void:
 		sfx.play(Sfx.sound_for_build(ok, tool_controller.tool_state.mode == ToolState.Mode.BULLDOZE)))
+	tool_controller.tile_clicked.connect(func(_tile: Vector2i) -> void: sfx.play("select"))
+	tool_controller.vehicle_clicked.connect(func(_i: int) -> void: sfx.play("select"))
+	tool_controller.person_clicked.connect(func(_info: Dictionary) -> void: sfx.play("select"))
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
 		notices.show_warning_at(title, text, UiTheme.WARN, tool_controller.last_unconnected_tile)
 		sfx.play("warn"))
