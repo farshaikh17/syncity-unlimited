@@ -92,6 +92,7 @@ func _build_ui() -> void:
 		var click: InputEventMouseButton = event as InputEventMouseButton
 		if click != null and click.pressed:
 			close_menu())
+	_veil.visible = false # only there while the menu is open; showing, it would stop every click on the map
 	add_child(_veil)
 
 
