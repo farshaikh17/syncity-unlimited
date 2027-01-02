@@ -9,7 +9,7 @@ Do these in order. Go straight on to the next job without stopping, and push aft
 
 Jobs 1 to 3 (policies, trade, farming seasons) are **DONE** and pushed on `gpt/style-b`.
 
-4. **The rest of BUG HUNT.** Already fixed: 2, 5, 7, 17, 19, 20, 23, 24. Check `docs/progress/style-b.md` for any fixed since. Do the others, each checked against the code first, with a test. Skip roads and traffic. The Drive document may now hold more faults than the copy in `docs/gemini-code/`.
+4. **The rest of BUG HUNT, before job 7.** Faults 1 to 26 are reviewed (fixed or handed on). **Continue from 27:** 27 to 29, then every later entry (W1-01-A onwards). Copy on `main`: `docs/gemini-code/BUG-HUNT.txt`; the Drive document may hold newer ones. Check each against the code first, with a test. Skip roads and traffic.
 5. **SCREEN_TEXTS.json:** explanations for every button and building, kept as data that any screen can read.
 6. **Working logic, plain look,** for: the trade page; a controls list and own keys; history for graphs; a clickable list of warnings.
 7. Then the rest of **Later** below, from the top.
