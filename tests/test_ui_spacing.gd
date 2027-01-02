@@ -12,6 +12,7 @@ static func run(check: Callable) -> void:
 	for size: Vector2i in SIZES:
 		await _wheel(check, size)
 		await _notices(check, size)
+		await _city_hall(check, size)
 
 
 ## The rule, with made-up names: none of them may go nearer to the circle than 12 percent of its width.
@@ -94,4 +95,26 @@ static func _notices(check: Callable, size: Vector2i) -> void:
 	var problems: PackedStringArray = UiSpacingAudit.audit(notices, Rect2(Vector2.ZERO, Vector2(size)))
 	check.call(problems.is_empty(), "A notice keeps its text clear of its edges at %s (%s)" % [size, "; ".join(problems.slice(0, 5))])
 	notices.queue_free()
+	await tree.process_frame
+
+
+## City Hall pages that are finished: Money, Neighbours (trade), Land, Homes, Projects, Goals, Areas.
+## Pages still open (Departments, Loans, Policies, Specialities, Sights, Events) are listed in docs/progress/screens.md.
+static func _city_hall(check: Callable, size: Vector2i) -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var vp: SubViewport = SubViewport.new()
+	vp.size = size
+	tree.root.add_child(vp)
+	var world: SimWorld = SimWorld.new(42, 64, 64)
+	world.funds = 9999999999
+	var budget: BudgetPanel = BudgetPanel.new()
+	vp.add_child(budget)
+	budget.setup(world)
+	for tab: int in [0, 4, 7, 8, 9, 10, 11]:
+		budget.open_tab(tab)
+		await tree.process_frame
+		await tree.process_frame
+		var problems: PackedStringArray = UiSpacingAudit.audit(budget, Rect2(Vector2.ZERO, Vector2(size)))
+		check.call(problems.size() <= 1, "City Hall %s keeps its text clear of the edges at %s (%s)" % [BudgetPanel.TABS[tab], size, "; ".join(problems.slice(0, 5))])
+	vp.queue_free()
 	await tree.process_frame

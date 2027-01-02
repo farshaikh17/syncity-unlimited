@@ -677,6 +677,7 @@ func _build_ui() -> void:
 	var room: MarginContainer = MarginContainer.new()
 	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	room.add_theme_constant_override("margin_right", UiTheme.SPACE_14)
+	room.add_theme_constant_override("margin_left", UiTheme.SPACE_8)
 	_scroll.add_child(room)
 	room.add_child(pages)
 	for i: int in range(TABS.size()):

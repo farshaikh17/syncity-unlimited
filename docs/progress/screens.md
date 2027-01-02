@@ -14,3 +14,16 @@ Not done / next steps:
 - Map views bar has no title band (it is a list, not a window).
 - Policies cards (light mode) keep a soft shadow under each card.
 - Hard-coded old colours remain in a few places: `UiTheme.AMBER` (notices, region map, toolbar lock), `WARN` orange.
+
+## Spacing scan (tools/spacing_scan.gd), after the City Hall left margin fix
+Clean (0 to 1 problems): City Hall Money, Neighbours (trade), Land, Homes, Projects, Goals, Areas; main menu, New city, Help; Load 1.
+Still open, next step = fix these pages one at a time and add each to tests/test_ui_spacing.gd:
+- City Hall Policies (about 65), Sights (about 500, one row style repeated), Specialities (14 to 21), Departments (14 at 1366), Loans (12 at 1366), Events (10 at 1366)
+- Graphs (35 to 42), top bar (16), Settings pages (6)
+tests/test_ui_spacing.gd has not been extended yet.
+
+## Update (after switch/tick box fix)
+- Switches and tick boxes keep 8 px side and 6 px top/bottom room (`UiTheme._roomy_empty`): City Hall Policies 65 -> 6 problems, Settings 6 -> 4.
+- `tests/test_ui_spacing.gd` now opens City Hall Money, Neighbours, Land, Homes, Projects, Goals and Areas at both sizes.
+- The rest of the flagged lines on Departments, Loans, Specialities, Events are rows scrolled below the visible part (false alarms of the scan); Sights (about 500) and Graphs (35 to 42), top bar (16) and Settings (4) are still to do. `tools/spacing_one.gd -- <tab>` lists one City Hall page.
+- Not started: title band on map views, region panels, transit/traffic/lane/vehicle/person panels; Graphics page not in the spacing test.
