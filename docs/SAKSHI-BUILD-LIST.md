@@ -16,9 +16,11 @@ Read this file from `main` at the start of every run. Do the jobs in order, as m
 
 **A third one-off chat, the looks chat** (branches `claude/looks-*`, progress in `docs/progress/looks.md`), owns plain blocks and repeated buildings on the map, spacing in every menu, and a Custom graphics page in Settings. This schedule chat does not do those.
 
-**A fourth one-off chat, the screens chat** (branches `claude/screens-*`, progress in `docs/progress/screens.md`), owns every old screen's wheel look: City Hall, settings except the Graphics page, graphs, map views, new city, advisers, trade, guide, save and load, and any other old window. It can use Gemini's files in Drive, Results 2 / GAME_CODE / WHEEL SCREENS. Only if `screens.md` shows no commit for 3 hours with work left, continue it.
+**City Hall, the map views and all the old screens are DONE** (the screens chat's). Do not redo them.
 
-**This chat's order: the rest of 6, then 7, then 11, 12, 13.** Never start several background file loads at once: Godot 4.8 can freeze for good.
+**Job 7 belongs to a one-off chat** (branches `claude/hour-*`, progress in `docs/progress/first-hour.md`). **Joining branches and the big-city play check belong to the `claude/duet-*` helpers.** This schedule chat does neither.
+
+**This chat's order: the rest of 6, then 11, 12, 13.** Never start several background file loads at once: Godot 4.8 can freeze for good.
 
 **Jobs 1 to 3 (money, utilities, responders) are DONE and in `claude/final`.** Do not build or merge them again. Start your next branch from the newest `claude/final`.
 
@@ -26,9 +28,9 @@ Read this file from `main` at the start of every run. Do the jobs in order, as m
 4. **BUILT: do not rebuild or merge.** (20) Education and its effect on jobs, wealth and industry type.
 5. **BUILT: do not rebuild or merge.** A farming town that works: a player who builds farms and no towers gets a town that grows, pays its way and has things to do.
 6. Hidden and half-built items in `docs/HIDDEN-AND-LATER.md` (`claude/build-deadbuttons` is started). **Leave out trade, policies, farming seasons and building ageing: they are ChatGPT's.** Add nothing more to `claude/build-trade` (Neighbours page prices and deals); it overlaps ChatGPT's trade job.
-7. **First-hour leftovers** (the first-hour chat was a one-off; `docs/FIRST-HOUR.md` on `claude/final` says these were not really checked): T5 random input, T9 keyboard, mouse and camera, T10 sound, T3 stalls, the PLAYTEST-1 faults, and telling the player how to join the highway (drag the road onto its edge; the placing preview counts the highway as a road for power and water, `game/tool_controller.gd` `_touches_network`). Build and fix, with one test each. No general test rounds.
+7. **First-hour leftovers: the one-off `claude/hour-*` chat's, not yours** (`docs/progress/first-hour.md`).
 8. **DONE:** big buildings rise in stages.
-9. **The map views and City Hall: the screens chat's, not yours** (see the top of this page).
+9. **DONE:** the map views and City Hall in the wheel look.
 
 ## The week (to 9 January): never stop
 **Faults from Safar's play test and laptop speed test go here, and come before everything below (none yet).**
