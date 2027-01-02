@@ -34,3 +34,5 @@ Job 4 #14: waterfront upkeep now appears in the park budget; polluted beaches af
 Job 4 #15: removal clamps waterfront upkeep at zero, including mismatched old-save state; regression added. (tests not run; CI pending).
 
 Job 4 #21: unfinished/broken utilities and polluting services no longer emit air pollution; regression covers separate plant and landfill sources. (tests not run; CI pending).
+
+Job 4 #22: inactive freight buildings cannot be freight anchors, exits, classified hubs, or count toward rail freight share; added regression. No road or traffic scripts edited. (tests not run; CI pending).
