@@ -189,7 +189,7 @@ func _fill_landfills(world: SimWorld, available: float, funding: float, self_hel
 	var exports: float = float(world.neighbours.units("export_garbage"))
 	var treatment: float = garbage_capacity - exports
 	for site: Dictionary in landfills:
-		treatment -= (intake + Extensions.extra(site, "garbage")) * funding
+		treatment -= (intake + Extensions.extra(site, "garbage")) * ServicesSystem.strength(site) * funding
 	treatment = maxf(0.0, treatment)
 	var remaining: float = maxf(0.0, available - exports - self_help - treatment)
 	var drawdown: float = maxf(0.0, treatment - maxf(0.0, available - exports - self_help))
@@ -197,7 +197,7 @@ func _fill_landfills(world: SimWorld, available: float, funding: float, self_hel
 	for site: Dictionary in landfills:
 		var stored: float = float(site.get("landfill_fill", 0.0))
 		var room: float = maxf(0.0, capacity - stored)
-		var limit: float = minf(room, (intake + Extensions.extra(site, "garbage")) * funding)
+		var limit: float = minf(room, (intake + Extensions.extra(site, "garbage")) * ServicesSystem.strength(site) * funding)
 		garbage_capacity += limit
 		var added: float = minf(limit, remaining)
 		remaining -= added
