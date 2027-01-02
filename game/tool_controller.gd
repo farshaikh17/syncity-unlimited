@@ -377,7 +377,7 @@ func _place_building(service_id: String, tile: Vector2i) -> bool:
 	var ok: bool = sim_world.command_bus.place_service(tile, service_id, tool_state.farm_type if service_id == "farm_estate" else "")
 	if ok and not spot.is_empty() and not _touches_network(spot, kind):
 		last_unconnected_tile = spot[0]
-		left_unconnected.emit(str(def.get("name", "This building")) + " is not connected", _unconnected_text(kind))
+		left_unconnected.emit(str(def.get("name", "This building")) + " is not connected", _unconnected_text(kind) + (NetworkTouch.highway_advice() if NetworkTouch.only_highway_beside(sim_world, spot) else ""))
 	return ok
 
 
@@ -792,7 +792,7 @@ func _describe_preview(tiles: Array[Vector2i], flyover_plan: Dictionary = {}) ->
 		_preview_ok = false
 		return problem
 	if not _touches_network(tiles, str(_building_def().get("kind", ""))):
-		return "Not beside a road yet, so it won't reach anyone"
+		return NetworkTouch.preview_hint(sim_world, tiles)
 	return ""
 
 
@@ -1080,27 +1080,7 @@ func _road_within(t: Vector2i, depth: int) -> bool:
 
 
 func _touches_network(tiles: Array[Vector2i], kind: String) -> bool:
-	if kind in ["power_plant", "water_source"] and _road_near(tiles):
-		return true
-	for t: Vector2i in tiles:
-		for d: Vector2i in RoadGraph.DIRS:
-			var n: Vector2i = t + d
-			if sim_world.road_graph.has_road(n):
-				return true
-			if n.x >= 0 and n.y >= 0 and n.x < sim_world.width and n.y < sim_world.height:
-				if int(sim_world.utilities.power_lines.get_value(n.x, n.y)) == 1 or int(sim_world.utilities.water_pipes.get_value(n.x, n.y)) == 1:
-					return true
-	return false
-
-
-## Plants and water towers connect to a road a few tiles away by themselves.
-func _road_near(tiles: Array[Vector2i]) -> bool:
-	var reach: Rect2i = TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height)).grow(UtilitiesSystem.HOOKUP_TILES)
-	for y: int in range(reach.position.y, reach.end.y):
-		for x: int in range(reach.position.x, reach.end.x):
-			if sim_world.road_graph.has_road(Vector2i(x, y)):
-				return true
-	return false
+	return NetworkTouch.touches(sim_world, tiles, kind)
 
 
 func _mode_color() -> Color:
