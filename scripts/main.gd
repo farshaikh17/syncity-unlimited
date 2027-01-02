@@ -1192,6 +1192,9 @@ func bind_world(p_world: SimWorld) -> void:
 		pedestrian_view.name = "PedestrianView"
 		add_child(pedestrian_view)
 	pedestrian_view.setup(sim_world)
+	if graphics != null:
+		graphics.pedestrians = pedestrian_view
+	pedestrian_view.max_people = roundi(PedestrianView.MAX_PEOPLE * GraphicsItems.crowd_scale(settings.crowd_level))
 	if animal_view == null:
 		animal_view = AnimalView.new()
 		animal_view.name = "AnimalView"
@@ -1476,6 +1479,11 @@ func _apply_settings(s: GameSettings, force: bool = false) -> void:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s, force)
+	if previous.get("pace") != current["pace"]:
+		GraphicsApplier.apply_pace(s)
+	if previous.get("weather") != current["weather"] and world_host != null and world_host.weather_view != null:
+		var integrated: bool = RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+		world_host.weather_view.particle_quality = mini(s.weather_level, 1) if integrated else s.weather_level
 	if previous.get("colour_blind") != current["colour_blind"]:
 		UiTheme.set_colour_blind(s.colour_blind, not force, self)
 	if previous.get("frosted") != current["frosted"]:
@@ -1545,6 +1553,8 @@ static func _settings_snapshot(s: GameSettings) -> Dictionary:
 		"playlist": [s.music_choice, s.music_skipped.duplicate()],
 		"fullscreen": s.fullscreen,
 		"window_size_choice": s.window_size_choice,
+		"pace": [s.frame_limit, s.vsync],
+		"weather": s.weather_level,
 	}
 
 

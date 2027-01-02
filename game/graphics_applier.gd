@@ -11,6 +11,7 @@ var day_night: DayNightController
 var nature_view: NatureView
 var building_view: BuildingView
 var cars: CarSampler
+var pedestrians: PedestrianView
 var map_view: MapView
 
 var _warmup: float = WARMUP_SECONDS
@@ -44,7 +45,8 @@ func _parts(s: GameSettings) -> Dictionary:
 		"apartments": s.quality_preset != GameSettings.QualityPreset.LOW,
 		"buildings": [s.building_lod_full, s.building_lod_cull],
 		"msaa": s.msaa_mode,
-		"detail": [high, s.render_scale, s.shadows_enabled],
+		"detail": [high, s.render_scale, s.shadows_enabled, s.texture_level],
+		"crowd": s.crowd_level,
 	}
 
 
@@ -98,6 +100,11 @@ func _apply_next() -> void:
 				vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if settings.msaa_mode == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 		"detail":
 			_apply_level()
+		"crowd":
+			if cars != null:
+				cars.set_max_cars(roundi(CarSampler.DEFAULT_MAX_CARS * GraphicsItems.crowd_scale(settings.crowd_level)))
+			if pedestrians != null:
+				pedestrians.max_people = roundi(PedestrianView.MAX_PEOPLE * GraphicsItems.crowd_scale(settings.crowd_level))
 	_applied[key] = _requested[key]
 
 
@@ -151,10 +158,17 @@ func _apply_level() -> void:
 		_level["world_shadows"] = high
 	var vp: Viewport = get_viewport()
 	var scale: float = governor.get_render_scale(settings.render_scale)
-	if vp != null and (not is_equal_approx(vp.scaling_3d_scale, scale) or vp.scaling_3d_mode != upscale_mode(scale) or not is_equal_approx(vp.texture_mipmap_bias, mipmap_bias(scale))):
+	if vp != null and (not is_equal_approx(vp.scaling_3d_scale, scale) or vp.scaling_3d_mode != upscale_mode(scale) or not is_equal_approx(vp.texture_mipmap_bias, mipmap_bias(scale) + GraphicsItems.texture_bias(settings.texture_level))):
 		vp.scaling_3d_scale = scale
 		vp.scaling_3d_mode = upscale_mode(scale)
-		vp.texture_mipmap_bias = mipmap_bias(scale)
+		vp.texture_mipmap_bias = mipmap_bias(scale) + GraphicsItems.texture_bias(settings.texture_level)
 	var shadow: bool = settings.shadows_enabled and governor.allows_shadows()
 	if day_night.sun_light != null and day_night.sun_light.shadow_enabled != shadow:
 		day_night.sun_light.shadow_enabled = shadow
+
+
+## Frame limit and vsync, applied at once. Not in a headless run, which has no window.
+static func apply_pace(s: GameSettings) -> void:
+	Engine.max_fps = s.frame_limit
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if s.vsync else DisplayServer.VSYNC_DISABLED)
