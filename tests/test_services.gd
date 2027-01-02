@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_coverage_circle(assert_fn)
 	_test_service_capacity_scaling(assert_fn)
 	_test_build_preview(assert_fn)
+	_test_inactive_upkeep(assert_fn)
 
 
 static func _test_coverage_circle(assert_fn: Callable) -> void:
@@ -85,3 +86,26 @@ static func _test_build_preview(assert_fn: Callable) -> void:
 	assert_fn.call(not controller.reach_ring.visible, "Car parks have no land-value coverage")
 	hint.free()
 	controller.free()
+
+
+static func _test_inactive_upkeep(assert_fn: Callable) -> void:
+	var old_instant: bool = MegaProjects.instant_build
+	MegaProjects.instant_build = true
+	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.command_bus.place_road(Vector2i(2, 5), Vector2i(12, 5), "street")
+	world.command_bus.place_service(Vector2i(4, 3), "police_station")
+	var ids: Array = world.services.service_buildings.keys()
+	var sid: int = int(ids[0])
+	var site: Dictionary = world.services.service_buildings[sid] as Dictionary
+	var listed: int = int(site.get("upkeep", 0))
+	site["unfinished"] = true
+	assert_fn.call(world.get_service_upkeep() == 0, "Unfinished service buildings do not charge monthly upkeep")
+	site.erase("unfinished")
+	site["broken"] = true
+	assert_fn.call(world.get_service_upkeep() == 0, "Broken service buildings do not charge monthly upkeep")
+	site.erase("broken")
+	assert_fn.call(world.get_service_upkeep() == listed and listed > 0, "Operational service upkeep remains unchanged")
+	MegaProjects.instant_build = old_instant
+	world.free()
