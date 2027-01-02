@@ -120,6 +120,59 @@ static func far_average(mesh: Mesh) -> Color:
 	return Color.from_hsv(avg.h, minf(1.0, avg.s * FAR_SATURATION), minf(1.0, avg.v * FAR_VALUE)).srgb_to_linear()
 
 
+## The walls and the roof of a far box, each in its own colour (linear): {"wall", "roof"}. The roof is what faces up, the walls what
+## faces sideways; every surface counts with its colour and its area. A far building is then drawn with a roof that is not the wall's colour.
+static func far_wall_roof(mesh: Mesh) -> Dictionary:
+	var wall_sum: Color = Color(0, 0, 0, 0)
+	var roof_sum: Color = Color(0, 0, 0, 0)
+	var wall_area: float = 0.0
+	var roof_area: float = 0.0
+	for s: int in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var col: Color = _surface_colour(mesh, s, arrays)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		var idx: Variant = arrays[Mesh.ARRAY_INDEX]
+		var count: int = (idx as PackedInt32Array).size() if idx is PackedInt32Array else verts.size()
+		for t: int in range(0, count - 2, 3):
+			var a: int = (idx as PackedInt32Array)[t] if idx is PackedInt32Array else t
+			var b: int = (idx as PackedInt32Array)[t + 1] if idx is PackedInt32Array else t + 1
+			var c: int = (idx as PackedInt32Array)[t + 2] if idx is PackedInt32Array else t + 2
+			var n: Vector3 = (verts[b] - verts[a]).cross(verts[c] - verts[a])
+			var area: float = n.length() * 0.5
+			if area <= 0.0:
+				continue
+			var up: float = absf(n.normalized().y)
+			if up > 0.7:
+				roof_sum += col * area
+				roof_area += area
+			elif up < 0.5:
+				wall_sum += col * area
+				wall_area += area
+	var walls: Color = _far_tone(wall_sum, wall_area) if wall_area > 0.0 else far_average(mesh)
+	var roofs: Color = _far_tone(roof_sum, roof_area) if roof_area > 0.0 else walls
+	return {"wall": walls, "roof": roofs}
+
+
+static func _far_tone(sum: Color, area: float) -> Color:
+	var avg: Color = Color(sum.r / area, sum.g / area, sum.b / area, 1.0)
+	return Color.from_hsv(avg.h, minf(1.0, avg.s * FAR_SATURATION), minf(1.0, avg.v * FAR_VALUE)).srgb_to_linear()
+
+
+static func _surface_colour(mesh: Mesh, s: int, arrays: Array) -> Color:
+	var col: Color = Color(0.5, 0.5, 0.5)
+	var vc: Variant = arrays[Mesh.ARRAY_COLOR]
+	var m: Material = mesh.surface_get_material(s)
+	if vc is PackedColorArray and not (vc as PackedColorArray).is_empty():
+		var acc: Color = Color(0, 0, 0, 0)
+		for c: Color in (vc as PackedColorArray):
+			acc += c
+		var n: float = float((vc as PackedColorArray).size())
+		col = Color(acc.r / n, acc.g / n, acc.b / n, 1.0)
+	elif m is BaseMaterial3D:
+		col = _flat_colour(m as BaseMaterial3D, arrays)
+	return col
+
+
 const FAR_SATURATION: float = 1.25
 const FAR_VALUE: float = 1.0
 static var _generic_box: ArrayMesh
@@ -181,18 +234,21 @@ render_mode specular_disabled;
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec3 box_pos;
+varying vec3 roof_col;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	box_pos = VERTEX;
+	roof_col = INSTANCE_CUSTOM.rgb;
 }
 
 void fragment() {
 	vec3 colour = COLOR.rgb;
 	if (world_normal.y > 0.7) {
+		// The roof has its own colour (the model's), with a darker rim.
 		float edge = max(abs(box_pos.x), abs(box_pos.z));
-		colour = mix(colour, vec3(0.16, 0.16, 0.17), edge > 0.43 ? 0.2 : 0.55);
+		colour = mix(roof_col, vec3(0.10, 0.10, 0.11), edge > 0.43 ? 0.18 : 0.0);
 	} else {
 		float along = abs(world_normal.x) > abs(world_normal.z) ? world_pos.z : world_pos.x;
 		vec2 cell = vec2(along / 2.4, world_pos.y / 3.0);

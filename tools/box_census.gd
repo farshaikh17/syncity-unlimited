@@ -32,14 +32,19 @@ func _go() -> void:
 	rig.set_city_view(true)
 	var focus: Vector3 = _densest(world)
 	rig.start_at(focus, CameraRig.CITY_ZOOMS[int(args[1]) if args.size() > 1 else 1])
-	# Give the background loads time: many frames.
-	# Undrawn frames are quick (needs --fixed-fps 60: godot --fixed-fps 60 ...); drawing is switched on again for the last frames.
-	RenderingServer.render_loop_enabled = false
-	for i: int in range(400):
+	# The models load in the background, one file at a time, in real time: wait until nothing more arrives (at most WAIT_S seconds).
+	var bv0: Node = main.get_node("BuildingView")
+	var layer0: OwnerBuildingLayer = bv0.get("_owner_layer") as OwnerBuildingLayer
+	var end: int = Time.get_ticks_msec() + int(OS.get_environment("WAIT_S") if OS.get_environment("WAIT_S") != "" else "150") * 1000
+	var last_count: int = -1
+	var quiet: int = 0
+	while Time.get_ticks_msec() < end and quiet < 400:
 		await process_frame
-	RenderingServer.render_loop_enabled = true
-	for i: int in range(5):
-		await process_frame
+		OS.delay_msec(8)
+		var n: int = layer0.detail_count()
+		quiet = quiet + 1 if n == last_count else 0
+		last_count = n
+	print("detail models loaded: ", last_count, " after ", (Time.get_ticks_msec() - (end - 150000)) / 1000, " s")
 	var bv: Node = main.get_node("BuildingView")
 	var layer: OwnerBuildingLayer = bv.get("_owner_layer") as OwnerBuildingLayer
 	var cam: Camera3D = vp.get_camera_3d()

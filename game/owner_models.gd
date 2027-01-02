@@ -213,11 +213,13 @@ static func _make_info(building_id: String) -> Dictionary:
 	# Models whose far box has three or more surfaces (homes, shops, industry) are drawn far away as one shared box in their average colour:
 	# one draw call for all of them together. Houses and towers keep their own picture boxes (one surface each).
 	var plain: bool = folder != "street_buildings" and folder != "towers" and far_mesh.get_surface_count() >= 3
+	var walls_roof: Dictionary = OwnerBuildingBake.far_wall_roof(far_mesh) if plain else {}
 	return {
 		"far": far_mesh,
 		"far_tris": triangle_count(far_mesh),
 		"generic_far": plain,
-		"far_colour": OwnerBuildingBake.far_average(far_mesh) if plain else Color.WHITE,
+		"far_colour": walls_roof["wall"] if plain else Color.WHITE,
+		"roof_colour": walls_roof["roof"] if plain else Color.WHITE,
 		"base_size": far_box.size,
 		"offset": offset,
 	}
