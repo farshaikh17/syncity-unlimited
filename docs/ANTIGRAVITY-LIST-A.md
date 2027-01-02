@@ -4,6 +4,23 @@
 
 **Job numbers in titles:** when a job is finished and merged, or finished on its branch, put "Job <number> done" in the pull request title, so the dashboard can be updated from it.
 
+## ▶ FEATURES FIRST (2 January, from Safar): connect what is already written
+This section comes before everything below. Read `docs/FEATURES-LEFT.md`. Each job: the code is in `sim/` and nothing uses it. Wire it into the game and its screens. Prove your own feature works with one small test before it joins `claude/final` (an unproven fix stopped all power in new cities). No long soak runs, speed work or general bug hunts until your feature jobs are done.
+**Faults Safar reports after playing tonight's build go here and come first (none yet).**
+
+- C1 park editor with sports grounds and gazebos (`park_area.gd`, `park_layout.gd`, `park_recreation.gd`).
+- C2 fire truck stuck in traffic (`fire_and_rescue.gd`).
+- C3 street decorations (`street_decor.gd`, `tree_rows.gd`, `signs_and_shops.gd`).
+- C4 jam finder, and a view showing where jammed drivers are going (`jam_finder.gd`).
+- C5 garbage trucks, recycling, compost (`rubbish_trucks.gd`).
+- C6 crime and jobs (`crime_model.gd`).
+- C7 market days, parked cars, night windows.
+- C8 highway ramp pieces (`highway_ramp.gd`).
+- C9 cars choose lanes (`lane_choice.gd`).
+- C10 wealth moves and district demand.
+- C11 demolition animation.
+- Then the jobs below.
+
 ## Light work only (2 January)
 **Jobs 21 (tourism), 22 (time and events) and 23 (rewards) are DONE, already in `claude/final`. Job 24 (monthly report) is DONE on `ag2/monthly-report` (pull request 852). Do not redo them.**
 **Faults from Safar's play test go here and come first (none yet).**

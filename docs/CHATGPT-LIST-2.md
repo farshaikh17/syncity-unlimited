@@ -4,7 +4,23 @@
 
 **Merge `claude/final` into your branch before you do anything else.** The old left rail and drawer are gone: drop any half-done work on them, including the road and bridge picture piece.
 
-## ▶ DO THIS NOW: one long run
+## ▶ FEATURES FIRST (2 January, from Safar)
+This section comes before everything below. The page is `docs/FEATURES-LEFT.md`. Prove your own feature works with one small test before it joins `claude/final` (an unproven fix stopped all power in new cities). No long soak runs, speed work or general bug hunts until your feature jobs are done.
+**Faults Safar reports after playing tonight's build go here and come first (none yet).**
+
+1. F1 place of worship and the other civic buildings: each unlocked, gives a benefit, visibly changes the city.
+2. F2 prison and toxic waste dump you can build: money in, land value down nearby, removable.
+3. F3 the passenger station also handles freight and upgrades into a grand station.
+4. F4 one ferry terminal upgraded step by step: cars, harbour, cruise ships.
+5. F5 to F7: advisers' to-do list (`sim/adviser_todo.gd`), building ageing (`sim/building_life.gd`), player-made policies (`sim/policy_maker.gd`).
+6. F8 to F10: connect Gemini's commuters, land tools, and map seed and views from Drive.
+7. F11 district styles, F12 car-free streets, F13 volcano.
+8. V1 menus: larger pictures, descriptions for the 66 long-named tools, sewage pictures. One button for near-copies only after Safar agrees.
+9. Then jobs 5 and 6, the Later list, and last the bug hunt (job 4).
+
+Gemini writes F1 to F4 and F11 to F13 whole (Drive, Results 2 / GAME_CODE / JOB F-number, order 18): connect its code, and write it yourself only if it is not there yet. Skip L14 (the plan says no tutorial). Mega projects, regions, heritage, stations' crowds, sound and the Indian version are Sakshi's: leave them.
+
+## Older run order (after FEATURES FIRST)
 Do these in order. Go straight on to the next job without stopping, and push after each. After a limit, continue with the exact next step in your progress file.
 
 Jobs 1 to 3 (policies, trade, farming seasons) are **DONE** and pushed on `gpt/style-b`.
