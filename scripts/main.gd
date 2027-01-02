@@ -1417,6 +1417,7 @@ func _apply_wheel_look() -> void:
 		"News": func() -> void: news_ticker.history_requested.emit(),
 		"Warnings": func() -> void: news_ticker.warnings_requested.emit(),
 	})
+	top_bar.wheel_line().menu_changed.connect(_update_guide_visibility)
 	news_ticker.tuck_away()
 	city_map.make_round()
 	undo_bar.make_round()
@@ -1448,6 +1449,7 @@ func _update_guide_visibility() -> void:
 	var adviser_window: Control = advisor_panel.get_window_control()
 	guide.set_obscured(windows.is_side_report(windows.open_window()) or
 		(adviser_window != null and adviser_window.visible) or
+		(top_bar.wheel_line() != null and top_bar.wheel_line().menu_open()) or
 		(lane_panel != null and lane_panel.get_window_control().visible) or
 		(settings.build_dock_right and city_map._map_panel != null and city_map._map_panel.visible))
 

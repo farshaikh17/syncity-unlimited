@@ -156,6 +156,19 @@ func _wheel_pick(category: String, label: String) -> bool:
 	return false
 
 
+## Clicks a visible button that carries meta "label" (the top line's icons and menu entries), with the real mouse.
+func _click_meta(label: String) -> bool:
+	for b_v: Node in root.find_children("*", "Button", true, false):
+		var b: Button = b_v as Button
+		if str(b.get_meta("label", "")) == label and _visible_chain(b) and not b.disabled:
+			await _click_at(b.get_global_rect().get_center())
+			await _wait(8)
+			_say("clicked '%s' (top line)" % label)
+			return true
+	_say("NO TOP-LINE BUTTON '%s' visible" % label)
+	return false
+
+
 func _screen_of(tile: Vector2i) -> Vector2:
 	return _cam.camera.unproject_position(_world.terrain.tile_to_world(tile.x, tile.y))
 
@@ -217,6 +230,7 @@ func _run() -> void:
 	await _wait(10)
 	_world = _main.get("sim_world") as SimWorld
 	_cam = _main.get_node("CameraRig") as CameraRig
+	_cam.edge_pan_enabled = false # the test mouse sits in a corner and would drag the camera away
 	_say("city open: %s funds %d" % [_world.city_name if _world != null else "NONE", _world.funds if _world != null else -1])
 	if _world == null:
 		quit(1)
@@ -299,6 +313,8 @@ func _run() -> void:
 	await _place_card("water", "Water Tower", _spot("water_tower", from, dir, side))
 	await _place_card("services", "Police", _spot("police_station", from, dir, side))
 	await _place_card("services", "Fire Station", _spot("fire_station", from, dir, side))
+	await _place_card("services", "Clinic", _spot("health_clinic", from, dir, side))
+	await _place_card("schools", "School", _spot("elementary_school", from, dir, side))
 	await _place_card("parks", "Park", _spot("park", from, dir, side))
 	var zb: PackedByteArray = _world.zone_layer.raw_bytes()
 	var zoned: int = 0
@@ -330,8 +346,26 @@ func _run() -> void:
 	_main.call("save_city")
 	_say("saved '%s'" % _world.city_name)
 	var people: int = _world.demand_model.pop_total
-	await _click_button("Menu")
+	await _click_meta("Menu")
+	var tl: WheelTopLine = (_main.get("top_bar") as TopBar).wheel_line()
+	_say("after Menu click: drop-down open %s" % str(tl != null and tl.menu_open()))
+	for bb_v: Node in root.find_children("*", "Button", true, false):
+		var bb: Button = bb_v as Button
+		if str(bb.get_meta("label", "")) == "Save, load & more":
+			var c: Vector2 = bb.get_global_rect().get_center()
+			var mv: InputEventMouseMotion = InputEventMouseMotion.new()
+			mv.position = c
+			mv.global_position = c
+			root.push_input(mv)
+			await _wait(4)
+			var hv: Control = root.gui_get_hovered_control()
+			_say("Save entry at %s size %s; hovered %s (filter %s) is the entry: %s; veil/menu visible %s" % [str(c), str(bb.size), str(hv.get_path()) if hv != null else "none", str(hv.mouse_filter) if hv != null else "-", str(hv == bb), str(tl.menu_open())])
+	var clicked_save: bool = await _click_meta("Save, load & more")
+	await _wait(20)
+	_say("after Save click (%s): drop-down open %s, main menu open %s" % [str(clicked_save), str(tl != null and tl.menu_open()), str((_main.get("main_menu") as MainMenu).is_open())])
 	await _shot("10-menu")
+	var menu_panel: MainMenu = _main.get("main_menu") as MainMenu
+	_say("Save, load & more open: %s" % str(menu_panel != null and menu_panel.is_open()))
 	_main.call("_return_to_region")
 	await _wait(10)
 	await _shot("11-back-to-region")

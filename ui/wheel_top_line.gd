@@ -4,6 +4,8 @@ extends Control
 ## buttons, advisers, graphs and the menu on the right. Everything else the old bar showed is in
 ## the menu. It reads the old TopBar, which still holds the numbers and does the work.
 
+signal menu_changed()
+
 var _bar: TopBar
 var _extras: Dictionary = {} # name -> Callable, added to the menu
 var _tips: Callable
@@ -43,8 +45,11 @@ func menu_open() -> bool:
 
 func close_menu() -> void:
 	if _menu != null:
+		var was_open: bool = _menu.visible
 		_menu.visible = false
 		_veil.visible = false
+		if was_open:
+			menu_changed.emit()
 
 
 func _build_ui() -> void:
@@ -191,6 +196,7 @@ func _open_menu() -> void:
 	_menu.offset_top = 52.0
 	_menu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(_menu)
+	menu_changed.emit()
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	_menu.add_child(column)
