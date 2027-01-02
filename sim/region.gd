@@ -1272,6 +1272,7 @@ static func load_or_create(region_seed: int) -> RegionMap:
 		r.generate(region_seed)
 	else:
 		r.generate_natural(region_seed)
+		RegionCatalog.name_plots(r)
 		RegionSamples.assign(r)
 	return r
 

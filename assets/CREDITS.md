@@ -49,6 +49,10 @@ The original game lettering was **Overpass** (Regular and SemiBold), in `assets/
 
 > The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 
+### The real-data regions (Mumbai coast, Mountain valley, Island chain, Desert river, Northern lakes, Tropical delta, High plateau)
+
+Heights are `assets/maps/<region>.bin` (Mumbai uses `mumbai.bin`): `assets/maps/mountain_valley.bin`, `assets/maps/island_chain.bin`, `assets/maps/desert_river.bin`, `assets/maps/northern_lakes.bin`, `assets/maps/tropical_delta.bin`, `assets/maps/high_plateau.bin`, from the **Copernicus DEM GLO-30** (licence and notices above; the tiles used are listed in each `data/regions/<region>.json`). Highways, railways, places and peaks in `data/regions/*.json` are from **OpenStreetMap**, © OpenStreetMap contributors, under the **Open Database Licence (ODbL) 1.0**, https://www.openstreetmap.org/copyright. Both notices are on the game's Credits page (`ui/licences.gd`). The shaded pictures of the region chooser (`assets/regions/`) are drawn from the same heights by `tools/regions/make_pictures.py`.
+
 ## Free CC0 PBR Surfaces and Nature Textures (V3-720)
 
 Downloaded 2026-12-23 under **CC0 1.0 Universal** (no sign-up, no payment, commercial use allowed). All textures are capped at <= 1024 px and <= 2 MB per folder. Poly Haven high-poly tree meshes were not bundled because no Blender binary was available to decimate them under 3,000 triangles; bark textures are provided instead. No realistic unbadged CC0 car pack was found, so no cars were added.

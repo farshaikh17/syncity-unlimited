@@ -282,6 +282,8 @@ func _connect_ui() -> void:
 	main_menu.closed.connect(func() -> void: sfx.play("close"))
 	main_menu.new_city_requested.connect(_start_new_city)
 	main_menu.random_map_requested.connect(_new_random_map)
+	main_menu.region_chosen.connect(_open_region_seed)
+	main_menu.pack_city_requested.connect(_open_pack_city)
 	main_menu.load_city_requested.connect(_load_city)
 	main_menu.checkpoint_requested.connect(func(label: String) -> void:
 		main_menu.show_message("Checkpoint kept." if _keep_checkpoint(label, false) else "The checkpoint could not be saved. Is the disk full?"))
@@ -616,6 +618,46 @@ func _new_random_map() -> void:
 	await _loading_step(1, "Creating a new region...")
 	await bind_world(_world_on_new_region())
 	_show_region_home(false)
+	_finish_loading()
+
+
+## A region chosen on the menu: its saved map if the player has one, else a fresh map. The city that was open is saved first.
+func _open_region_seed(region_seed: int) -> void:
+	if _loading_in_progress:
+		return
+	await _show_wait("Opening the region...")
+	_keep_city()
+	await _loading_step(1, "Preparing the land...")
+	var world: SimWorld = SimWorld.new(42)
+	world.wide.region_seed = region_seed
+	await _warm_loading_region(world, region_seed)
+	await bind_world(world)
+	_is_players_city = false
+	_show_region_home(false)
+	_finish_loading()
+
+
+## A city from a hand-made region: its roads and zones are laid on flat land, then it starts paused like any new city.
+func _open_pack_city(pack_id: String, city_id: String) -> void:
+	if _loading_in_progress:
+		return
+	var pack: Dictionary = RegionPacks.load_pack(pack_id)
+	var info: Dictionary = RegionPacks.city(pack, city_id)
+	if info.is_empty():
+		return
+	await _show_wait("Preparing the land...")
+	_keep_city()
+	await _loading_step(1, "Laying out the city...")
+	var world: SimWorld = RegionPacks.new_world(pack, city_id)
+	world.city_name = SaveFiles.unique_name(str(info["name"]))
+	CityStart.setup(world)
+	StartingCities.apply_setup(world, MainMenu.new_city_climate, MainMenu.new_city_funds)
+	world.begin_in_spring()
+	await bind_world(world)
+	world_host.set_computer_towns(true)
+	_is_players_city = true
+	save_city()
+	top_bar.select_speed(0)
 	_finish_loading()
 
 

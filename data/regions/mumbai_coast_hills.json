@@ -1,0 +1,689 @@
+{
+  "id": "mumbai_coast_hills",
+  "name": "Mumbai \u2014 Coast & Hills",
+  "climate": "wet",
+  "binary_path": "res://assets/maps/mumbai_coast_hills.bin",
+  "compatible_with_binary": "res://assets/maps/mumbai.bin",
+  "bounds": {
+    "lat_s": 18.885,
+    "lat_n": 19.3,
+    "lon_w": 72.765,
+    "lon_e": 72.995
+  },
+  "grid": {
+    "width": 512,
+    "height": 960,
+    "step": 4,
+    "pad_x": 512,
+    "pad_y": 960,
+    "height_scale": 6.0,
+    "mumbai_scale": 1.25,
+    "region_center_x": 512.0,
+    "data_center_x": 256.0
+  },
+  "stats": {
+    "water_share": 0.3943,
+    "land_share": 0.6057,
+    "highest_game_m": 80.65,
+    "highest_real_approx_m": 483.9,
+    "lowest_game_m": -8.2
+  },
+  "peaks": [
+    {
+      "name": "Jambulmal",
+      "osm_id": 5923884842,
+      "lat": 19.21639,
+      "lon": 72.92009,
+      "tile": [
+        583,
+        155
+      ],
+      "real_elevation_m": 468.0,
+      "game_height_m": 79.82
+    },
+    {
+      "name": "Mama Bhanja",
+      "osm_id": 11042624587,
+      "lat": 19.212492,
+      "lon": 72.938864,
+      "tile": [
+        617,
+        162
+      ],
+      "real_elevation_m": 400.0,
+      "game_height_m": 66.67
+    },
+    {
+      "name": "Neat's Tongue",
+      "osm_id": 632352284,
+      "lat": 19.030034,
+      "lon": 72.916863,
+      "tile": [
+        578,
+        500
+      ],
+      "real_elevation_m": 300.4,
+      "game_height_m": 50.06
+    },
+    {
+      "name": "Mulund Peak",
+      "osm_id": 3965865849,
+      "lat": 19.18123,
+      "lon": 72.932073,
+      "tile": [
+        605,
+        220
+      ],
+      "real_elevation_m": 290.0,
+      "game_height_m": 50.19
+    },
+    {
+      "name": "Gharapuri",
+      "osm_id": 7200612560,
+      "lat": 18.966352,
+      "lon": 72.936973,
+      "tile": [
+        613,
+        617
+      ],
+      "real_elevation_m": 173.0,
+      "game_height_m": 24.07
+    },
+    {
+      "name": "Hanuman Tekdi",
+      "osm_id": 3602053088,
+      "lat": 19.141188,
+      "lon": 72.918533,
+      "tile": [
+        581,
+        294
+      ],
+      "real_elevation_m": 148.4,
+      "game_height_m": 24.74
+    },
+    {
+      "name": "Cannon hill",
+      "osm_id": 6627211410,
+      "lat": 18.961027,
+      "lon": 72.92877,
+      "tile": [
+        599,
+        627
+      ],
+      "real_elevation_m": 116.2,
+      "game_height_m": 19.37
+    },
+    {
+      "name": "Godrej Hill",
+      "osm_id": 5439209206,
+      "lat": 19.111698,
+      "lon": 72.923441,
+      "tile": [
+        589,
+        348
+      ],
+      "real_elevation_m": 83.3,
+      "game_height_m": 13.89
+    },
+    {
+      "name": "Sion/Shiv Fort",
+      "osm_id": 7192414641,
+      "lat": 19.046579,
+      "lon": 72.867745,
+      "tile": [
+        490,
+        469
+      ],
+      "real_elevation_m": 57.0,
+      "game_height_m": 5.88
+    },
+    {
+      "name": "Mount Poinsur",
+      "osm_id": 5913741268,
+      "lat": 19.243225,
+      "lon": 72.852761,
+      "tile": [
+        463,
+        105
+      ],
+      "real_elevation_m": 34.7,
+      "game_height_m": 5.79
+    },
+    {
+      "name": "Gilbert Hill",
+      "osm_id": 770452913,
+      "lat": 19.120577,
+      "lon": 72.839801,
+      "tile": [
+        440,
+        332
+      ],
+      "real_elevation_m": 21.4,
+      "game_height_m": 3.57
+    },
+    {
+      "name": "Antop Hill",
+      "osm_id": 771136229,
+      "lat": 19.020761,
+      "lon": 72.865256,
+      "tile": [
+        486,
+        517
+      ],
+      "real_elevation_m": 20.3,
+      "game_height_m": 3.38
+    },
+    {
+      "name": "play park",
+      "osm_id": 14286008670,
+      "lat": 19.291334,
+      "lon": 72.858899,
+      "tile": [
+        474,
+        16
+      ],
+      "real_elevation_m": 0.0,
+      "game_height_m": 1.9
+    }
+  ],
+  "water_bodies": [
+    {
+      "name": "Back Bay",
+      "kind": "bay",
+      "osm_id": 459162058,
+      "lat": 18.940555,
+      "lon": 72.811791,
+      "tile": [
+        391,
+        665
+      ],
+      "game_height_m": -8.2
+    },
+    {
+      "name": "Mahim Bay",
+      "kind": "bay",
+      "osm_id": 5907269916,
+      "lat": 19.03145,
+      "lon": 72.827425,
+      "tile": [
+        418,
+        497
+      ],
+      "game_height_m": -8.2
+    },
+    {
+      "name": "Haji Ali Bay",
+      "kind": "bay",
+      "osm_id": 5907269917,
+      "lat": 18.983713,
+      "lon": 72.810473,
+      "tile": [
+        388,
+        585
+      ],
+      "game_height_m": -3.8
+    },
+    {
+      "name": "Trombay Creek",
+      "kind": "water",
+      "osm_id": 22824931,
+      "lat": 19.053103,
+      "lon": 72.929518,
+      "tile": [
+        600,
+        457
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Mithi River",
+      "kind": "river",
+      "osm_id": 24335626,
+      "lat": 19.19702,
+      "lon": 72.829326,
+      "tile": [
+        422,
+        191
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "water 2",
+      "kind": "water",
+      "osm_id": 26562465,
+      "lat": 19.092286,
+      "lon": 72.831633,
+      "tile": [
+        426,
+        384
+      ],
+      "game_height_m": -0.6
+    },
+    {
+      "name": "Kacharali Lake",
+      "kind": "lake",
+      "osm_id": 35357668,
+      "lat": 19.196256,
+      "lon": 72.968068,
+      "tile": [
+        669,
+        192
+      ],
+      "game_height_m": -2.8
+    },
+    {
+      "name": "Makhamali Talaav",
+      "kind": "lake",
+      "osm_id": 35358060,
+      "lat": 19.19847,
+      "lon": 72.971368,
+      "tile": [
+        675,
+        188
+      ],
+      "game_height_m": 2.34
+    },
+    {
+      "name": "Jail Lake",
+      "kind": "lake",
+      "osm_id": 35374738,
+      "lat": 19.199746,
+      "lon": 72.980523,
+      "tile": [
+        691,
+        186
+      ],
+      "game_height_m": -2.8
+    },
+    {
+      "name": "Upvan Lake",
+      "kind": "lake",
+      "osm_id": 37813439,
+      "lat": 19.221431,
+      "lon": 72.956082,
+      "tile": [
+        647,
+        145
+      ],
+      "game_height_m": -3.3
+    },
+    {
+      "name": "Banganga Tank",
+      "kind": "reservoir",
+      "osm_id": 38718204,
+      "lat": 18.945487,
+      "lon": 72.793688,
+      "tile": [
+        358,
+        656
+      ],
+      "game_height_m": 1.97
+    },
+    {
+      "name": "Vakola Nala",
+      "kind": "canal",
+      "osm_id": 39749207,
+      "lat": 19.073771,
+      "lon": 72.849938,
+      "tile": [
+        458,
+        419
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Malad Creek",
+      "kind": "river",
+      "osm_id": 50891510,
+      "lat": 19.165769,
+      "lon": 72.809893,
+      "tile": [
+        387,
+        248
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Mogara Nallah",
+      "kind": "canal",
+      "osm_id": 74865300,
+      "lat": 19.142413,
+      "lon": 72.827722,
+      "tile": [
+        419,
+        292
+      ],
+      "game_height_m": 2.04
+    },
+    {
+      "name": "Chota Kashmir Lake",
+      "kind": "water",
+      "osm_id": 84842956,
+      "lat": 19.161518,
+      "lon": 72.871581,
+      "tile": [
+        497,
+        256
+      ],
+      "game_height_m": -2.7
+    },
+    {
+      "name": "Bandra Talao",
+      "kind": "reservoir",
+      "osm_id": 107295488,
+      "lat": 19.056697,
+      "lon": 72.837752,
+      "tile": [
+        437,
+        450
+      ],
+      "game_height_m": -2.8
+    },
+    {
+      "name": "Bhujawale Lake",
+      "kind": "water",
+      "osm_id": 120133072,
+      "lat": 19.181712,
+      "lon": 72.837809,
+      "tile": [
+        437,
+        219
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Eksar Talao",
+      "kind": "pond",
+      "osm_id": 120777684,
+      "lat": 19.237767,
+      "lon": 72.844993,
+      "tile": [
+        450,
+        115
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Aerated Lagoons",
+      "kind": "basin",
+      "osm_id": 122289565,
+      "lat": 19.077051,
+      "lon": 72.930917,
+      "tile": [
+        603,
+        413
+      ],
+      "game_height_m": -3.0
+    },
+    {
+      "name": "Rayladevi Lake",
+      "kind": "lake",
+      "osm_id": 151861332,
+      "lat": 19.189424,
+      "lon": 72.957107,
+      "tile": [
+        649,
+        205
+      ],
+      "game_height_m": -3.2
+    },
+    {
+      "name": "Hariyali Talao",
+      "kind": "lake",
+      "osm_id": 151869164,
+      "lat": 19.185791,
+      "lon": 72.9776,
+      "tile": [
+        686,
+        211
+      ],
+      "game_height_m": -0.6
+    },
+    {
+      "name": "Irla Nala",
+      "kind": "drain",
+      "osm_id": 202564781,
+      "lat": 19.115805,
+      "lon": 72.827363,
+      "tile": [
+        418,
+        341
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Ambe Ghosale Lake",
+      "kind": "lake",
+      "osm_id": 204345421,
+      "lat": 19.205079,
+      "lon": 72.97944,
+      "tile": [
+        689,
+        176
+      ],
+      "game_height_m": -2.8
+    },
+    {
+      "name": "NITIE Pond",
+      "kind": "pond",
+      "osm_id": 222337678,
+      "lat": 19.137789,
+      "lon": 72.901842,
+      "tile": [
+        551,
+        300
+      ],
+      "game_height_m": -2.8
+    },
+    {
+      "name": "Ashish Talao",
+      "kind": "pond",
+      "osm_id": 222977445,
+      "lat": 19.038734,
+      "lon": 72.895235,
+      "tile": [
+        539,
+        483
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Siddheshwar Lake",
+      "kind": "lake",
+      "osm_id": 227785907,
+      "lat": 19.201279,
+      "lon": 72.96844,
+      "tile": [
+        669,
+        183
+      ],
+      "game_height_m": -2.7
+    },
+    {
+      "name": "Dewool Talav",
+      "kind": "water",
+      "osm_id": 234705494,
+      "lat": 19.122569,
+      "lon": 72.874777,
+      "tile": [
+        503,
+        328
+      ],
+      "game_height_m": -0.6
+    },
+    {
+      "name": "Mini Sea Shore",
+      "kind": "lake",
+      "osm_id": 257479176,
+      "lat": 19.081566,
+      "lon": 72.99278,
+      "tile": [
+        713,
+        404
+      ],
+      "game_height_m": -3.2
+    },
+    {
+      "name": "Sion Talav",
+      "kind": "pond",
+      "osm_id": 260760432,
+      "lat": 19.047454,
+      "lon": 72.865977,
+      "tile": [
+        487,
+        467
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Gaondevi Lotus Talav",
+      "kind": "water",
+      "osm_id": 269220482,
+      "lat": 19.19557,
+      "lon": 72.813185,
+      "tile": [
+        393,
+        193
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Goddess Temple Pond",
+      "kind": "reservoir",
+      "osm_id": 300663209,
+      "lat": 19.112534,
+      "lon": 72.825125,
+      "tile": [
+        414,
+        347
+      ],
+      "game_height_m": 2.4
+    },
+    {
+      "name": "Anushaktinagar Lake",
+      "kind": "lake",
+      "osm_id": 301041969,
+      "lat": 19.037591,
+      "lon": 72.917721,
+      "tile": [
+        579,
+        486
+      ],
+      "game_height_m": 6.13
+    },
+    {
+      "name": "tank",
+      "kind": "water",
+      "osm_id": 311081928,
+      "lat": 19.026884,
+      "lon": 72.868107,
+      "tile": [
+        491,
+        505
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Shivaji Talao",
+      "kind": "lake",
+      "osm_id": 315440370,
+      "lat": 19.147338,
+      "lon": 72.929979,
+      "tile": [
+        601,
+        283
+      ],
+      "game_height_m": 4.8
+    },
+    {
+      "name": "Ganesh Visarjan Lake",
+      "kind": "pond",
+      "osm_id": 319835386,
+      "lat": 19.163367,
+      "lon": 72.963563,
+      "tile": [
+        661,
+        253
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Teen Talav",
+      "kind": "pond",
+      "osm_id": 346411642,
+      "lat": 19.050777,
+      "lon": 72.892842,
+      "tile": [
+        535,
+        461
+      ],
+      "game_height_m": 1.9
+    },
+    {
+      "name": "Ganesh Talav",
+      "kind": "lake",
+      "osm_id": 346412124,
+      "lat": 19.05588,
+      "lon": 72.906088,
+      "tile": [
+        558,
+        452
+      ],
+      "game_height_m": 1.91
+    },
+    {
+      "name": "Lake Homes pond",
+      "kind": "reservoir",
+      "osm_id": 360330511,
+      "lat": 19.116539,
+      "lon": 72.896475,
+      "tile": [
+        541,
+        340
+      ],
+      "game_height_m": 5.31
+    },
+    {
+      "name": "Lake Homes Artificial Lake",
+      "kind": "water",
+      "osm_id": 360330512,
+      "lat": 19.116594,
+      "lon": 72.899986,
+      "tile": [
+        548,
+        339
+      ],
+      "game_height_m": -1.6
+    },
+    {
+      "name": "Lokmanya Tilak Ganesh Visarjan Talao",
+      "kind": "pond",
+      "osm_id": 362567456,
+      "lat": 19.138192,
+      "lon": 72.863193,
+      "tile": [
+        482,
+        299
+      ],
+      "game_height_m": 4.1
+    }
+  ],
+  "sources": [
+    {
+      "name": "Copernicus DEM GLO-30 (DEM + Water Body Mask)",
+      "tiles": [
+        "N18_00_E072",
+        "N19_00_E072",
+        "N18_00_E073",
+        "N19_00_E073"
+      ],
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/",
+      "licence": "Copernicus WorldDEM-30 Licence \u2014 produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."
+    },
+    {
+      "name": "OpenStreetMap (named peaks, bays, lakes & creeks)",
+      "url": "https://www.openstreetmap.org/copyright",
+      "licence": "Open Database License (ODbL) 1.0 \u2014 (c) OpenStreetMap contributors"
+    }
+  ]
+}

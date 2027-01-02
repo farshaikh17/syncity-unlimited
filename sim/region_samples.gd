@@ -40,6 +40,9 @@ static func paths() -> Array[String]:
 static func assign(region: RegionMap) -> bool:
 	if region.samples_done or region.layout != "natural":
 		return false
+	# The sample cities carry their own ground; a real region's lands must keep the region's ground.
+	if RegionCatalog.is_real_seed(region.seed_value):
+		return false
 	region.samples_done = true
 	var candidates: Array[int] = []
 	for p: Dictionary in region.plots:

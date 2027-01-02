@@ -122,7 +122,8 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 		_build_ui()
 	# The card is built once; it follows the dark/light choice each time the map opens.
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(12))
-	_title.text = "Mumbai region" if p_region.land_version == RegionLand.MUMBAI_VERSION else "Region map"
+	var catalogued: Dictionary = RegionCatalog.entry_for_seed(p_region.seed_value)
+	_title.text = "Mumbai region" if p_region.land_version == RegionLand.MUMBAI_VERSION else (("%s region" % str(catalogued["name"])) if not catalogued.is_empty() else "Region map")
 	_title.offset_left = TITLE_LEFT if title_mode else 24.0
 	_back.visible = not title_mode
 	_towns.visible = not title_mode
@@ -423,6 +424,8 @@ func _ground_material() -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/terrain_ground.gdshader")
 	m.set_shader_parameter("col_grass_lush", MapView.GRASS_LUSH)
 	m.set_shader_parameter("col_grass_fresh", MapView.GRASS_FRESH)
+	if _region != null:
+		RegionCatalog.apply_ground(m, _region.seed_value)
 	for pair: Array in [["grass_lush_tex", "grass_01"], ["sand_tex", "sand_01"], ["soil_tex", "soil_01"], ["rock_tex", "rock_02"], ["snow_tex", "snow_01"]]:
 		m.set_shader_parameter(str(pair[0]), load("res://assets/textures/%s/color.jpg" % str(pair[1])))
 	m.set_shader_parameter("map_metres", METRES_PER_TILE)
@@ -438,6 +441,8 @@ func _terrain_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _terrain_shader
 	m.set_shader_parameter("vs", VS)
+	if _region != null:
+		RegionCatalog.apply_ground(m, _region.seed_value)
 	return m
 
 
@@ -445,6 +450,7 @@ const TERRAIN_SHADER: String = """
 shader_type spatial;
 render_mode specular_disabled;
 uniform float vs = 0.9;
+uniform float snow_on_peaks = 1.0;
 varying vec3 wp;
 varying vec3 wn;
 varying float forest;
@@ -487,7 +493,7 @@ void fragment() {
 	vec3 rock = mix(rock_b, rock_a, mix(strata, g2, 0.5));
 	float rock_m = max(smoothstep(0.20, 0.32, slope + (g2 - 0.5) * 0.06), smoothstep(48.0, 66.0, h) * 0.7);
 	col = mix(col, rock, rock_m);
-	float snow = smoothstep(72.0, 80.0, h + (g2 - 0.5) * 5.0) * (1.0 - smoothstep(0.30, 0.50, slope));
+	float snow = smoothstep(72.0, 80.0, h + (g2 - 0.5) * 5.0) * (1.0 - smoothstep(0.30, 0.50, slope)) * snow_on_peaks;
 	col = mix(col, vec3(0.95, 0.96, 0.98), snow);
 	float depth_m = clamp(-h / 7.0, 0.0, 1.0);
 	vec3 under = mix(vec3(0.58, 0.54, 0.38), vec3(0.04, 0.17, 0.31), min(1.0, depth_m * 1.5));
@@ -1350,8 +1356,9 @@ func _build_ui() -> void:
 	_title.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_title.offset_left = TITLE_LEFT
 	_title.offset_top = 16.0
-	_title.add_theme_color_override("outline_color", Color(0, 0, 0, 0.8))
-	_title.add_theme_constant_override("outline_size", 6)
+	_title.add_theme_color_override("font_color", Color(1, 1, 1))
+	_title.add_theme_color_override("outline_color", Color(0.04, 0.06, 0.10, 0.9))
+	_title.add_theme_constant_override("outline_size", 4)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_title)
 	_panel = PanelContainer.new()
@@ -1409,8 +1416,9 @@ func _build_ui() -> void:
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_hint.offset_left = TITLE_LEFT
 	_hint.offset_top = -34.0
-	_hint.add_theme_color_override("outline_color", Color(0, 0, 0, 0.85))
-	_hint.add_theme_constant_override("outline_size", 6)
+	_hint.add_theme_color_override("font_color", Color(1, 1, 1))
+	_hint.add_theme_color_override("outline_color", Color(0.04, 0.06, 0.10, 0.9))
+	_hint.add_theme_constant_override("outline_size", 3)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_hint)
 
