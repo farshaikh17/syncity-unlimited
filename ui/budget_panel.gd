@@ -158,6 +158,7 @@ func refresh() -> void:
 	_refresh_deals()
 	_refresh_land()
 	_refresh_homes()
+	_refresh_education()
 	_refresh_projects()
 	_refresh_goals()
 	_refresh_events()
@@ -769,6 +770,26 @@ func _restyle() -> void:
 
 
 ## Who has a home, what it costs, and where people have lost theirs.
+func _refresh_education() -> void:
+	var r: Dictionary = EducationReport.describe(_sim_world)
+	_homes_box.add_child(HSeparator.new())
+	_homes_box.add_child(UiTheme.label("Education: %d of 100" % roundi(float(r["level"])), UiTheme.FONT_EMPHASIS))
+	_homes_box.add_child(_wrapped(str(r["stage"]), UiTheme.MUTED))
+	for p_v: Variant in r["parts"]:
+		var p: Dictionary = p_v as Dictionary
+		_homes_box.add_child(UiTheme.label("%s: %d %s" % [p["label"], int(p["points"]), p["note"]], UiTheme.FONT_BODY, UiTheme.MUTED))
+	for g_v: Variant in r["gaps"]:
+		var g: Dictionary = g_v as Dictionary
+		_homes_box.add_child(UiTheme.label("%s: %d of %d wanted" % [g["label"], int(g["seats"]), int(g["wanted"])], UiTheme.FONT_BODY, UiTheme.BAD if bool(g["short"]) else UiTheme.MUTED))
+	var j: Dictionary = r["job_shares"]
+	var ws: Array = r["wealth_shares"]
+	_homes_box.add_child(_wrapped("Jobs it brings: %d%% offices, %d%% of industry is high-tech, %d%% heavy. Homes: %d%% low, %d%% middle, %d%% high wealth." % [roundi(float(j["offices"]) * 100.0), roundi(float(j["high_tech"]) * 100.0), roundi(float(j["heavy"]) * 100.0), roundi(float(ws[0]) * 100.0), roundi(float(ws[1]) * 100.0), roundi(float(ws[2]) * 100.0)], UiTheme.MUTED))
+	var more: Dictionary = r["ten_more"]
+	_homes_box.add_child(_wrapped("Ten more points of education: high-tech %+d%%, heavy industry %+d%%, high-wealth homes %+d%%." % [roundi(float(more["high_tech"]) * 100.0), roundi(float(more["heavy"]) * 100.0), roundi(float(more["high_wealth"]) * 100.0)], UiTheme.MUTED))
+	if not str(r["advice"]).is_empty():
+		_homes_box.add_child(_wrapped("What to do: " + str(r["advice"]), UiTheme.WARN))
+
+
 func _refresh_homes() -> void:
 	for c: Node in _homes_box.get_children():
 		_homes_box.remove_child(c)
