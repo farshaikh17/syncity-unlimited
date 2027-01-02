@@ -93,3 +93,21 @@ Job 24: A short report each game month — what changed, why, and what to do, as
 - What is pushed: this run's commit.
 - Half done: none (Job 24 fully connected, checked, and ready).
 - Exact next step: Push branch `ag2/monthly-report` and open draft pull request to `claude/final`.
+
+# Antigravity progress note
+
+## Current Job
+Job A4 & A6: Indian regional shops set (in_shop_*) and catalogue description repairs.
+
+## Status
+- Files connected:
+  - `assets/models/owner/shops/`: 12 Indian regional commercial shop models (`in_shop_bengaluru_highstreet`, `in_shop_chai_dhaba`, `in_shop_chandni_shophouse`, `in_shop_jaipur_bazaar`, `in_shop_kirana_corner`, `in_shop_kolkata_arcade`, `in_shop_metro_mall`, `in_shop_mumbai_irani_corner`, `in_shop_sabzi_mandi`, `in_shop_saree_emporium`, `in_shop_shopping_complex`, `in_shop_sweet_mithai`) with full `near`, `mid`, and `far` LOD meshes and `.model.json` catalogue descriptions.
+  - Repaired UTF-8 byte order mark (`\xef\xbb\xbf`) corruption in 5 catalogue description files (`assets/models/owner/homes/brick_cottage_v2.model.json`, `assets/models/owner/shops/bakery_and_cafe_v2.model.json`, `assets/models/owner/shops/small_office_v2.model.json`, `assets/models/owner/industry/warehouse_v2.model.json`, `assets/models/owner/industry/night_warehouse_sample.model.json`) so they parse under strict UTF-8 JSON.
+  - `tools/model_import/source_shas.txt`: updated git blob SHA-1 references for all 36 newly imported GLB meshes.
+  - `tests/test_indian_shops.gd`: added test suite covering 12 Indian shop definitions, 36 LOD meshes with glTF magic verification, 5 repaired catalogue BOM validations, and ModelCatalogue parsing.
+  - `docs/captures/regional/INDIAN_SHOPS_SHOWCASE.png`: 1920x1080 contact sheet showing 3D isometric renders, facade textures, scales, and triangle budgets for Safar's visual review.
+  - `docs/TESTED.md`: added test report entry.
+- What is pushed: this run's commit.
+- Half done: none (Job A4/A6 and catalogue repair fully connected, tested, and ready).
+- Exact next step: Push branch `ag2/rebuilt-models` and open draft pull request to `claude/final`.
+

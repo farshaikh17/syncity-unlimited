@@ -81,3 +81,6 @@ Add or change one line here: what, how, date, result. Move it out of "Never trie
 - 2 January 2027: utility operating/ledger audit #19/#20/#23; 36-assertion regression reproduced 19 failures before fix; after import with relevant utility models, eleven focused Godot 4.8 suites 251/251 passed, including save/power/water. Actual UI interaction not seen.
 
 - 2 January 2027: Job A1 IconSet integration: 100-icon unified set in assets/icons/icon_set/ (svg, 24px, 48px, 96px PNG and dark/light sheets) verified across all 400 asset files; manifest loaded, aliases mapped, IconSet tier resolution and ToolIcon instantiation tested with test_icon_set.gd.
+
+- 2 January 2027: Job A4/A6 Indian shops and catalogue repairs: connected 12 Indian regional shop models (in_shop_*) with near, mid, and far LOD GLB meshes (194-954 near triangles, 34-72 far triangles) and .model.json descriptions; repaired UTF-8 byte order mark (BOM) corruption in 5 catalogue descriptions (brick_cottage_v2, bakery_and_cafe_v2, small_office_v2, warehouse_v2, night_warehouse_sample) to restore standard JSON parsing; verified across 173 assertions in tests/test_indian_shops.gd.
+
