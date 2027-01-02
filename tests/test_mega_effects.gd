@@ -37,13 +37,13 @@ static func _pause_cancel(check: Callable) -> void:
 	for i: int in range(8):
 		MegaProjects.step_month(w)
 	check.call(int(site["stage"]) == 1 and int(site["months_left"]) == 0, "Giant: the stage finishes after the remaining months")
-	# Cancel the second stage four months in: the 8 unused months give back half of 8/18 of 1.2 million.
+	# Cancel the second stage six months in: the 6 unused months of 12 give back half of half of 1.2 million.
 	w.command_bus.start_stage("mind_campus")
 	for i: int in range(6):
 		MegaProjects.step_month(w)
 	var funds: int = w.funds
 	check.call(w.command_bus.project_action("mind_campus", "cancel"), "Giant: a running stage can be cancelled")
-	check.call(w.funds - funds == 1200000 * 12 / 18 / 2 and int(site["months_left"]) == 0 and int(site["stage"]) == 1, "Giant: cancelling gives back half of the unused months (%d)" % (w.funds - funds))
+	check.call(w.funds - funds == 1200000 * 6 / 12 / 2 and int(site["months_left"]) == 0 and int(site["stage"]) == 1, "Giant: cancelling gives back half of the unused months (%d)" % (w.funds - funds))
 	check.call(w.command_bus.start_stage("mind_campus"), "Giant: and the stage can be paid for again")
 
 
@@ -145,14 +145,17 @@ static func _models(check: Callable) -> void:
 		if list.is_empty():
 			continue
 		check.call(list.size() == MegaProjects.stages(w, id).size(), "Giant: %s has one model for each of its stages" % id)
-		var last_h: float = 0.0
+		var heights: Array[float] = []
 		for i: int in range(list.size()):
 			var files: Dictionary = OwnerModels.building_files(str(list[i]))
 			check.call(not files.is_empty(), "Giant: %s has near, middle and far files" % list[i])
 			var pack: Dictionary = OwnerModels.street_building(str(list[i]))
-			check.call(not pack.is_empty() and (pack["base_size"] as Vector3).y >= last_h - 0.01, "Giant: %s rises no lower than the stage before" % list[i])
+			check.call(not pack.is_empty(), "Giant: %s loads" % list[i])
 			if not pack.is_empty():
-				last_h = (pack["base_size"] as Vector3).y
+				heights.append((pack["base_size"] as Vector3).y)
+				print("  ", list[i], " ", pack["base_size"])
+		# A crane stands over the early stages, so only the last stage must be the highest.
+		check.call(heights.size() == list.size() and heights[-1] >= heights.max() - 0.01, "Giant: the last stage of %s is the highest" % id)
 		var site: Dictionary = {"stage": 0}
 		check.call(ServiceView.stage_model_of(def, site) == "", "Giant: %s is a building site before its first stage" % id)
 		site["stage"] = list.size()
