@@ -32,5 +32,5 @@ static func run(check: Callable) -> void:
 	for file: String in SaveFiles.newest_paths(path):
 		DirAccess.remove_absolute(file)
 	MainMenu.new_city_plot = -1
-	tree.root.remove_child(main)
-	main.queue_free()
+	# Freed at once, so its window-resize handler does not outlive it into later tests.
+	main.free()
