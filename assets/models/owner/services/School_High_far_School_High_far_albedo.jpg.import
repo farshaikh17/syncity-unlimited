@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwlr3dmtma02g"
-path="res://.godot/imported/School_High_far_School_High_far_albedo.jpg-39cc611ad2385453fb9c1bcee611b5ca.ctex"
+path.bptc="res://.godot/imported/School_High_far_School_High_far_albedo.jpg-39cc611ad2385453fb9c1bcee611b5ca.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d0e2deca832e91c32e68e9cb400e833b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/School_High_far_School_High_far_albedo.jpg"
-dest_files=["res://.godot/imported/School_High_far_School_High_far_albedo.jpg-39cc611ad2385453fb9c1bcee611b5ca.ctex"]
+dest_files=["res://.godot/imported/School_High_far_School_High_far_albedo.jpg-39cc611ad2385453fb9c1bcee611b5ca.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

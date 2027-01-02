@@ -19,6 +19,7 @@ func break_road(world: SimWorld, tile: Vector2i, days: int) -> bool:
 	var type: String = rg.get_road_type(tile)
 	var cost: int = maxi(1, rg.estimate_cost([tile] as Array[Vector2i], type, world.terrain))
 	rg.remove_rect(Rect2i(tile, Vector2i.ONE))
+	world.traffic.live_reroute_cut_roads(world, [tile] as Array[Vector2i])
 	jobs.append({"what": "road", "tile": tile, "id": -1, "type": type, "cost": cost, "days": days})
 	return true
 
@@ -38,7 +39,7 @@ func break_building(world: SimWorld, tile: Vector2i, days: int, share: float) ->
 		def = world.services.get_def(str(b["def_id"]))
 		if str(b["category"]) in ["park", "landmark"]:
 			return false
-	if b.is_empty() or bool(b.get("broken", false)):
+	if b.is_empty() or bool(b.get("broken", false)) or b.has("unfinished"):
 		return false
 	b["broken"] = true
 	jobs.append({"what": "utility" if uid >= 0 else "service", "tile": b["origin"], "id": uid if uid >= 0 else sid, "type": str(b["def_id"]), "cost": roundi(float(int(def.get("cost", 0))) * share), "days": days})
@@ -113,6 +114,7 @@ static func roads_changed(world: SimWorld, tiles: Array[Vector2i]) -> void:
 	world.neighbours.refresh_connections(world)
 	world.utilities.recompute(world)
 	world.services.dirty = true
+	world.traffic.live_reroute_cut_roads(world, tiles)
 	world.traffic.dirty = true
 	world.road_tiles_changed.emit(tiles)
 	world.utilities_changed.emit()

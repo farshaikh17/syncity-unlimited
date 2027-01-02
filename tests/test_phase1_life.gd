@@ -32,7 +32,10 @@ static func _test_landmark_meshes(assert_fn: Callable) -> void:
 		if kind == "power_plant" or kind == "water_source":
 			ids.append(u_v)
 	var fallback: int = LandmarkBuilder.get_mesh("unknown", Vector2i(2, 2), 8.0).surface_get_array_len(0)
+	var model_drawn: Array[String] = ModelDefs.ids() # drawn from their own approved model, not from the built-in shapes
 	for id_v: Variant in ids:
+		if model_drawn.has(str(id_v)):
+			continue
 		var mesh: ArrayMesh = LandmarkBuilder.get_mesh(str(id_v), Vector2i(2, 2), 8.0)
 		if mesh.surface_get_array_len(0) <= fallback * 2:
 			plain.append(str(id_v))
@@ -186,7 +189,8 @@ static func _test_big_city_keeps_real_models(assert_fn: Callable) -> void:
 	if layer != null:
 		layer.commit()
 		for slot_v: Variant in layer._slots.values():
-			var pack: Dictionary = (slot_v as Dictionary)["pack"] as Dictionary
+			# The detail meshes are loaded when the camera comes near: load them the way the layer does.
+			var pack: Dictionary = OwnerModels.building_detail(str((slot_v as Dictionary)["id"]))
 			for level: String in ["near", "mid"]:
 				var mesh: Mesh = pack[level] as Mesh
 				var verts: int = 0

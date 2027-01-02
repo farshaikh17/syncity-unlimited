@@ -1,13 +1,22 @@
+# NOT RUN — statically verified against branch claude/final; not executed in Godot.
+# Project path: res://sim/crop_seasons.gd
 class_name CropSeasons
 extends RefCounted
-## What each crop looks like and yields, month by month and by climate.
-## Not used by the game yet.
+## What each crop looks like and yields, month by month and by climate,
+## plus deterministic good/bad harvest years, spoilage rates, and crop values.
+## Powers living farms, seasonal harvests, crop water needs, and agricultural visuals.
 
 const CROP_WHEAT: String = "wheat"
 const CROP_VEGETABLES: String = "vegetables"
 const CROP_ORCHARDS: String = "orchards"
 const CROP_RICE: String = "rice"
 const VALID_CROPS: Array[String] = [CROP_WHEAT, CROP_VEGETABLES, CROP_ORCHARDS, CROP_RICE]
+const CROP_DISPLAY_NAMES: Dictionary = {
+	CROP_WHEAT: "Wheat",
+	CROP_VEGETABLES: "Vegetables",
+	CROP_ORCHARDS: "Orchards",
+	CROP_RICE: "Rice",
+}
 
 const CLIMATE_COLD: String = "cold"
 const CLIMATE_MILD: String = "mild"
@@ -26,6 +35,42 @@ const DEFAULT_CROP: String = CROP_WHEAT
 const DEFAULT_CLIMATE: String = CLIMATE_MILD
 const TRACTOR_STAGES: Array[String] = [STAGE_SOWN, STAGE_HARVESTED]
 const MAX_TILES_CLAMP: int = 1000000
+
+const YEAR_GRADE_BUMPER: String = "bumper"
+const YEAR_GRADE_GOOD: String = "good"
+const YEAR_GRADE_NORMAL: String = "normal"
+const YEAR_GRADE_POOR: String = "poor"
+const YEAR_GRADE_BAD: String = "bad"
+
+const YEAR_GRADE_MULTIPLIERS: Dictionary = {
+	YEAR_GRADE_BUMPER: 1.30,
+	YEAR_GRADE_GOOD: 1.15,
+	YEAR_GRADE_NORMAL: 1.00,
+	YEAR_GRADE_POOR: 0.78,
+	YEAR_GRADE_BAD: 0.60,
+}
+
+const YEAR_GRADE_LABELS: Dictionary = {
+	YEAR_GRADE_BUMPER: "Bumper year",
+	YEAR_GRADE_GOOD: "Good year",
+	YEAR_GRADE_NORMAL: "Normal year",
+	YEAR_GRADE_POOR: "Poor year",
+	YEAR_GRADE_BAD: "Bad year",
+}
+
+const CROP_SPOILAGE_MONTHLY: Dictionary = {
+	CROP_WHEAT: 0.02,
+	CROP_VEGETABLES: 0.18,
+	CROP_ORCHARDS: 0.12,
+	CROP_RICE: 0.02,
+}
+
+const CROP_BASE_VALUE: Dictionary = {
+	CROP_WHEAT: 4.0,
+	CROP_VEGETABLES: 5.5,
+	CROP_ORCHARDS: 6.5,
+	CROP_RICE: 4.8,
+}
 
 const STAGE_WATER_FACTOR: Dictionary = {
 	STAGE_BARE: 0.10,
@@ -336,6 +381,67 @@ static func harvest_for_tiles(crop: String, month: int, climate: String, tile_co
 	var st: Dictionary = get_state(crop, month, climate)
 	return int(round(float(st["harvest_amount"]) * float(tiles)))
 
+## Harvest adjusted by the year's harvest quality multiplier (bumper, good, normal, poor, bad).
+static func adjusted_harvest_for_tiles(crop: String, month: int, climate: String, tile_count: int, year_mult: float = 1.0) -> int:
+	var base: int = harvest_for_tiles(crop, month, climate, tile_count)
+	var mult: float = clampf(year_mult, 0.25, 2.0)
+	return int(round(float(base) * mult))
+
+## Deterministic annual harvest quality for a year, map seed, climate, and water supply ratio (0..1).
+static func year_quality(year: int, seed_value: int, climate: String, water_ratio: float = 1.0) -> Dictionary:
+	var cl: String = _resolve_climate(climate)
+	var wr: float = clampf(water_ratio, 0.0, 1.0)
+	var roll: int = absi(hash([seed_value, year, cl, 4099])) % 100
+	var grade: String = YEAR_GRADE_NORMAL
+	if roll < 14:
+		grade = YEAR_GRADE_BAD
+	elif roll < 32:
+		grade = YEAR_GRADE_POOR
+	elif roll < 70:
+		grade = YEAR_GRADE_NORMAL
+	elif roll < 88:
+		grade = YEAR_GRADE_GOOD
+	else:
+		grade = YEAR_GRADE_BUMPER
+
+	# Severe water shortage downgrades even a good weather year.
+	var reason: String = "Typical seasonal weather yielded an average harvest."
+	if wr < 0.45:
+		grade = YEAR_GRADE_BAD
+		reason = "Water shortage sharply cut the harvest."
+	elif wr < 0.75 and (grade == YEAR_GRADE_BUMPER or grade == YEAR_GRADE_GOOD or grade == YEAR_GRADE_NORMAL):
+		grade = YEAR_GRADE_POOR
+		reason = "Low irrigation water reduced crop yields."
+	elif grade == YEAR_GRADE_BUMPER:
+		reason = "Steady rain and mild growing weather produced an abundant harvest."
+	elif grade == YEAR_GRADE_GOOD:
+		reason = "Favourable growing conditions lifted crop yields."
+	elif grade == YEAR_GRADE_POOR:
+		reason = "Irregular weather or dry spells reduced crop yields."
+	elif grade == YEAR_GRADE_BAD:
+		reason = "Severe drought or late frost sharply cut the harvest."
+
+	var base_mult: float = float(YEAR_GRADE_MULTIPLIERS[grade])
+	var water_mod: float = lerpf(0.75, 1.0, wr)
+	var final_mult: float = snappedf(clampf(base_mult * water_mod, 0.45, 1.35), 0.01)
+	return {
+		"year": year,
+		"climate": cl,
+		"grade": grade,
+		"label": str(YEAR_GRADE_LABELS[grade]),
+		"multiplier": final_mult,
+		"water_ratio": snappedf(wr, 0.01),
+		"reason": reason,
+	}
+
+static func spoilage_rate(crop: String) -> float:
+	var c: String = _resolve_crop(crop)
+	return float(CROP_SPOILAGE_MONTHLY.get(c, 0.05))
+
+static func crop_value(crop: String) -> float:
+	var c: String = _resolve_crop(crop)
+	return float(CROP_BASE_VALUE.get(c, 4.0))
+
 static func harvest_months(crop: String, climate: String) -> Array[int]:
 	var months: Array[int] = []
 	for m: int in range(MONTHS_PER_YEAR):
@@ -354,3 +460,22 @@ static func annual_harvest(crop: String, climate: String) -> float:
 	for st: Dictionary in year_schedule(crop, climate):
 		total += float(st["harvest_amount"])
 	return total
+
+static func crop_name(crop: String) -> String:
+	var c: String = _resolve_crop(crop)
+	return str(CROP_DISPLAY_NAMES.get(c, c.capitalize()))
+
+static func stage_name_plain(stage: String) -> String:
+	match stage.strip_edges().to_lower():
+		STAGE_BARE:
+			return "Fallow / Bare"
+		STAGE_SOWN:
+			return "Sown"
+		STAGE_GROWING:
+			return "Growing"
+		STAGE_RIPE:
+			return "Ripe"
+		STAGE_HARVESTED:
+			return "Harvested"
+		_:
+			return stage.capitalize()

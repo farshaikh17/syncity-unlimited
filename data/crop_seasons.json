@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "status": "NOT RUN",
+  "year_grades": {
+    "bumper": {
+      "label": "Bumper year",
+      "multiplier": 1.30,
+      "reason": "Steady rain and mild growing weather produced an abundant harvest."
+    },
+    "good": {
+      "label": "Good year",
+      "multiplier": 1.15,
+      "reason": "Favourable growing conditions lifted crop yields."
+    },
+    "normal": {
+      "label": "Normal year",
+      "multiplier": 1.00,
+      "reason": "Typical seasonal weather yielded an average harvest."
+    },
+    "poor": {
+      "label": "Poor year",
+      "multiplier": 0.78,
+      "reason": "Irregular weather or dry spells reduced crop yields."
+    },
+    "bad": {
+      "label": "Bad year",
+      "multiplier": 0.60,
+      "reason": "Severe drought, frost, or water shortage sharply cut the harvest."
+    }
+  },
+  "crops": {
+    "wheat": {
+      "display_name": "Wheat",
+      "base_value": 4.0,
+      "monthly_spoilage": 0.02
+    },
+    "vegetables": {
+      "display_name": "Vegetables",
+      "base_value": 5.5,
+      "monthly_spoilage": 0.18
+    },
+    "orchards": {
+      "display_name": "Orchards",
+      "base_value": 6.5,
+      "monthly_spoilage": 0.12
+    },
+    "rice": {
+      "display_name": "Rice",
+      "base_value": 4.8,
+      "monthly_spoilage": 0.02
+    }
+  },
+  "storage": {
+    "base_silo_capacity": 800,
+    "capacity_per_farm_tile": 40,
+    "depot_bonus_capacity": 1200,
+    "reserve_per_crop": 120,
+    "high_price_multiplier": 1.08,
+    "sell_modes": ["sell_all", "keep_reserve", "hold_for_high_price", "store_only"]
+  }
+}

@@ -19,7 +19,8 @@ func _go() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var world: SimWorld = SaveLoad.load_from_file(args[0]) if args.size() > 0 else ShowcaseBuilder.build_showcase_world()
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(1920, 1080)
+	var width: int = int(OS.get_environment("DRAW_W")) if OS.get_environment("DRAW_W") != "" else 1920
+	_vp.size = Vector2i(width, width * 9 / 16)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(_vp)
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate() as Node3D
@@ -41,7 +42,7 @@ func _go() -> void:
 	rig.set_city_view(true)
 	var focus: Vector3 = _densest(world)
 	RenderingServer.viewport_set_measure_render_time(_vp.get_viewport_rid(), true)
-	print("%d people, %d buildings, quality %d, 1920x1080" % [world.demand_model.pop_total, world.buildings.size(), int(settings.quality_preset)])
+	print("%d people, %d buildings, quality %d, %dx%d" % [world.demand_model.pop_total, world.buildings.size(), int(settings.quality_preset), _vp.size.x, _vp.size.y])
 	print("| Zoom step | Draw calls | of which shadows | Triangles | of which shadows | Within budget |")
 	print("|---|---:|---:|---:|---:|---|")
 	for step: int in range(CameraRig.CITY_ZOOMS.size()):
@@ -60,6 +61,13 @@ func _go() -> void:
 				"yes" if worst[0] <= MAX_DRAWS and worst[2] <= MAX_TRIANGLES else "NO"])
 		if args.size() > 2:
 			await _parts()
+	var mb: float = 1048576.0
+	print("Memory: video %.0f MB (textures %.0f MB, buffers %.0f MB), engine static %.0f MB, %d objects, %d nodes" % [
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / mb,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / mb,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / mb,
+			Performance.get_monitor(Performance.MEMORY_STATIC) / mb,
+			int(Performance.get_monitor(Performance.OBJECT_COUNT)), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
 	quit(0)
 
 

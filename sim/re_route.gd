@@ -217,3 +217,9 @@ static func reroute_cars(
 		"despawned": despawned,
 		"unique_goals_solved": goal_ids.size(),
 	}
+
+
+## High-level bridge to execute live rerouting on the simulation world when roads are cut.
+static func live_reroute_world(world: SimWorld, cut_tiles: Array[Vector2i]) -> Dictionary:
+	return world.traffic.live_reroute_cut_roads(world, cut_tiles)
+

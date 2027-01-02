@@ -1,6 +1,6 @@
 extends SceneTree
 ## Draws the pictures on the build menu's cards from the game's own models. Run it again when a model changes:
-## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --script res://tools/make_card_pictures.gd [-- <out dir> <only this id>]
+## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --script res://tools/make_card_pictures.gd [-- <out dir> <only these ids, comma-separated>]
 
 const SIZE: Vector2i = Vector2i(256, 152)
 const TILE: float = 8.0
@@ -35,18 +35,26 @@ func _go() -> void:
 	var made: int = 0
 	var generator: BuildingGenerator = BuildingGenerator.new()
 	for id_v: Variant in ZONES.keys():
-		if not only.is_empty() and only != str(id_v):
+		if not only.is_empty() and not only.split(",").has(str(id_v)):
 			continue
 		var z: Array = ZONES[id_v] as Array
 		var pack: Dictionary = generator.get_or_build(str(z[0]), z[1] as Vector2i, TILE, int(z[2]), int(z[3]), int(z[4]), false)
 		await _shoot(pack["full"] as Mesh, "%s/%s.png" % [out, str(id_v)])
 		made += 1
 	for file: String in ["services", "utilities"]:
-		var defs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file)) as Dictionary
+		var defs: Dictionary = ModelDefs.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file)) as Dictionary, file)
 		for id_v: Variant in defs.keys():
 			var id: String = str(id_v)
 			# The power line and the water pipe have a drawing in ui/card_picture.gd.
-			if id in ["power_line", "water_pipe"] or not (defs[id_v] is Dictionary) or (not only.is_empty() and only != id):
+			if id in ["power_line", "water_pipe"] or not (defs[id_v] is Dictionary) or (not only.is_empty() and not only.split(",").has(id)):
+				continue
+			var model_id: String = str((defs[id_v] as Dictionary).get("model", ""))
+			if not model_id.is_empty():
+				# A building drawn from a model: its own middle model, with its own materials.
+				var pack: Dictionary = OwnerModels.street_building(model_id)
+				if not pack.is_empty():
+					await _shoot(pack["mid"] as Mesh, "%s/%s.png" % [out, id], true)
+					made += 1
 				continue
 			var sz: Array = (defs[id_v] as Dictionary).get("size", [1, 1]) as Array
 			await _shoot(LandmarkBuilder.get_mesh(id, Vector2i(int(sz[0]), int(sz[1])), TILE, 0), "%s/%s.png" % [out, id])
@@ -90,8 +98,9 @@ func _build_studio() -> void:
 
 
 ## Looks at the model from the game's own angle, and fills the picture with it.
-func _shoot(mesh: Mesh, path: String) -> void:
+func _shoot(mesh: Mesh, path: String, own_materials: bool = false) -> void:
 	_model.mesh = mesh
+	_model.material_override = null if own_materials else ShaderNoise.make_material("res://game/shaders/building_facade.gdshader")
 	var box: AABB = mesh.get_aabb()
 	var turn: Basis = Basis.from_euler(Vector3(deg_to_rad(-32.0), deg_to_rad(35.0), 0.0))
 	var low: Vector2 = Vector2(INF, INF)

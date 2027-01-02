@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, FURNISH, HERITAGE, DISASTER, STAMP_DUTY, BRIDGE_STYLE, BUY_CONNECTION, UPGRADE_HOSPITAL, CANCEL_HOSPITAL_UPGRADE, CREATE_POLICY, DELETE_POLICY, FARM_TYPE, DEBT }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -44,6 +44,11 @@ func dispatch(command_type: CommandType, payload: Dictionary = {}) -> bool:
 	return true
 
 
+## Practice disasters are irreversible real-city actions, with a chosen target and optional size.
+func schedule_disaster(kind: String, tile: Vector2i = Vector2i(-1, -1), radius: int = -1, magnitude: float = -1.0) -> bool:
+	return dispatch(CommandType.DISASTER, {"kind": kind, "tile": tile, "radius": radius, "magnitude": magnitude})
+
+
 func place_road(start: Vector2i, end: Vector2i, road_type: String = "street") -> bool:
 	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type})
 
@@ -58,13 +63,20 @@ func bulldoze(rect: Rect2i) -> bool:
 	return dispatch(CommandType.BULLDOZE, {"rect": rect})
 
 
-func place_service(tile: Vector2i, service_id: String) -> bool:
-	return dispatch(CommandType.PLACE_SERVICE, {"tile": tile, "service_id": service_id})
+func place_service(tile: Vector2i, service_id: String, farm_type: String = "") -> bool:
+	var payload: Dictionary = {"tile": tile, "service_id": service_id}
+	if service_id == "farm_estate" and not farm_type.is_empty():
+		payload["farm_type"] = farm_type
+	return dispatch(CommandType.PLACE_SERVICE, payload)
+
+
+func set_farm_type(tile: Vector2i, farm_type: String) -> bool:
+	return dispatch(CommandType.FARM_TYPE, {"tile": tile, "farm_type": farm_type})
 
 
 ## Adds an extension to the public building that stands on this tile.
-func extend(tile: Vector2i, extension_id: String) -> bool:
-	return dispatch(CommandType.EXTEND, {"tile": tile, "id": extension_id})
+func extend(tile: Vector2i, extension_id: String, spot: Vector2i = Extensions.AUTO_SPOT) -> bool:
+	return dispatch(CommandType.EXTEND, {"tile": tile, "id": extension_id, "spot": spot})
 
 
 ## Pays to promote one thing the city is known for; an empty name stops it.
@@ -76,8 +88,18 @@ func set_tax_rate(zone_cat: int, tier: int, pct: float) -> bool:
 	return dispatch(CommandType.SET_TAX, {"zone_cat": zone_cat, "tier": tier, "pct": pct})
 
 
-func set_policy(policy_id: String, on: bool) -> bool:
-	return dispatch(CommandType.SET_POLICY, {"id": policy_id, "on": on})
+func set_policy(policy_id: String, on: bool, replace_conflicts: bool = false) -> bool:
+	return dispatch(CommandType.SET_POLICY, {"id": policy_id, "on": on, "replace_conflicts": replace_conflicts})
+
+
+func set_stamp_duty(rate: int) -> bool:
+	return dispatch(CommandType.STAMP_DUTY, {"rate": rate})
+func create_policy(policy_data: Dictionary) -> bool:
+	return dispatch(CommandType.CREATE_POLICY, policy_data)
+
+
+func delete_policy(policy_id: String) -> bool:
+	return dispatch(CommandType.DELETE_POLICY, {"id": policy_id})
 
 
 func set_funding(department: String, level: float) -> bool:
@@ -92,8 +114,8 @@ func set_deal(kind: String, count: int) -> bool:
 	return dispatch(CommandType.SET_DEAL, {"kind": kind, "count": count})
 
 
-func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground", via: Vector2i = Vector2i(-1, -1), upgrade: bool = false) -> bool:
-	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level, "via": via, "upgrade": upgrade})
+func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground", via: Vector2i = Vector2i(-1, -1), upgrade: bool = false, bridge_style: String = "beam") -> bool:
+	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level, "via": via, "upgrade": upgrade, "bridge_style": bridge_style})
 
 
 func place_roundabout(center: Vector2i, radius: int = 1, road_type: String = "road") -> bool:
@@ -152,6 +174,10 @@ func widen_footpath(from: Vector2i, dirs: Array, use: String) -> bool:
 	return dispatch(CommandType.SIDEWALK, {"from": from, "dirs": dirs, "use": use})
 
 
+func furnish_street(from: Vector2i, use: String) -> bool:
+	return dispatch(CommandType.FURNISH, {"from": from, "use": use})
+
+
 func toggle_footbridge(tile: Vector2i) -> bool:
 	return dispatch(CommandType.FOOTBRIDGE, {"tile": tile})
 
@@ -184,13 +210,32 @@ func mission(id: String) -> bool:
 	return dispatch(CommandType.MISSION, {"id": id})
 
 
+## Debt actions: "bond" (value = size), "repay_loan" / "repay_bond" (value = index), "restructure".
+func debt(what: String, value: int = 0) -> bool:
+	return dispatch(CommandType.DEBT, {"what": what, "value": value})
+
+
 ## Lend to a city, or buy or sell a share of a regional venture.
 func lend(what: String, who: String, amount: int = 0) -> bool:
 	return dispatch(CommandType.LEND, {"what": what, "who": who, "amount": amount})
 
 
+## Buy another highway or railway connection from a map edge ("north", "east", "south", "west").
+func buy_connection(kind: String, side: String) -> bool:
+	return dispatch(CommandType.BUY_CONNECTION, {"kind": kind, "side": side})
+
+
 func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_name: String = "", place: String = "middle") -> bool:
 	return dispatch(CommandType.TRANSIT, {"op": "build_line", "place": place, "mode": mode, "stops": stops, "vehicles": vehicles if vehicles > 0 else 2, "name": line_name})
+
+
+## A bus stop on its own: buses find their own route between stops, nothing is drawn.
+func place_bus_stop(tile: Vector2i) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "bus_stop", "tile": tile})
+
+
+func edit_transit_stops(id: int, stops: Array) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "edit_stops", "id": id, "stops": stops})
 
 
 func set_transit_line(id: int, changes: Dictionary) -> bool:
@@ -206,6 +251,14 @@ func set_ticket_price(mode: String, fare: float) -> bool:
 
 func remove_transit_line(id: int) -> bool:
 	return dispatch(CommandType.TRANSIT, {"op": "remove_line", "id": id})
+
+
+func decide_heritage(building_id: int, protect: bool) -> bool:
+	return dispatch(CommandType.HERITAGE, {"id": building_id, "protect": protect})
+
+
+func set_transfer_discount(discount: float) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "transfer_discount", "discount": discount})
 
 
 ## Paint or unpaint a rectangular area as a nature sanctuary.
@@ -239,3 +292,16 @@ func place_waterfront(tile: Vector2i, kind: int) -> bool:
 ## Plant a single tree, a dragged row, or a painted forest stroke in one undoable command.
 func plant_trees(tiles: Array[Vector2i], kind: int = WideWorld.TREE_SINGLE) -> bool:
 	return dispatch(CommandType.PLANT_TREES, {"tiles": tiles, "kind": kind})
+
+
+func change_bridge_style(tile: Vector2i, style: String) -> bool:
+	return dispatch(CommandType.BRIDGE_STYLE, {"tile": tile, "style": style})
+## Starts an upgrade for the hospital standing on this tile.
+func upgrade_hospital(tile: Vector2i) -> bool:
+	return dispatch(CommandType.UPGRADE_HOSPITAL, {"tile": tile})
+
+
+## Cancels an active upgrade for the hospital standing on this tile.
+func cancel_hospital_upgrade(tile: Vector2i) -> bool:
+	return dispatch(CommandType.CANCEL_HOSPITAL_UPGRADE, {"tile": tile})
+

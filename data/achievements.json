@@ -1,53 +1,910 @@
 [
-  {"id": "first_town", "name": "First Town", "text": "Reach 100 people", "stat": "population", "op": ">=", "value": 100},
-  {"id": "small_town", "name": "Real Town", "text": "Reach 350 people", "stat": "population", "op": ">=", "value": 350},
-  {"id": "city_status", "name": "City Status", "text": "Reach 2,000 people", "stat": "population", "op": ">=", "value": 2000},
-  {"id": "big_city", "name": "Big City", "text": "Reach 7,000 people", "stat": "population", "op": ">=", "value": 7000},
-  {"id": "metropolis", "name": "Metropolis", "text": "Reach 18,000 people", "stat": "population", "op": ">=", "value": 18000},
-  {"id": "rich", "name": "Rich City", "text": "Have $250,000", "stat": "funds", "op": ">=", "value": 250000},
-  {"id": "millionaire", "name": "Millionaire Mayor", "text": "Have $1,000,000", "stat": "funds", "op": ">=", "value": 1000000},
-  {"id": "profit", "name": "In the Black", "text": "Earn $5,000 in a month", "stat": "net", "op": ">=", "value": 5000},
-  {"id": "beloved", "name": "Beloved Mayor", "text": "Reach a rating of 85", "stat": "rating", "op": ">=", "value": 85},
-  {"id": "ten_years", "name": "Ten Years", "text": "Run a city for 10 years", "stat": "years", "op": ">=", "value": 10},
-  {"id": "neighbourly", "name": "Good Neighbour", "text": "Connect to a neighbouring city", "stat": "neighbours", "op": ">=", "value": 1},
-  {"id": "dealmaker", "name": "Dealmaker", "text": "Have 3 deals with neighbours", "stat": "deals", "op": ">=", "value": 3},
-  {"id": "districts", "name": "District Planner", "text": "Create 3 districts", "stat": "districts", "op": ">=", "value": 3},
-  {"id": "landscaper", "name": "Landscaper", "text": "Reshape the land with a terrain tool", "stat": "terrain_edits", "op": ">=", "value": 1},
-  {"id": "forester", "name": "Forester", "text": "Plant 100 trees of forest", "stat": "forest", "op": ">=", "value": 100},
-  {"id": "firefighter", "name": "Firefighter", "text": "Save 5 buildings from fire", "stat": "fires_saved", "op": ">=", "value": 5},
-  {"id": "survivor", "name": "Survivor", "text": "Live through a disaster", "stat": "disasters_survived", "op": ">=", "value": 1},
-  {"id": "hardened", "name": "Hardened", "text": "Live through 5 disasters", "stat": "disasters_survived", "op": ">=", "value": 5},
-  {"id": "clean", "name": "Clean Air", "text": "Reach 700 people with very clean air", "stat": "clean_pop", "op": ">=", "value": 700},
-  {"id": "scholar", "name": "Scholar City", "text": "Education of 80", "stat": "education", "op": ">=", "value": 80},
-  {"id": "healthy", "name": "Healthy City", "text": "Health of 85", "stat": "health", "op": ">=", "value": 85},
-  {"id": "safe", "name": "Safe Streets", "text": "Reach 1,000 people with very low crime", "stat": "safe_pop", "op": ">=", "value": 1000},
-  {"id": "scenario_win", "name": "Scenario Winner", "text": "Win a scenario", "stat": "scenarios_won", "op": ">=", "value": 1},
-  {"id": "scenario_5", "name": "Scenario Master", "text": "Win 5 scenarios", "stat": "scenarios_won", "op": ">=", "value": 5},
-  {"id": "builder", "name": "Builder", "text": "Have 500 buildings", "stat": "buildings", "op": ">=", "value": 500},
-  {"id": "regional", "name": "Regional Player", "text": "Own cities on 3 region plots", "stat": "region_cities", "op": ">=", "value": 3},
-  {"id": "first_visitors", "name": "First Visitors", "text": "Draw 100 tourists", "stat": "tourists", "op": ">=", "value": 100},
-  {"id": "sights", "name": "Tourist Town", "text": "Draw 1,000 tourists", "stat": "tourists", "op": ">=", "value": 1000},
-  {"id": "world_famous", "name": "World Famous", "text": "Draw 10,000 tourists", "stat": "tourists", "op": ">=", "value": 10000},
-  {"id": "great_city", "name": "Great City", "text": "Reach 50,000 people", "stat": "population", "op": ">=", "value": 50000},
-  {"id": "hundred_thousand", "name": "Hundred Thousand", "text": "Reach 100,000 people", "stat": "population", "op": ">=", "value": 100000},
-  {"id": "two_hundred_thousand", "name": "Megacity", "text": "Reach 200,000 people", "stat": "population", "op": ">=", "value": 200000},
-  {"id": "first_riders", "name": "All Aboard", "text": "Carry 100 riders a day on public transport", "stat": "riders", "op": ">=", "value": 100},
-  {"id": "transit_city", "name": "City on the Move", "text": "Carry 5,000 riders a day", "stat": "riders", "op": ">=", "value": 5000},
-  {"id": "first_wonder", "name": "Wonder of the Region", "text": "Finish a mega project", "stat": "wonders", "op": ">=", "value": 1},
-  {"id": "half_century", "name": "Fifty Years", "text": "Run a city for 50 years", "stat": "years", "op": ">=", "value": 50},
-  {"id": "century", "name": "A Century", "text": "Run a city for 100 years", "stat": "years", "op": ">=", "value": 100},
-  {"id": "tycoon", "name": "City of Gold", "text": "Have $10,000,000", "stat": "funds", "op": ">=", "value": 10000000},
-  {"id": "pop_25k_town", "name": "Proper Skylines", "text": "Grow a city to 25,000 residents.", "stat": "population", "op": ">=", "value": 25000, "all": [["population", ">=", 25000]]},
-  {"id": "pop_250k_metro", "name": "Horizon to Horizon", "text": "Reach 250,000 residents while keeping mayor rating at 75 or higher.", "stat": "population", "op": ">=", "value": 250000, "all": [["population", ">=", 250000], ["rating", ">=", 75]]},
-  {"id": "fifty_year_city", "name": "Golden Jubilee", "text": "Guide one city through 50 full years (600 months) of history.", "stat": "population", "op": ">=", "value": 10000, "all": [["months", ">=", 600], ["population", ">=", 10000]]},
-  {"id": "treasury_1m", "name": "Full Biscuit Tin", "text": "Hold 1,000,000 in whole-number city cash with zero active loans.", "stat": "funds", "op": ">=", "value": 1000000, "all": [["funds", ">=", 1000000], ["loans", "==", 0]]},
-  {"id": "treasury_10m", "name": "Vault of Quiet Thrift", "text": "Accumulate 10,000,000 in treasury while keeping all tax rates at or below 9 percent.", "stat": "funds", "op": ">=", "value": 10000000, "all": [["funds", ">=", 10000000], ["max_tax", "<=", 9]]},
-  {"id": "long_life_city", "name": "Kettle Always Warm", "text": "Raise average citizen life expectancy to 85 years or higher in a city of 40,000+ residents.", "stat": "population", "op": ">=", "value": 40000, "all": [["population", ">=", 40000], ["life_expectancy", ">=", 85]]},
-  {"id": "scholar_city", "name": "Gold Stars All Round", "text": "Reach 90+ average education across 40,000+ residents with 5+ libraries and a university.", "stat": "population", "op": ">=", "value": 40000, "all": [["population", ">=", 40000], ["education", ">=", 90], ["service:university", ">=", 1], ["service:library", ">=", 5]]},
-  {"id": "poor_towers_and_rich_villas", "name": "Density Is Not Wealth", "text": "Have 20+ poor high-rise towers and 20+ rich villas thriving together with zero abandonment.", "stat": "poor_towers", "op": ">=", "value": 20, "all": [["poor_towers", ">=", 20], ["rich_villas", ">=", 20], ["abandoned", "==", 0]]},
-  {"id": "garden_suburbs", "name": "Villa Belt", "text": "Reach 25,000 population using only low-density residential zones.", "stat": "population", "op": ">=", "value": 25000, "all": [["population", ">=", 25000], ["taller_homes", "==", 0]]},
-  {"id": "policy_minimalist", "name": "Light Touch", "text": "Reach 60,000 population and 85 mayor rating with zero active city policies.", "stat": "population", "op": ">=", "value": 60000, "all": [["population", ">=", 60000], ["rating", ">=", 85], ["policies", "==", 0]]},
-  {"id": "secret_pigeon_parliament", "name": "Pigeon Parliament", "text": "Place 30 parks in a 20,000+ city with no heavy industry. The pigeons hold a parliament.", "stat": "population", "op": ">=", "value": 20000, "all": [["population", ">=", 20000], ["service:park", ">=", 30], ["heavy_industry", "==", 0]], "secret": true},
-  {"id": "secret_exact_zero_balance", "name": "To the Last Whole Coin", "text": "Finish a month with an exact net monthly balance of 0 in a city of 25,000+ residents.", "stat": "population", "op": ">=", "value": 25000, "all": [["population", ">=", 25000], ["net", "==", 0], ["upkeep", ">", 0]], "secret": true},
-  {"id": "secret_library_overdose", "name": "Shhh, We Are Reading", "text": "Build more libraries than police stations in a 30,000+ city while keeping crime below 5 percent.", "stat": "population", "op": ">=", "value": 30000, "all": [["population", ">=", 30000], ["service:library", ">", "@service:police_station"], ["service:library", ">=", 10], ["crime", "<", 5]], "secret": true}
+  {
+    "id": "first_town",
+    "name": "First Town",
+    "text": "Reach 100 people",
+    "stat": "population",
+    "op": ">=",
+    "value": 100,
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 2500,
+      "label": "First Town Commendation"
+    }
+  },
+  {
+    "id": "small_town",
+    "name": "Real Town",
+    "text": "Reach 350 people",
+    "stat": "population",
+    "op": ">=",
+    "value": 350,
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 5000,
+      "label": "Real Town Commendation"
+    }
+  },
+  {
+    "id": "city_status",
+    "name": "City Status",
+    "text": "Reach 2,000 people",
+    "stat": "population",
+    "op": ">=",
+    "value": 2000,
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 10000,
+      "label": "City Status Commendation"
+    }
+  },
+  {
+    "id": "big_city",
+    "name": "Big City",
+    "text": "Reach 7,000 people",
+    "stat": "population",
+    "op": ">=",
+    "value": 7000,
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 20000,
+      "label": "Big City Commendation"
+    }
+  },
+  {
+    "id": "metropolis",
+    "name": "Metropolis",
+    "text": "Reach 18,000 people",
+    "stat": "population",
+    "op": ">=",
+    "value": 18000,
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 35000,
+      "label": "Metropolis Commendation"
+    }
+  },
+  {
+    "id": "rich",
+    "name": "Rich City",
+    "text": "Have $250,000",
+    "stat": "funds",
+    "op": ">=",
+    "value": 250000,
+    "category": "money",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Rich City"
+    }
+  },
+  {
+    "id": "millionaire",
+    "name": "Millionaire Mayor",
+    "text": "Have $1,000,000",
+    "stat": "funds",
+    "op": ">=",
+    "value": 1000000,
+    "category": "money",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Millionaire Mayor"
+    }
+  },
+  {
+    "id": "profit",
+    "name": "In the Black",
+    "text": "Earn $5,000 in a month",
+    "stat": "net",
+    "op": ">=",
+    "value": 5000,
+    "category": "money",
+    "reward": {
+      "type": "grant",
+      "amount": 5000,
+      "label": "In the Black Commendation"
+    }
+  },
+  {
+    "id": "beloved",
+    "name": "Beloved Mayor",
+    "text": "Reach a rating of 85",
+    "stat": "rating",
+    "op": ">=",
+    "value": 85,
+    "category": "civic",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Beloved Mayor"
+    }
+  },
+  {
+    "id": "ten_years",
+    "name": "Ten Years",
+    "text": "Run a city for 10 years",
+    "stat": "years",
+    "op": ">=",
+    "value": 10,
+    "category": "longevity",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Ten Years"
+    }
+  },
+  {
+    "id": "neighbourly",
+    "name": "Good Neighbour",
+    "text": "Connect to a neighbouring city",
+    "stat": "neighbours",
+    "op": ">=",
+    "value": 1, "all": [["neighbours", ">=", 1], ["population", ">=", 1]],
+    "category": "region",
+    "reward": {
+      "type": "grant",
+      "amount": 5000,
+      "label": "Good Neighbour Commendation"
+    }
+  },
+  {
+    "id": "dealmaker",
+    "name": "Dealmaker",
+    "text": "Have 3 deals with neighbours",
+    "stat": "deals",
+    "op": ">=",
+    "value": 3,
+    "category": "region",
+    "reward": {
+      "type": "grant",
+      "amount": 10000,
+      "label": "Dealmaker Commendation"
+    }
+  },
+  {
+    "id": "districts",
+    "name": "District Planner",
+    "text": "Create 3 districts",
+    "stat": "districts",
+    "op": ">=",
+    "value": 3,
+    "category": "region",
+    "reward": {
+      "type": "grant",
+      "amount": 5000,
+      "label": "District Planner Commendation"
+    }
+  },
+  {
+    "id": "landscaper",
+    "name": "Landscaper",
+    "text": "Reshape the land with a terrain tool",
+    "stat": "terrain_edits",
+    "op": ">=",
+    "value": 1,
+    "category": "environment",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Landscaper"
+    }
+  },
+  {
+    "id": "forester",
+    "name": "Forester",
+    "text": "Plant 100 trees of forest",
+    "stat": "forest",
+    "op": ">=",
+    "value": 100,
+    "category": "environment",
+    "reward": {
+      "type": "grant",
+      "amount": 5000,
+      "label": "Forester Commendation"
+    }
+  },
+  {
+    "id": "firefighter",
+    "name": "Firefighter",
+    "text": "Save 5 buildings from fire",
+    "stat": "fires_saved",
+    "op": ">=",
+    "value": 5,
+    "category": "civic",
+    "reward": {
+      "type": "grant",
+      "amount": 5000,
+      "label": "Firefighter Commendation"
+    }
+  },
+  {
+    "id": "survivor",
+    "name": "Survivor",
+    "text": "Live through a disaster",
+    "stat": "disasters_survived",
+    "op": ">=",
+    "value": 1,
+    "category": "civic",
+    "reward": {
+      "type": "grant",
+      "amount": 7500,
+      "label": "Survivor Commendation"
+    }
+  },
+  {
+    "id": "hardened",
+    "name": "Hardened",
+    "text": "Live through 5 disasters",
+    "stat": "disasters_survived",
+    "op": ">=",
+    "value": 5,
+    "category": "civic",
+    "reward": {
+      "type": "grant",
+      "amount": 20000,
+      "label": "Hardened Commendation"
+    }
+  },
+  {
+    "id": "clean",
+    "name": "Clean Air",
+    "text": "Reach 700 people with very clean air",
+    "stat": "clean_pop",
+    "op": ">=",
+    "value": 700,
+    "category": "environment",
+    "reward": {
+      "type": "grant",
+      "amount": 10000,
+      "label": "Clean Air Commendation"
+    }
+  },
+  {
+    "id": "scholar",
+    "name": "Scholar City",
+    "text": "Education of 80",
+    "stat": "education",
+    "op": ">=",
+    "value": 80,
+    "category": "civic",
+    "reward": {
+      "type": "grant",
+      "amount": 10000,
+      "label": "Scholar City Commendation"
+    }
+  },
+  {
+    "id": "healthy",
+    "name": "Healthy City",
+    "text": "Health of 85",
+    "stat": "health",
+    "op": ">=",
+    "value": 85,
+    "category": "civic",
+    "reward": {
+      "type": "grant",
+      "amount": 10000,
+      "label": "Healthy City Commendation"
+    }
+  },
+  {
+    "id": "safe",
+    "name": "Safe Streets",
+    "text": "Reach 1,000 people with very low crime",
+    "stat": "safe_pop",
+    "op": ">=",
+    "value": 1000,
+    "category": "civic",
+    "reward": {
+      "type": "grant",
+      "amount": 10000,
+      "label": "Safe Streets Commendation"
+    }
+  },
+  {
+    "id": "scenario_win",
+    "name": "Scenario Winner",
+    "text": "Win a scenario",
+    "stat": "scenarios_won",
+    "op": ">=",
+    "value": 1,
+    "category": "scenarios",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Scenario Winner"
+    }
+  },
+  {
+    "id": "scenario_5",
+    "name": "Scenario Master",
+    "text": "Win 5 scenarios",
+    "stat": "scenarios_won",
+    "op": ">=",
+    "value": 5,
+    "category": "scenarios",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Scenario Master"
+    }
+  },
+  {
+    "id": "builder",
+    "name": "Builder",
+    "text": "Have 500 buildings",
+    "stat": "buildings",
+    "op": ">=",
+    "value": 500,
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 15000,
+      "label": "Builder Commendation"
+    }
+  },
+  {
+    "id": "regional",
+    "name": "Regional Player",
+    "text": "Own cities on 3 region plots",
+    "stat": "region_cities",
+    "op": ">=",
+    "value": 3,
+    "category": "region",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Regional Player"
+    }
+  },
+  {
+    "id": "first_visitors",
+    "name": "First Visitors",
+    "text": "Draw 100 tourists",
+    "stat": "tourists",
+    "op": ">=",
+    "value": 100,
+    "category": "tourism",
+    "reward": {
+      "type": "grant",
+      "amount": 5000,
+      "label": "First Visitors Commendation"
+    }
+  },
+  {
+    "id": "sights",
+    "name": "Tourist Town",
+    "text": "Draw 1,000 tourists",
+    "stat": "tourists",
+    "op": ">=",
+    "value": 1000,
+    "category": "tourism",
+    "reward": {
+      "type": "grant",
+      "amount": 15000,
+      "label": "Tourist Town Commendation"
+    }
+  },
+  {
+    "id": "world_famous",
+    "name": "World Famous",
+    "text": "Draw 10,000 tourists",
+    "stat": "tourists",
+    "op": ">=",
+    "value": 10000,
+    "category": "tourism",
+    "reward": {
+      "type": "grant",
+      "amount": 40000,
+      "label": "World Famous Commendation"
+    }
+  },
+  {
+    "id": "great_city",
+    "name": "Great City",
+    "text": "Reach 50,000 people",
+    "stat": "population",
+    "op": ">=",
+    "value": 50000,
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 50000,
+      "label": "Great City Commendation"
+    }
+  },
+  {
+    "id": "hundred_thousand",
+    "name": "Hundred Thousand",
+    "text": "Reach 100,000 people",
+    "stat": "population",
+    "op": ">=",
+    "value": 100000,
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 75000,
+      "label": "Hundred Thousand Commendation"
+    }
+  },
+  {
+    "id": "two_hundred_thousand",
+    "name": "Megacity",
+    "text": "Reach 200,000 people",
+    "stat": "population",
+    "op": ">=",
+    "value": 200000,
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 100000,
+      "label": "Megacity Commendation"
+    }
+  },
+  {
+    "id": "first_riders",
+    "name": "All Aboard",
+    "text": "Carry 100 riders a day on public transport",
+    "stat": "riders",
+    "op": ">=",
+    "value": 100,
+    "category": "transit",
+    "reward": {
+      "type": "grant",
+      "amount": 5000,
+      "label": "All Aboard Commendation"
+    }
+  },
+  {
+    "id": "transit_city",
+    "name": "City on the Move",
+    "text": "Carry 5,000 riders a day",
+    "stat": "riders",
+    "op": ">=",
+    "value": 5000,
+    "category": "transit",
+    "reward": {
+      "type": "grant",
+      "amount": 25000,
+      "label": "City on the Move Commendation"
+    }
+  },
+  {
+    "id": "first_wonder",
+    "name": "Wonder of the Region",
+    "text": "Finish a mega project",
+    "stat": "wonders",
+    "op": ">=",
+    "value": 1,
+    "category": "region",
+    "reward": {
+      "type": "grant",
+      "amount": 50000,
+      "label": "Wonder of the Region Commendation"
+    }
+  },
+  {
+    "id": "half_century",
+    "name": "Fifty Years",
+    "text": "Run a city for 50 years",
+    "stat": "years",
+    "op": ">=",
+    "value": 50,
+    "category": "longevity",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Fifty Years"
+    }
+  },
+  {
+    "id": "century",
+    "name": "A Century",
+    "text": "Run a city for 100 years",
+    "stat": "years",
+    "op": ">=",
+    "value": 100,
+    "category": "longevity",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "A Century"
+    }
+  },
+  {
+    "id": "tycoon",
+    "name": "City of Gold",
+    "text": "Have $10,000,000",
+    "stat": "funds",
+    "op": ">=",
+    "value": 10000000,
+    "category": "money",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "City of Gold"
+    }
+  },
+  {
+    "id": "pop_25k_town",
+    "name": "Proper Skylines",
+    "text": "Grow a city to 25,000 residents.",
+    "stat": "population",
+    "op": ">=",
+    "value": 25000,
+    "all": [
+      [
+        "population",
+        ">=",
+        25000
+      ]
+    ],
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 25000,
+      "label": "Proper Skylines Commendation"
+    }
+  },
+  {
+    "id": "pop_250k_metro",
+    "name": "Horizon to Horizon",
+    "text": "Reach 250,000 residents while keeping mayor rating at 75 or higher.",
+    "stat": "population",
+    "op": ">=",
+    "value": 250000,
+    "all": [
+      [
+        "population",
+        ">=",
+        250000
+      ],
+      [
+        "rating",
+        ">=",
+        75
+      ]
+    ],
+    "category": "growth",
+    "reward": {
+      "type": "grant",
+      "amount": 100000,
+      "label": "Horizon to Horizon Commendation"
+    }
+  },
+  {
+    "id": "fifty_year_city",
+    "name": "Golden Jubilee",
+    "text": "Guide one city through 50 full years (600 months) of history.",
+    "stat": "population",
+    "op": ">=",
+    "value": 10000,
+    "all": [
+      [
+        "months",
+        ">=",
+        600
+      ],
+      [
+        "population",
+        ">=",
+        10000
+      ]
+    ],
+    "category": "growth",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Golden Jubilee"
+    }
+  },
+  {
+    "id": "treasury_1m",
+    "name": "Full Biscuit Tin",
+    "text": "Hold 1,000,000 in whole-number city cash with zero active loans.",
+    "stat": "funds",
+    "op": ">=",
+    "value": 1000000,
+    "all": [
+      [
+        "funds",
+        ">=",
+        1000000
+      ],
+      [
+        "loans",
+        "==",
+        0
+      ]
+    ],
+    "category": "money",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Full Biscuit Tin"
+    }
+  },
+  {
+    "id": "treasury_10m",
+    "name": "Vault of Quiet Thrift",
+    "text": "Accumulate 10,000,000 in treasury while keeping all tax rates at or below 9 percent.",
+    "stat": "funds",
+    "op": ">=",
+    "value": 10000000,
+    "all": [
+      [
+        "funds",
+        ">=",
+        10000000
+      ],
+      [
+        "max_tax",
+        "<=",
+        9
+      ]
+    ],
+    "category": "money",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Vault of Quiet Thrift"
+    }
+  },
+  {
+    "id": "long_life_city",
+    "name": "Kettle Always Warm",
+    "text": "Raise average citizen life expectancy to 85 years or higher in a city of 40,000+ residents.",
+    "stat": "population",
+    "op": ">=",
+    "value": 40000,
+    "all": [
+      [
+        "population",
+        ">=",
+        40000
+      ],
+      [
+        "life_expectancy",
+        ">=",
+        85
+      ]
+    ],
+    "category": "growth",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Kettle Always Warm"
+    }
+  },
+  {
+    "id": "scholar_city",
+    "name": "Gold Stars All Round",
+    "text": "Reach 90+ average education across 40,000+ residents with 5+ libraries and a university.",
+    "stat": "population",
+    "op": ">=",
+    "value": 40000,
+    "all": [
+      [
+        "population",
+        ">=",
+        40000
+      ],
+      [
+        "education",
+        ">=",
+        90
+      ],
+      [
+        "service:university",
+        ">=",
+        1
+      ],
+      [
+        "service:library",
+        ">=",
+        5
+      ]
+    ],
+    "category": "growth",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Gold Stars All Round"
+    }
+  },
+  {
+    "id": "poor_towers_and_rich_villas",
+    "name": "Density Is Not Wealth",
+    "text": "Have 20+ poor high-rise towers and 20+ rich villas thriving together with zero abandonment.",
+    "stat": "poor_towers",
+    "op": ">=",
+    "value": 20,
+    "all": [
+      [
+        "poor_towers",
+        ">=",
+        20
+      ],
+      [
+        "rich_villas",
+        ">=",
+        20
+      ],
+      [
+        "abandoned",
+        "==",
+        0
+      ]
+    ],
+    "category": "growth",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Density Is Not Wealth"
+    }
+  },
+  {
+    "id": "garden_suburbs",
+    "name": "Villa Belt",
+    "text": "Reach 25,000 population using only low-density residential zones.",
+    "stat": "population",
+    "op": ">=",
+    "value": 25000,
+    "all": [
+      [
+        "population",
+        ">=",
+        25000
+      ],
+      [
+        "taller_homes",
+        "==",
+        0
+      ]
+    ],
+    "category": "growth",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Villa Belt"
+    }
+  },
+  {
+    "id": "policy_minimalist",
+    "name": "Light Touch",
+    "text": "Reach 60,000 population and 85 mayor rating with zero active city policies.",
+    "stat": "population",
+    "op": ">=",
+    "value": 60000,
+    "all": [
+      [
+        "population",
+        ">=",
+        60000
+      ],
+      [
+        "rating",
+        ">=",
+        85
+      ],
+      [
+        "policies",
+        "==",
+        0
+      ]
+    ],
+    "category": "growth",
+    "reward": {
+      "type": "title",
+      "amount": 0,
+      "label": "Light Touch"
+    }
+  },
+  {
+    "id": "secret_pigeon_parliament",
+    "name": "Pigeon Parliament",
+    "text": "Place 30 parks in a 20,000+ city with no heavy industry. The pigeons hold a parliament.",
+    "stat": "population",
+    "op": ">=",
+    "value": 20000,
+    "all": [
+      [
+        "population",
+        ">=",
+        20000
+      ],
+      [
+        "service:park",
+        ">=",
+        30
+      ],
+      [
+        "heavy_industry",
+        "==",
+        0
+      ]
+    ],
+    "secret": true,
+    "category": "secret",
+    "reward": {
+      "type": "trophy",
+      "amount": 0,
+      "label": "Secret Trophy: Pigeon Parliament"
+    }
+  },
+  {
+    "id": "secret_exact_zero_balance",
+    "name": "To the Last Whole Coin",
+    "text": "Finish a month with an exact net monthly balance of 0 in a city of 25,000+ residents.",
+    "stat": "population",
+    "op": ">=",
+    "value": 25000,
+    "all": [
+      [
+        "population",
+        ">=",
+        25000
+      ],
+      [
+        "net",
+        "==",
+        0
+      ],
+      [
+        "upkeep",
+        ">",
+        0
+      ]
+    ],
+    "secret": true,
+    "category": "secret",
+    "reward": {
+      "type": "trophy",
+      "amount": 0,
+      "label": "Secret Trophy: To the Last Whole Coin"
+    }
+  },
+  {
+    "id": "secret_library_overdose",
+    "name": "Shhh, We Are Reading",
+    "text": "Build more libraries than police stations in a 30,000+ city while keeping crime below 5 percent.",
+    "stat": "population",
+    "op": ">=",
+    "value": 30000,
+    "all": [
+      [
+        "population",
+        ">=",
+        30000
+      ],
+      [
+        "service:library",
+        ">",
+        "@service:police_station"
+      ],
+      [
+        "service:library",
+        ">=",
+        10
+      ],
+      [
+        "crime",
+        "<",
+        5
+      ]
+    ],
+    "secret": true,
+    "category": "secret",
+    "reward": {
+      "type": "trophy",
+      "amount": 0,
+      "label": "Secret Trophy: Shhh, We Are Reading"
+    }
+  }
 ]

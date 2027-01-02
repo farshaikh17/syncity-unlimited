@@ -29,12 +29,15 @@ static func run(assert_fn: Callable) -> void:
 		loaded.tick(30)
 		assert_fn.call(loaded.state_hash() == world.state_hash(), "Loaded city remains deterministic and matches after further ticks")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_test_remember_played_temp_cleanup(assert_fn, world)
+
 	_test_every_day_of_the_month(assert_fn)
 	_test_headers_and_old_saves(assert_fn)
 	_test_old_half_done_traffic(assert_fn)
 	_test_autosave(assert_fn)
 	_test_checkpoints(assert_fn)
 	_test_old_v1_save(assert_fn)
+	_test_waterfront_and_new_features_roundtrip(assert_fn)
 
 
 ## Saving part-way through a month must not change what happens next (the monthly work is spread over many days).
@@ -85,6 +88,14 @@ static func _test_headers_and_old_saves(assert_fn: Callable) -> void:
 	file.store_string("this is not a city")
 	file.close()
 	assert_fn.call(SaveLoad.load_from_file(broken) == null and SaveLoad.read_header(broken).is_empty(), "A damaged save is refused instead of crashing")
+	file = FileAccess.open(broken, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"width": 32, "height": 32, "layers": {"terrain": Marshalls.raw_to_base64(PackedFloat32Array([12.0]).to_byte_array())}}))
+	file.close()
+	assert_fn.call(SaveLoad.load_from_file(broken) == null, "A truncated map layer is refused instead of entering the simulation")
+	file = FileAccess.open(broken, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"width": MapGrowth.MAX_TILES_NATURAL + 1, "height": 32}))
+	file.close()
+	assert_fn.call(SaveLoad.load_from_file(broken) == null, "An unsupported map size is refused before allocation")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(broken))
 
 
@@ -260,3 +271,69 @@ static func _test_old_v1_save(assert_fn: Callable) -> void:
 		assert_fn.call(loaded.month_count == 2, "Old save preserves month count")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## Waterfront, nature sanctuaries, goods deliveries, and parking demand all survive saving and loading.
+static func _test_waterfront_and_new_features_roundtrip(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(12, 32, 32)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	# Make columns 0 and 1 water so column 2 is shore land.
+	for cy in range(33):
+		world.terrain.heights[cy * 33 + 0] = -1.0
+		world.terrain.heights[cy * 33 + 1] = -1.0
+		world.terrain.heights[cy * 33 + 2] = -1.0
+
+	var shore_beach: Vector2i = Vector2i(2, 10)
+	var shore_promenade: Vector2i = Vector2i(2, 12)
+	var shore_marina: Vector2i = Vector2i(2, 14)
+
+	assert_fn.call(world.command_bus.place_waterfront(shore_beach, WaterfrontSystem.BEACH), "Place beach on shore")
+	assert_fn.call(world.command_bus.place_waterfront(shore_promenade, WaterfrontSystem.PROMENADE), "Place promenade on shore")
+	assert_fn.call(world.command_bus.place_waterfront(shore_marina, WaterfrontSystem.MARINA), "Place marina on shore")
+
+	world.sanctuary.paint(world, Rect2i(10, 10, 4, 4), true)
+	assert_fn.call(world.sanctuary_layer.get_value(10, 10) > 0.0, "Sanctuary painted")
+
+	world.command_bus.place_road(Vector2i(5, 5), Vector2i(25, 5), "road")
+	world.command_bus.place_road(Vector2i(15, 6), Vector2i(15, 25), "road")
+	world.command_bus.place_service(Vector2i(5, 8), "coal_plant")
+	world.command_bus.place_service(Vector2i(7, 8), "water_tower")
+	world.command_bus.zone_area(Rect2i(6, 6, 8, 2), Zones.Type.COMMERCIAL_LOW)
+	world.command_bus.zone_area(Rect2i(16, 6, 8, 2), Zones.Type.INDUSTRIAL_LOW)
+	world.options.parking = true
+	world.tick(60)
+
+	var hash_before: String = world.state_hash()
+	var path: String = "user://test_waterfront_features_roundtrip.city"
+	assert_fn.call(SaveLoad.save_to_file(world, path), "Save city with waterfront and features")
+
+	var loaded: SimWorld = SaveLoad.load_from_file(path)
+	assert_fn.call(loaded != null, "Load city with waterfront and features")
+	if loaded != null:
+		assert_fn.call(loaded.state_hash() == hash_before, "State hash matches exactly after loading waterfront/sanctuary")
+		assert_fn.call(loaded.waterfront.is_waterfront(shore_beach), "Loaded city preserves beach")
+		assert_fn.call(loaded.waterfront.is_waterfront(shore_promenade), "Loaded city preserves promenade")
+		assert_fn.call(loaded.waterfront.is_waterfront(shore_marina), "Loaded city preserves marina")
+		assert_fn.call(loaded.waterfront.upkeep_per_month == world.waterfront.upkeep_per_month, "Loaded city preserves waterfront upkeep")
+		assert_fn.call(loaded.waterfront.visitors == world.waterfront.visitors, "Loaded city preserves waterfront visitors")
+		assert_fn.call(loaded.sanctuary_layer.get_value(10, 10) > 0.0, "Loaded city preserves sanctuary")
+
+		world.tick(30)
+		loaded.tick(30)
+		assert_fn.call(loaded.state_hash() == world.state_hash(), "City with waterfront and sanctuary ticks deterministically after loading")
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+
+static func _test_remember_played_temp_cleanup(assert_fn: Callable, world: SimWorld) -> void:
+	var city_path: String = "user://test_remember_played.city"
+	var marker: String = "user://test_remember_played_marker"
+	assert_fn.call(SaveLoad.save_to_file(world, city_path), "remember_played setup writes a city")
+	DirAccess.make_dir_absolute(ProjectSettings.globalize_path(marker))
+	var ok: bool = SaveFiles.remember_played(world, city_path, marker)
+	assert_fn.call(not ok, "remember_played refuses an occupied marker path")
+	assert_fn.call(not FileAccess.file_exists(marker + ".tmp"), "remember_played removes the temporary marker after rename failure")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(marker))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(city_path))

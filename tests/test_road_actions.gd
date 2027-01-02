@@ -37,7 +37,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(not str(narrow["problem"]).is_empty(), "A small street is too narrow to give up a lane")
 	panel.free()
 	var fresh: SimWorld = SimWorld.new(7, 48, 48)
-	assert_fn.call(Beginner.opens_at(fresh, "Flyover") > 0 and Beginner.opens_at(fresh, "Street") == 0, "A new city leaves the flyover for later, not the street")
+	assert_fn.call(Beginner.opens_at(fresh, "Flyover") == 0 and Beginner.opens_at(fresh, "Street") == 0, "A new city leaves nothing for later: the flyover shows at once, like the street")
 	CityOptions.set_value(fresh, "beginner", false)
 	assert_fn.call(Beginner.opens_at(fresh, "Flyover") == 0, "With beginner mode off every tool shows")
 	assert_fn.call(Beginner.coming({"Flyover": 200, "Metro": 500}) == "At 200 people: Flyover. More later", "The menu says what opens next")

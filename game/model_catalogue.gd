@@ -152,7 +152,7 @@ static func _range(v: Variant, low: float, high: float, whole: bool) -> Array:
 
 ## The ids a city uses when the folders hold more than "limit": a fair share of every kind of plot, chosen by the city's seed.
 ## Loading and drawing thousands of models at once is not possible, so one city shows at most "limit" of them.
-static func active_ids(rows: Array, limit: int, city_seed: int) -> Dictionary:
+static func active_ids(rows: Array, limit: int, city_seed: int, required_ids: Array = []) -> Dictionary:
 	var buckets: Dictionary = {}
 	var all: Dictionary = {}
 	for row_v: Variant in rows:
@@ -179,6 +179,11 @@ static func active_ids(rows: Array, limit: int, city_seed: int) -> Dictionary:
 		ids.sort_custom(func(a: String, b: String) -> bool: return str(mixed[a]) < str(mixed[b]))
 		queues.append(ids)
 	var chosen: Dictionary = {}
+	# Retain explicitly configured baseline models, if their descriptions and files passed scanning.
+	# These count toward the same cap; the remaining places still vary by city seed.
+	for id: String in required_ids:
+		if all.has(id) and chosen.size() < limit:
+			chosen[id] = true
 	var round_no: int = 0
 	var more: bool = true
 	while more and chosen.size() < limit:

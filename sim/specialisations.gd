@@ -2,12 +2,14 @@ class_name Specialisations
 extends RefCounted
 ## What the city is known for: tourism, food, high technology, trade and learning (P5-6). Once a month the supply chains run,
 ## each track gets a level from what it really produced, and what was sold is paid into the city's account.
+## Extended for JOB 21 (Tourism): landmarks, hotels, airport, and cruise port bring visitors who spend money and use transit.
 
 const DEFAULT_PATH: String = "res://data/specialisations.json"
 const TRACKS: Array[String] = ["tourism", "food", "high_tech", "trade", "learning"]
 const MAX_LEVEL: int = 3
 
 static var _cfg: Dictionary = {}
+static var _cfg_read: bool = false
 
 ## track -> what it made last month, its level 0..3 and what it earned.
 var amounts: Dictionary = {}
@@ -15,6 +17,9 @@ var levels: Dictionary = {}
 var incomes: Dictionary = {}
 ## Steps of the chains last month: "crops", "packed", "food_local", "food_out", "crops_out", "chips", "chips_out", "goods_out".
 var chain: Dictionary = {}
+## Detailed breakdown of the last month's tourism sources, hotel occupancy, transit riders, and revenue streams.
+## Auto-saved by SaveLoad._dump_object; defaults to empty on old saves.
+var tourism_breakdown: Dictionary = {}
 ## The one track the city pays to promote, or empty.
 var promoted: String = ""
 var last_shoppers: int = 0 # shop jobs the neighbours' shoppers ask for, set by the world
@@ -24,19 +29,53 @@ var _beds_month: int = -1
 var _beds: float = 0.0
 
 
+const CFG_SHAPE: Dictionary = {"promote_cost": TYPE_FLOAT, "promote_boost": TYPE_FLOAT,
+	"prices": TYPE_DICTIONARY, "crops_per_job": TYPE_FLOAT, "goods_per_job": TYPE_FLOAT,
+	"goods_kept": TYPE_FLOAT, "chips_per_job": TYPE_FLOAT, "food_per_person": TYPE_FLOAT,
+	"visitors_per_attraction": TYPE_FLOAT, "tracks": TYPE_ARRAY}
+const TRACK_SHAPE: Dictionary = {"id": TYPE_STRING, "name": TYPE_STRING, "unit": TYPE_STRING,
+	"levels": TYPE_ARRAY, "pull": TYPE_DICTIONARY, "buildings": TYPE_ARRAY, "text": TYPE_STRING}
+
+
+static func read_config(path: String) -> Dictionary:
+	var raw: Variant = DefinitionJson.read(path)
+	if not DefinitionJson.fields(raw, CFG_SHAPE):
+		return {}
+	var prices: Dictionary = raw["prices"]
+	if not DefinitionJson.numeric_values(prices):
+		return {}
+	if raw.has("tourism_gateways") and (not raw["tourism_gateways"] is Dictionary or not DefinitionJson.numeric_values(raw["tourism_gateways"])):
+		return {}
+	if raw.has("commerce_per_visitor") and not (raw["commerce_per_visitor"] is int or raw["commerce_per_visitor"] is float):
+		return {}
+	for key: String in ["visitor", "food", "crops", "chips", "goods", "student", "guest"]:
+		if not prices.has(key) or not (prices[key] is float or prices[key] is int):
+			return {}
+	var valid: Dictionary = {}
+	for t: Dictionary in DefinitionJson.rows(raw["tracks"], TRACK_SHAPE):
+		if (t["levels"] as Array).size() >= MAX_LEVEL and (t["levels"] as Array).all(func(v: Variant) -> bool: return v is int or v is float) and DefinitionJson.numeric_values(t["pull"]):
+			valid[str(t["id"])] = t
+	for id: String in TRACKS:
+		if not valid.has(id):
+			return {}
+	raw["tracks"] = valid.values()
+	return raw as Dictionary
+
+
 static func cfg() -> Dictionary:
-	if _cfg.is_empty():
-		var file: FileAccess = FileAccess.open(DEFAULT_PATH, FileAccess.READ)
-		if file != null:
-			_cfg = JSON.parse_string(file.get_as_text()) as Dictionary
+	if not _cfg_read:
+		_cfg = read_config(DEFAULT_PATH)
+		_cfg_read = true
 	return _cfg
 
 
 static func track(id: String) -> Dictionary:
-	for t_v: Variant in cfg()["tracks"] as Array:
+	for t_v: Variant in cfg().get("tracks", []) as Array:
 		if str((t_v as Dictionary)["id"]) == id:
 			return t_v as Dictionary
-	return {}
+	# Existing callers can render this unavailable row without dereferencing
+	# missing keys. No simulation rewards or thresholds are applied.
+	return {"id": id, "name": id.capitalize(), "unit": "— data unavailable", "levels": [0, 0, 0], "pull": {}, "buildings": [], "text": "Speciality data unavailable"}
 
 
 func level(id: String) -> int:
@@ -44,7 +83,7 @@ func level(id: String) -> int:
 
 
 func promote(id: String) -> bool:
-	if not id.is_empty() and not TRACKS.has(id):
+	if not id.is_empty() and (not TRACKS.has(id) or cfg().is_empty()):
 		return false
 	promoted = id
 	return true
@@ -52,7 +91,7 @@ func promote(id: String) -> bool:
 
 ## What promoting one track costs each month: more in a bigger city.
 static func promote_cost(population: int) -> int:
-	return int(cfg()["promote_cost"]) + roundi(float(population) * 0.15)
+	return 0 if cfg().is_empty() else int(cfg()["promote_cost"]) + roundi(float(population) * 0.15)
 
 
 ## How strongly each kind of work is drawn to the city because of what it is known for (1 = normal).
@@ -67,18 +106,39 @@ func pull() -> Dictionary:
 	return out
 
 
+## The last month's chain numbers ("linked" says whether the city can trade at all).
+func supply_chains() -> Dictionary:
+	return chain
+
+
 ## Runs the chains for one month and returns the money earned, after paying for promotion.
 func step_month(world: SimWorld) -> int:
 	var c: Dictionary = cfg()
+	if c.is_empty():
+		# Stop only this optional system; do not charge money or retain stale production.
+		amounts.clear()
+		levels.clear()
+		incomes.clear()
+		chain.clear()
+		tourism_breakdown.clear()
+		last_income = 0
+		last_promote_cost = 0
+		return 0
 	var prices: Dictionary = c["prices"] as Dictionary
 	var sv: ServicesSystem = world.services
 	var jobs: Dictionary = world.demand_model.jobs_by_kind
 	var pop: float = float(world.demand_model.pop_total)
 	chain.clear()
 
-	var linked: bool = world.neighbours.roads_out > 0
+	var has_port: bool = sv.count_built("seaport") > 0 or sv.count_built("sc104_automated_logistics_megaport") > 0 or sv.count_built("sc105_deep_water_salvage_yard") > 0 or sv.count_built("trade_depot") > 0
+	var has_airport: bool = sv.count_built("airport") > 0 or world.wide.regional_airport
+	var has_rail_link: bool = not world.transit.lines_next_door(world).is_empty() or sv.count_built("b16_rail_l3_grand_station") > 0 or sv.count_built("freight_station") > 0
+	var linked: bool = world.neighbours.roads_out > 0 or has_port or has_airport or has_rail_link
 	var ships: float = sv.sum_bonus("trade_capacity") if linked else 0.0
+	if linked and not world.transit.lines_next_door(world).is_empty():
+		ships += 250.0
 	chain["room"] = ships
+	chain["linked"] = linked
 
 	# Technology first: machines are worth most, so they get the first lorries.
 	var minds: float = float(jobs.get("high_tech", 0)) * float(c["chips_per_job"]) + sv.sum_bonus("research") * 0.5
@@ -89,6 +149,10 @@ func step_month(world: SimWorld) -> int:
 
 	# Food: field, factory, shop counter, and what is left goes out.
 	var crops: float = float(jobs.get("farming", 0)) * float(c["crops_per_job"]) * _boost("food")
+	var harvest_dict: Dictionary = LivingFarms.monthly_harvest(world)
+	var seasonal_harvest: float = float(harvest_dict.get("total", 0)) * 0.1
+	crops += seasonal_harvest
+	chain["harvest"] = seasonal_harvest
 	chain["crops"] = crops
 	chain["packed"] = minf(crops, sv.sum_bonus("food_capacity"))
 	var stalls: float = sv.sum_bonus("food_sales")
@@ -104,17 +168,55 @@ func step_month(world: SimWorld) -> int:
 	if world.wide.goods_demand >= 0:
 		chain["goods_out"] = minf(float(chain["goods_out"]), float(world.wide.goods_demand))
 
+	# Breakdown of exported goods by transport hub
+	var total_out: float = float(chain["goods_out"])
+	var port_cap: float = sv.sum_bonus("trade_capacity") if has_port else 0.0
+	var airport_cap: float = 250.0 if has_airport else 0.0
+	var rail_cap: float = 250.0 if has_rail_link else 0.0
+	var total_cap: float = port_cap + airport_cap + rail_cap + (300.0 if world.neighbours.roads_out > 0 else 0.0)
+	if total_cap > 0.0 and total_out > 0.0:
+		chain["port_goods"] = total_out * (port_cap / total_cap)
+		chain["airport_goods"] = total_out * (airport_cap / total_cap)
+		chain["station_goods"] = total_out * (rail_cap / total_cap)
+		chain["border_goods"] = total_out - float(chain["port_goods"]) - float(chain["airport_goods"]) - float(chain["station_goods"])
+	else:
+		chain["port_goods"] = 0.0
+		chain["airport_goods"] = 0.0
+		chain["station_goods"] = 0.0
+		chain["border_goods"] = total_out
+
 	amounts["tourism"] = _visitors(world, float(c["visitors_per_attraction"])) * _boost("tourism")
 	amounts["food"] = float(chain["food_local"]) + float(chain["food_out"]) + float(chain["crops_local"])
 	amounts["high_tech"] = float(chain["chips"])
 	amounts["trade"] = float(chain["chips_out"]) + float(chain["food_out"]) + float(chain["goods_out"])
 	amounts["learning"] = minf(sv.sum_bonus("college_places"), pop * 0.12 * clampf(world.civics.education / 50.0, 0.3, 1.5)) * _boost("learning")
 
-	# Visitors who find a bed stay the night, and spend as much again.
-	incomes["tourism"] = float(amounts["tourism"]) * float(prices["visitor"]) + guests(world) * float(prices["guest"])
+	# Visitors spend on sights/shops, overnight guests spend in hotels, and visitors riding transit buy day passes.
+	var total_visitors: float = float(amounts["tourism"])
+	var overnight: float = guests(world)
+	var transit_riders: float = visitor_transit_riders(world)
+	var visitor_income: float = total_visitors * float(prices["visitor"])
+	var hotel_income: float = overnight * float(prices["guest"])
+	var transit_income: float = transit_riders * float(prices.get("transit_pass", 0.45))
+	var beds_total: float = sv.sum_bonus("hotel_beds") + zoned_beds(world)
+	incomes["tourism"] = visitor_income + hotel_income + transit_income
+	tourism_breakdown["total_visitors"] = total_visitors
+	tourism_breakdown["guests"] = overnight
+	tourism_breakdown["day_visitors"] = maxf(0.0, total_visitors - overnight)
+	tourism_breakdown["beds_total"] = beds_total
+	tourism_breakdown["occupancy"] = clampf(overnight / beds_total, 0.0, 1.0) if beds_total > 0.0 else 0.0
+	tourism_breakdown["transit_riders"] = transit_riders
+	tourism_breakdown["visitor_income"] = visitor_income
+	tourism_breakdown["hotel_income"] = hotel_income
+	tourism_breakdown["transit_income"] = transit_income
+
 	incomes["food"] = (float(chain["food_local"]) + float(chain["food_out"])) * float(prices["food"]) + float(chain["crops_local"]) * float(prices["crops"])
 	incomes["high_tech"] = float(chain["chips_out"]) * float(prices["chips"])
 	incomes["trade"] = float(chain["goods_out"]) * float(prices["goods"])
+	incomes["trade_port"] = float(chain.get("port_goods", 0.0)) * float(prices["goods"])
+	incomes["trade_airport"] = float(chain.get("airport_goods", 0.0)) * float(prices["goods"])
+	incomes["trade_station"] = float(chain.get("station_goods", 0.0)) * float(prices["goods"])
+	incomes["trade_road"] = float(chain.get("border_goods", 0.0)) * float(prices["goods"])
 	incomes["learning"] = float(amounts["learning"]) * float(prices["student"])
 
 	var total: float = 0.0
@@ -138,16 +240,41 @@ func guests(world: SimWorld) -> float:
 	return minf(float(amounts.get("tourism", 0.0)) * 0.6, world.services.sum_bonus("hotel_beds") + zoned_beds(world))
 
 
+## Monthly visitors who use the city's public transport network (0 when no transit lines exist).
+func visitor_transit_riders(world: SimWorld) -> float:
+	if not world.transit.has_lines():
+		return 0.0
+	var gw: Dictionary = cfg().get("tourism_gateways", {}) as Dictionary
+	var base_share: float = float(gw.get("transit_base_share", 0.25))
+	var per_side: float = float(gw.get("transit_per_side_share", 0.12))
+	var max_share: float = float(gw.get("transit_max_share", 0.65))
+	var share: float = clampf(base_share + per_side * float(world.transit.sides_reached(world)), 0.0, max_share)
+	return float(amounts.get("tourism", 0.0)) * share
+
+
 ## Beds in the hotels that opened on shop zones.
 func zoned_beds(world: SimWorld) -> float:
 	if world.month_count != _beds_month:
-		_beds_month = world.month_count
-		_beds = 0.0
-		for b_v: Variant in world.buildings.values():
-			var b: Dictionary = b_v as Dictionary
-			if int(b.get("zone_cat", 0)) == Zones.Category.COMMERCIAL and not bool(b.get("abandoned", false)):
-				_beds += float(world.building_registry.get_def(str(b["def_id"])).get("hotel_beds", 0.0))
+		count_beds(world, world.month_count)
 	return _beds
+
+
+## Adds up the beds for the given month. The sliced month calls this a few days early (for month_count + 1) so that the
+## month-end budget day does not have to walk every building.
+func count_beds(world: SimWorld, for_month: int) -> void:
+	_beds_month = for_month
+	_beds = 0.0
+	var bed_defs: Dictionary = {}
+	for def: Dictionary in world.building_registry.ordered_defs:
+		var beds: float = float(def.get("hotel_beds", 0.0))
+		if beds > 0.0:
+			bed_defs[str(def["id"])] = beds
+	if bed_defs.is_empty():
+		return
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if int(b.get("zone_cat", 0)) == Zones.Category.COMMERCIAL and not bool(b.get("abandoned", false)):
+			_beds += float(bed_defs.get(str(b["def_id"]), 0.0))
 
 
 ## A hotel has just opened: counted at once, the rest is added up again next month.
@@ -161,10 +288,12 @@ func tourist_commerce() -> float:
 
 
 func _boost(id: String) -> float:
-	return float(cfg()["promote_boost"]) if promoted == id else 1.0
+	return float(cfg().get("promote_boost", 1.0)) if promoted == id else 1.0
 
 
 static func _level_for(id: String, amount: float) -> int:
+	if cfg().is_empty():
+		return 0
 	var steps: Array = track(id)["levels"] as Array
 	var out: int = 0
 	for s_v: Variant in steps:
@@ -172,26 +301,75 @@ static func _level_for(id: String, amount: float) -> int:
 	return out
 
 
-## Sights bring people, but only if they can get in and like what they find.
+## Seasonal tourism modifier derived from WeatherSystem.season_for_month: peak in summer, quieter in winter.
+static func tourism_season_mult(month_count: int) -> float:
+	match WeatherSystem.season_for_month(month_count):
+		WeatherSystem.Season.SPRING:
+			return 1.05
+		WeatherSystem.Season.SUMMER:
+			return 1.20
+		WeatherSystem.Season.AUTUMN:
+			return 1.00
+		_:
+			return 0.80
+
+
+## Sights, airport flights, and cruise ships bring people, provided they can get in and like what they find.
 func _visitors(world: SimWorld, per_point: float) -> float:
-	var sights: float = world.services.sum_bonus("attraction") + MegaProjects.shared_attraction(world) + world.events.sights + world.sanctuary.attraction(world.sanctuary_layer) + world.wide.districts.park_attraction()
-	if sights <= 0.0:
+	var gw: Dictionary = cfg().get("tourism_gateways", {}) as Dictionary
+	var sv: ServicesSystem = world.services
+	var landmarks_attr: float = sv.sum_bonus("attraction") + MegaProjects.shared_attraction(world) + world.sanctuary.attraction(world.sanctuary_layer) + world.wide.districts.park_attraction()
+	var event_attr: float = world.events.sights
+	var sights: float = landmarks_attr + event_attr
+	var old_town: float = float(world.heritage.get_city_totals(world.month_count)["total_monthly_tourists"])
+	var has_airport: bool = sv.count_built("airport") > 0 or world.wide.regional_airport
+	var has_cruise: bool = sv.count_built("cruise_port") > 0
+	var air_arrivals: float = float(gw.get("airport_visitors", 280.0)) if has_airport else 0.0
+	var cruise_arrivals: float = float(gw.get("cruise_port_visitors", 340.0)) if has_cruise else 0.0
+	if sights <= 0.0 and old_town <= 0.0 and air_arrivals <= 0.0 and cruise_arrivals <= 0.0:
+		tourism_breakdown = {
+			"landmarks": 0.0, "events": 0.0, "heritage": 0.0,
+			"airport": 0.0, "cruise_port": 0.0, "season_mult": tourism_season_mult(world.month_count),
+		}
 		return 0.0
-	var visitors: float = sights * per_point * access(world) * comfort(world)
-	# Visitors come from the people next door (1 in 100 each month) and, with the region's airport, from further away.
+	var acc: float = access(world)
+	var comf: float = comfort(world)
+	var season_m: float = tourism_season_mult(world.month_count)
+	var from_landmarks: float = maxf(0.0, landmarks_attr) * per_point * acc * comf * season_m
+	var from_events: float = maxf(0.0, event_attr) * per_point * acc * comf
+	var from_heritage: float = old_town * acc * comf * season_m
+	var from_airport: float = air_arrivals * comf * season_m
+	var from_cruise: float = cruise_arrivals * comf * season_m
+	var visitors: float = from_landmarks + from_events + from_heritage + from_airport + from_cruise
+	# Visitors come from the people next door (1 in 100 each month) and, with an airport or cruise port, from further away.
 	if world.wide.visitor_pool >= 0 and world.wide.empty_sides.is_empty():
-		# Hotel beds let people from further away come and stay.
-		visitors = minf(visitors, float(world.wide.visitor_pool) * 0.01 + (400.0 if world.wide.regional_airport else 0.0) + 300.0 * MegaProjects.wonders(world).size() + (world.services.sum_bonus("hotel_beds") + zoned_beds(world)) * 0.5)
+		var cap: float = float(world.wide.visitor_pool) * 0.01
+		cap += 400.0 if has_airport else 0.0
+		cap += 450.0 if has_cruise else 0.0
+		cap += 300.0 * MegaProjects.wonders(world).size()
+		cap += (sv.sum_bonus("hotel_beds") + zoned_beds(world)) * 0.5
+		visitors = minf(visitors, cap)
+	tourism_breakdown = {
+		"landmarks": from_landmarks,
+		"events": from_events,
+		"heritage": from_heritage,
+		"airport": from_airport,
+		"cruise_port": from_cruise,
+		"season_mult": season_m,
+	}
 	return visitors
 
 
-## How easily visitors reach the city: road links first, then ways to get around, a port or an airport.
+## How easily visitors reach the city: road links first, then ways to get around, a port, a cruise port or an airport.
 static func access(world: SimWorld) -> float:
 	var ways: float = 0.15 + 0.35 * minf(2.0, float(world.neighbours.roads_out))
 	if world.transit.has_lines():
 		ways += 0.15 + 0.2 * minf(2.0, float(world.transit.sides_reached(world)))
 	if world.services.count_built("airport") > 0 or world.wide.regional_airport:
 		ways += 0.5
+	if world.services.count_built("cruise_port") > 0:
+		var gw: Dictionary = cfg().get("tourism_gateways", {}) as Dictionary
+		ways += float(gw.get("cruise_access_bonus", 0.45))
 	if world.services.count_built("seaport") > 0:
 		ways += 0.2
 	return ways
@@ -203,8 +381,15 @@ static func comfort(world: SimWorld) -> float:
 	return clampf(1.15 - bad, 0.25, 1.15)
 
 
+## Food packing and selling room that the buildings give (see FarmReport).
+func sv_food_capacity(world: SimWorld) -> float:
+	return world.services.sum_bonus("food_capacity") + world.services.sum_bonus("food_sales")
+
+
 ## The most useful next step for a track, in plain words.
 func advice(world: SimWorld, id: String) -> String:
+	if cfg().is_empty():
+		return "Speciality data is unavailable."
 	var sv: ServicesSystem = world.services
 	var jobs: Dictionary = world.demand_model.jobs_by_kind
 	var linked: bool = world.neighbours.roads_out > 0
@@ -212,13 +397,15 @@ func advice(world: SimWorld, id: String) -> String:
 		"tourism":
 			if sv.sum_bonus("attraction") < 5.0:
 				return "Build something worth a visit: a statue, a large park or a visitor centre."
-			if not linked:
-				return "Build a road to the edge of the map, so visitors can drive in."
+			if not linked and sv.count_built("airport") == 0 and sv.count_built("cruise_port") == 0:
+				return "Build a road to the edge of the map, an airport, or a cruise port so visitors can reach the city."
 			if comfort(world) < 0.8:
-				return "Visitors complain about smoke, crime or rubbish. Clean up first."
+				return "Visitors complain about smoke, crime or garbage. Clean up first."
 			if sv.sum_bonus("hotel_beds") + zoned_beds(world) < float(amounts.get("tourism", 0.0)) * 0.3:
 				return "Build a hotel, so visitors can stay the night and spend more."
-			return "Add more sights, and an airport or public transport to bring more people in."
+			if not world.transit.has_lines():
+				return "Add public transport between your airport, cruise port, hotels and sights to boost visitor spending."
+			return "Add more sights, an airport or a cruise port to bring more visitors in."
 		"food":
 			if int(jobs.get("farming", 0)) < 20:
 				return "Zone Workshops (low industry) on open land. Farms come when land is cheap and few people live nearby."

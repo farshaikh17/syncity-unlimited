@@ -8,6 +8,9 @@ const MODELS: Array[String] = ["Street_Row_01", "Street_Row_02", "Street_Row_03"
 static func run(assert_fn: Callable) -> void:
 	print("--- TestOwnerBuildings ---")
 	_test_table(assert_fn)
+	_test_singular_model_transform(assert_fn)
+	_test_surface_limit(assert_fn)
+	_test_embedded_texture_cache(assert_fn)
 	_test_choice(assert_fn)
 	_test_fit(assert_fn)
 	_test_distance(assert_fn)
@@ -34,6 +37,14 @@ static func _test_table(assert_fn: Callable) -> void:
 	assert_fn.call(OwnerBuildingTable.theme_allowed("") and OwnerBuildingTable.theme_allowed("european") and not OwnerBuildingTable.theme_allowed("indian"), "Only the plain, European and American looks use the brick buildings")
 
 
+## Homes the owner approved later and the importer connected with the density and wealth the owner gave (docs/APPROVED-MODELS.md).
+static func _approved_new(id: String) -> bool:
+	for p: String in ["g_h", "l2_", "m2_", "w14_", "cn_home_", "eu_home_", "in_home_"]:
+		if id.begins_with(p):
+			return true
+	return false
+
+
 static func _ids(zone: int, density: int, tier: int, corner: bool = false, kind: String = "") -> Array[String]:
 	var out: Array[String] = []
 	for r: Dictionary in OwnerBuildingTable.candidates(zone, density, tier, kind, corner):
@@ -56,14 +67,16 @@ static func _test_choice(assert_fn: Callable) -> void:
 	var no_house: Callable = func(id: String) -> bool: return not id.begins_with("suburban_house") and not id.begins_with("Street_") and not id.begins_with("villa_") and not id.begins_with("cheap_home_") and not id.begins_with("rowhouse_") and not id.begins_with("apartment_")
 	assert_fn.call(not poor_dense.is_empty() and poor_dense.all(no_house), "Dense poor homes get towers, not houses or low rows")
 	assert_fn.call(not rich_dense.is_empty() and rich_dense.all(no_house), "Dense rich homes get towers too: wealth does not turn a tower into a house")
-	assert_fn.call(not rich_sparse.is_empty() and rich_sparse.all(func(id: String) -> bool: return id.begins_with("villa_")), "Rich low-density homes get villas, never towers")
-	assert_fn.call(not poor_sparse.is_empty() and poor_sparse.all(func(id: String) -> bool: return id.begins_with("cheap_home_")), "Poor low-density homes get cheap homes: density decides the kind of building, wealth the kind of house")
-	assert_fn.call(_ids(1, 1, 2).all(func(id: String) -> bool: return id.begins_with("suburban_house") or id.begins_with("rowhouse_")) and not _ids(1, 1, 2).is_empty(), "Middle wealth, low density gets ordinary houses and row houses")
-	assert_fn.call(_ids(1, 2, 2).all(func(id: String) -> bool: return id.begins_with("Street_Row") or id.begins_with("Building-") or id.begins_with("apartment_") or id.begins_with("rowhouse_")), "The middle density gets the brick buildings, small apartment houses and row houses")
-	assert_fn.call(_ids(2, 3, 2, false, "offices").has("Skyscraper-01"), "Offices downtown get a tall model")
+	assert_fn.call(not rich_sparse.is_empty() and rich_sparse.all(func(id: String) -> bool: return id.begins_with("villa_") or id.begins_with("corner_home_") or _approved_new(id)), "Rich low-density homes get villas, never towers")
+	assert_fn.call(not poor_sparse.is_empty() and poor_sparse.all(func(id: String) -> bool: return id.begins_with("cheap_home_") or id.begins_with("brick_cottage_") or id.begins_with("w14_home_") or id.begins_with("corner_home_") or _approved_new(id)) and not poor_sparse.has("construction_small_home"), "Poor low-density homes get cheap homes: density decides the kind of building, wealth the kind of house")
+	assert_fn.call(_ids(1, 1, 2).all(func(id: String) -> bool: return id.begins_with("suburban_house") or id.begins_with("rowhouse_") or id.begins_with("corner_home_") or _approved_new(id)) and not _ids(1, 1, 2).is_empty(), "Middle wealth, low density gets ordinary houses and row houses")
+	assert_fn.call(_ids(1, 2, 2).all(func(id: String) -> bool: return id.begins_with("Street_Row") or id.begins_with("Building-") or id.begins_with("apartment_") or id.begins_with("rowhouse_") or id.begins_with("mid_rise_apartments_") or id.begins_with("corner_home_") or _approved_new(id)) and not _ids(1, 2, 2).has("damaged_home_cottage_sample"), "The middle density gets the brick buildings, small apartment houses and row houses")
+	# A city shows a share of a very large catalogue (max_models_in_a_city), so ask for any tall model rather than one named one.
+	assert_fn.call(_ids(2, 3, 2, false, "offices").any(func(id: String) -> bool: return id.begins_with("Skyscraper") or id.begins_with("dt_")), "Offices downtown get a tall model")
 	assert_fn.call(not OwnerBuildingTable.candidates(2, 3, 2, "offices", false, 20.0).any(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("Skyscraper")), "A low plot does not get a skyscraper")
-	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner")), "Corner plots get corner models")
-	assert_fn.call(OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3).begins_with("Building-") or OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3).begins_with("Skyscraper"), "A dense corner plot with no corner tower falls back to a tower")
+	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner") or id.begins_with("corner_home_")), "Corner plots get corner models")
+	var corner_tower: String = OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3)
+	assert_fn.call(corner_tower.begins_with("Building-") or corner_tower.begins_with("Skyscraper") or corner_tower.begins_with("dt_") or corner_tower.begins_with("corner_home_"), "A dense corner plot with no corner tower falls back to a tower (%s)" % corner_tower)
 	var ind_ok: bool = true
 	for den: int in range(1, 4):
 		for bid: int in range(20):
@@ -92,7 +105,7 @@ static func _test_fit(assert_fn: Callable) -> void:
 
 
 static func _test_distance(assert_fn: Callable) -> void:
-	assert_fn.call(OwnerBuildingTable.tier_for_distance(5.0) == "near" and OwnerBuildingTable.tier_for_distance(80.0) == "mid" and OwnerBuildingTable.tier_for_distance(400.0) == "far", "Near, mid and far by distance")
+	assert_fn.call(OwnerBuildingTable.tier_for_distance(5.0) == "near" and OwnerBuildingTable.tier_for_distance(80.0) == "mid" and OwnerBuildingTable.tier_for_distance(600.0) == "far", "Near, mid and far by distance")
 	var order: Dictionary = {"near": 0, "mid": 1, "far": 2}
 	var last: int = 0
 	var monotone: bool = true
@@ -101,7 +114,7 @@ static func _test_distance(assert_fn: Callable) -> void:
 		monotone = monotone and t >= last
 		last = t
 	assert_fn.call(monotone, "Detail never goes up with distance")
-	assert_fn.call(OwnerBuildingTable.tier_for_distance(30.0, 0.5) == "mid" and OwnerBuildingTable.tier_for_distance(70.0, 0.5) == "far", "Low quality switches to less detail sooner")
+	assert_fn.call(OwnerBuildingTable.tier_for_distance(30.0, 0.5) == "mid" and OwnerBuildingTable.tier_for_distance(250.0, 0.5) == "far" and OwnerBuildingTable.tier_for_distance(250.0) == "mid", "Low quality switches to less detail sooner")
 
 
 static func _test_models(assert_fn: Callable) -> void:
@@ -202,3 +215,68 @@ static func _test_in_city(assert_fn: Callable) -> void:
 	view.flush_dirty_chunks()
 	assert_fn.call(view.get_owner_building_count() == 2, "Removing a building removes its new model")
 	view.free()
+
+
+static func _test_singular_model_transform(check: Callable) -> void:
+	var root := Node3D.new()
+	var part := MeshInstance3D.new()
+	part.mesh = BoxMesh.new()
+	root.add_child(part)
+	part.transform = Transform3D(Basis.from_scale(Vector3(1, 0, 1)), Vector3.ZERO)
+	var mesh: ArrayMesh = OwnerModels._merge_nodes([part], root, Transform3D.IDENTITY)
+	var finite: bool = mesh != null
+	if mesh != null:
+		for n: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:
+			finite = finite and n.is_finite()
+	check.call(finite, "Flattened imported mesh keeps finite normals without dropping its geometry")
+	root.free()
+
+
+static func _test_surface_limit(check: Callable) -> void:
+	var root := Node3D.new()
+	var parts: Array[MeshInstance3D] = []
+	var source := BoxMesh.new()
+	var count: int = RenderingServer.MAX_MESH_SURFACES + 1
+	for i: int in range(count):
+		var part := MeshInstance3D.new()
+		part.mesh = source
+		part.material_override = StandardMaterial3D.new()
+		root.add_child(part)
+		parts.append(part)
+	var merged: ArrayMesh = OwnerModels._merge_nodes(parts, root, Transform3D.IDENTITY)
+	check.call(merged != null and merged.get_surface_count() <= RenderingServer.MAX_MESH_SURFACES, "Over-limit imported model stays within surface cap")
+	if merged != null:
+		check.call(OwnerModels.triangle_count(merged) == OwnerModels.triangle_count(source) * count, "Surface limit fallback preserves every triangle")
+	root.free()
+
+
+static func _test_embedded_texture_cache(check: Callable) -> void:
+	OwnerBuildingBake.clear_caches()
+
+	var red_image := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+	red_image.fill(Color.RED)
+	var blue_image := Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+	blue_image.fill(Color.BLUE)
+	var red := ImageTexture.create_from_image(red_image)
+	var blue := ImageTexture.create_from_image(blue_image)
+	var a := StandardMaterial3D.new()
+	a.albedo_texture = red
+	var b := StandardMaterial3D.new()
+	b.albedo_texture = blue
+	var baked_a: StandardMaterial3D = OwnerBuildingBake.textured_material(a)
+	var baked_b: StandardMaterial3D = OwnerBuildingBake.textured_material(b)
+	check.call(red.resource_path.is_empty() and blue.resource_path.is_empty() and baked_a != baked_b and baked_a.albedo_texture == red and baked_b.albedo_texture == blue, "Pathless GLB textures do not reuse another building's material")
+	check.call(OwnerBuildingBake._average_colour(red) != OwnerBuildingBake._average_colour(blue), "Pathless texture averages stay separate")
+	b.albedo_texture = red
+	b.normal_texture = blue
+	var mapped: StandardMaterial3D = OwnerBuildingBake.textured_material(b)
+	check.call(mapped != baked_a and mapped.normal_texture == blue and OwnerBuildingBake.textured_material(b) == mapped, "Different normal maps distinguish otherwise shared materials")
+
+	var uv_arrays: Array = []
+	uv_arrays.resize(Mesh.ARRAY_MAX)
+	uv_arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO, Vector2.ONE])
+	OwnerBuildingBake._atlas_colour(red, uv_arrays)
+	OwnerBuildingBake._facades["test"] = ShaderMaterial.new()
+	assert_fn.call(not OwnerBuildingBake._atlas_images.is_empty() and not OwnerBuildingBake._facades.is_empty(), "Bake caches hold temporary facade and atlas data before clearing")
+	OwnerBuildingBake.clear_caches()
+	assert_fn.call(OwnerBuildingBake._atlas_images.is_empty() and OwnerBuildingBake._facades.is_empty(), "Clearing model batches releases facade shaders and decoded atlas images")

@@ -194,6 +194,10 @@
     "redevelop_months": 6,
     "normal_unemployment": 0.08,
     "crowding_population": [8000, 60000],
+    "density_needs_transport": true,
+    "avenue_reach_tiles": 4,
+    "tower_keep_margin": 35.0,
+    "tower_min_demand": -10.0,
     "stage_population": [0, 0, 80, 300, 1200, 3500, 8000, 15000]
   },
   "traffic": {

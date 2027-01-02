@@ -21,9 +21,12 @@ static func run(assert_fn: Callable) -> void:
 	_terrain_tools(assert_fn)
 	_districts(assert_fn)
 	_weather(assert_fn)
+	_weather_disabled_in_winter(assert_fn)
 	_disasters(assert_fn)
+	_unfinished_disaster_repairs(assert_fn)
 	_scenarios_and_achievements(assert_fn)
 	_region(assert_fn)
+	_region_utility_stub(assert_fn)
 	_mods(assert_fn)
 	_saving(assert_fn)
 
@@ -291,3 +294,57 @@ static func _saving(assert_fn: Callable) -> void:
 		loaded.tick(60)
 		assert_fn.call(loaded.state_hash() == world.state_hash(), "Saving: after loading the city carries on exactly the same")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+static func _weather_disabled_in_winter(check: Callable) -> void:
+	var world := SimWorld.new(42, 16, 16)
+	var weather: WeatherSystem = world.wide.weather
+	world.month_count = 0
+	weather.step_day(world)
+	weather.state = WeatherSystem.State.SNOW
+	weather.snow_cover = 1.0
+	weather.wetness = 1.0
+	weather.set_enabled(false)
+	for day: int in range(21):
+		world.tick_count = day
+		weather.step_day(world)
+	check.call(weather.state == WeatherSystem.State.CLEAR and is_zero_approx(weather.snow_cover) and is_zero_approx(weather.wetness), "Switching weather off dries and clears existing winter snow")
+	world.month_count = 6
+	weather.step_day(world)
+	check.call(weather.season == weather.season_for_month(6) and weather.season != weather.season_for_month(0), "Disabled weather still follows the calendar seasons")
+
+
+static func _unfinished_disaster_repairs(check: Callable) -> void:
+	var world := SimWorld.new(42, 16, 16)
+	var crews := RepairCrews.new()
+	var utility: Dictionary = {"id": 1, "def_id": "wind_turbine", "origin": Vector2i(2, 2), "unfinished": true}
+	var station: Dictionary = {"id": 2, "def_id": "fire_station", "category": "fire", "origin": Vector2i(4, 4), "unfinished": true}
+	world.utilities.utility_buildings[1] = utility
+	world.utilities.tile_to_utility[2 * world.width + 2] = 1
+	world.services.service_buildings[2] = station
+	world.services.tile_to_service[4 * world.width + 4] = 2
+	check.call(not crews.break_building(world, Vector2i(2, 2), 3, 0.4) and not crews.break_building(world, Vector2i(4, 4), 3, 0.4), "Disasters cannot bill completed-building repairs for unfinished sites")
+	check.call(crews.jobs.is_empty() and not utility.has("broken") and not station.has("broken"), "Unfinished sites remain free of bogus repair jobs")
+	utility.erase("unfinished")
+	station.erase("unfinished")
+	check.call(crews.break_building(world, Vector2i(2, 2), 3, 0.4) and crews.break_building(world, Vector2i(4, 4), 3, 0.4), "Completed utility and service can still be damaged")
+	check.call(crews.jobs.size() == 2 and utility.has("broken") and station.has("broken"), "Real damage still schedules both repairs")
+
+
+class TestUtilityPortRegion extends RegionMap:
+	func ports_into(_plot_id: int) -> Dictionary:
+		return {"road": [], "power": [Vector2i(0, 2)], "water": [Vector2i(0, 4)]}
+
+
+static func _region_utility_stub(check: Callable) -> void:
+	var world := SimWorld.new(42, 16, 16)
+	world.terrain.heights.fill(12.0)
+	world.funds = 0
+	world.utilities.power_lines.set_value(0, 2, 1.0)
+	var region := TestUtilityPortRegion.new()
+	check.call(region.apply_ports(world, 0) == 2, "Both utility crossings are completed, even with an existing endpoint")
+	var contiguous: bool = true
+	for x: int in range(3):
+		contiguous = contiguous and world.utilities.power_lines.get_value(x, 2) == 1.0 and world.utilities.water_pipes.get_value(x, 4) == 1.0
+	check.call(contiguous, "Each gifted utility has all three tiles connected")
+	check.call(world.funds == 0 and region.apply_ports(world, 0) == 0, "Gifted utility stubs are free and not repeated")

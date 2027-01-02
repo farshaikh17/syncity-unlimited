@@ -63,18 +63,18 @@ func _build_ui() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	var panel: PanelContainer = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiTheme.window_box(28))
+	panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_28))
 	center.add_child(panel)
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 16)
+	col.add_theme_constant_override("separation", UiTheme.SPACE_16)
 	panel.add_child(col)
-	col.add_child(UiTheme.label("A letter from the state", 26, UiTheme.BAD))
-	_text = UiTheme.label("", 16)
+	col.add_child(UiTheme.label("A letter from the state", UiTheme.FONT_DISPLAY, UiTheme.BAD))
+	_text = UiTheme.label("", UiTheme.FONT_SECTION)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(480, 0)
 	col.add_child(_text)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_12)
 	col.add_child(row)
 	row.add_child(UiTheme.button("Resign and leave", func() -> void:
 		_root.visible = false

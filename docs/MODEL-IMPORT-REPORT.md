@@ -1,0 +1,212 @@
+# Model import report
+
+Written by `tools/model_import/import_models.py`. Nothing here was judged by looks: Safar decides that.
+
+## Added and connected (7)
+- `w16_ind_cold_storage_anim`: industry, density 2, wealth 2
+- `w16_ind_electronics_plant_anim`: industry, density 2, wealth 2
+- `sc86_data_center_campus_anim`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
+- `x2_coal_power_station_redo_anim`: utility building on the "power" menu, 5 x 4 tiles, cost 12000, upkeep 360 (like the Coal Power Plant)
+- `x2_gas_power_station_redo_anim`: utility building on the "power" menu, 5 x 4 tiles, cost 24000, upkeep 660 (like the Gas Power Plant)
+- `x2_nuclear_power_station_redo_anim`: utility building on the "power" menu, 5 x 5 tiles, cost 36000, upkeep 900 (like the Nuclear Power Plant)
+- `x2_oil_power_station_redo_anim`: utility building on the "power" menu, 5 x 4 tiles, cost 21000, upkeep 900 (like the Oil Power Plant)
+
+## Added as files only (0)
+- nothing
+
+## Left out (195)
+- `cem_01_classic_lawn`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cem_02_victorian_garden`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cem_03_memorial_park`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cem_04_columbarium_wall`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cem_05_forest_burial`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cem_06_modern_chapel`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cn_civic_001`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cn_civic_002`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cn_civic_003`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cn_civic_004`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cn_civic_005`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cn_civic_006`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cn_civic_007`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cn_civic_008`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cn_civic_009`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `cn_civic_010`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `construction_civic_building_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_factory_approved_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_factory_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_farm_building_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_midrise_block_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_office_tower_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_power_station_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_small_home_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `construction_warehouse_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `d317_1_arched_stone_portal`: it is 2.9 x 3.5 x 0.6 m, which is the wrong size: it has to be exported in metres
+- `d317_1_fire_exit_steel_door`: it is 1.4 x 2.8 x 0.3 m, which is the wrong size: it has to be exported in metres
+- `d317_1_industrial_rollup_door`: it is 4.0 x 3.5 x 0.5 m, which is the wrong size: it has to be exported in metres
+- `d317_1_modern_glass_entry`: it is 3.3 x 2.9 x 0.3 m, which is the wrong size: it has to be exported in metres
+- `d317_1_residential_oak_door`: it is 1.7 x 3.0 x 0.4 m, which is the wrong size: it has to be exported in metres
+- `d317_1_storefront_french_door`: it is 2.6 x 2.7 x 0.3 m, which is the wrong size: it has to be exported in metres
+- `damaged_factory_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `damaged_home_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `damaged_power_station_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `damaged_shop_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `damaged_tower_v2_sample`: it is a piece for another feature (construction, damage, night or growth look), not a building to place
+- `eu_civic_001`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `eu_civic_002`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `eu_civic_003`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `eu_civic_004`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `eu_civic_005`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `eu_civic_006`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `eu_civic_007`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `eu_civic_008`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `eu_civic_009`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `eu_civic_010`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `freight_port_cranes_kit`: it is a kit of pieces for another feature, not a building to place
+- `in_civic_001`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `in_civic_002`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `in_civic_003`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `in_civic_004`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `in_civic_005`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `in_civic_006`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `in_civic_007`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `in_civic_008`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `in_civic_009`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `in_civic_010`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `junc_01_t_intersection`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `junc_02_four_way_cross`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `junc_03_y_fork`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `junc_05_five_way_plaza`: it is 24.0 x 0.4 x 24.0 m, which is the wrong size: it has to be exported in metres
+- `l4_16_civic_disaster_shelter`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `l4_16b_civic_disaster_shelter_v2`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `l4_17_civic_ambulance_depot`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l4_17b_civic_ambulance_depot_v2`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l4_21_civic_medical_college`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `l4_22_civic_science_centre`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `l4_23_civic_planetarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `l4_48_wonder_grand_railway_terminus`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `l5_14_bus_depot_ev_charging`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_14_bus_depot_ev_charging_anim`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_14_bus_depot_heritage_garage`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_14_bus_depot_vaulted_hub`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_15_tram_depot_heritage_shed`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_15_tram_depot_modern_glass`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_15_tram_depot_modern_glass_anim`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_15_tram_depot_vaulted_barn`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_1b_street_v1_straight`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `l5_1b_street_v2_curve_90`: it is 16.0 x 0.2 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `l5_1b_street_v3_crossing_bulb`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `l5_28_airport_terminal_wing`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_29_runway_arch_hangar`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_2b_avenue_v1_straight_median`: it is 20.0 x 0.4 x 20.0 m, which is the wrong size: it has to be exported in metres
+- `l5_2b_avenue_v2_curve_90_median`: it is 20.0 x 0.4 x 20.0 m, which is the wrong size: it has to be exported in metres
+- `l5_2b_avenue_v3_median_plaza`: it is 20.0 x 0.4 x 20.0 m, which is the wrong size: it has to be exported in metres
+- `l5_30_helipad_curved_pad`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `l5_3b_oneway_v1_straight_arrows`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `l5_3b_oneway_v2_curve_90`: it is 16.0 x 0.2 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `l5_3b_oneway_v3_calmed_bulb`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
+- `l5_49_lamp_v1_heritage`: it is 0.6 x 4.7 x 0.6 m, which is the wrong size: it has to be exported in metres
+- `l5_49_lamp_v2_modern_cobra`: it is 2.8 x 7.0 x 0.5 m, which is the wrong size: it has to be exported in metres
+- `l5_49_lamp_v3_twin_avenue`: it is 3.9 x 8.0 x 0.6 m, which is the wrong size: it has to be exported in metres
+- `l5_50_sign_v3_street_sign_cluster`: it is 1.1 x 3.3 x 0.4 m, which is the wrong size: it has to be exported in metres
+- `l5_50_signal_v1_cantilever_mast`: it is 5.4 x 6.3 x 0.6 m, which is the wrong size: it has to be exported in metres
+- `l5_50_signal_v2_pedestrian_post`: it is 0.5 x 3.4 x 0.5 m, which is the wrong size: it has to be exported in metres
+- `l5_51_prop_v1_civic_bin`: it is 1.2 x 1.1 x 0.7 m, which is the wrong size: it has to be exported in metres
+- `l5_51_prop_v2_fire_hydrant`: it is 0.5 x 1.1 x 0.5 m, which is the wrong size: it has to be exported in metres
+- `l5_51_prop_v3_post_box`: it is 0.6 x 1.6 x 0.6 m, which is the wrong size: it has to be exported in metres
+- `l5_52_sign_v2_citylight_kiosk`: it is 1.6 x 2.8 x 0.6 m, which is the wrong size: it has to be exported in metres
+- `l5_52_sign_v3_shop_sign_stand`: it is 1.8 x 2.9 x 0.9 m, which is the wrong size: it has to be exported in metres
+- `l5_53_fence_v1_park_iron`: it is 4.1 x 1.6 x 0.4 m, which is the wrong size: it has to be exported in metres
+- `l5_53_fence_v2_brick_wall`: it is 4.1 x 2.2 x 0.5 m, which is the wrong size: it has to be exported in metres
+- `l5_53_fence_v3_timber_fence`: it is 4.0 x 2.0 x 0.2 m, which is the wrong size: it has to be exported in metres
+- `l5_55_barrier_v1_jersey_concrete`: it is 2.4 x 1.1 x 0.6 m, which is the wrong size: it has to be exported in metres
+- `l5_55_barrier_v3_site_fence`: it is 3.2 x 2.0 x 0.6 m, which is the wrong size: it has to be exported in metres
+- `l5_5_hw_split_y`: it is 20.0 x 0.9 x 18.0 m, which is the wrong size: it has to be exported in metres
+- `l5_61_bird_v1_city_pigeon`: it is 0.1 x 0.3 x 0.3 m, which is the wrong size: it has to be exported in metres
+- `l5_61_bird_v2_urban_crow`: it is 0.6 x 0.1 x 0.3 m, which is the wrong size: it has to be exported in metres
+- `l5_61_bird_v3_seagull_gliding`: it is 1.0 x 0.1 x 0.4 m, which is the wrong size: it has to be exported in metres
+- `l5_7_cross_avenue_4way`: it is 22.0 x 0.5 x 22.0 m, which is the wrong size: it has to be exported in metres
+- `l5_7_cross_junction_2lane`: it is 18.0 x 0.3 x 18.0 m, which is the wrong size: it has to be exported in metres
+- `l5_7_cross_yellow_box`: it is 18.0 x 0.3 x 18.0 m, which is the wrong size: it has to be exported in metres
+- `l5_7_t_junction_2lane`: it is 18.0 x 0.3 x 18.0 m, which is the wrong size: it has to be exported in metres
+- `l5_7_t_junction_avenue`: it is 22.0 x 0.5 x 18.0 m, which is the wrong size: it has to be exported in metres
+- `l5_7_t_junction_slip`: it is 20.0 x 0.5 x 18.0 m, which is the wrong size: it has to be exported in metres
+- `l5_9_ped_bollard_gate`: it is 12.0 x 0.2 x 12.0 m, which is the wrong size: it has to be exported in metres
+- `l5_9_ped_cafe_strip`: it is 12.0 x 0.2 x 12.0 m, which is the wrong size: it has to be exported in metres
+- `l5_9_ped_curve90`: it is 14.0 x 0.3 x 14.0 m, which is the wrong size: it has to be exported in metres
+- `l5_9_ped_straight_promenade`: it is 12.0 x 0.2 x 12.0 m, which is the wrong size: it has to be exported in metres
+- `l5_9_ped_tree_mall`: it is 12.0 x 0.6 x 12.0 m, which is the wrong size: it has to be exported in metres
+- `m1_1_civic_night_shelter`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m1_2_civic_mayor_house`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m1_3_civic_crematorium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m1_4_civic_visitor_centre`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m1_6_future_sky_tether`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m1_7_future_mind_campus`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_5_highspeed_v1_straight_viaduct`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_5_highspeed_v2_curved_viaduct`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_5_highspeed_v3_station_canopy`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_6_skytrain_v1_straight_guideway`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_6_skytrain_v2_curved_guideway`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_6_skytrain_v3_elevated_station`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_7_skybridge_v1_glazed_tube`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_7_skybridge_v2_garden_terrace`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_7_skybridge_v3_covered_concourse`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_8_monorail_v1_straight_beam`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_8_monorail_v2_curved_beam`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `m2_8_monorail_v3_curved_station`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `r15_station_step1_halt_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `r15_station_step2_commuter_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `r15_station_step3_central_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `r15_station_step4_grand_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc10_precision_parts_factory`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc1_harbor_lighthouse`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc33_elevated_metro_station`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc36_mayors_residence`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc39_university_campus_hall`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc40_orbital_spaceport_center`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc41_grid_battery_storage_yard`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc44_correctional_facility`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc45_secure_research_facility`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc46_defence_airbase_radar`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc47_skyview_residential_tower`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc48_intercity_coach_terminal`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc49_emerald_dome_capitol`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc51_hazardous_waste_depot`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `sc52_hydroponic_glasshouse_farm`: the game has no hydro-power building yet (dams are a separate feature), so there is nothing to connect it to
+- `sc53_planetarium_observatory`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc54_grand_civic_aquarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc55_grand_civic_aquarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc56_science_planetarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc5_passenger_ferry_terminal`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc60_gondola_terminal`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `sc70_cable_car_gondola_terminal`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `sc7_multi_story_parking_garage`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sc8_regional_airport_terminal`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
+- `sc9_ironworks_foundry_plant`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `science_lab`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sw_03_sewage_works`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sw_05_stormwater_station`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `sw_06_underground_reservoir`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `utility_garbage_dump`: not approved yet: being redone (30 Dec evening)
+- `utility_substation`: the game has no substation building, so there is nothing to connect it to
+- `utility_substation_v2`: the game has no substation building, so there is nothing to connect it to
+- `utility_water_pumping_station`: not approved yet: being redone (30 Dec evening)
+- `v11_avenue_junction_4way`: it is 30.0 x 0.5 x 30.0 m, which is the wrong size: it has to be exported in metres
+- `v11_cross_junction_4way`: it is 26.0 x 0.3 x 26.0 m, which is the wrong size: it has to be exported in metres
+- `v11_roundabout_4way`: it is 30.0 x 0.7 x 30.0 m, which is the wrong size: it has to be exported in metres
+- `v11_star_junction_5way`: it is 30.0 x 0.6 x 30.0 m, which is the wrong size: it has to be exported in metres
+- `v11_t_junction_3way`: it is 26.0 x 0.3 x 26.0 m, which is the wrong size: it has to be exported in metres
+- `v11_y_fork_3way`: it is 28.5 x 0.6 x 28.0 m, which is the wrong size: it has to be exported in metres
+- `v15_cemetery_coastal_chapel`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `v15_cemetery_garden_meadow`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `v15_cemetery_memorial_columbarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `x10_mansion_heritage_chateau`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
+- `x10_mansion_rotunda_palazzo`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
+- `x10_mansion_rotunda_palazzo_fix`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
+- `x10_mansion_wave_modern`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
+- `x11_tower_bronze_stepped_redo`: not approved yet: slim high-wealth towers: textures not enough (rejected 29 Dec evening)
+- `x11_tower_curved_sail_redo`: not approved yet: slim high-wealth towers: textures not enough (rejected 29 Dec evening)
+- `x11_tower_oval_ribbon_redo`: not approved yet: slim high-wealth towers: textures not enough (rejected 29 Dec evening)
+- `x21_suspension_bridge_redo`: not approved yet: suspension bridges look childish (L5-23, rejected 29 Dec evening)
+- `x25_l5_18_station_v2_curved`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+- `x6_hydro_dam`: the game has no hydro-power building yet (dams are a separate feature), so there is nothing to connect it to
+- `x9_lotus_observatory`: not approved yet: does not look like a lotus observatory (SC-85, rejected 29 Dec evening)

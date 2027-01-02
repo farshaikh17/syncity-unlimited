@@ -176,3 +176,117 @@ static func query_state_at_time(plan: Dictionary, t_s: float) -> Dictionary:
 				return {"green": [], "yellow": (st["green_streams"] as Array).duplicate(), "ped_walk": false, "phase_name": str(st["phase_name"])}
 			return {"green": [], "yellow": [], "ped_walk": false, "phase_name": "ALL_RED"}
 	return {"green": [], "yellow": [], "ped_walk": false, "phase_name": "ALL_RED"}
+
+
+## Converts turn counts into waiting cars per stream for SignalTiming.
+static func turns_to_waiting_cars(turns: PackedFloat32Array) -> Dictionary:
+	var out: Dictionary = {}
+	if turns.size() < 16:
+		return out
+	# Arm 0 is North: Ahead is South (2), Right is West (3), Left is East (1)
+	out["N_SR"] = _clean_int(turns[0 * 4 + 2] + turns[0 * 4 + 3])
+	out["N_L"] = _clean_int(turns[0 * 4 + 1])
+	# Arm 1 is East: Ahead is West (3), Right is North (0), Left is South (2)
+	out["E_SR"] = _clean_int(turns[1 * 4 + 3] + turns[1 * 4 + 0])
+	out["E_L"] = _clean_int(turns[1 * 4 + 2])
+	# Arm 2 is South: Ahead is North (0), Right is East (1), Left is West (3)
+	out["S_SR"] = _clean_int(turns[2 * 4 + 0] + turns[2 * 4 + 1])
+	out["S_L"] = _clean_int(turns[2 * 4 + 3])
+	# Arm 3 is West: Ahead is East (1), Right is South (2), Left is North (0)
+	out["W_SR"] = _clean_int(turns[3 * 4 + 1] + turns[3 * 4 + 2])
+	out["W_L"] = _clean_int(turns[3 * 4 + 0])
+	return out
+
+
+## Determines which approach streams exist based on incoming arms at a junction.
+static func enabled_streams_for_junction(rg: RoadGraph, node: Vector2i) -> Array[String]:
+	var out: Array[String] = []
+	var at: Dictionary = LaneControl.arms(rg, node)
+	if at.has(0) and LaneControl.comes_in(rg, node, int(at[0])):
+		out.append("N_SR")
+		if at.has(1):
+			out.append("N_L")
+	if at.has(1) and LaneControl.comes_in(rg, node, int(at[1])):
+		out.append("E_SR")
+		if at.has(2):
+			out.append("E_L")
+	if at.has(2) and LaneControl.comes_in(rg, node, int(at[2])):
+		out.append("S_SR")
+		if at.has(3):
+			out.append("S_L")
+	if at.has(3) and LaneControl.comes_in(rg, node, int(at[3])):
+		out.append("W_SR")
+		if at.has(0):
+			out.append("W_L")
+	return out
+
+
+## Measures the throughput efficiency gain of an adaptive signal plan (1.0 to 1.30).
+static func signal_efficiency(plan: Dictionary) -> float:
+	if not bool(plan.get("valid", false)):
+		return 1.0
+	var total_s: float = float(plan.get("cycle_duration_s", 0.0))
+	if total_s <= 0.0:
+		return 1.0
+	var green_time: float = 0.0
+	var total_demand: int = 0
+	for st_v: Variant in plan.get("steps", []) as Array:
+		var st: Dictionary = st_v as Dictionary
+		var d: int = int(st.get("demand_cars", 0))
+		var g: float = float(st.get("green_s", 0.0))
+		if d > 0:
+			green_time += g
+			total_demand += d
+	if total_demand == 0:
+		return 1.0
+	var ratio: float = green_time / total_s
+	return clampf(0.95 + ratio * 0.4, 1.0, 1.30)
+
+
+## Calculates optimal signal timing for a junction with traffic lights based on current traffic and turns.
+static func auto_tune_junction(world: SimWorld, node: Vector2i) -> Dictionary:
+	var rg: RoadGraph = world.road_graph
+	if not rg.is_junction(node) or rg.junction_control(node) != "lights":
+		return {}
+	var turns: PackedFloat32Array = LaneControl.count_turns(world, node)
+	var waiting: Dictionary = turns_to_waiting_cars(turns)
+	var enabled: Array[String] = enabled_streams_for_junction(rg, node)
+	var has_ped: bool = not rg.extras.footbridge.has(node)
+	var plan: Dictionary = compute_plan(waiting, enabled, has_ped)
+	if not bool(plan.get("valid", false)):
+		return {}
+	var eff: float = signal_efficiency(plan)
+	rg.extras.signal_plans[node] = plan
+	rg.extras.signal_efficiency[node] = eff
+	rg.refresh_junction(node)
+	return plan
+
+
+## Automatically tunes all traffic-light junctions across the city.
+static func auto_tune_all(world: SimWorld) -> int:
+	var rg: RoadGraph = world.road_graph
+	var count: int = 0
+	for node_v: Variant in rg.nodes.keys():
+		var node: Vector2i = node_v as Vector2i
+		if rg.is_junction(node) and rg.junction_control(node) == "lights":
+			if not auto_tune_junction(world, node).is_empty():
+				count += 1
+	return count
+
+
+## Daily step: periodically re-tunes signal timings as traffic shifts.
+static func auto_tune_step(world: SimWorld) -> void:
+	var rg: RoadGraph = world.road_graph
+	if world.traffic.is_stepping():
+		return
+	var lights: Array[Vector2i] = []
+	for node_v: Variant in rg.nodes.keys():
+		var node: Vector2i = node_v as Vector2i
+		if rg.is_junction(node) and rg.junction_control(node) == "lights":
+			lights.append(node)
+	if lights.is_empty():
+		return
+	lights.sort()
+	var pick: Vector2i = lights[(world.tick_count * 5) % lights.size()]
+	auto_tune_junction(world, pick)
+

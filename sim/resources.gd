@@ -44,11 +44,29 @@ var stock: Dictionary = {}
 var sell_mode: Dictionary = {}
 var made_last: Dictionary = {}
 var sold_last: Dictionary = {}
+var _pending_deal_sold: Dictionary = {}
+var _pending_deal_wanted: Dictionary = {}
+var drift: TradePrices = TradePrices.new() ## Prices fall when the city floods a market and rise when it sells little
+## Stock kinds whose price drifts, and their names in TradePrices.
+const DRIFTS: Dictionary = {"coal": "coal", "oil": "oil", "ore": "ore", "farmland": "food"}
 var income_last: int = 0
 var supply_saved_last: int = 0 # money factories saved by using our own steel, plastics and fuel instead of importing
 var fuel_saved_last: int = 0
+const CARGO_TYPES: Dictionary = {
+	"coal": "bulk", "ore": "bulk", "gas": "bulk", "steel": "bulk",
+	"farmland": "perishable",
+	"oil": "standard", "plastics": "standard", "electronics": "standard", "fuel": "standard",
+}
 var fuel_bought_last: int = 0
+# Actual automatic plant purchases by product in the last settlement; absent on old saves.
+var fuel_units_last: Dictionary = {}
+var fuel_cost_last: Dictionary = {}
+var fuel_records_available: bool = false
 var upkeep_last: int = 0
+var trade_jam_loss_last: int = 0 # money lost last month when export trucks or trains were delayed by jams
+var trade_truck_trips_last: int = 0 # daily export truck trips last month
+var trade_train_trips_last: int = 0 # daily export train trips last month
+var trade_blockers_last: Array = [] # blocker dicts from TradeTraffic for the latest month
 var richness: Dictionary = {} # kind -> 0..3, set before first use to override the seed's own luck
 var _generated: bool = false
 var _warned: Dictionary = {} # key -> month it was last said
@@ -235,6 +253,7 @@ func extractor_reach(kind: String, origin: Vector2i, size: Vector2i) -> int:
 ## Monthly work: mines and farms fill the stock, plants burn their own fuel, surplus is sold. Returns the money made minus the
 ## fuel bought and the running costs of mines and farms; the budget adds it to the month's trade with the neighbours, so it shows up in the books.
 func settle_month(world: SimWorld) -> int:
+	_drift_prices(world) # from the month that has just ended, hand sales included
 	for k: String in STOCKS:
 		made_last[k] = 0
 		sold_last[k] = 0
@@ -242,10 +261,19 @@ func settle_month(world: SimWorld) -> int:
 	supply_saved_last = 0
 	fuel_saved_last = 0
 	fuel_bought_last = 0
+	fuel_units_last.clear()
+	fuel_cost_last.clear()
+	fuel_records_available = true
 	upkeep_last = 0
+	trade_jam_loss_last = 0
+	trade_truck_trips_last = 0
+	trade_train_trips_last = 0
+	trade_blockers_last.clear()
 	var has_extractors: bool = false
 	for u_v: Variant in world.utilities.utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
+		if not UtilitiesSystem.is_operational(u):
+			continue
 		var def: Dictionary = world.utilities.get_def(str(u["def_id"]))
 		if str(def.get("kind", "")) == "extractor":
 			has_extractors = true
@@ -254,6 +282,8 @@ func settle_month(world: SimWorld) -> int:
 	for tier_i: int in range(1, 4):
 		for u_v: Variant in world.utilities.utility_buildings.values():
 			var pu: Dictionary = u_v as Dictionary
+			if not UtilitiesSystem.is_operational(pu):
+				continue
 			var pdef: Dictionary = world.utilities.get_def(str(pu["def_id"]))
 			if str(pdef.get("kind", "")) == "processor" and int(pdef.get("tier", 1)) == tier_i:
 				has_extractors = true
@@ -261,6 +291,8 @@ func settle_month(world: SimWorld) -> int:
 				_process(world, pu, pdef)
 	for u_v: Variant in world.utilities.utility_buildings.values():
 		var u2: Dictionary = u_v as Dictionary
+		if not UtilitiesSystem.is_operational(u2):
+			continue
 		var fuel: Dictionary = FUEL.get(str(u2["def_id"]), {}) as Dictionary
 		if not fuel.is_empty():
 			_burn(world, u2, fuel)
@@ -301,7 +333,7 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	if not layers.has(kind):
 		return
 	var room: int = STORE_CAP - int(stock[kind])
-	var want: int = mini(roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count) * _district_production(world, u["origin"])), room)
+	var want: int = mini(roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count) * _district_production(world, u["origin"]) * ServicesSystem.strength(u)), room)
 	if want <= 0:
 		if room <= 0:
 			_warn(world, "full:%s:%s" % [kind, str(u["origin"])], "The %s store is full, so the %s stops. Sell some in World > Resources." % [String(PRODUCT[kind]), str(def.get("name", "mine")).to_lower()])
@@ -355,7 +387,7 @@ func _process(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var outs: Dictionary = recipe.get("out", {}) as Dictionary
 	if ins.is_empty() or outs.is_empty():
 		return
-	var runs: int = roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count) * _district_production(world, u["origin"])) * world.research.capacity_factor("industry")
+	var runs: int = roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count) * _district_production(world, u["origin"]) * ServicesSystem.strength(u)) * world.research.capacity_factor("industry")
 	for k: Variant in ins.keys():
 		runs = mini(runs, int(stock.get(str(k), 0)) / maxi(1, int(ins[k])))
 	for k: Variant in outs.keys():
@@ -450,6 +482,8 @@ func _burn(world: SimWorld, u: Dictionary, fuel: Dictionary) -> void:
 	if short > 0:
 		var cost: int = roundi(float(short) * market_price(world, kind) * BUY_MARKUP)
 		fuel_bought_last += cost
+		fuel_units_last[kind] = int(fuel_units_last.get(kind, 0)) + short
+		fuel_cost_last[kind] = int(fuel_cost_last.get(kind, 0)) + cost
 
 
 ## What the plants pay and what the neighbours would pay before the road and demand effects.
@@ -463,7 +497,34 @@ func price(world: SimWorld, kind: String) -> float:
 	var outlets: int = world.neighbours.roads_out + world.wide.region_bonus
 	var outlet_factor: float = 0.5 if outlets <= 0 else minf(1.0 + 0.1 * float(outlets), 1.6)
 	var demand: float = float((world.wide.region_demand as Dictionary).get(kind, 1.0))
-	return market_price(world, kind) * outlet_factor * demand
+	return market_price(world, kind) * outlet_factor * demand * price_drift(kind)
+
+
+## 1.0 is the usual price; between 0.7 (flooded) and 1.3 (scarce).
+func price_drift(kind: String) -> float:
+	return drift.multiplier(str(DRIFTS[kind])) if DRIFTS.has(kind) else 1.0
+
+
+## Moves prices after a month's sales. The towns comfortably take half of what they could buy; more pushes the price down.
+## Neighbour settlement contributes volume to the same monthly price tick as ordinary sales.
+func queue_deal_drift(sold: Dictionary, wanted: Dictionary) -> void:
+	for good: Variant in sold:
+		_pending_deal_sold[good] = float(_pending_deal_sold.get(good, 0.0)) + float(sold[good])
+	for good: Variant in wanted:
+		_pending_deal_wanted[good] = float(_pending_deal_wanted.get(good, 0.0)) + float(wanted[good])
+
+
+func _drift_prices(world: SimWorld) -> void:
+	var sold: Dictionary = _pending_deal_sold.duplicate()
+	var wanted: Dictionary = _pending_deal_wanted.duplicate()
+	_pending_deal_sold.clear()
+	_pending_deal_wanted.clear()
+	for kind: String in DRIFTS:
+		if int(sold_last.get(kind, 0)) > 0:
+			var good: String = str(DRIFTS[kind])
+			sold[good] = float(sold.get(good, 0.0)) + float(sold_last[kind])
+			wanted[good] = float(wanted.get(good, 0.0)) + float(market_room(world, kind) / 2)
+	drift.step_month(sold, wanted)
 
 
 func ship_limit(world: SimWorld) -> int:
@@ -483,6 +544,7 @@ func market_room(world: SimWorld, kind: String) -> int:
 
 func _sell(world: SimWorld) -> void:
 	var left_ship: int = ship_limit(world)
+	var sold_plan: Array[Dictionary] = []
 	for k: String in STOCKS:
 		var mode: String = str(sell_mode[k])
 		if mode == "off":
@@ -492,8 +554,73 @@ func _sell(world: SimWorld) -> void:
 		var n: int = mini(maxi(have - keep, 0), left_ship)
 		n = mini(n, market_room(world, k))
 		if n > 0:
+			var unit_price: float = price(world, k)
 			sell(world, k, n, false)
+			sold_plan.append({"kind": k, "units": float(n), "unit_price": unit_price})
 			left_ship -= n
+	if not sold_plan.is_empty():
+		_apply_trade_traffic(world, sold_plan)
+
+
+## Highest congestion ratio seen by exporting trucks: city-wide freight delay scaled into TradeTraffic's range,
+## or the busiest road edge connected to a map edge / port / depot. Zero on empty roads.
+static func _export_congestion(world: SimWorld) -> float:
+	var cong: float = maxf(0.0, world.traffic.freight_late * 1.5)
+	if not world.traffic.edge_volumes.is_empty() and not world.road_graph.edges.is_empty():
+		var rg: RoadGraph = world.road_graph
+		for gate: Vector2i in Freight.ways_out(world):
+			var eid: int = rg.get_edge_for_tile(gate)
+			if eid < 0 or eid >= rg.edges.size():
+				continue
+			var cap: float = maxf(1.0, float((rg.edges[eid] as Dictionary).get("capacity", 400.0)))
+			var vol: float = maxf(0.0, float(world.traffic.edge_volumes.get(eid, 0.0)))
+			cong = maxf(cong, vol / cap)
+	return cong
+
+
+func _apply_trade_traffic(world: SimWorld, sold_plan: Array[Dictionary]) -> void:
+	var has_rail: bool = Freight.road_share(world) < 1.0
+	var cong: float = _export_congestion(world)
+	var deals: Array = []
+	for item: Dictionary in sold_plan:
+		var kind: String = str(item["kind"])
+		var units: float = float(item["units"])
+		var unit_price: float = float(item["unit_price"])
+		deals.append({
+			"id": "export_" + kind,
+			"direction": "export",
+			"commodity": kind,
+			"cargo_type": str(CARGO_TYPES.get(kind, "standard")),
+			"monthly_units": units,
+			"unit_price": unit_price,
+			"mode": "auto",
+			"zone_type": "industrial",
+		})
+	var roads: Array = [
+		{"id": "trade_road", "congestion": cong, "is_broken": false, "has_rail_track": false},
+	]
+	var borders: Array = [
+		{"id": "border_road", "mode": "truck", "road_id": "trade_road", "connected": true, "has_track": false},
+	]
+	if has_rail:
+		roads.append({"id": "trade_rail", "congestion": 0.0, "is_broken": false, "has_rail_track": true})
+		borders.append({"id": "border_rail", "mode": "train", "road_id": "trade_rail", "connected": true, "has_track": true})
+	var buildings: Array = [
+		{
+			"id": "city_export",
+			"zone_type": "industrial",
+			"capacity_units_per_day": 1000.0,
+			"connected_road_id": "trade_road",
+			"connected_station_id": "trade_rail" if has_rail else "",
+		},
+	]
+	var res: Dictionary = TradeTraffic.simulate_trade_traffic_improved(deals, buildings, borders, roads, {}, true, true)
+	trade_truck_trips_last = int(res.get("daily_truck_trips", 0))
+	trade_train_trips_last = int(res.get("daily_train_trips", 0))
+	trade_blockers_last = (res.get("blockers", []) as Array).duplicate(true)
+	var loss: int = mini(roundi(maxf(0.0, float(res.get("lost_monthly_money", 0.0)))), maxi(0, income_last))
+	trade_jam_loss_last = loss
+	income_last = maxi(0, income_last - loss)
 
 
 ## Sells up to `units` of one kind now. Returns the money made. The monthly sale passes pay_now = false because the budget
@@ -521,8 +648,12 @@ func set_sell_mode(kind: String, mode: String) -> bool:
 func to_dict() -> Dictionary:
 	var out: Dictionary = {
 		"stock": stock.duplicate(), "sell": sell_mode.duplicate(), "made": made_last.duplicate(), "sold": sold_last.duplicate(),
-		"income": income_last, "saved": fuel_saved_last, "bought": fuel_bought_last, "upkeep": upkeep_last, "supply": supply_saved_last, "rich": richness.duplicate(), "generated": _generated,
+		"income": income_last, "saved": fuel_saved_last, "bought": fuel_bought_last, "upkeep": upkeep_last, "drift": drift.to_dict(), "supply": supply_saved_last, "rich": richness.duplicate(), "generated": _generated,
+		"trade_jam_loss": trade_jam_loss_last, "trade_truck_trips": trade_truck_trips_last, "trade_train_trips": trade_train_trips_last, "trade_blockers": trade_blockers_last.duplicate(true),
 	}
+	if fuel_records_available:
+		out["fuel_units"] = fuel_units_last.duplicate()
+		out["fuel_cost"] = fuel_cost_last.duplicate()
 	if _generated:
 		var l: Dictionary = {}
 		for k: String in KINDS:
@@ -540,8 +671,17 @@ func from_dict(d: Dictionary) -> void:
 	income_last = int(d.get("income", 0))
 	fuel_saved_last = int(d.get("saved", 0))
 	fuel_bought_last = int(d.get("bought", 0))
+	fuel_records_available = d.has("fuel_units") and d.has("fuel_cost")
+	fuel_units_last = (d.get("fuel_units", {}) as Dictionary).duplicate()
+	fuel_cost_last = (d.get("fuel_cost", {}) as Dictionary).duplicate()
 	supply_saved_last = int(d.get("supply", 0))
 	upkeep_last = int(d.get("upkeep", 0))
+	drift = TradePrices.from_dict(d.get("drift", {}) as Dictionary)
+	trade_jam_loss_last = int(d.get("trade_jam_loss", 0))
+	trade_truck_trips_last = int(d.get("trade_truck_trips", 0))
+	trade_train_trips_last = int(d.get("trade_train_trips", 0))
+	var saved_blockers: Variant = d.get("trade_blockers", [])
+	trade_blockers_last = (saved_blockers as Array).duplicate(true) if saved_blockers is Array else []
 	richness = (d.get("rich", {}) as Dictionary).duplicate()
 	_generated = bool(d.get("generated", false))
 	layers.clear()

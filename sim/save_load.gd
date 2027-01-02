@@ -5,11 +5,14 @@ extends RefCounted
 
 const SAVE_VERSION: int = 3
 const FILE_MAGIC: String = "SYNCITY2"
+## A damaged size field must not request a multi-gigabyte allocation.
+const MAX_SAVE_BYTES: int = 1024 * 1024 * 1024
 ## Caches that are rebuilt from scratch, and settings read from data files.
-const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
-	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
+const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "_active_clashes", "_last_conflict_error", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
+	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp", "response",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
-	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates"]
+	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates",
+	"layer", "_area", "_roads", "_keys", "_here", "_gate", "_shop", "_factory", "_st_edge_to_jobs"]
 const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_layer", "coverage_health_layer", "coverage_education_layer",
 	"park_layer", "traffic_layer", "water_bonus_layer", "_poll_coarse", "_lv_coarse"]
 
@@ -40,6 +43,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"water": world.utilities.water_layer.to_bytes(),
 		"utilities_grid": world.utilities.tile_to_utility.to_byte_array(),
 		"services_grid": world.services.tile_to_service.to_byte_array(),
+		"waterfront": world.waterfront.layer.to_bytes() if world.waterfront != null and world.waterfront.layer != null else PackedByteArray(),
 	}
 
 	var taxes: Dictionary = {}
@@ -50,6 +54,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"version": SAVE_VERSION,
 		"seed": world.seed_value,
 		"city_name": world.city_name,
+		"street_names": world.street_names.duplicate(),
 		"width": world.width,
 		"height": world.height,
 		"tick": world.tick_count,
@@ -61,6 +66,8 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"lots": _copy_items(world.lot_subdivider.lots),
 		"next_lot_id": world.lot_subdivider.get_next_id(),
 		"buildings": _copy_items(world.buildings),
+		# Saves without this were made before towers could decline (see tower_grace in growth.gd).
+		"tower_rules": 1,
 		"next_building_id": world.get_next_building_id(),
 		"utility_buildings": _copy_items(world.utilities.utility_buildings),
 		"next_utility_id": world.utilities.get_next_id(),
@@ -72,6 +79,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 			"last_road_upkeep": world.budget.last_road_upkeep,
 			"last_utility_upkeep": world.budget.last_utility_upkeep,
 			"last_service_upkeep": world.budget.last_service_upkeep,
+			"last_freight_income": world.budget.last_freight_income,
 			"last_net": world.budget.last_net,
 			"months_in_bankruptcy": world.budget.months_in_bankruptcy,
 			"bankruptcy_enabled": world.budget.bankruptcy_enabled,
@@ -125,6 +133,11 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	var r_bytes: PackedByteArray = _bytes(layers.get("roads"))
 	if not r_bytes.is_empty():
 		world.road_graph.load_from_bytes(r_bytes)
+	var names: Variant = data.get("street_names", {})
+	if names is Dictionary:
+		for tile: Variant in names:
+			if tile is Vector2i and world.road_graph.has_road(tile):
+				world.street_names[tile] = str(names[tile]).left(48)
 
 	var lot_bytes: PackedByteArray = _bytes(layers.get("lots_grid"))
 	if not lot_bytes.is_empty():
@@ -137,6 +150,11 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	if not b_bytes.is_empty():
 		world.tile_to_building = b_bytes.to_int32_array()
 	world.buildings = _restore_items(data.get("buildings", {}) as Dictionary)
+	if not data.has("tower_rules"):
+		for b_v: Variant in world.buildings.values():
+			var old: Dictionary = b_v as Dictionary
+			if int(old.get("density", 1)) >= 3:
+				old["tower_grace"] = true
 	world.set_next_building_id(int(data.get("next_building_id", 1)))
 
 	world.utilities.power_lines.from_bytes(_bytes(layers.get("power_lines")))
@@ -155,6 +173,11 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.services.service_buildings = _restore_items(data.get("service_buildings", {}) as Dictionary)
 	world.services.set_next_id(int(data.get("next_service_id", 1)))
 
+	if layers.has("waterfront") and world.waterfront != null and world.waterfront.layer != null:
+		var wf_bytes: PackedByteArray = _bytes(layers.get("waterfront"))
+		if not wf_bytes.is_empty():
+			world.waterfront.layer.from_bytes(wf_bytes)
+
 	var taxes: Dictionary = data.get("taxes", {}) as Dictionary
 	for cat_str: Variant in taxes.keys():
 		var cat: int = int(str(cat_str))
@@ -168,13 +191,15 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.budget.last_road_upkeep = int(b_data.get("last_road_upkeep", 0))
 	world.budget.last_utility_upkeep = int(b_data.get("last_utility_upkeep", 0))
 	world.budget.last_service_upkeep = int(b_data.get("last_service_upkeep", 0))
+	world.budget.last_freight_income = int(b_data.get("last_freight_income", 0))
 	world.budget.last_net = int(b_data.get("last_net", 0))
 	world.budget.months_in_bankruptcy = int(b_data.get("months_in_bankruptcy", 0))
 	world.budget.bankruptcy_enabled = bool(b_data.get("bankruptcy_enabled", true))
 	world.budget.bankruptcy_triggered = bool(b_data.get("bankruptcy_triggered", false))
 
 	var m_data: Dictionary = data.get("milestones", {}) as Dictionary
-	world.milestones.enforce_unlocks = bool(m_data.get("enforce_unlocks", true))
+	# Nothing is locked any more, so an old save that still says "enforce" opens everything too.
+	world.milestones.enforce_unlocks = false
 	world.milestones.unlocked_milestones.clear()
 	world.milestones.unlocked_keys.clear()
 	for mid_v: Variant in (m_data.get("unlocked_milestones", []) as Array):
@@ -199,22 +224,50 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	if int(data.get("version", 1)) < SAVE_VERSION or not runtime.has("ages"):
 		world.demand_model.recompute(world.buildings, world.tuning)
 		world.traffic.dirty = true
+	world.wide.districts.update_areas(world)
 	world.apply_land_rules()
 	if world.terrain.max_build_rise < INF:
 		world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)
+	WalkPaths.refresh_front(world)
 	world.transit.mark_stops(world)
 	return world
 
 
-static func save_to_file(world: SimWorld, path: String, city_name: String = "") -> bool:
+static func save_to_file(world: SimWorld, path: String, city_name: String = "", thumbnail: PackedByteArray = PackedByteArray()) -> bool:
 	wait_for_write()
-	return _write_file(make_header(world, city_name), save_to_dict(world), path)
+	return _write_file(make_header(world, city_name, thumbnail), save_to_dict(world), path)
 
 
 ## Takes the snapshot now but compresses and writes it on a worker thread, so autosaves don't freeze the picture.
-static func save_in_background(world: SimWorld, path: String, city_name: String = "") -> void:
+static func save_in_background(world: SimWorld, path: String, city_name: String = "", thumbnail: PackedByteArray = PackedByteArray()) -> void:
 	wait_for_write()
-	_write_task = WorkerThreadPool.add_task(_write_file.bind(make_header(world, city_name), save_to_dict(world), path))
+	_write_task = WorkerThreadPool.add_task(_write_file.bind(make_header(world, city_name, thumbnail), save_to_dict(world), path))
+
+
+## Keep the most recent three automatic saves, without rotating the player's
+## named file or checkpoints. Compression and file copies stay off the UI thread.
+static func save_rotating_auto(world: SimWorld, path: String, thumbnail: PackedByteArray = PackedByteArray(), background: bool = true) -> bool:
+	wait_for_write()
+	var header: Dictionary = make_header(world, "", thumbnail)
+	var data: Dictionary = save_to_dict(world)
+	if background:
+		_write_task = WorkerThreadPool.add_task(_write_rotating_auto.bind(header, data, path))
+		return true
+	return _write_rotating_auto(header, data, path)
+
+
+static func _write_rotating_auto(header: Dictionary, data: Dictionary, path: String) -> bool:
+	var archive: Dictionary = SaveFiles.archive_auto(path)
+	if not bool(archive["ok"]):
+		last_write_ok = false
+		return false
+	if not _write_file(header, data, path):
+		var backup: String = str(archive["path"])
+		if not backup.is_empty():
+			DirAccess.remove_absolute(backup)
+		return false
+	SaveFiles.trim_auto_history(path)
+	return true
 
 
 static func wait_for_write() -> void:
@@ -223,14 +276,17 @@ static func wait_for_write() -> void:
 		_write_task = -1
 
 
-static func make_header(world: SimWorld, city_name: String = "") -> Dictionary:
-	return {
+static func make_header(world: SimWorld, city_name: String = "", thumbnail: PackedByteArray = PackedByteArray()) -> Dictionary:
+	var header: Dictionary = {
 		"name": city_name if not city_name.is_empty() else world.city_name,
 		"population": world.demand_model.pop_total,
 		"funds": world.funds,
 		"month": world.month_count,
 		"saved_at": Time.get_unix_time_from_system(),
 	}
+	if not thumbnail.is_empty():
+		header["thumbnail"] = thumbnail
+	return header
 
 
 ## Name, population, funds, date of a save without loading the city. Empty when the file is not a v2 save.
@@ -266,26 +322,62 @@ static func _write_and_swap(header: Dictionary, data: Dictionary, path: String) 
 
 
 static func load_from_file(path: String) -> SimWorld:
+	var data: Dictionary = read_city_data(path)
+	if data.is_empty() or not _has_valid_map(data):
+		return null
+	return load_from_dict(data)
+
+
+## A damaged on-disk snapshot must not allocate a city or pass undersized
+## tile arrays to the simulation. Older saves can omit the layers entirely.
+static func _has_valid_map(data: Dictionary) -> bool:
+	var w: Variant = data.get("width", 256)
+	var h: Variant = data.get("height", 256)
+	for size: Variant in [w, h]:
+		if not (size is int or size is float):
+			return false
+		if float(size) < 1.0 or float(size) > MapGrowth.MAX_TILES_NATURAL or float(size) != floorf(float(size)):
+			return false
+	var layers: Variant = data.get("layers", {})
+	if not layers is Dictionary:
+		return false
+	var tile_bytes: int = int(w) * int(h) * 4
+	var vertex_bytes: int = (int(w) + 1) * (int(h) + 1) * 4
+	for key: String in ["terrain", "lots_grid", "buildings_grid", "utilities_grid", "services_grid"]:
+		var layer: Variant = layers.get(key)
+		if layer == null:
+			continue
+		if not (layer is String or layer is PackedByteArray):
+			return false
+		var unpacked: PackedByteArray = _bytes(layer)
+		var expected: int = vertex_bytes if key == "terrain" else tile_bytes
+		if not unpacked.is_empty() and unpacked.size() != expected:
+			return false
+	return true
+
+
+## Read the stored snapshot without creating a simulation. Also supports JSON v1.
+static func read_city_data(path: String) -> Dictionary:
 	wait_for_write()
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		return null
+		return {}
 	var parsed: Variant = null
 	if file.get_length() > 16 and file.get_buffer(FILE_MAGIC.length()).get_string_from_ascii() == FILE_MAGIC:
 		var _header: Variant = file.get_var()
 		var raw_size: int = file.get_64()
-		if raw_size <= 0:
-			return null
+		if raw_size <= 0 or raw_size > MAX_SAVE_BYTES or file.get_position() >= file.get_length():
+			return {}
 		var raw: PackedByteArray = file.get_buffer(file.get_length() - file.get_position()).decompress(raw_size, FileAccess.COMPRESSION_ZSTD)
 		if raw.size() != raw_size:
-			return null
+			return {}
 		parsed = bytes_to_var(raw)
 	else:
 		file.seek(0)
 		parsed = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) != TYPE_DICTIONARY:
-		return null
-	return load_from_dict(parsed as Dictionary)
+		return {}
+	return parsed as Dictionary
 
 
 static func _bytes(value: Variant) -> PackedByteArray:
@@ -309,6 +401,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"policies": _dump_object(world.policies),
 		"neighbours": _dump_object(world.neighbours),
 		"deposits": world.deposits.to_dict(),
+		"farm_storage": world.farm_storage.duplicate(true),
 		"civics": _dump_object(world.civics),
 		"housing": _dump_object(world.housing),
 		"slums": _dump_object(world.slums),
@@ -325,8 +418,13 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"cheats": _dump_object(world.cheats),
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
+		"heritage": world.heritage.to_dict(),
+		"waterfront": _dump_object(world.waterfront) if world.waterfront != null else {},
+		"goods": _dump_object(world.goods) if world.goods != null else {},
+		"parking": _dump_object(world.parking) if world.parking != null else {},
 		"ages": world.aging.ages.duplicate(true),
 		"age_deaths_last": world.aging.deaths_last,
+		"hospital_growth": world.hospital_growth.to_dict(),
 	}
 
 
@@ -344,8 +442,10 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.demand_model, runtime.get("demand", {}) as Dictionary)
 	_restore_object(world.budget, runtime.get("budget", {}) as Dictionary)
 	_restore_object(world.policies, runtime.get("policies", {}) as Dictionary)
+	world.policies.after_load()
 	_restore_object(world.neighbours, runtime.get("neighbours", {}) as Dictionary)
 	world.deposits.from_dict(runtime.get("deposits", {}) as Dictionary)
+	world.farm_storage = LivingFarms.restore_storage_state(runtime.get("farm_storage"))
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
 	_restore_object(world.housing, runtime.get("housing", {}) as Dictionary)
 	_restore_object(world.slums, runtime.get("slums", {}) as Dictionary)
@@ -359,18 +459,41 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.road_wear, runtime.get("road_wear", {}) as Dictionary)
 	_restore_object(world.transit, runtime.get("transit", {}) as Dictionary)
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
+	world.cheats.used = world.cheats.has_used()
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
+	# Levels and unlocking are gone: older saves that waited for people, or hid tools, now open everything.
+	world.options.beginner = false
+	if world.options.future == "later":
+		world.options.future = "now"
+	if world.waterfront != null:
+		_restore_object(world.waterfront, runtime.get("waterfront", {}) as Dictionary)
+		if world.waterfront.layer != null and not runtime.has("waterfront"):
+			world.waterfront.upkeep_per_month = 0
+			for y in range(world.height):
+				for x in range(world.width):
+					var k: int = int(world.waterfront.layer.get_value(x, y))
+					if k != WaterfrontSystem.NONE and WaterfrontSystem.UPKEEP.has(k):
+						world.waterfront.upkeep_per_month += int(WaterfrontSystem.UPKEEP[k])
+	if world.goods != null:
+		_restore_object(world.goods, runtime.get("goods", {}) as Dictionary)
+	if world.parking != null:
+		_restore_object(world.parking, runtime.get("parking", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	world.aging.deaths_last = int(runtime.get("age_deaths_last", 0))
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)
+	world.heritage = HeritageRules.from_dict(runtime.get("heritage", {}) as Dictionary)
 	if runtime.has("wide"):
 		world.wide.from_dict(runtime["wide"] as Dictionary)
 	world.policies.refresh_totals()
 	world.road_graph.set_lights_mult(world.policies.factor("junction_capacity"))
 	if not (runtime.get("neighbours", {}) as Dictionary).has("roads_out"):
 		world.neighbours.refresh_connections(world)
+	if runtime.has("hospital_growth"):
+		world.hospital_growth = HospitalGrowthSystem.from_dict(runtime["hospital_growth"] as Dictionary, world)
+	else:
+		world.hospital_growth.restore_from_services(world.services, world)
 	# Old saves don't have hot_ground data: compute it from terrain without changing terrain.
 	world.compute_hot_ground()
 
@@ -447,9 +570,11 @@ static func _dump_advisers(a: Advisors) -> Dictionary:
 			"proposal": s.proposal.duplicate(true),
 			"problems": problems,
 		})
-	return {"states": states}
+	return {"states": states, "tip_seen": a.tip_seen.duplicate(), "tips_silenced": a.tips_silenced}
 
 static func _restore_advisers(world: SimWorld, data: Dictionary) -> void:
+	world.advisors.tip_seen = (data.get("tip_seen", {}) as Dictionary).duplicate()
+	world.advisors.tips_silenced = bool(data.get("tips_silenced", false))
 	var states: Array = data.get("states", []) as Array
 	for st_v: Variant in states:
 		var st: Dictionary = st_v as Dictionary

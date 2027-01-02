@@ -12,20 +12,20 @@ static func run(check: Callable) -> void:
 
 static func _waiting_tools(check: Callable) -> void:
 	var w: SimWorld = SimWorld.new(7, 48, 48)
-	check.call(Beginner.opens_at(w, "Traffic lights") == 60, "Beginner: traffic lights wait for the roundabout at 60 people")
-	check.call(Beginner.opens_at(w, "Flyover") == 200, "Beginner: the flyover waits for avenues at 200 people")
-	check.call(Beginner.opens_at(w, "Highway toll") == 500, "Beginner: the highway toll waits for the metro at 500 people")
+	check.call(Beginner.opens_at(w, "Traffic lights") == 0, "No levels: traffic lights are there from the start")
+	check.call(Beginner.opens_at(w, "Flyover") == 0, "No levels: the flyover is there from the start")
+	check.call(Beginner.opens_at(w, "Highway toll") == 0, "No levels: the highway toll is there from the start")
 	check.call(Beginner.opens_at(w, "Road") == 0, "Beginner: a tool that is not on the waiting list shows at once")
 	check.call(Beginner.opens_at(null, "Flyover") == 0, "Beginner: without a city nothing is hidden")
 	check.call(Beginner.population_for(w, "street") == 0, "Beginner: what a new city already has needs no people")
-	check.call(Beginner.population_for(w, "airport") == 3000, "Beginner: the airport needs 3000 people")
+	check.call(Beginner.population_for(w, "airport") == 0, "No levels: the airport needs no people")
 	check.call(Beginner.population_for(w, "no_such_thing") == 0, "Beginner: an unknown unlock needs no people")
 
 
 static func _growing_city(check: Callable) -> void:
 	var w: SimWorld = SimWorld.new(7, 48, 48)
 	w.milestones.evaluate(60)
-	check.call(Beginner.opens_at(w, "Stop signs") == 0 and Beginner.opens_at(w, "Bus lane") == 200, "Beginner: at 60 people stop signs show and bus lanes still wait")
+	check.call(Beginner.opens_at(w, "Stop signs") == 0 and Beginner.opens_at(w, "Bus lane") == 0, "No levels: at 60 people stop signs and bus lanes show")
 	w.milestones.evaluate(200)
 	check.call(Beginner.opens_at(w, "Bus lane") == 0, "Beginner: at 200 people bus lanes show")
 

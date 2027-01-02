@@ -56,7 +56,7 @@ func is_following() -> bool:
 func update_follow(delta: float = 0.0) -> void:
 	if _marker != null:
 		_marker.visible = visible and is_following()
-	if _panel == null or not _panel.visible:
+	if not visible or _panel == null or not _panel.visible:
 		return
 	if not is_following():
 		_refresh()
@@ -154,22 +154,22 @@ func _build_ui() -> void:
 	_panel.offset_right = -12.0
 	_panel.offset_bottom = -100.0 # above the desk
 	_panel.custom_minimum_size = Vector2(320, 0)
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	_panel.add_child(box)
 	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
+	head.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.add_child(head)
 	head.add_child(ToolIcon.create("people", 20.0))
 	var title_stack: VBoxContainer = VBoxContainer.new()
 	title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_stack.add_theme_constant_override("separation", 1)
+	title_stack.add_theme_constant_override("separation", UiTheme.SPACE_1)
 	head.add_child(title_stack)
-	_tracking = UiTheme.label("Resident", 13, UiTheme.MUTED)
+	_tracking = UiTheme.label("Resident", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	title_stack.add_child(_tracking)
-	_title = UiTheme.label("", 18)
+	_title = UiTheme.label("", UiTheme.FONT_HEADING)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_stack.add_child(_title)
 	var close_button: Button = UiTheme.close_button(_close)
@@ -177,7 +177,7 @@ func _build_ui() -> void:
 	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(close_button)
 	box.add_child(HSeparator.new())
-	_body = UiTheme.label("", 14)
+	_body = UiTheme.label("", UiTheme.FONT_BODY)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.custom_minimum_size = Vector2(288, 0)
 	box.add_child(_body)

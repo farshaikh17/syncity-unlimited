@@ -60,7 +60,7 @@ static func _small_streets(assert_fn: Callable) -> void:
 static func _all_options(assert_fn: Callable) -> void:
 	var w: SimWorld = SimWorld.new(9, 64, 64)
 	assert_fn.call(CityOptions.read(w) == CityOptions.DEFAULTS, "Options: a new city has exactly the values the first page shows")
-	var other: Dictionary = {"growth": 2, "future": "never", "computer_towns": true, "disasters": 2, "weather": false, "resources_run_out": false, "dam_failures": false, "small_streets": false, "homelessness": false, "slums": false, "road_wear": false, "parking": true, "beginner": false, "can_resign": false, "unlimited_money": true, "casinos": true}
+	var other: Dictionary = {"growth": 2, "future": "never", "computer_towns": true, "disasters": 2, "weather": false, "resources_run_out": false, "dam_failures": false, "starting_policies": [], "small_streets": false, "homelessness": false, "slums": false, "road_wear": false, "parking": true, "beginner": false, "can_resign": false, "unlimited_money": true, "casinos": true, "smoke": false, "fires": false}
 	assert_fn.call(other.keys() == CityOptions.DEFAULTS.keys(), "Options: this test covers every option")
 	CityOptions.apply(w, other)
 	assert_fn.call(CityOptions.read(w) == other, "Options: every option can be changed")
@@ -81,9 +81,9 @@ static func _future(assert_fn: Callable) -> void:
 	var w: SimWorld = SimWorld.new(9, 64, 64)
 	for item: Dictionary in BottomToolbar.ITEMS["future"] as Array:
 		assert_fn.call(CityOptions.FUTURE_KEYS.has(str(item.get("service", item.get("transit", "")))), "Options: %s counts as futuristic" % str(item["label"]))
-	assert_fn.call(not w.milestones.is_unlocked("fusion_plant"), "Options: futuristic buildings start locked")
+	assert_fn.call(w.milestones.is_unlocked("fusion_plant"), "Options: futuristic buildings are open from the start")
 	CityOptions.set_value(w, "future", "now")
-	assert_fn.call(w.milestones.is_unlocked("fusion_plant") and not w.milestones.is_unlocked("nuclear_plant"), "Options: open from the start, and nothing else with them")
+	assert_fn.call(w.milestones.is_unlocked("fusion_plant") and w.milestones.is_unlocked("nuclear_plant"), "Options: open from the start, like everything else")
 	CityOptions.set_value(w, "future", "never")
 	w.milestones.evaluate(100000)
 	assert_fn.call(not w.milestones.is_unlocked("skyspire") and w.milestones.is_unlocked("nuclear_plant"), "Options: never means never, however big the city")

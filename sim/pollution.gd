@@ -27,9 +27,12 @@ static func add_sources(world: SimWorld, coarse: GridLayer) -> void:
 	var cw: int = coarse.width
 	var ch: int = coarse.height
 
+	var pol_factor: float = world.policies.factor("pollution")
 	for u_v: Variant in world.utilities.utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
-		var emit: float = float(u.get("pollution", 0.0))
+		if u.has("unfinished") or u.has("broken"):
+			continue
+		var emit: float = float(u.get("pollution", 0.0)) * pol_factor
 		if emit <= 0.0:
 			continue
 		var origin: Vector2i = u["origin"] as Vector2i
@@ -39,7 +42,9 @@ static func add_sources(world: SimWorld, coarse: GridLayer) -> void:
 
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		var emit: float = float(world.services.get_def(str(s["def_id"])).get("pollution", 0.0))
+		if s.has("unfinished") or s.has("broken"):
+			continue
+		var emit: float = float(world.services.get_def(str(s["def_id"])).get("pollution", 0.0)) * pol_factor
 		if emit > 0.0:
 			var so: Vector2i = s["origin"] as Vector2i
 			var si: int = (so.y / 4) * cw + so.x / 4

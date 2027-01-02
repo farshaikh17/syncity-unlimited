@@ -6,6 +6,8 @@
   {"id": "ward", "name": "Extra Ward", "for": ["health_clinic", "hospital", "med_spire"], "cost": 1500, "upkeep": 75, "share": {"capacity": 0.35, "hospital_places": 0.3}, "add": {}, "max": 3, "text": "More beds"},
   {"id": "ambulance_bay", "name": "Ambulance Bay", "for": ["health_clinic", "hospital"], "cost": 900, "upkeep": 55, "share": {}, "add": {"radius_tiles": 6}, "max": 1, "text": "Reaches 6 tiles further"},
   {"id": "helipad", "name": "Helipad", "for": ["hospital", "police_hq", "fire_hq", "med_spire"], "cost": 4000, "upkeep": 160, "share": {}, "add": {"radius_tiles": 16}, "max": 1, "text": "Reaches 16 tiles further"},
+  {"id": "icu_wing", "name": "ICU Wing", "for": ["hospital", "med_spire"], "cost": 2200, "upkeep": 110, "share": {"capacity": 0.25, "hospital_places": 0.25}, "add": {"health_bonus": 2}, "max": 2, "text": "Intensive care for critical patients; boosts city health"},
+  {"id": "pediatric_wing", "name": "Pediatric Wing", "for": ["hospital", "med_spire"], "cost": 1800, "upkeep": 90, "share": {"capacity": 0.2, "hospital_places": 0.15}, "add": {"health_bonus": 1.5}, "max": 1, "text": "Dedicated care for children and families"},
   {"id": "cells", "name": "Cell Block", "for": ["police_station", "police_hq"], "cost": 1200, "upkeep": 60, "share": {"capacity": 0.4}, "add": {}, "max": 2, "text": "Can look after more people"},
   {"id": "patrol_garage", "name": "Patrol Garage", "for": ["police_station", "police_hq"], "cost": 900, "upkeep": 50, "share": {}, "add": {"radius_tiles": 6}, "max": 1, "text": "Reaches 6 tiles further"},
   {"id": "engine_bay", "name": "Second Engine Bay", "for": ["fire_station", "fire_hq"], "cost": 1100, "upkeep": 60, "share": {"capacity": 0.4}, "add": {"radius_tiles": 4}, "max": 2, "text": "More engines, 4 tiles further"},
@@ -14,7 +16,7 @@
   {"id": "smoke_filter", "name": "Smoke Filter", "for": ["coal_plant", "oil_plant", "gas_plant", "waste_plant"], "cost": 2200, "upkeep": 80, "share": {"pollution": -0.4}, "add": {}, "max": 1, "text": "40% less smoke"},
   {"id": "battery", "name": "Battery Hall", "for": ["solar_farm", "wind_turbine"], "cost": 1800, "upkeep": 35, "share": {"capacity": 0.25}, "add": {}, "max": 2, "text": "Saves power for windless nights"},
   {"id": "pump_house", "name": "Extra Pump House", "for": ["water_pump", "water_works", "water_tower", "deep_wells", "sky_well"], "cost": 900, "upkeep": 35, "share": {"capacity": 0.35}, "add": {}, "max": 2, "text": "35% more water"},
-  {"id": "compactor", "name": "Rubbish Compactor", "for": ["landfill", "recycling_center", "zero_waste_tower"], "cost": 1500, "upkeep": 60, "share": {"garbage": 0.35}, "add": {}, "max": 2, "text": "Takes 35% more rubbish"},
+  {"id": "compactor", "name": "Garbage Compactor", "for": ["landfill", "recycling_center", "zero_waste_tower"], "cost": 1500, "upkeep": 60, "share": {"garbage": 0.35}, "add": {}, "max": 2, "text": "Takes 35% more garbage"},
   {"id": "greenhouse", "name": "Greenhouse", "for": ["farm_estate"], "cost": 1100, "upkeep": 30, "share": {"capacity": 0.35}, "add": {}, "max": 3, "text": "35% more crops"},
   {"id": "barn", "name": "Barn and Tractors", "for": ["farm_estate"], "cost": 900, "upkeep": 20, "share": {}, "add": {"reach": 2}, "max": 2, "text": "Farms land 2 tiles further out"},
   {"id": "mine_shaft", "name": "Second Shaft", "for": ["coal_mine", "ore_mine"], "cost": 1900, "upkeep": 55, "share": {"capacity": 0.4, "pollution": 0.2}, "add": {}, "max": 2, "text": "40% more, a little more dust"},
@@ -34,7 +36,7 @@
   {"id": "sky_dome", "name": "Glass Dome Garden", "for": ["skyspire"], "stack": true, "cost": 30000, "upkeep": 260, "share": {}, "add": {"bonus": 14, "attraction": 12}, "max": 1, "materials": {"steel": 40, "plastics": 70}, "text": "A garden under glass on top. The land around is worth more", "group": "crown"},
   {"id": "runway", "name": "Second Runway", "for": ["airport"], "cost": 30000, "upkeep": 500, "share": {"trade_capacity": 0.5}, "add": {"attraction": 6}, "max": 1, "text": "More flights: more goods out and more visitors"},
   {"id": "terminal", "name": "New Terminal", "for": ["airport"], "cost": 18000, "upkeep": 300, "share": {}, "add": {"limit_offices": 600, "limit_shops": 400, "attraction": 8}, "max": 2, "text": "Room for more companies, shops and visitors"},
-  {"id": "cargo_cranes", "name": "Cargo Cranes", "for": ["seaport", "trade_depot"], "cost": 8000, "upkeep": 160, "share": {"trade_capacity": 0.3, "limit_industry": 0.2}, "add": {}, "max": 2, "text": "More goods go through, and more factories can use it"},
+  {"id": "cargo_cranes", "name": "Cargo Cranes", "for": ["seaport", "trade_depot", "freight_station"], "cost": 8000, "upkeep": 160, "share": {"trade_capacity": 0.3, "limit_industry": 0.2}, "add": {}, "max": 2, "text": "More goods go through, and more factories can use it"},
   {"id": "cruise_berth", "name": "Cruise Berth", "for": ["seaport"], "cost": 14000, "upkeep": 220, "share": {}, "add": {"attraction": 15, "limit_shops": 200}, "max": 1, "text": "Cruise ships bring visitors"},
   {"id": "packing_line", "name": "Packing Line", "for": ["food_plant"], "cost": 3500, "upkeep": 90, "share": {"food_capacity": 0.4}, "add": {}, "max": 2, "text": "Packs more crops"},
   {"id": "clean_room", "name": "Clean Room", "for": ["chip_factory"], "cost": 9000, "upkeep": 220, "share": {"chip_capacity": 0.4}, "add": {}, "max": 2, "text": "Makes more machines"},
@@ -53,5 +55,9 @@
   {"id": "hydro_top", "name": "High-flow Intake", "for": ["water_pump"], "research": "hydro", "cost": 6000, "upkeep": 60, "share": {"capacity": 0.4}, "add": {}, "max": 1, "text": "40% more water from a shoreline pump"},
   {"id": "mantle_shaft", "name": "Deep Mantle Shaft", "for": ["coal_mine", "ore_mine"], "research": "mining", "cost": 30000, "upkeep": 300, "share": {}, "add": {"deep_supply": 1}, "max": 1, "text": "The mine stops using up deposits"},
   {"id": "mantle_well", "name": "Deep Mantle Well", "for": ["oil_well"], "research": "oil", "cost": 35000, "upkeep": 350, "share": {}, "add": {"deep_supply": 1}, "max": 1, "text": "The well stops using up deposits"},
-  {"id":"fusion_top","name":"High-output Core","for":["fusion_plant"],"research":"nuclear","cost":40000,"upkeep":400,"share":{"capacity":0.35},"add":{},"max":1,"text":"35% more fusion power"}
+  {"id":"fusion_top","name":"High-output Core","for":["fusion_plant"],"research":"nuclear","cost":40000,"upkeep":400,"share":{"capacity":0.35},"add":{},"max":1,"text":"35% more fusion power"},
+  {"id": "police_level", "name": "Station Level", "for": ["police_station", "police_hq"], "stack": true, "level": true, "cost": 0, "upkeep": 0, "share": {}, "add": {}, "max": 0, "text": "A bigger station: more people looked after, 8 tiles further"},
+  {"id": "fire_level", "name": "Fire Level", "for": ["fire_station", "fire_hq"], "stack": true, "level": true, "cost": 0, "upkeep": 0, "share": {}, "add": {}, "max": 0, "text": "More engines: more people protected, 8 tiles further"},
+  {"id": "health_level", "name": "Medical Level", "for": ["health_clinic", "hospital", "med_spire"], "stack": true, "level": true, "cost": 0, "upkeep": 0, "share": {}, "add": {}, "max": 0, "text": "More floors: more patients, 8 tiles further"},
+  {"id": "school_level", "name": "School Level", "for": ["elementary_school", "high_school", "college", "university", "learning_spire"], "stack": true, "level": true, "cost": 0, "upkeep": 0, "share": {}, "add": {}, "max": 0, "text": "More classrooms: more pupils, 8 tiles further"}
 ]

@@ -7,6 +7,7 @@ const DEFAULT_PATH: String = "res://data/missions.json"
 const SHOWN: int = 3
 
 static var _defs: Array[Dictionary] = []
+static var _defs_read: bool = false
 
 var active: String = ""
 var started: int = 0
@@ -16,12 +17,21 @@ var last_title: String = ""
 var last_prize: int = 0
 
 
+const DEF_SHAPE: Dictionary = {"id": TYPE_STRING, "name": TYPE_STRING, "needs_people": TYPE_FLOAT, "months": TYPE_FLOAT, "reward": TYPE_FLOAT, "text": TYPE_STRING, "goals": TYPE_ARRAY}
+
+
+static func read_definitions(path: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for d: Dictionary in DefinitionJson.rows(DefinitionJson.read(path), DEF_SHAPE):
+		if not d["goals"].is_empty() and (d["goals"] as Array).all(func(g: Variant) -> bool: return DefinitionJson.fields(g, {"stat": TYPE_STRING, "op": TYPE_STRING, "value": TYPE_FLOAT, "label": TYPE_STRING})):
+			result.append(d)
+	return result
+
+
 static func all() -> Array[Dictionary]:
-	if _defs.is_empty():
-		var file: FileAccess = FileAccess.open(DEFAULT_PATH, FileAccess.READ)
-		if file != null:
-			for d_v: Variant in JSON.parse_string(file.get_as_text()) as Array:
-				_defs.append(d_v as Dictionary)
+	if not _defs_read:
+		_defs = read_definitions(DEFAULT_PATH)
+		_defs_read = true
 	return _defs
 
 

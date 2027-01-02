@@ -55,6 +55,47 @@ func _go() -> void:
 		var w2: SimWorld = main.get("sim_world") as SimWorld
 		w2.command_bus.take_loan(BudgetSystem.LOAN_SIZES[0])
 		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(int(page.substr(4)))
+	elif page == "money":
+		menu.close()
+		var wm: SimWorld = main.get("sim_world") as SimWorld
+		wm.demand_model.pop_total = maxi(wm.demand_model.pop_total, 5000)
+		wm.budget.take_loan(wm, BudgetSystem.LOAN_SIZES[0])
+		wm.command_bus.debt("bond", DebtMarket.BOND_SIZES[0])
+		wm.budget.step_month(wm)
+		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(2)
+	elif page == "utilities":
+		menu.close()
+		var wu: SimWorld = main.get("sim_world") as SimWorld
+		wu.cheats.unlimited_power = false
+		for b_v: Variant in wu.buildings.values():
+			(b_v as Dictionary)["has_power"] = false
+		wu.civics.sewage_warning = true
+		wu.civics.sewage_made = 2000.0
+		wu.civics.sewage_capacity = 1600.0
+		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(1)
+	elif page == "responders":
+		menu.close()
+		var wr: SimWorld = main.get("sim_world") as SimWorld
+		wr.milestones.enforce_unlocks = false
+		for b_v: Variant in wr.buildings.values():
+			wr.fires.ignite(wr, int((b_v as Dictionary)["id"]))
+			break
+		for d: int in range(16):
+			wr.fires.step_day(wr)
+		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(1)
+		for i: int in range(5):
+			await process_frame
+		for sc_v: Node in main.get_node("BudgetPanel").find_children("*", "ScrollContainer", true, false):
+			(sc_v as ScrollContainer).scroll_vertical = 100000
+	elif page == "education":
+		menu.close()
+		var we: SimWorld = main.get("sim_world") as SimWorld
+		we.demand_model.education = 55.0
+		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(8)
+		for i: int in range(5):
+			await process_frame
+		for sc_v: Node in main.get_node("BudgetPanel").find_children("*", "ScrollContainer", true, false):
+			(sc_v as ScrollContainer).scroll_vertical = 100000
 	elif page.begins_with("graphs"):
 		menu.close()
 		var w3: SimWorld = main.get("sim_world") as SimWorld

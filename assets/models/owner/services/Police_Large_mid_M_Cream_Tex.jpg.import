@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvh2bdfelqyyx"
-path="res://.godot/imported/Police_Large_mid_M_Cream_Tex.jpg-737f5e7634d7b770871689d77b680f66.ctex"
+path.bptc="res://.godot/imported/Police_Large_mid_M_Cream_Tex.jpg-737f5e7634d7b770871689d77b680f66.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0aeebcaf3a527b7ba65258b4824209c0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Police_Large_mid_M_Cream_Tex.jpg"
-dest_files=["res://.godot/imported/Police_Large_mid_M_Cream_Tex.jpg-737f5e7634d7b770871689d77b680f66.ctex"]
+dest_files=["res://.godot/imported/Police_Large_mid_M_Cream_Tex.jpg-737f5e7634d7b770871689d77b680f66.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -12,7 +12,7 @@ var weather_view: WeatherView
 var disaster_view: DisasterView
 var resource_view: ResourceView
 var panel: WorldPanel
-var region_screen: RegionScreen
+var region_screen: RegionWorld
 var region: RegionMap
 
 const DEFAULT_REGION_SEED: int = 1
@@ -44,7 +44,7 @@ func attach(p_main: Node) -> void:
 	panel = WorldPanel.new()
 	panel.name = "WorldPanel"
 	main.add_child(panel)
-	region_screen = RegionScreen.new()
+	region_screen = RegionWorld.new()
 	region_screen.name = "RegionScreen"
 	region_screen.visible = false
 	main.add_child(region_screen)
@@ -55,7 +55,9 @@ func attach(p_main: Node) -> void:
 	panel.region_requested.connect(open_region)
 	panel.opened.connect(func() -> void: main.get("tool_controller").call("put_tool_away"))
 	region_screen.travel_requested.connect(travel_to_plot)
+	region_screen.sample_requested.connect(open_sample)
 	region_screen.fund_requested.connect(fund_airport)
+	region_screen.exit_requested.connect(buy_exit)
 	region_screen.towns_toggled.connect(set_computer_towns)
 
 
@@ -87,10 +89,10 @@ func bind(p_world: SimWorld) -> void:
 	world.wide.resources.warning.connect(func(_key: String, text: String) -> void: notices.show_notice("Resources", text, UiTheme.WARN))
 	var d: DisasterSystem = world.wide.disasters
 	d.disaster_warning.connect(func(_kind: String, _days: int, text: String) -> void:
-		notices.show_notice("Warning!", text, UiTheme.BAD)
+		notices.show_warning_at("Warning!", text, UiTheme.BAD, d.events.back().get("target", CityHistory.NO_WARNING_TILE) if not d.events.is_empty() else CityHistory.NO_WARNING_TILE)
 		sfx.play("error"))
-	d.disaster_started.connect(func(kind: String, _tile: Vector2i) -> void:
-		notices.show_notice(str(DisasterSystem.KIND_NAMES[kind]) + "!", "Emergency crews are out. Fire stations and hospitals near the area reduce the damage.", UiTheme.BAD))
+	d.disaster_started.connect(func(kind: String, tile: Vector2i) -> void:
+		notices.show_warning_at(str(DisasterSystem.KIND_NAMES[kind]) + "!", "Emergency crews are out. Fire stations and hospitals near the area reduce the damage.", UiTheme.BAD, tile))
 	d.disaster_ended.connect(func(_kind: String, report: Dictionary) -> void:
 		notices.show_notice("%s is over" % str(report["name"]), disaster_text(report), UiTheme.WARN))
 	world.wide.achievements.achievement_unlocked.connect(func(_id: String, aname: String) -> void:
@@ -99,12 +101,12 @@ func bind(p_world: SimWorld) -> void:
 		AchievementSystem.save_store(world.wide.achievements.unlocked))
 	var sc: ScenarioSystem = world.wide.scenario
 	sc.scenario_won.connect(func(id: String) -> void:
-		notices.show_notice("Scenario won!", "You reached every goal. Well done, mayor!", UiTheme.GOOD)
+		var practice_only: bool = world.cheats.has_used()
+		notices.show_notice("Scenario won!", "You reached every goal. No new trophy: this city has used cheats." if practice_only else "You reached every goal. Well done, mayor!", UiTheme.GOOD)
 		sfx.play("goal")
-		if not world.wide.achievements.unlocked.has("scenario:" + id):
-			world.wide.achievements.unlocked.append("scenario:" + id)
+		if world.wide.achievements.award_scenario(world, id):
 			world.wide.scenarios_won_total += 1
-		AchievementSystem.save_store(world.wide.achievements.unlocked))
+			AchievementSystem.save_store(world.wide.achievements.unlocked))
 	sc.scenario_lost.connect(func(_id: String) -> void:
 		notices.show_notice("Scenario over", "The time ran out or the city went broke. You can keep playing, or start again from World, Scenarios.", UiTheme.BAD)
 		sfx.play("error"))
@@ -174,7 +176,8 @@ func _apply_region_to_world() -> void:
 	if mv != null:
 		if world.wide.land_from_region:
 			mv.set_region_land(RegionLand.new(world.wide.region_seed, world.wide.region_land_version), region.plot_origin(world.wide.plot_id))
-		mv.set_neighbour_skylines(_neighbour_skyline_blocks() if world.wide.land_from_region else [])
+		# In the nine-plot region the cities are far apart: from inside one you never see another.
+		mv.set_neighbour_skylines(_neighbour_skyline_blocks() if world.wide.land_from_region and not region.has_corridors() else [])
 
 
 ## What the city view needs to draw the cities next door: where each is, how big, and its recorded skyline.
@@ -210,16 +213,18 @@ func _record_current() -> void:
 
 ## A brand new city on a free plot picked at the start: its land is cut from the region, so the borders match the neighbours.
 func new_world_on_plot(plot_id: int, city_name: String) -> SimWorld:
-	var map: RegionMap = RegionMap.load_or_create(DEFAULT_REGION_SEED)
+	var map: RegionMap = region if region != null else RegionMap.load_or_create(DEFAULT_REGION_SEED)
 	if plot_id < 0 or plot_id >= map.plots.size() or str(map.plots[plot_id]["status"]) == "player":
 		return null
 	var dims: Vector2i = map.plot_dims(plot_id)
 	var next: SimWorld = SimWorld.new(int(map.plots[plot_id]["seed"]), dims.x, dims.y)
 	next.city_name = SaveFiles.unique_name(city_name)
-	RegionLand.new(DEFAULT_REGION_SEED, map.land_version).apply(next, map.plot_origin(plot_id))
+	RegionLand.new(map.seed_value, map.land_version).apply(next, map.plot_origin(plot_id))
 	next.wide.land_from_region = true
-	next.wide.region_seed = DEFAULT_REGION_SEED
+	next.wide.region_seed = map.seed_value
 	next.wide.plot_id = plot_id
+	next.apply_land_rules()
+	CityStart.setup_region(next, RegionLand.new(map.seed_value, map.land_version), map.plot_origin(plot_id))
 	return next
 
 
@@ -228,9 +233,18 @@ func record_now() -> void:
 	_record_current()
 
 
-func open_region() -> void:
-	main.call("save_city")
+## A plot is recorded as saved only after the city write succeeds.
+func save_and_record_current() -> bool:
+	if not bool(main.call("save_city")):
+		(main.get("notices") as Notices).show_notice("Saving failed", "Your city is still open. Free some disk space and save again.", UiTheme.BAD)
+		return false
 	_record_current()
+	return true
+
+
+func open_region() -> void:
+	if not save_and_record_current():
+		return
 	world.wide.region_cities = maxi(1, region.player_cities())
 	region_screen.open(region, world)
 
@@ -247,7 +261,7 @@ func set_computer_towns(on: bool) -> void:
 
 ## Buys the strip of land on one side and carries on in the same city on the larger map.
 func buy_land(side: String) -> bool:
-	if world == null:
+	if world == null or bool(main.get("_loading_in_progress")):
 		return false
 	main.call("save_city")
 	_record_current()
@@ -263,12 +277,14 @@ func buy_land(side: String) -> bool:
 	grown.funds -= cost
 	if on_region:
 		grown.wide.land_rect = region.grow_plot(id, side)
-	main.call("bind_world", grown)
+	await main.call("_loading_step", 1, "Extending the map...")
+	await main.call("bind_world", grown)
 	main.set("_is_players_city", true)
 	main.call("save_city")
 	_record_current()
 	(main.get("main_menu") as MainMenu).close()
 	(main.get("notices") as Notices).show_notice("New land", "Your city now reaches further %s. It paid %s." % [side, UiTheme.money(cost)], UiTheme.GOOD)
+	main.call("_finish_loading")
 	return true
 
 
@@ -285,19 +301,77 @@ func fund_airport(amount: int) -> void:
 	region_screen.refresh()
 
 
+## Buys one more road or rail exit for the city the player is in. The highway and the railway between the cities never jam, the exits do.
+func buy_exit(plot_id: int, kind: String) -> void:
+	if region == null or kind not in ["road", "rail"]:
+		return
+	var notices: Notices = main.get("notices") as Notices
+	if world == null or plot_id != world.wide.plot_id or not bool(main.get("_is_players_city")):
+		notices.show_notice("Open the city first", "Exits are paid from the city's own money. Open that city, then buy its exits on the region map.", UiTheme.WARN)
+		return
+	var cost: int = 0 if world.cheats.unlimited_money else region.exit_price(plot_id, kind)
+	if world.funds < cost:
+		notices.show_notice("Not enough money", "A new %s exit costs %s." % [kind, UiTheme.money(cost)], UiTheme.WARN)
+		return
+	if not region.add_exit(plot_id, kind):
+		notices.show_notice("No more exits", "This city has all the %s exits it can have." % kind, UiTheme.WARN)
+		return
+	world.funds -= cost
+	region.save()
+	region_screen.refresh()
+	notices.show_notice("New exit", "A %s exit now joins the city to the %s. It cost %s." % [kind, "highway" if kind == "road" else "railway", UiTheme.money(cost)], UiTheme.GOOD)
+
+
+## A plot that holds a ready-made sample city: the sample is copied into the player's saves, bound to this plot and opened paused.
+func open_sample(plot_id: int) -> void:
+	if region == null or plot_id < 0 or plot_id >= region.plots.size():
+		return
+	var sample: Dictionary = RegionSamples.kind_of(region.plots[plot_id])
+	if sample.is_empty() or str(region.plots[plot_id]["status"]) == "player":
+		travel_to_plot(plot_id)
+		return
+	var menu: MainMenu = main.get("main_menu") as MainMenu
+	if bool(main.get("_is_players_city")) and world != null:
+		if not bool(main.call("save_city")):
+			if menu.is_open():
+				menu.show_message("Could not save your city. Free some disk space and try again.")
+			else:
+				(main.get("notices") as Notices).show_notice("Saving failed", "Your city is still open.", UiTheme.BAD)
+			return
+		_record_current()
+	region_screen.visible = false
+	if menu.is_open():
+		menu.close()
+	main.call("_load_city", str(sample["path"]), plot_id)
+
+
 func travel_to_plot(plot_id: int) -> void:
 	if plot_id < 0 or plot_id >= region.plots.size():
 		return
-	region_screen.visible = false
-	main.call("save_city")
-	_record_current()
+	var has_city: bool = bool(main.get("_is_players_city"))
+	var menu: MainMenu = main.get("main_menu") as MainMenu
+	if has_city and plot_id == world.wide.plot_id:
+		region_screen.visible = false
+		menu.close()
+		return
+	if has_city:
+		if not bool(main.call("save_city")):
+			if menu.is_open():
+				menu.show_message("Could not save your city. Free some disk space and try again.")
+			else:
+				(main.get("notices") as Notices).show_notice("Saving failed", "Your city is still open.", UiTheme.BAD)
+			return
+		_record_current()
 	var plot: Dictionary = region.plots[plot_id]
 	var next: SimWorld = null
-	if str(plot["status"]) == "player" and FileAccess.file_exists(str(plot["save"])):
-		next = SaveFiles.load_newest(str(plot["save"]))
+	if str(plot["status"]) == "player":
+		next = region.load_plot_city(plot_id)
 		if next == null:
 			# Never put empty land in the place of a city whose save is damaged.
-			(main.get("notices") as Notices).show_notice("This city could not be opened", "Its save may be damaged. You are still in %s." % world.city_name, UiTheme.BAD)
+			if menu.is_open():
+				menu.show_message("No matching save for this plot could be opened. No city was replaced.")
+			else:
+				(main.get("notices") as Notices).show_notice("This city could not be opened", "Its save may be damaged. You are still in %s." % world.city_name, UiTheme.BAD)
 			return
 	if next == null:
 		var dims: Vector2i = region.plot_dims(plot_id)
@@ -306,13 +380,14 @@ func travel_to_plot(plot_id: int) -> void:
 		# New land is cut from the one landscape of the region, so borders match the neighbours.
 		RegionLand.new(world.wide.region_seed, region.land_version).apply(next, region.plot_origin(plot_id))
 		next.wide.land_from_region = true
-	next.wide.region_seed = world.wide.region_seed
+		CityStart.setup_region(next, RegionLand.new(region.seed_value, region.land_version), region.plot_origin(plot_id))
+		next.wide.region_seed = world.wide.region_seed
 	next.wide.plot_id = plot_id
 	region.current_plot = plot_id
+	region_screen.visible = false
 	main.call("bind_world", next)
 	main.set("_is_players_city", true)
-	main.call("save_city")
-	_record_current()
+	save_and_record_current()
 
 
 func start_scenario(def: Dictionary) -> void:

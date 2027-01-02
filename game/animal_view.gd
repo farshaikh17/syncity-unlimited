@@ -11,11 +11,16 @@ const WANDER_RADIUS_TILES: float = 6.0
 const WANDER_SPEED_MPS: float = 1.8
 const WANDER_CHANGE_SEC: float = 4.0
 const ANIMAL_LIFE_SEC: float = 90.0
+## Nearer than this (two cows, head to tail) one animal does not come to another.
+const APART_M: float = 2.6
 
 const KIND_COW: int = 0
 const KIND_SHEEP: int = 1
 const KIND_PIG: int = 2
 const KIND_COUNT: int = 3
+
+## Game speed for everything that moves: 0 while paused. Set by main.gd.
+static var speed: float = 1.0
 
 var sim_world: SimWorld
 var _enabled: bool = true
@@ -47,6 +52,9 @@ func setup(p_world: SimWorld, p_settings: GameSettings = null) -> void:
 func _process(delta: float) -> void:
 	if sim_world == null or not _enabled:
 		return
+	delta *= minf(speed, 2.0)
+	if delta <= 0.0:
+		return
 	_spawn_timer += delta
 	if _spawn_timer >= SPAWN_INTERVAL_SEC:
 		_spawn_timer = 0.0
@@ -65,21 +73,24 @@ func _try_spawn() -> void:
 	var homes: Array[Vector2i] = _home_tiles()
 	if homes.is_empty():
 		return
-	var home: Vector2i = homes[_rng.randi_range(0, homes.size() - 1)]
-	var center: Vector3 = sim_world.terrain.tile_to_world(0, 0)
-	var at: Vector3 = sim_world.terrain.tile_to_world(home.x, home.y)
-	# None far away: only spawn near where the camera plays.
-	if at.distance_to(center) > VISIBLE_M:
+	# None far away: only farms and parks the camera can see animals at get any.
+	homes = homes.filter(func(tile: Vector2i) -> bool: return _near_camera(sim_world.terrain.tile_to_world(tile.x, tile.y), VISIBLE_M))
+	if homes.is_empty():
 		return
+	var home: Vector2i = homes[_rng.randi_range(0, homes.size() - 1)]
+	var at: Vector3 = sim_world.terrain.tile_to_world(home.x, home.y)
 	var kind: int = _rng.randi_range(0, KIND_COUNT - 1)
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.mesh = _meshes[kind]
 	node.material_override = _paint_mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = VISIBLE_M
-	add_child(node)
 	var pos: Vector3 = at + Vector3(_rng.randf_range(-3.0, 3.0), 0.0, _rng.randf_range(-3.0, 3.0))
 	pos.y = sim_world.terrain.get_tile_height(home.x, home.y) + 0.5
+	if _in_the_way(null, pos, pos):
+		node.free()
+		return
+	add_child(node)
 	node.position = pos
 	var target: Vector3 = pos + _wander_offset()
 	_animals.append({
@@ -110,7 +121,14 @@ func _update_animal(u: Dictionary, delta: float) -> bool:
 	var dir: Vector3 = (target - pos)
 	if dir.length_squared() > 0.01:
 		dir = dir.normalized()
-	pos = pos + dir * WANDER_SPEED_MPS * delta
+	var next: Vector3 = pos + dir * WANDER_SPEED_MPS * delta
+	if _in_the_way(u, pos, next):
+		# Stop short and go somewhere else: they never walk through each other.
+		u["timer"] = WANDER_CHANGE_SEC
+	else:
+		pos = next
+		if Vector2(dir.x, dir.z).length_squared() > 0.01:
+			node.rotation.y = atan2(-dir.z, dir.x) # the head is on +x
 	u["pos"] = pos
 	node.position = pos
 	var home_pos: Vector3 = sim_world.terrain.tile_to_world(home.x, home.y)
@@ -119,7 +137,28 @@ func _update_animal(u: Dictionary, delta: float) -> bool:
 		return false
 	if float(u["life"]) > ANIMAL_LIFE_SEC:
 		return false
+	# Left behind by the camera: make room for animals where the player is looking now.
+	if not _near_camera(pos, VISIBLE_M * 1.5):
+		return false
 	return true
+
+
+## True without a camera (tests).
+func _near_camera(at: Vector3, reach_m: float) -> bool:
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	return camera == null or camera.global_position.distance_to(at) <= reach_m
+
+
+## Whether going from `from` to `to` brings one animal too close to another. Moving apart is always allowed.
+func _in_the_way(who: Variant, from: Vector3, to: Vector3) -> bool:
+	for other: Dictionary in _animals:
+		if who != null and int(other["id"]) == int((who as Dictionary)["id"]):
+			continue
+		var at: Vector3 = other["pos"] as Vector3
+		var near: float = Vector2(to.x - at.x, to.z - at.z).length()
+		if near < APART_M and (who == null or near < Vector2(from.x - at.x, from.z - at.z).length()):
+			return true
+	return false
 
 
 func _home_tiles() -> Array[Vector2i]:

@@ -160,6 +160,35 @@ static func layer_industry(rng: RandomNumberGenerator, count: int, rate: int) ->
 	return normalize(out, 0.8)
 
 
+## Building sites: hammers in short runs, and someone sawing now and then.
+static func layer_construction(rng: RandomNumberGenerator, count: int, rate: int) -> PackedFloat32Array:
+	var grit: PackedFloat32Array = noise(rng, count)
+	var saw: PackedFloat32Array = lowpass(highpass(noise(rng, count), 900.0, rate), 3200.0, rate)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(count)
+	var seconds: float = float(count) / float(rate)
+	var blows: Array[float] = []
+	var at: float = rng.randf() * 0.4
+	while at < seconds:
+		for k: int in range(rng.randi_range(2, 5)):
+			blows.append(at + float(k) * 0.28)
+		at += 1.4 + rng.randf() * 1.0
+	var saw_from: float = seconds * 0.55
+	for i: int in range(count):
+		var t: float = float(i) / float(rate)
+		var v: float = 0.0
+		for b: float in blows:
+			var dt: float = t - b
+			if dt >= 0.0 and dt < 0.16:
+				v += exp(-dt * 38.0) * (sin(TAU * 310.0 * dt) + 0.5 * sin(TAU * 870.0 * dt) + grit[i] * exp(-dt * 90.0))
+		var s: float = t - saw_from
+		if s >= 0.0 and s < 1.8:
+			# Five strokes, each swelling and dying away.
+			v += saw[i] * 0.9 * absf(sin(PI * s / 0.36))
+		out[i] = v
+	return normalize(out, 0.8)
+
+
 static func layer_crowd(rng: RandomNumberGenerator, count: int, rate: int) -> PackedFloat32Array:
 	var voice: PackedFloat32Array = lowpass(highpass(noise(rng, count), 260.0, rate), 1700.0, rate)
 	var out: PackedFloat32Array = PackedFloat32Array()

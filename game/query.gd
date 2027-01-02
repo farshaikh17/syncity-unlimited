@@ -16,14 +16,57 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 	if not w.terrain.in_tile_bounds(tile.x, tile.y):
 		return {"kind": Kind.NONE}
 	if not w.get_building_at(tile.x, tile.y).is_empty():
-		return building(w, tile)
+		var result: Dictionary = building(w, tile)
+		result["growth"] = GrowthDiagnosis.at(w, tile)
+		return result
+	if w.utilities != null and w.utilities.tile_to_utility.size() > (tile.y * w.width + tile.x) and w.utilities.tile_to_utility[tile.y * w.width + tile.x] >= 0:
+		var uid: int = w.utilities.tile_to_utility[tile.y * w.width + tile.x]
+		var u_site: Dictionary = w.utilities.utility_buildings.get(uid, {}) as Dictionary
+		if str(u_site.get("def_id", "")) == "farm_estate":
+			return farm_estate(w, tile, uid)
 	if w.road_graph.has_road(tile):
 		return road(w, tile)
 	if w.slums.homes.has(tile):
 		return slum(w, tile)
 	if w.slums.improved.has(tile):
 		return improved_home(w, tile)
-	return land(w, tile)
+	var result: Dictionary = land(w, tile)
+	result["growth"] = GrowthDiagnosis.at(w, tile)
+	return result
+
+
+## A placed agricultural farm estate.
+static func farm_estate(w: SimWorld, tile: Vector2i, uid: int) -> Dictionary:
+	var info: Dictionary = w.get_farm_estate_inspection(uid)
+	var site: Dictionary = w.utilities.utility_buildings.get(uid, {}) as Dictionary
+	var orig: Vector2i = site.get("origin", tile) as Vector2i
+	var rows: Array[Dictionary] = []
+	rows.append(_row("Type", "Agricultural Estate (3x3)"))
+	rows.append(_row("Crop", str(info.get("crop_name", "Wheat"))))
+	rows.append(_row("Season stage", str(info.get("crop_stage_name", "Growing"))))
+	var water_need: float = float(info.get("crop_water_need", 1.0))
+	rows.append(_row("Water demand", "%.2f× seasonal" % water_need))
+	var h_amt: int = int(info.get("crop_harvest", 0))
+	if h_amt > 0:
+		rows.append(_row("Harvest this month", "%d units" % h_amt, UiTheme.GOOD))
+	else:
+		rows.append(_row("Harvest status", "Crops maturing in the field", UiTheme.MUTED))
+	var power: bool = int(w.utilities.power_layer.get_value(tile.x, tile.y)) == 1
+	var water: bool = int(w.utilities.water_layer.get_value(tile.x, tile.y)) == 1
+	rows.append(_row("Power & Water", ("Power: " + ("yes" if power else "no") + " · Water: " + ("yes" if water else "no"))))
+	rows.append(_row("Monthly upkeep", "§%d" % int(site.get("upkeep", 50))))
+	var verdict: String = "Produces local crops for food factories and farmers' markets. Good water access and clean air keep yields high."
+	return {
+		"kind": Kind.BUILDING,
+		"tile": orig,
+		"title": "Farm Estate",
+		"rows": rows,
+		"likes": [],
+		"dislikes": [],
+		"verdict": verdict,
+		"verdict_ok": true,
+		"route": [] as Array[Vector2i],
+	}
 
 
 ## A slum home the city has put right.
@@ -86,13 +129,13 @@ static func desirability_factors(w: SimWorld, tile: Vector2i, cat: int) -> Array
 			out.append(_factor("Dirty air (%d)" % roundi(pol), -pol * 0.6))
 			out.append(_factor("Crime (%d)" % roundi(crm), -crm * 0.3))
 			out.append(_factor("Traffic outside (%d)" % roundi(traf), -traf * 0.2))
-			out.append(_factor("Rubbish in the streets", -rubbish))
+			out.append(_factor("Garbage in the streets", -rubbish))
 		Zones.Category.COMMERCIAL:
 			out.append(_factor("Land value is %d" % roundi(lv), lv * 0.4))
 			out.append(_factor("Passing customers (traffic %d)" % roundi(traf), minf(traf, 150.0) * 0.3))
 			out.append(_factor("Services nearby", cov * 0.1))
 			out.append(_factor("Crime (%d)" % roundi(crm), -crm * 0.3))
-			out.append(_factor("Rubbish in the streets", -rubbish * 0.6))
+			out.append(_factor("Garbage in the streets", -rubbish * 0.6))
 		_:
 			out.append(_factor("Cheap land (land value %d)" % roundi(lv), 128.0 - lv * 0.2))
 	return out
@@ -130,11 +173,20 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 	var density: int = clampi(int(b["density"]), 1, 3)
 	var tier: int = clampi(int(b["tier"]), 1, 3)
 	var abandoned: bool = bool(b.get("abandoned", false))
+	var declining: bool = bool(b.get("declining", false))
 	var desir: float = w.get_building_inspection(tile.x, tile.y).get("desirability", 0.0)
 	var rows: Array[Dictionary] = []
-	rows.append(_row("Type", "%s %s, %s wealth" % [DENSITY[density], CAT_WORD[cat], WEALTH[tier]]))
+	var use: String = CAT_WORD[cat] if cat == Zones.Category.RESIDENTIAL else DemandModel.kind_of(b, cat).replace("_", " ")
+	rows.append(_row("Type", "%s %s, %s wealth" % [DENSITY[density], use, WEALTH[tier]]))
+	rows.append(_row("Growth level", str(int(b.get("stage", density * 2)))))
+	if declining:
+		rows.append(_row("Status", "In decline", UiTheme.WARN))
+	elif abandoned:
+		rows.append(_row("Status", "Abandoned", UiTheme.BAD))
+	rows.append(_row("City build / upkeep", "Private development; no direct city cost"))
 	if cat == Zones.Category.RESIDENTIAL:
 		rows.append(_row("People living here", str(int(b["residents"]))))
+		rows.append(_row("Resident workforce", str(w.aging.workers_at(b, w.tuning))))
 		var bid: int = int(b["id"])
 		if w.aging.ages.has(bid):
 			rows.append(_row("Age mix", "%d children · %d adults · %d elderly" % [
@@ -146,7 +198,28 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 		if roundi(float(b.get("homeless", 0.0))) > 0:
 			rows.append(_row("Lost their home here", str(roundi(float(b["homeless"]))), UiTheme.BAD))
 	else:
-		rows.append(_row("Jobs", str(int(b["jobs"]))))
+		rows.append(_row("Job capacity", "%s%s" % [UiTheme.number(int(b["jobs"])), " (closed)" if abandoned else ""]))
+		rows.append(_row("Workers on site", "Not tracked by building"))
+		if cat == Zones.Category.INDUSTRIAL and DemandModel.kind_of(b, Zones.Category.INDUSTRIAL) == "farming":
+			var insp: Dictionary = w.get_building_inspection(tile.x, tile.y)
+			rows.append(_row("Crop", str(insp.get("crop_name", "Wheat"))))
+			rows.append(_row("Season stage", str(insp.get("crop_stage_name", "Growing"))))
+			var w_need: float = float(insp.get("crop_water_need", 1.0))
+			rows.append(_row("Water need", "%.2f× seasonal" % w_need))
+			var h_amt: int = int(insp.get("crop_harvest", 0))
+			if h_amt > 0:
+				rows.append(_row("Harvest", "%d units" % h_amt, UiTheme.GOOD))
+	var zoned: int = Zones.density_of(int(w.zone_layer.get_value(tile.x, tile.y)))
+	if cat != Zones.Category.INDUSTRIAL and zoned > density:
+		var carried: int = TransportCarry.max_density(w, b)
+		if carried < zoned:
+			var why: String = "traffic is jammed here" if carried == 1 else "needs an avenue or a stop nearby"
+			rows.append(_row("Cannot grow denser", why, UiTheme.WARN))
+	elif cat != Zones.Category.INDUSTRIAL and density >= 3:
+		var carried: int = TransportCarry.max_density(w, b)
+		if carried < density:
+			var why: String = "traffic is jammed here" if carried == 1 else "needs an avenue or a stop nearby"
+			rows.append(_row("Transport capacity", why, UiTheme.WARN))
 	if b.has("built_month"):
 		rows.append(_row("Age", age_text(w.month_count - int(b["built_month"]))))
 	var needed: float = _required(w, density, tier)
@@ -168,6 +241,26 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 	var verdict: PackedStringArray = PackedStringArray()
 	if abandoned:
 		verdict.append("Abandoned. People left because:")
+		var ab_reason: String = str(b.get("abandon_reason", ""))
+		if ab_reason == "traffic_jammed":
+			verdict.append("Traffic is jammed here; the road network cannot carry tower traffic.")
+		elif ab_reason == "needs_transit":
+			verdict.append("High-density towers need an avenue or transit stop nearby.")
+		elif ab_reason == "low_land_value":
+			verdict.append("Land value dropped too low to sustain a tower.")
+		elif ab_reason == "no_demand":
+			verdict.append("There is no demand for towers of this wealth level.")
+	elif declining:
+		verdict.append("In decline. Residents and businesses are leaving because:")
+		var dec_reason: String = str(b.get("decline_reason", ""))
+		if dec_reason == "traffic_jammed":
+			verdict.append("Traffic is jammed here; the road network cannot carry tower traffic.")
+		elif dec_reason == "needs_transit":
+			verdict.append("High-density towers need an avenue or transit stop nearby.")
+		elif dec_reason == "low_land_value":
+			verdict.append("Land value dropped too low to sustain a tower.")
+		elif dec_reason == "no_demand":
+			verdict.append("There is no demand for towers of this wealth level.")
 	if cat != Zones.Category.RESIDENTIAL and w.parking.short_at(o):
 		verdict.append("Not enough parking round here. Build a car park or garage, or bring public transport closer.")
 	if w.goods.cut_off.has(int(b.get("id", -1))):
@@ -278,7 +371,7 @@ static func road(w: SimWorld, tile: Vector2i) -> Dictionary:
 		ok = false
 	var power: bool = int(w.utilities.power_layer.get_value(tile.x, tile.y)) == 1
 	rows.append(_row("Carries power and water", "yes" if power else "no", UiTheme.GOOD if power else UiTheme.MUTED))
-	return {"kind": Kind.ROAD, "tile": tile, "title": str(def.get("name", "Road")), "rows": rows, "likes": [], "dislikes": factors,
+	return {"kind": Kind.ROAD, "tile": tile, "title": str(w.street_names.get(tile, def.get("name", "Road"))), "rows": rows, "likes": [], "dislikes": factors,
 			"verdict": verdict, "verdict_ok": ok, "route": route}
 
 
@@ -308,21 +401,32 @@ static func land(w: SimWorld, tile: Vector2i) -> Dictionary:
 	if zone == Zones.Type.NONE:
 		reasons.append("Not zoned, so nothing will be built here. Paint a zone beside a road.")
 	else:
-		var lot: Dictionary = _lot_at(w, tile)
+		var lot: Dictionary = w.lot_subdivider.get_lot_at(x, y)
+		var is_yard: bool = false
 		if lot.is_empty():
-			# Zoned land behind a plot is that building's garden, so speak about the plot.
 			lot = w.lot_subdivider.yard_owner(x, y)
-			if not lot.is_empty():
-				rows.append(_row("Used as", "yard of the plot in front"))
+			is_yard = not lot.is_empty()
+		if not lot.is_empty():
+			var size: Vector2i = lot["size"]
+			rows.append(_row("Plot size", "%d × %d tiles" % [size.x, size.y]))
+			if is_yard or w.buildings.has(int(lot.get("building_id", -1))):
+				rows.append(_row("Used as", "yard of the plot in front" if is_yard else "part of an existing property"))
+				return {"kind": Kind.LAND, "tile": tile, "title": "Plot yard" if is_yard else "Occupied plot",
+					"rows": rows, "likes": [], "dislikes": [], "verdict": "Not a separate building site.", "verdict_ok": true, "route": []}
 		var fx: Vector2i = lot["origin"] as Vector2i if not lot.is_empty() else tile
 		if lot.is_empty():
-			reasons.append("No street reaches this spot. Buildings start beside a road, so build a road closer.")
+			reasons.append("No street reaches this spot. Buildings start beside a road (or a footpath that joins one within 12 tiles), so build a road closer.")
 		elif not w.lot_subdivider.lot_touches_road(lot, w.road_graph):
-			reasons.append("No road touches this lot. Buildings need to face a road.")
+			reasons.append("No road touches this lot. Buildings need to face a road, or a footpath that joins a road within 12 tiles (not industry).")
 		if not w.lot_has_power(fx):
 			reasons.append("No power reaches here. Connect it to a power plant.")
 		if density >= 2 and not w.lot_has_water(fx):
 			reasons.append("No water reaches here, and medium and large buildings need it.")
+		if cat != Zones.Category.INDUSTRIAL and density >= 3:
+			var carried: int = TransportCarry.max_density(w, lot) if not lot.is_empty() else 2
+			if carried < density:
+				var why: String = "traffic is jammed here" if carried == 1 else "needs an avenue or a transit stop nearby"
+				reasons.append("Cannot grow into towers: %s." % why)
 		var desir: float = GrowthSystem._sample_desirability(w, fx, cat)
 		var need: float = _required(w, density, 1)
 		split = _split(desirability_factors(w, fx, cat))

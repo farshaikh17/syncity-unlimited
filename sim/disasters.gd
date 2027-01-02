@@ -15,6 +15,11 @@ const WARNING_DAYS: Dictionary = {"fire": 0, "tornado": 3, "earthquake": 1, "flo
 const FREQUENCY_CHANCE: Array[float] = [0.0, 0.03, 0.07, 0.16]
 const FREQUENCY_NAMES: Array[String] = ["Off", "Rare", "Sometimes", "Often"]
 const RUBBLE_DAYS: int = 24
+const METEOR_RADIUS: int = 5
+const FIRE_RADIUS: int = 6
+const MAX_RADIUS: int = 24
+const MIN_MAGNITUDE: float = 4.5
+const MAX_MAGNITUDE: float = 8.0
 
 var frequency: int = 0
 var enabled: bool:
@@ -76,13 +81,15 @@ func step_month(world: SimWorld) -> void:
 
 
 ## Starts a disaster: warning first, then it happens. `tile` is where it strikes; (-1,-1) picks a place in the city.
-func schedule(world: SimWorld, kind: String, tile: Vector2i = Vector2i(-1, -1)) -> bool:
-	if not KINDS.has(kind) or world.buildings.is_empty():
+func schedule(world: SimWorld, kind: String, tile: Vector2i = Vector2i(-1, -1), radius: int = -1, magnitude: float = -1.0) -> bool:
+	if not KINDS.has(kind) or (world.buildings.is_empty() and not world.terrain.in_tile_bounds(tile.x, tile.y)):
 		return false
 	var target: Vector2i = tile if world.terrain.in_tile_bounds(tile.x, tile.y) else _city_spot(world)
 	var days: int = int(WARNING_DAYS[kind])
 	var ev: Dictionary = {"kind": kind, "phase": "warning" if days > 0 else "active", "warn_days": days, "age": 0, "target": target,
 		"lost": 0, "damaged": 0, "cost": 0, "roads": 0, "public": 0, "pos": Vector2(target), "dir": Vector2.RIGHT, "left": 0, "magnitude": 0.0}
+	if radius > 0 and kind in ["meteor", "earthquake", "fire"]:
+		ev["radius"] = clampi(radius, 1, MAX_RADIUS)
 	match kind:
 		"tornado":
 			var ang: float = _roll() * TAU
@@ -90,7 +97,7 @@ func schedule(world: SimWorld, kind: String, tile: Vector2i = Vector2i(-1, -1)) 
 			ev["pos"] = Vector2(target) - (ev["dir"] as Vector2) * 28.0
 			ev["left"] = 56
 		"earthquake":
-			ev["magnitude"] = 4.5 + _roll() * 3.5
+			ev["magnitude"] = clampf(magnitude, MIN_MAGNITUDE, MAX_MAGNITUDE) if magnitude >= 0.0 else MIN_MAGNITUDE + _roll() * (MAX_MAGNITUDE - MIN_MAGNITUDE)
 		"flood":
 			ev["left"] = 8
 		"meteor":
@@ -212,6 +219,7 @@ func _wreck(world: SimWorld, ev: Dictionary, bid: int, destroy: bool) -> void:
 	elif not bool(b.get("abandoned", false)):
 		world.aging.vacate(b)
 		b["abandoned"] = true
+		b["damaged"] = true # cleared when somebody moves back in; only drawn, the sim reads "abandoned"
 		b["recovery_months"] = 0
 		world.building_state_changed.emit(bid)
 		world.traffic.dirty = true
@@ -282,11 +290,15 @@ func _clear_trees(world: SimWorld, area: Rect2i) -> void:
 
 func _big_fire(world: SimWorld, ev: Dictionary) -> void:
 	var center: Vector2i = ev["target"] as Vector2i
-	var ids: Array[int] = _buildings_in(world, Rect2i(center - Vector2i(6, 6), Vector2i(13, 13)))
+	var radius: int = int(ev.get("radius", FIRE_RADIUS))
+	var ids: Array[int] = _buildings_in(world, Rect2i(center - Vector2i(radius, radius), Vector2i(radius * 2 + 1, radius * 2 + 1)))
+	var max_fires: int = clampi(roundi(float(radius) * 4.0 / FIRE_RADIUS), 1, 16)
 	var started: int = 0
 	for bid: int in ids:
-		if started >= 4:
+		if started >= max_fires:
 			break
+		if ev.has("radius") and not _inside_radius(ev, (world.buildings[bid] as Dictionary)["origin"] as Vector2i):
+			continue
 		if world.fires.ignite(world, bid):
 			started += 1
 	ev["lost"] = started
@@ -303,6 +315,13 @@ func lightning_check(world: SimWorld, hash_value: int) -> void:
 	world.fires.ignite(world, int(ids[hash_value % ids.size()]))
 
 
+## A manually chosen radius limits the earthquake/fire; old and automatic earthquakes remain citywide.
+static func _inside_radius(ev: Dictionary, tile: Vector2i) -> bool:
+	if not ev.has("radius"):
+		return true
+	return tile.distance_squared_to(ev["target"] as Vector2i) <= int(ev["radius"]) * int(ev["radius"])
+
+
 func _quake(world: SimWorld, ev: Dictionary) -> void:
 	var mag: float = float(ev["magnitude"])
 	var chance_destroy: float = clampf((mag - 5.0) * 0.07, 0.0, 0.4)
@@ -312,6 +331,8 @@ func _quake(world: SimWorld, ev: Dictionary) -> void:
 		var bid: int = int(bid_v)
 		var b: Dictionary = world.buildings[bid] as Dictionary
 		var o: Vector2i = b["origin"] as Vector2i
+		if not _inside_radius(ev, o):
+			continue
 		var resp: float = response_at(world, o)
 		var tall: float = 1.0 + float(int(b.get("density", 1)) - 1) * 0.35
 		var r: float = _roll()
@@ -322,23 +343,28 @@ func _quake(world: SimWorld, ev: Dictionary) -> void:
 	if mag >= 6.0:
 		var left: int = int((mag - 5.0) * 1.5)
 		var alive: Array = world.buildings.keys()
+		if ev.has("radius"):
+			alive = alive.filter(func(bid: Variant) -> bool: return _inside_radius(ev, (world.buildings[bid] as Dictionary)["origin"] as Vector2i))
 		for _i: int in range(left):
 			if alive.is_empty():
 				break
 			world.fires.ignite(world, int(alive[_pick(alive.size())]))
 	for group: Dictionary in [world.utilities.utility_buildings, world.services.service_buildings] as Array[Dictionary]:
 		for b_v: Variant in group.values():
-			_hit_public(world, ev, (b_v as Dictionary)["origin"] as Vector2i, chance_damage * 0.5, 0.0)
+			var origin: Vector2i = (b_v as Dictionary)["origin"] as Vector2i
+			if _inside_radius(ev, origin):
+				_hit_public(world, ev, origin, chance_damage * 0.5, 0.0)
 	var cracks: float = maxf(0.0, mag - 5.0) * float(_cfg(world).get("quake_road_share", 0.004))
 	for t_v: Variant in world.road_graph.road_tiles.keys():
-		_hit_public(world, ev, t_v as Vector2i, 0.0, cracks)
+		if _inside_radius(ev, t_v as Vector2i):
+			_hit_public(world, ev, t_v as Vector2i, 0.0, cracks)
 	_tell_roads(world)
 	_refresh(world)
 
 
 func _meteor(world: SimWorld, ev: Dictionary) -> void:
 	var c: Vector2i = ev["target"] as Vector2i
-	var radius: int = 5
+	var radius: int = int(ev.get("radius", METEOR_RADIUS))
 	for bid: int in _buildings_in(world, Rect2i(c - Vector2i(radius, radius), Vector2i(radius * 2 + 1, radius * 2 + 1))):
 		if world.buildings.has(bid):
 			var o: Vector2i = (world.buildings[bid] as Dictionary)["origin"] as Vector2i

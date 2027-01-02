@@ -15,8 +15,8 @@ var _buttons: Dictionary = {}
 func setup(state: ToolState) -> void:
 	_state = state
 	if _buttons.is_empty():
-		add_theme_constant_override("separation", 6)
-		add_child(UiTheme.label("Track", 13, UiTheme.MUTED))
+		add_theme_constant_override("separation", UiTheme.SPACE_6)
+		add_child(UiTheme.label("Track", UiTheme.FONT_SMALL, UiTheme.MUTED))
 		for item: Dictionary in PLACES:
 			var id: String = str(item["id"])
 			var b: Button = UiTheme.button(str(item["label"]), func() -> void: _pick(id), str(item["tip"]))

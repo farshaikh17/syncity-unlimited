@@ -6,6 +6,7 @@ const TITLE_COLOUR: Color = Color("#FFD083")
 const CARD_WIDTH: float = 276.0
 
 var _controller: ToolController
+var _toolbar: BottomToolbar
 var _panel: PanelContainer
 var _label: Label
 var _card: VBoxContainer
@@ -20,7 +21,8 @@ var _building_id: String = ""
 var _has_preview: bool = false
 
 
-func setup(controller: ToolController) -> void:
+func setup(controller: ToolController, toolbar: BottomToolbar = null) -> void:
+	_toolbar = toolbar
 	if _panel != null:
 		return
 	_controller = controller
@@ -43,12 +45,12 @@ func setup(controller: ToolController) -> void:
 	_panel.add_theme_stylebox_override("panel", style)
 	_panel.hide()
 	add_child(_panel)
-	_label = UiTheme.label("", 14)
+	_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_panel.add_child(_label)
 	_card = VBoxContainer.new()
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.custom_minimum_size.x = CARD_WIDTH
-	_card.add_theme_constant_override("separation", 7)
+	_card.add_theme_constant_override("separation", UiTheme.SPACE_7)
 	_panel.add_child(_card)
 	_card.minimum_size_changed.connect(_panel.reset_size, CONNECT_DEFERRED)
 	_name = _add_card_label(18)
@@ -108,11 +110,17 @@ func _on_preview_changed(text: String, ok: bool) -> void:
 	_panel.reset_size()
 
 
+## The drawer already shows the selected tool's cost and purpose. Once it
+## folds, the live placement card returns without needing another hover.
+func can_show_preview() -> bool:
+	return _has_preview and (not is_instance_valid(_toolbar) or not _toolbar.cards_are_open())
+
+
 func _process(_delta: float) -> void:
 	if _panel == null:
 		return
 	var viewport: Viewport = get_viewport()
-	_panel.visible = _has_preview and viewport.gui_get_hovered_control() == null
+	_panel.visible = can_show_preview() and viewport.gui_get_hovered_control() == null
 	if not _panel.visible:
 		return
 	var area: Vector2 = viewport.get_visible_rect().size

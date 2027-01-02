@@ -18,9 +18,10 @@ No assets, textures, meshes, or formats were copied from EA, Maxis, Paradox, or 
 | `assets/models/ind_mid.glb` | Medium-density factory hall (silo, annex, dual smokestacks) | Syncity Unlimited | CC0 1.0 |
 | `assets/models/ind_high.glb` | High-density industrial complex (cooling towers, pipe gantry, stacks) | Syncity Unlimited | CC0 1.0 |
 | `assets/icon/icon.png`, `assets/icon/icon.ico` | Game icon, drawn in code for this game | Syncity Unlimited | CC0 1.0 |
-| `assets/cards/*.png` | Pictures for the build menu, drawn from the game's own models by `tools/make_card_pictures.gd` | Syncity Unlimited | CC0 1.0 |
+| `assets/cards/*.png` | Pictures for the build menu, drawn from the game's own models by `tools/make_card_pictures.gd`; road cards use actual road meshes via `tools/make_road_card_pictures.gd`, transit and additional utility/landmark cards via `tools/make_transit_card_pictures.gd` | Syncity Unlimited | CC0 1.0 |
 | `assets/showcase/title.city` | The city behind the main menu, built with the game itself | Syncity Unlimited | CC0 1.0 |
 | `assets/showcase/sample_*.city` | Sample cities for every map type and Mumbai, built through the game command bus by `tools/sample_city.gd` | Syncity Unlimited | CC0 1.0 |
+| `assets/showcase/grown_*.city` | Sample cities grown by 20 years of automatic play (`tools/long_play.gd`, saved by `tools/save_grown_samples.gd`) | Syncity Unlimited | CC0 1.0 |
 | `assets/fonts/Overpass-*.ttf` | Overpass typeface, from github.com/RedHatOfficial/Overpass | Red Hat and the Overpass authors | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |
 
 ## Original procedural street art
@@ -37,7 +38,7 @@ The ten tracks in `assets/music/` are original. `tools/music/compose.py` writes 
 
 ## Fonts
 
-The game's words are set in **Overpass** (Regular and SemiBold), in `assets/fonts/` with its licence. Signs that no font of ours covers fall back to the font built into the Godot engine. Godot's own `COPYRIGHT.txt` (checked on its master branch, 22 Dec 2026) lists the fonts it bundles as Open Sans, Noto Sans, Inter, JetBrains Mono and Vazirmatn under the SIL Open Font License 1.1, and DroidSans under Apache-2.0. These licences allow shipping the fonts inside a game. Godot itself is MIT licensed. The game shows Godot's licence text, with those of the parts inside the engine, under Settings, Credits and licences.
+The original game lettering was **Overpass** (Regular and SemiBold), in `assets/fonts/` with its licence. Signs that no font of ours covers fall back to the font built into the Godot engine. Godot's own `COPYRIGHT.txt` (checked on its master branch, 22 Dec 2026) lists the fonts it bundles as Open Sans, Noto Sans, Inter, JetBrains Mono and Vazirmatn under the SIL Open Font License 1.1, and DroidSans under Apache-2.0. These licences allow shipping the fonts inside a game. Godot itself is MIT licensed. The game shows Godot's licence text, with those of the parts inside the engine, under Settings, Credits and licences.
 
 ## Map data
 
@@ -68,6 +69,7 @@ Downloaded 2026-12-23 under **CC0 1.0 Universal** (no sign-up, no payment, comme
 | `assets/textures/grass_02/` | Grass 004 (1K JPG: color, normal, roughness) (1162 KB) | ambientCG (https://ambientcg.com/a/Grass004) | CC0 1.0 | 2026-12-23 |
 | `assets/textures/soil_01/` | Ground 037 (1K JPG: color, normal, roughness) (1181 KB) | ambientCG (https://ambientcg.com/a/Ground037) | CC0 1.0 | 2026-12-23 |
 | `assets/textures/rock_01/` | Rock 064 (1K JPG: color, normal, roughness) (751 KB) | ambientCG (https://ambientcg.com/a/Rock064) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/rock_02/`, `assets/textures/snow_01/` | Cliff rock (color, normal) and windswept snow (color), seamless textures l5_44 and l5_46 | Made for this game, supplied and approved by the owner | Own work | 2026-12-31 |
 | `assets/textures/sand_01/` | Ground 054 (1K JPG: color, normal, roughness) (736 KB) | ambientCG (https://ambientcg.com/a/Ground054) | CC0 1.0 | 2026-12-23 |
 | `assets/textures/bark_01/` | Bark 016 (1K JPG: color, normal, roughness) (870 KB) | ambientCG (https://ambientcg.com/a/Bark016) | CC0 1.0 | 2026-12-23 |
 | `assets/textures/bark_02/` | Bark 014 (1K JPG: color, normal, roughness) (829 KB) | ambientCG (https://ambientcg.com/a/Bark014) | CC0 1.0 | 2026-12-23 |
@@ -106,3 +108,37 @@ Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allo
 ## Owner models, part 2 (`assets/models/owner/`)
 
 - `towers/`, `houses/`, `services/`, `industry/`, `street_buildings/`, `decorations/`, `homes/`, `parks/`, `advisers/`: models supplied by the owner and coloured in Blender by Gemini for Syncity Unlimited. The source and licence of the original uncoloured packs are not recorded here.
+
+## Owner textures (approved by the owner, 28 December 2026)
+
+- `assets/textures/wood_shingle_01/`, `assets/textures/timber_board_01/`, `assets/textures/planted_roof_01/`: colour maps of `wooden_shingle_roof_v1`, `timber_board_wall_v1` and `green_planted_roof_v1`, supplied by the owner for Syncity Unlimited.
+
+## Approved interface font (29 December 2026)
+
+`assets/fonts/SpaceGrotesk-*.ttf` (with licence `assets/fonts/OFL-space-grotesk.txt`): Space Grotesk Regular and Bold, Copyright 2020 The Space Grotesk Project Authors ([upstream](https://github.com/floriankarsten/space-grotesk)), SIL Open Font License 1.1. Unmodified static files from the cloud machine's open fonts collection; now the default interface font.
+
+## Owner icons (X4B side menu 3D icons, approved 29 December 2026)
+
+`assets/icons/menu_x4b/`: 43 3D-style icons in the X4B aesthetic, drawn by Gemini for Syncity Unlimited from approved reference images. CC0 1.0.
+
+## Owner wood shingle roof texture (approved 30 December 2026)
+
+`assets/textures/wooden_shingle_roof_v1/`: PBR texture set (albedo, normal, roughness) from `wooden_shingle_roof_v1`, supplied by the owner for Syncity Unlimited. CC0 1.0.
+
+## B17 bridge models (approved models set 1 and 2)
+
+`assets/models/b17_bridges/`: Cable-stayed, cantilever, and causeway bridge meshes and preview textures from `b17_bridges` packs 1 and 2, supplied by B17. CC0 1.0.
+
+`assets/models/cable_stayed_bridge_v2/`: Cable-stayed bridge GLB models from approved pack v2, supplied by the owner. CC0 1.0.
+
+`assets/models/stone_arch_bridge_v2/`: Stone arch and arch bridge GLB models from approved pack v2, supplied by the owner. CC0 1.0.
+
+`assets/models/viaduct_v2/`: Viaduct bridge GLB models from approved pack v2, supplied by the owner. CC0 1.0.
+
+## Six family homes (approved 29 December 2026 morning)
+
+`assets/models/owner/homes/w14_six_family_homes/`: 6 variants (colonial, contemporary, craftsman, modern, ranch, victorian) from the w14 six family homes pack, supplied by the owner. CC0 1.0.
+
+## Bakery and cafe redo (approved 29 December 2026 morning)
+
+`assets/models/owner/shops/r14_bakery_and_cafe_redo/`: Redo pack for bakery and cafe shops, supplied by the owner. CC0 1.0.

@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Shows the cost and effects of a plan, with Build and Discard controls.
 
 signal message(text: String)
+## Keeps the ordinary HUD history buttons in the same context as the draft.
+signal history_changed
 
 var plan: PlanMode
 var _world: SimWorld
@@ -61,6 +63,8 @@ func _end() -> void:
 
 
 func _remove_last() -> void:
+	if plan == null or plan.commands.is_empty():
+		return
 	plan.remove_last()
 	_tool.setup(plan.draft, _camera) # a fresh copy of the city
 	_refresh()
@@ -97,6 +101,7 @@ func _refresh() -> void:
 	_panel.visible = plan != null
 	_effect.visible = false
 	if plan == null:
+		history_changed.emit()
 		return
 	var cost: int = plan.cost()
 	var upkeep: int = plan.upkeep_change()
@@ -106,6 +111,7 @@ func _refresh() -> void:
 	_build.text = "Not enough money" if cost > _world.funds else "Build"
 	_undo_last.disabled = plan.commands.is_empty()
 	_view.show_plan(_world, plan.draft)
+	history_changed.emit()
 
 
 func _build_ui() -> void:
@@ -119,14 +125,14 @@ func _build_ui() -> void:
 	_panel.offset_top = 52.0
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	_panel.add_child(box)
-	_text = UiTheme.label("", 14)
+	_text = UiTheme.label("", UiTheme.FONT_BODY)
 	box.add_child(_text)
-	_effect = UiTheme.label("", 13)
+	_effect = UiTheme.label("", UiTheme.FONT_SMALL)
 	box.add_child(_effect)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.add_child(row)
 	row.add_child(UiTheme.button("See the effect", _show_effect, "Counts the traffic as it would be. A big city takes a moment"))
 	_build = UiTheme.button("Build", build, "Spend the money and make every planned change")

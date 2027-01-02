@@ -250,3 +250,14 @@ func restore_homes(buildings: Dictionary, saved: Dictionary, registry: BuildingR
 			register_building(id, residents)
 		else:
 			set_mix(building, mix.duplicate())
+	# Keep the order the city was saved in (a home that emptied and filled again sits at the end), so a reload is the same city.
+	var ordered: Dictionary = {}
+	for key: Variant in saved.keys():
+		var home: int = int(key)
+		if ages.has(home):
+			ordered[home] = ages[home]
+	for home_v: Variant in ages.keys():
+		if not ordered.has(home_v):
+			ordered[home_v] = ages[home_v]
+	ages = ordered
+

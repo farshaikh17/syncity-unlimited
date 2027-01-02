@@ -78,6 +78,15 @@ static func run(assert_fn: Callable) -> void:
 		if typeof(servs) == TYPE_DICTIONARY:
 			for k_v: Variant in (servs as Dictionary).keys():
 				service_keys.push_back(str(k_v))
+		# Models connected by the importer live in data/imported/.
+		var imp_servs: Variant = _load("imported/services.json")
+		if typeof(imp_servs) == TYPE_DICTIONARY:
+			for k_v: Variant in (imp_servs as Dictionary).keys():
+				service_keys.push_back(str(k_v))
+		var imp_utils: Variant = _load("imported/utilities.json")
+		if typeof(imp_utils) == TYPE_DICTIONARY:
+			for k_v: Variant in (imp_utils as Dictionary).keys():
+				utility_keys.push_back(str(k_v))
 		var utils: Variant = _load("utilities.json")
 		if typeof(utils) == TYPE_DICTIONARY:
 			for k_v: Variant in (utils as Dictionary).keys():

@@ -38,6 +38,8 @@ static func step_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	# Casinos raise crime nearby unless the police cover them.
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
+		if s.has("broken") or s.has("unfinished"):
+			continue
 		var def_id: String = str(s["def_id"])
 		if def_id != "casino" and def_id != "casino_resort":
 			continue

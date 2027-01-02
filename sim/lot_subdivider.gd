@@ -9,6 +9,13 @@ var tile_to_lot: PackedInt32Array = PackedInt32Array()
 ## Zoned land behind the plots that no street reaches: tile -> the plot in front, which uses it as a garden, yard or car park.
 var tile_to_yard: PackedInt32Array = PackedInt32Array()
 const YARD_DEPTH: int = 4
+## Pedestrian streets (see WalkPaths): footpath tiles joined to a normal road within a short walk. A plot beside one is as good as a plot
+## beside a road, except for industry. Worked out from the paths and roads, so never saved: street_link maps such a tile to the
+## road tile it joins, street_near marks the tiles beside it (for land value and shop customers).
+var street_front: PackedByteArray = PackedByteArray()
+var street_link: Dictionary = {} # tile index -> Vector2i road tile
+var street_near: PackedByteArray = PackedByteArray()
+var street_near_list: PackedInt32Array = PackedInt32Array()
 var _next_lot_id: int = 1
 
 
@@ -19,6 +26,8 @@ func _init(p_width: int = 256, p_height: int = 256) -> void:
 	tile_to_lot.fill(-1)
 	tile_to_yard.resize(width * height)
 	tile_to_yard.fill(-1)
+	street_front.resize(width * height)
+	street_near.resize(width * height)
 
 
 func get_lot_at(tx: int, ty: int) -> Dictionary:
@@ -31,19 +40,43 @@ func get_lot_at(tx: int, ty: int) -> Dictionary:
 func lot_touches_road(lot: Dictionary, road_graph: RoadGraph) -> bool:
 	var origin: Vector2i = lot["origin"] as Vector2i
 	var size: Vector2i = lot["size"] as Vector2i
+	var walk: bool = walk_street_ok(int(lot.get("zone_type", 0)))
 	for x: int in range(origin.x, origin.x + size.x):
-		if road_graph.has_road(Vector2i(x, origin.y - 1)) or road_graph.has_road(Vector2i(x, origin.y + size.y)):
+		if _is_front(Vector2i(x, origin.y - 1), road_graph, walk) or _is_front(Vector2i(x, origin.y + size.y), road_graph, walk):
 			return true
 	for y: int in range(origin.y, origin.y + size.y):
-		if road_graph.has_road(Vector2i(origin.x - 1, y)) or road_graph.has_road(Vector2i(origin.x + size.x, y)):
+		if _is_front(Vector2i(origin.x - 1, y), road_graph, walk) or _is_front(Vector2i(origin.x + size.x, y), road_graph, walk):
 			return true
 	return false
+
+
+## Everything but industry may front onto a pedestrian street: lorries, sheds and loading yards need a real road.
+static func walk_street_ok(zone_type: int) -> bool:
+	return Zones.category_of(zone_type) != Zones.Category.INDUSTRIAL
+
+
+## A road, or (when allowed) a footpath that is part of a pedestrian street.
+func _is_front(t: Vector2i, road_graph: RoadGraph, walk: bool) -> bool:
+	if road_graph.has_road(t):
+		return true
+	if not walk or t.x < 0 or t.y < 0 or t.x >= width or t.y >= height:
+		return false
+	return street_front[t.y * width + t.x] != 0
+
+
+## The road tile that deliveries, rubbish trucks and ambulances use for a front tile: the road itself, or the one its street joins.
+func _road_for(front: Vector2i, road_graph: RoadGraph) -> Vector2i:
+	if road_graph.has_road(front):
+		return front
+	return street_link.get(front.y * width + front.x, front) as Vector2i
 
 
 func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: RoadGraph, terrain: TerrainMap, keep_buildings: bool = false) -> Array[int]:
 	var bounds: Rect2i = Rect2i(0, 0, width, height)
 	var scan_rect: Rect2i = changed_rect.grow(4).intersection(bounds)
 	var removed_buildings: Array[int] = []
+	# Empty lots that reach out of the scanned area are cleared too, so the land they leave behind must be looked at again as well.
+	var rescan: Rect2i = scan_rect
 
 	# Validate existing lots and clear empty lots in scan_rect so they pack cleanly.
 	for lid: int in _lots_near(scan_rect):
@@ -70,25 +103,37 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 			if bid >= 0:
 				removed_buildings.append(bid)
 			_erase_lot(lid)
+			rescan = rescan.merge(lot_rect.intersection(bounds))
 		elif not road_graph.has_road(lot["road_tile"] as Vector2i):
 			_face_another_road(lot, lot_rect, road_graph)
+		elif lot.has("walk_front"):
+			# The pedestrian street may join another road now.
+			var wf: Vector2i = lot["walk_front"] as Vector2i
+			var now: Vector2i = _road_for(wf, road_graph)
+			if road_graph.has_road(now):
+				lot["road_tile"] = now
 
 	# Greedily subdivide unassigned tiles adjacent to roads into 1x1..4x4 lots.
-	for y: int in range(scan_rect.position.y, scan_rect.end.y):
-		for x: int in range(scan_rect.position.x, scan_rect.end.x):
+	for y: int in range(rescan.position.y, rescan.end.y):
+		for x: int in range(rescan.position.x, rescan.end.x):
 			var t: Vector2i = Vector2i(x, y)
 			if tile_to_lot[y * width + x] >= 0:
 				continue
 			var z_type: int = int(zone_layer.get_value(x, y))
-			if z_type == Zones.Type.NONE or road_graph.has_road(t) or _blocked(terrain, x, y):
+			if z_type == Zones.Type.NONE or road_graph.has_road(t) or _blocked(terrain, x, y) or _is_path_tile(t):
 				continue
-			var road_dir: Vector2i = _adjacent_road_dir(t, road_graph)
+			var road_dir: Vector2i = _adjacent_road_dir(t, road_graph, walk_street_ok(z_type))
 			if road_dir == Vector2i.ZERO:
 				continue
 			var best_rect: Rect2i = _find_best_lot_rect(t, road_dir, z_type, zone_layer, road_graph, terrain)
 			if best_rect.has_area():
-				_create_lot(best_rect, z_type, t + road_dir, road_dir)
-	update_yards(scan_rect.grow(YARD_DEPTH), zone_layer, road_graph, terrain)
+				var door: Vector2i = t + road_dir
+				var front: Vector2i = Vector2i(-1, -1)
+				if not road_graph.has_road(door):
+					front = door
+					door = _road_for(door, road_graph)
+				_create_lot(best_rect, z_type, door, road_dir, front)
+	update_yards(rescan.grow(YARD_DEPTH), zone_layer, road_graph, terrain)
 	return removed_buildings
 
 
@@ -159,24 +204,32 @@ func _lots_near(rect: Rect2i) -> Array[int]:
 
 ## The road this building used is gone but it still touches another one, so its people go in and out there.
 func _face_another_road(lot: Dictionary, rect: Rect2i, road_graph: RoadGraph) -> void:
+	var walk: bool = walk_street_ok(int(lot["zone_type"]))
 	for y: int in range(rect.position.y, rect.end.y):
 		for x: int in range(rect.position.x, rect.end.x):
-			var dir: Vector2i = _adjacent_road_dir(Vector2i(x, y), road_graph)
+			var dir: Vector2i = _adjacent_road_dir(Vector2i(x, y), road_graph, walk)
 			if dir != Vector2i.ZERO:
-				lot["road_tile"] = Vector2i(x, y) + dir
+				var door: Vector2i = Vector2i(x, y) + dir
+				if road_graph.has_road(door):
+					lot.erase("walk_front")
+				else:
+					lot["walk_front"] = door
+				lot["road_tile"] = _road_for(door, road_graph)
 				lot["facing"] = dir
 				return
 
 
-func _adjacent_road_dir(t: Vector2i, road_graph: RoadGraph) -> Vector2i:
+func _adjacent_road_dir(t: Vector2i, road_graph: RoadGraph, walk: bool = true) -> Vector2i:
 	var best_dir: Vector2i = Vector2i.ZERO
 	var best_rank: int = -1
 	for d: Vector2i in RoadGraph.DIRS:
 		var nb: Vector2i = t + d
-		if not road_graph.has_road(nb):
+		if not _is_front(nb, road_graph, walk):
 			continue
-		var r_type: String = road_graph.get_road_type(nb)
-		var rank: int = 3 if RoadGraph.is_avenue(r_type) else (2 if r_type == "road" else 1)
+		var rank: int = 0 # a pedestrian street counts less than any road
+		if road_graph.has_road(nb):
+			var r_type: String = road_graph.get_road_type(nb)
+			rank = 3 if RoadGraph.is_avenue(r_type) else (2 if r_type == "road" else 1)
 		if rank > best_rank:
 			best_rank = rank
 			best_dir = d
@@ -224,7 +277,7 @@ func _can_place_lot(rect: Rect2i, z_type: int, zone_layer: GridLayer, road_graph
 				return false
 			if int(zone_layer.get_value(x, y)) != z_type:
 				return false
-			if road_graph.has_road(Vector2i(x, y)) or _blocked(terrain, x, y):
+			if road_graph.has_road(Vector2i(x, y)) or _blocked(terrain, x, y) or _is_path_tile(Vector2i(x, y)):
 				return false
 	return true
 
@@ -239,7 +292,13 @@ func _is_lot_tiles_valid(rect: Rect2i, z_type: int, zone_layer: GridLayer, road_
 	return true
 
 
-func _create_lot(rect: Rect2i, z_type: int, road_tile: Vector2i, facing: Vector2i) -> void:
+## True for a footpath that belongs to a pedestrian street: nothing is built on it.
+func _is_path_tile(t: Vector2i) -> bool:
+	return t.x >= 0 and t.y >= 0 and t.x < width and t.y < height and street_front[t.y * width + t.x] != 0
+
+
+## `front` is the footpath tile a plot faces when it has no road beside it; road_tile is then the road that street joins.
+func _create_lot(rect: Rect2i, z_type: int, road_tile: Vector2i, facing: Vector2i, front: Vector2i = Vector2i(-1, -1)) -> void:
 	var lid: int = _next_lot_id
 	_next_lot_id += 1
 	lots[lid] = {
@@ -251,6 +310,8 @@ func _create_lot(rect: Rect2i, z_type: int, road_tile: Vector2i, facing: Vector2
 		"facing": facing,
 		"building_id": -1,
 	}
+	if front.x >= 0:
+		(lots[lid] as Dictionary)["walk_front"] = front
 	for y: int in range(rect.position.y, rect.end.y):
 		for x: int in range(rect.position.x, rect.end.x):
 			tile_to_lot[y * width + x] = lid
@@ -333,4 +394,4 @@ func set_next_id(val: int) -> void:
 
 ## Water, or a slope too steep to build on.
 func _blocked(terrain: TerrainMap, x: int, y: int) -> bool:
-	return terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y)
+	return terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y) or terrain.is_outside_limits(x, y)

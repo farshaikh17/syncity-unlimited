@@ -8,9 +8,9 @@
  ],
  "lod": {
   "near_m": 48.0,
-  "mid_m": 120.0,
+  "mid_m": 450.0,
   "near_tri_budget": 32000,
-  "mid_tri_budget": 100000,
+  "mid_tri_budget": 350000,
   "low_quality_factor": 0.5,
   "refresh_move_m": 3.0
  },
@@ -25,7 +25,9 @@
   "slot_m": 8.0
  },
  "catalogue": {
-  "max_models_in_a_city": 90,
+  "max_models_in_a_city": 0,
+  "max_detail_models": 200,
+  "required_models": ["Skyscraper-01"],
   "max_near_triangles": 60000,
   "max_far_triangles": 2000
  }

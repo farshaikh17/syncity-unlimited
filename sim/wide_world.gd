@@ -216,7 +216,6 @@ func step_day(world: SimWorld) -> void:
 func step_month(world: SimWorld) -> void:
 	districts.apply_policies(world)
 	disasters.step_month(world)
-	_settle_commuters(world)
 	region_bonus = region_bonus # set by the game when it opens the city
 	if not scenario.active_id.is_empty():
 		scenario.step_month(world)
@@ -224,12 +223,13 @@ func step_month(world: SimWorld) -> void:
 	season_warning = world.utilities.season_demand_warning(world)
 
 
-func _settle_commuters(world: SimWorld) -> void:
+## Calculate the commuter net once per budget month; BudgetSystem applies the cash movement.
+func settle_commuters(world: SimWorld) -> int:
 	last_commute_net = 0
 	if world.neighbours.connected.is_empty():
 		commute_out = 0
 		commute_in = 0
-		return
+		return 0
 	var unemployed: float = maxf(0.0, float(world.traffic.unemployed_workers))
 	var out_paid: int = mini(commute_out * COMMUTE_UNIT, int(unemployed))
 	if neighbour_openings >= 0:
@@ -240,7 +240,12 @@ func _settle_commuters(world: SimWorld) -> void:
 	if neighbour_seekers >= 0:
 		in_paid = mini(in_paid, neighbour_seekers)
 	last_commute_net = (out_paid + in_paid) * COMMUTE_PAY / 4 - (commute_out + commute_in) * 25
-	world.funds += last_commute_net
+	return last_commute_net
+
+
+## Backwards-compatible commuter settlement entry point for older integrations and saved-city test harnesses.
+func _settle_commuters(world: SimWorld) -> int:
+	return settle_commuters(world)
 
 
 ## Plain sentences about who trades with whom this month, for the Region tab: what comes in, what goes out, and with which cities.
@@ -395,7 +400,7 @@ func to_dict() -> Dictionary:
 		"founded": founded, "terrain_edits": terrain_edits, "districts": districts.to_dict(), "weather": weather.to_dict(),
 		"disasters": disasters.to_dict(), "resources": resources.to_dict(), "land_from_region": land_from_region, "region_land_version": region_land_version, "land_gen": land_gen.duplicate(), "land_rect": land_rect, "border_stubs": border_stubs.duplicate(), "region_demand": region_demand.duplicate(), "forest": forest.to_bytes(), "forest_count": forest_count,
 		"scenario": {"id": scenario.active_id, "status": scenario.status, "start": scenario.start_month, "progress": scenario.progress.duplicate()},
-		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
+		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(), "achievement_records": achievements.to_dict(),
 		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "region_exports": region_exports.duplicate(), "empty_sides": empty_sides.duplicate(), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift, "regional_airport": regional_airport, "region_towns": region_towns, "region_projects": region_projects.duplicate(), "visitor_pool": visitor_pool, "goods_demand": goods_demand, "neighbour_openings": neighbour_openings, "neighbour_seekers": neighbour_seekers,
 		"commute_out": commute_out, "commute_in": commute_in,
 		"city_theme": city_theme, "waiting_zones": waiting_zones.duplicate(true), "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
@@ -433,7 +438,7 @@ func from_dict(d: Dictionary) -> void:
 	scenario.start_month = int(sc.get("start", 0))
 	scenario.progress.assign(sc.get("progress", []) as Array)
 	scenario_def = (d.get("scenario_def", {}) as Dictionary).duplicate(true)
-	achievements.unlocked.assign(d.get("achievements", []) as Array)
+	achievements.from_dict(d.get("achievement_records", {}) as Dictionary, d.get("achievements", []) as Array)
 	region_seed = int(d.get("region_seed", 0))
 	plot_id = int(d.get("plot_id", -1))
 	region_bonus = int(d.get("region_bonus", 0))

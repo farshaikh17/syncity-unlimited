@@ -17,7 +17,7 @@ func refresh(world: SimWorld) -> void:
 		c.queue_free()
 	var sp: Specialisations = world.specialisations
 	add_child(_wrapped("What your city is known for. Each one grows with its own buildings, earns money every month, and draws the matching companies in.", UiTheme.MUTED))
-	add_child(UiTheme.label("Earned last month: %s" % UiTheme.money(sp.last_income), 15, UiTheme.GOOD if sp.last_income > 0 else UiTheme.MUTED))
+	add_child(UiTheme.label("Earned last month: %s" % UiTheme.money(sp.last_income), UiTheme.FONT_EMPHASIS, UiTheme.GOOD if sp.last_income > 0 else UiTheme.MUTED))
 	for id: String in Specialisations.TRACKS:
 		_add_track(sp, id)
 
@@ -29,10 +29,10 @@ func _add_track(sp: Specialisations, id: String) -> void:
 	add_child(HSeparator.new())
 	var head: HBoxContainer = HBoxContainer.new()
 	add_child(head)
-	var title: Label = UiTheme.label(str(def["name"]), 16, COLORS[id] as Color)
+	var title: Label = UiTheme.label(str(def["name"]), UiTheme.FONT_SECTION, COLORS[id] as Color)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.label("Level %d of %d" % [level, Specialisations.MAX_LEVEL], 14, UiTheme.TEXT if level > 0 else UiTheme.MUTED))
+	head.add_child(UiTheme.label("Level %d of %d" % [level, Specialisations.MAX_LEVEL], UiTheme.FONT_BODY, UiTheme.TEXT if level > 0 else UiTheme.MUTED))
 
 	var steps: Array = def["levels"] as Array
 	var goal: float = float(steps[mini(level, steps.size() - 1)])
@@ -47,7 +47,7 @@ func _add_track(sp: Specialisations, id: String) -> void:
 	var now: String = "%s %s, earning %s" % [UiTheme.number(roundi(amount)), str(def["unit"]), UiTheme.money(roundi(float(sp.incomes.get(id, 0.0))))]
 	if level < Specialisations.MAX_LEVEL:
 		now += ". Next level at %s" % UiTheme.number(roundi(goal))
-	add_child(UiTheme.label(now, 13))
+	add_child(UiTheme.label(now, UiTheme.FONT_SMALL))
 	var chain: String = _chain_text(sp, id)
 	if not chain.is_empty():
 		add_child(_wrapped(chain, UiTheme.MUTED))
@@ -81,7 +81,7 @@ static func _n(c: Dictionary, key: String) -> int:
 
 
 static func _wrapped(text: String, color: Color) -> Label:
-	var l: Label = UiTheme.label(text, 13, color)
+	var l: Label = UiTheme.label(text, UiTheme.FONT_SMALL, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(470, 0)
 	return l

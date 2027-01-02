@@ -16,6 +16,8 @@ const FAR_BLOCK_CHUNKS: int = 2
 const PARTIAL_REBUILD_CHUNKS: int = 8
 
 var sim_world: SimWorld
+var _neighbours: OwnerNeighbours
+var _neighbours_world: SimWorld
 var lod_full_distance: float = DEFAULT_LOD_FULL_DISTANCE
 var lod_cull_distance: float = DEFAULT_LOD_CULL_DISTANCE
 var _chunk_multimeshes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
@@ -28,17 +30,33 @@ var _generator: BuildingGenerator
 var _owner_layer: OwnerBuildingLayer
 ## False draws every building with the older generated models (used by tests of that path).
 var use_owner_buildings: bool = true
+## The approved building-stage models of a small home (construction_small_home, _s2, _s3, _s4): a new home under construction
+## shows them one after the other instead of the finished house.
+const HOME_STAGES: Array[String] = ["construction_small_home", "construction_small_home_s2", "construction_small_home_s3", "construction_small_home_s4"]
+const DAMAGED_HOME: String = "damaged_home_cottage_sample"
+var _stage_drawn: Dictionary = {} # building_id -> stage index being drawn
+var _green_roofs: bool = false
 var _facade_material: ShaderMaterial
 var _abandoned_material: ShaderMaterial
 var _apartment_material: ShaderMaterial
 var _apartment_maps: bool = true
 var _scaffolding_mesh: ArrayMesh
 var _scaffolding_mmi: MultiMeshInstance3D
+## Approved site machines (x7 excavator, loader, tipper, mixer) standing beside buildings under construction.
+const SITE_MACHINES: Array[String] = [
+	"vehicles/x7_tracked_excavator_yellow_near.glb", "vehicles/x7_wheel_loader_orange_near.glb",
+	"vehicles/x7_tipper_dump_truck_orange_near.glb", "vehicles/x7_concrete_mixer_truck_amber_near.glb",
+]
+var _machine_mmis: Array[MultiMeshInstance3D] = []
 var _model_mesh_cache: Dictionary = {}
 var _initialized_live: bool = false
 var _construction_end_day: Dictionary = {} # building_id -> int day when scaffolding comes down
+var _turbine_construction_end_day: Dictionary = {} # utility IDs have their own namespace
+var _known_turbines: Dictionary = {} # utility ID -> origin, for detecting new placements
 var _last_positions: Dictionary = {} # building_id -> Vector3 for demolition dust
 var _dust_puffs: Array[Dictionary] = []
+var _last_sizes: Dictionary = {} # building_id -> Vector3(lot x, height, lot z) in metres, for the demolition
+var _site_kit: SiteKit
 
 
 func get_facade_material() -> ShaderMaterial:
@@ -72,12 +90,24 @@ func camera_bounds_at(point: Vector3) -> AABB:
 
 
 func setup(p_world: SimWorld) -> void:
+	if sim_world != null and sim_world != p_world:
+		if sim_world.utilities_changed.is_connected(_on_utility_construction_changed):
+			sim_world.utilities_changed.disconnect(_on_utility_construction_changed)
+		if sim_world.tick_passed.is_connected(_on_tick_passed):
+			sim_world.tick_passed.disconnect(_on_tick_passed)
 	sim_world = p_world
 	OwnerBuildingTable.set_city_seed(p_world.seed_value)
 	_initialized_live = false
 	_construction_end_day.clear()
+	_turbine_construction_end_day.clear()
+	_stage_drawn.clear()
+	_known_turbines = _turbines_now()
 	_last_positions.clear()
+	_last_sizes.clear()
 	_ensure_shared_resources()
+	_green_roofs = false
+	RenderingServer.global_shader_parameter_set("city_green_roofs", 0.0)
+	refresh_green_roofs()
 	if not sim_world.building_added.is_connected(_on_building_added):
 		sim_world.building_added.connect(_on_building_added)
 	if not sim_world.building_removed.is_connected(_on_building_removed):
@@ -86,6 +116,8 @@ func setup(p_world: SimWorld) -> void:
 		sim_world.building_state_changed.connect(_on_building_changed)
 	if not sim_world.tick_passed.is_connected(_on_tick_passed):
 		sim_world.tick_passed.connect(_on_tick_passed)
+	if not sim_world.utilities_changed.is_connected(_on_utility_construction_changed):
+		sim_world.utilities_changed.connect(_on_utility_construction_changed)
 	if _owner_layer != null:
 		_owner_layer.clear_all()
 	_cache_positions()
@@ -95,8 +127,11 @@ func setup(p_world: SimWorld) -> void:
 
 
 func _process(delta: float) -> void:
+	refresh_green_roofs()
 	if not _dirty_chunks.is_empty():
 		flush_dirty_chunks(CHUNKS_PER_FRAME)
+	if not _construction_end_day.is_empty():
+		_refresh_scaffolding()
 	if not _dust_puffs.is_empty():
 		_update_dust_puffs(delta)
 
@@ -290,12 +325,85 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 
 ## The new brick model a home, shop or office gets, or "" when it keeps its old model (other city looks, industry, services, abandoned).
 func _owner_model_for(b: Dictionary) -> String:
+	# A small home a disaster has damaged is drawn as the approved damaged cottage until somebody moves back in.
+	if use_owner_buildings and bool(b.get("damaged", false)) and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL and int(b.get("density", 1)) == 1 \
+			and not OwnerModels.building_info(DAMAGED_HOME).is_empty():
+		return DAMAGED_HOME
 	if not use_owner_buildings or bool(b.get("abandoned", false)) or not OwnerBuildingTable.theme_allowed(str(b.get("theme", ""))):
 		return ""
 	var zone_cat: int = int(b.get("zone_cat", 0))
 	if zone_cat != Zones.Category.RESIDENTIAL and zone_cat != Zones.Category.COMMERCIAL and zone_cat != Zones.Category.INDUSTRIAL:
 		return ""
-	return OwnerBuildingTable.pick_loadable(zone_cat, int(b.get("density", 1)), int(b.get("tier", 1)), str(b.get("kind", "")), _is_corner_lot(b), int(b.get("id", 0)), 0, float(b.get("height_m", -1.0)), _plot_tiles(b))
+	var stage_id: String = construction_model_for(b)
+	if not stage_id.is_empty():
+		return stage_id
+	return _neighbour_picker().model_for(b, _is_corner_lot(b))
+
+
+## The picker that looks at neighbours (game/owner_neighbours.gd), made again when another city is opened.
+func _neighbour_picker() -> OwnerNeighbours:
+	if _neighbours == null or _neighbours_world != sim_world:
+		_neighbours = OwnerNeighbours.new()
+		_neighbours.setup(sim_world)
+		_neighbours_world = sim_world
+		_neighbours.prepare(_is_corner_lot)
+	return _neighbours
+
+
+## Which of the four building stages a new low-density home is in right now (0 to 3), or -1 when it is finished or is not a small home.
+func construction_stage_of(b: Dictionary) -> int:
+	var bid: int = int(b.get("id", -1))
+	if sim_world == null or not _construction_end_day.has(bid):
+		return -1
+	if int(b.get("zone_cat", 0)) != Zones.Category.RESIDENTIAL or int(b.get("density", 1)) != 1:
+		return -1
+	var end_day: int = int(_construction_end_day[bid])
+	var progress: float = clampf(float(sim_world.tick_count - (end_day - CONSTRUCTION_DAYS)) / float(CONSTRUCTION_DAYS), 0.0, 0.999)
+	return int(progress * float(HOME_STAGES.size()))
+
+
+## Share of its finished height that a big building shows in each of its four building steps, behind the scaffolding.
+const RISE_STEPS: Array[float] = [0.25, 0.5, 0.75, 0.9]
+
+
+## Which of the four building steps a big new building (towers, mid-rise blocks, big shops and factories) is in, 0 to 3, or -1 when it
+## is finished, is not a big building, or is a small home, which shows its own four stage models instead.
+func rising_stage_of(b: Dictionary) -> int:
+	var bid: int = int(b.get("id", -1))
+	if sim_world == null or not _construction_end_day.has(bid) or construction_stage_of(b) >= 0:
+		return -1
+	var cat: int = int(b.get("zone_cat", 0))
+	if cat != Zones.Category.RESIDENTIAL and cat != Zones.Category.COMMERCIAL and cat != Zones.Category.INDUSTRIAL:
+		return -1
+	if int(b.get("density", 1)) < 2 and float(b.get("height_m", 0.0)) < 9.0:
+		return -1
+	var end_day: int = int(_construction_end_day[bid])
+	var progress: float = clampf(float(sim_world.tick_count - (end_day - CONSTRUCTION_DAYS)) / float(CONSTRUCTION_DAYS), 0.0, 0.999)
+	return int(progress * float(RISE_STEPS.size()))
+
+
+## How much of its height a building is drawn with right now: a share while a big building is going up, otherwise all of it (1.0).
+func rise_fraction(b: Dictionary) -> float:
+	var stage: int = rising_stage_of(b)
+	if stage < 0:
+		return 1.0
+	_stage_drawn[int(b.get("id", -1))] = stage
+	return RISE_STEPS[stage]
+
+
+## The stage of whichever kind of building step applies to this building, or -1.
+func build_step_of(b: Dictionary) -> int:
+	var home: int = construction_stage_of(b)
+	return home if home >= 0 else rising_stage_of(b)
+
+
+## The stage model to draw for a home still being built, or "" (draw the real building).
+func construction_model_for(b: Dictionary) -> String:
+	var stage: int = construction_stage_of(b)
+	if stage < 0 or OwnerModels.building_info(HOME_STAGES[stage]).is_empty():
+		return ""
+	_stage_drawn[int(b.get("id", -1))] = stage
+	return HOME_STAGES[stage]
 
 
 static func _plot_tiles(b: Dictionary) -> int:
@@ -344,7 +452,7 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 	var previous_id: String = ""
 	for k: int in range(slots):
 		var id: String = model_id
-		if k > 0:
+		if k > 0 and not HOME_STAGES.has(model_id) and model_id != DAMAGED_HOME:
 			# The same model is never put twice side by side: pick again (a few tries) when it would be.
 			for attempt: int in range(5):
 				id = OwnerBuildingTable.pick_loadable(int(b.get("zone_cat", 1)), density, int(b.get("tier", 1)), kind, false, bid, k + 1 + attempt * 17, float(b.get("height_m", -1.0)), _plot_tiles(b))
@@ -352,14 +460,14 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 					break
 			if id.is_empty():
 				id = model_id
-		var pack: Dictionary = OwnerModels.street_building(id)
+		var pack: Dictionary = OwnerModels.building_info(id)
 		if pack.is_empty():
 			continue
 		var base: Vector3 = pack["base_size"] as Vector3
 		var f: Dictionary = OwnerBuildingTable.fit(slot_w, depth_m, base, float(b.get("height_m", base.y)))
 		var s: float = float(f["scale"])
 		var local: Vector3 = Vector3(-width_m * 0.5 + slot_w * (float(k) + 0.5), 0.0, depth_m * 0.5 - gap - base.z * s * 0.5)
-		var xf: Transform3D = Transform3D(basis * Basis.from_scale(Vector3(s, float(f["height_scale"]), s)), centre + basis * local)
+		var xf: Transform3D = Transform3D(basis * Basis.from_scale(Vector3(s, float(f["height_scale"]) * rise_fraction(b), s)), centre + basis * local)
 		out.append({"id": id, "bid": bid, "xf": xf, "col": owner_tint(bid * 13 + k)})
 		previous_id = id
 	return out
@@ -403,11 +511,17 @@ func _on_building_added(building_id: int) -> void:
 
 func _on_building_removed(building_id: int) -> void:
 	_construction_end_day.erase(building_id)
+	_stage_drawn.erase(building_id)
 	if not _last_positions.has(building_id):
 		mark_all_dirty()
 		return
 	var pos: Vector3 = _last_positions[building_id] as Vector3
-	_spawn_dust_puff(pos)
+	var size: Vector3 = _last_sizes.get(building_id, Vector3.ZERO) as Vector3
+	if _site_kit != null and size.y > 0.0:
+		_site_kit.demolish(pos - Vector3(0.0, 2.0, 0.0), Vector2(size.x, size.z), size.y)
+	else:
+		_spawn_dust_puff(pos)
+	_last_sizes.erase(building_id)
 	_last_positions.erase(building_id)
 	_mark_position_dirty(pos)
 
@@ -422,24 +536,72 @@ func _mark_position_dirty(pos: Vector3) -> void:
 			_dirty_chunks[Vector2i(q.x / cs, q.y / cs)] = true
 
 
-## The cheat menu: every building still under scaffolding is finished at once.
-func finish_construction() -> void:
-	if _construction_end_day.is_empty():
-		return
-	_construction_end_day.clear()
+## Where scaffolding stands now.
+func construction_origins() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for bid: int in _construction_end_day:
+		if sim_world.buildings.has(bid):
+			out.append((sim_world.buildings[bid] as Dictionary)["origin"] as Vector2i)
+	return out
+## Existing turbines in a loaded city are already built. Only newly placed
+## turbines show the same temporary scaffold used for zoned buildings.
+func _turbines_now() -> Dictionary:
+	var turbines: Dictionary = {}
+	for uid: int in sim_world.utilities.utility_buildings:
+		var u: Dictionary = sim_world.utilities.utility_buildings[uid]
+		if str(u.get("def_id", "")) == "wind_turbine":
+			turbines[uid] = u["origin"]
+	return turbines
+
+
+func _on_utility_construction_changed() -> void:
+	var current: Dictionary = _turbines_now()
+	if current == _known_turbines:
+		return # roads, upgrades and monthly utility updates don't restart it
+	for uid: int in _known_turbines:
+		if not current.has(uid) or current[uid] != _known_turbines[uid]:
+			_turbine_construction_end_day.erase(uid)
+	for uid: int in current:
+		if not _known_turbines.has(uid) or current[uid] != _known_turbines[uid]:
+			_turbine_construction_end_day[uid] = sim_world.tick_count + CONSTRUCTION_DAYS
+	_known_turbines = current
 	_refresh_scaffolding()
 
 
-func _on_tick_passed(tick_idx: int) -> void:
-	if _construction_end_day.is_empty():
+## The cheat menu: every building still under scaffolding is finished at once.
+func finish_construction() -> void:
+	if _construction_end_day.is_empty() and _turbine_construction_end_day.is_empty():
 		return
-	var done: Array[int] = []
-	for bid_v: Variant in _construction_end_day.keys():
-		if tick_idx >= int(_construction_end_day[bid_v]):
-			done.append(int(bid_v))
-	if not done.is_empty():
-		for bid: int in done:
-			_construction_end_day.erase(bid)
+	_construction_end_day.clear()
+	_turbine_construction_end_day.clear()
+	if not _stage_drawn.is_empty():
+		_stage_drawn.clear()
+		mark_all_dirty() # homes show their finished house at once
+	_refresh_scaffolding()
+
+
+## Planted roofs appear and go with the Roof Gardens policy. Looked at every frame, so it shows while the game is paused too.
+func refresh_green_roofs() -> void:
+	var on: bool = sim_world != null and sim_world.policies.is_active("roof_gardens")
+	if on != _green_roofs:
+		_green_roofs = on
+		RenderingServer.global_shader_parameter_set("city_green_roofs", 1.0 if on else 0.0)
+
+
+func _on_tick_passed(tick_idx: int) -> void:
+	var changed: bool = false
+	for deadlines: Dictionary in [_construction_end_day, _turbine_construction_end_day]:
+		for id: int in deadlines.keys():
+			if tick_idx >= int(deadlines[id]):
+				deadlines.erase(id)
+				if is_same(deadlines, _construction_end_day) and _stage_drawn.has(id):
+					_stage_drawn.erase(id)
+					_on_building_changed(id) # the finished house replaces the last stage
+				changed = true
+	for bid: int in _stage_drawn.keys():
+		if sim_world != null and sim_world.buildings.has(bid) and build_step_of(sim_world.buildings[bid] as Dictionary) != int(_stage_drawn[bid]):
+			_on_building_changed(bid) # the next stage model, or the next step of a big building
+	if changed:
 		_refresh_scaffolding()
 
 
@@ -453,6 +615,7 @@ func _on_building_changed(building_id: int) -> void:
 		var sz: Vector2i = b["size"] as Vector2i
 		var ts: float = sim_world.terrain.tile_size
 		_last_positions[building_id] = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, sim_world.terrain.get_tile_height(origin.x, origin.y) + 2.0, (float(origin.y) + float(sz.y) * 0.5) * ts)
+		_last_sizes[building_id] = Vector3(float(sz.x) * ts, float(b.get("height_m", 6.0)), float(sz.y) * ts)
 		_dirty_chunks[Vector2i(origin.x / cs, origin.y / cs)] = true
 	else:
 		mark_all_dirty()
@@ -467,6 +630,7 @@ func _cache_positions() -> void:
 		var origin: Vector2i = b["origin"] as Vector2i
 		var sz: Vector2i = b["size"] as Vector2i
 		_last_positions[int(bid_v)] = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, sim_world.terrain.get_tile_height(origin.x, origin.y) + 2.0, (float(origin.y) + float(sz.y) * 0.5) * ts)
+		_last_sizes[int(bid_v)] = Vector3(float(sz.x) * ts, float(b.get("height_m", 6.0)), float(sz.y) * ts)
 
 
 func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
@@ -644,11 +808,19 @@ func _get_or_create_mmi(dict: Dictionary, key: String, node_name: String, mesh: 
 	return mmi
 
 
+## How much of the building's height the scaffolding has at this point of the work (0..1).
+static func scaffold_share(progress: float) -> float:
+	return progress / 0.75 if progress < 0.75 else (1.0 - progress) / 0.25
+
+
 func _refresh_scaffolding() -> void:
 	if _scaffolding_mmi == null or sim_world == null:
 		return
 	var active: Array[Transform3D] = []
+	var machines: Array = [[], [], [], []]
+	var sites: Array[Dictionary] = []
 	var ts: float = sim_world.terrain.tile_size
+	var now: int = sim_world.tick_count
 	for bid_v: Variant in _construction_end_day.keys():
 		var bid: int = int(bid_v)
 		if not sim_world.buildings.has(bid):
@@ -658,11 +830,62 @@ func _refresh_scaffolding() -> void:
 		var sz: Vector2i = b["size"] as Vector2i
 		var gy: float = maxf(sim_world.terrain.get_tile_height(origin.x, origin.y), sim_world.terrain.sea_level)
 		var h: float = maxf(4.0, float(b.get("height_m", 6.0)))
-		var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
-		active.append(xf)
+		# Construction progress: 0.0 when started, 1.0 when finished
+		var end_day: int = int(_construction_end_day[bid])
+		var start_day: int = end_day - CONSTRUCTION_DAYS
+		var progress: float = clampf(float(now - start_day) / float(CONSTRUCTION_DAYS), 0.0, 1.0)
+		# Scaffolding rises to the full building height, then comes down again before the site is handed over.
+		var scaffold_h: float = maxf(1.0, h * scaffold_share(progress))
+		# With the construction kit the site has its own hoarding, scaffolding, cranes, vehicles and workers.
+		if _site_kit != null and sites.size() < SiteKit.MAX_SITES and construction_stage_of(b) < 0:
+			var lot: Vector2 = Vector2(float(sz.x), float(sz.y)) * ts
+			sites.append({"centre": Vector3(float(origin.x) * ts + lot.x * 0.5, gy, float(origin.y) * ts + lot.y * 0.5), "lot": lot, "height": h, "progress": progress})
+			continue
+		if construction_stage_of(b) < 0 or OwnerModels.building_info(HOME_STAGES[0]).is_empty():
+			var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, scaffold_h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
+			active.append(xf)
+		# One machine on the front (south) edge of the lot, turned a little differently for each site
+		var kind: int = bid % SITE_MACHINES.size()
+		var mpos: Vector3 = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y)) * ts + 1.5)
+		(machines[kind] as Array).append(Transform3D(Basis(Vector3.UP, float(bid % 7) * 0.45), mpos))
+	for uid: int in _turbine_construction_end_day:
+		if not sim_world.utilities.utility_buildings.has(uid):
+			continue
+		var u: Dictionary = sim_world.utilities.utility_buildings[uid]
+		var origin: Vector2i = u["origin"]
+		var sz: Vector2i = u["size"]
+		var centre: Vector2 = (Vector2(origin) + Vector2(sz) * 0.5) * ts
+		var gy: float = UtilityView.footprint_ground(sim_world, origin, sz)
+		var dimensions := Vector3(float(sz.x) * ts * 0.86, LandmarkBuilder.TURBINE_HUB_HEIGHT - 2.0, float(sz.y) * ts * 0.86)
+		active.append(Transform3D(Basis.from_scale(dimensions), Vector3(centre.x, gy, centre.y)))
 	_scaffolding_mmi.multimesh.instance_count = active.size()
 	for i: int in range(active.size()):
 		_scaffolding_mmi.multimesh.set_instance_transform(i, active[i])
+	if _site_kit != null:
+		_site_kit.set_sites(sites)
+	_ensure_machines()
+	for k: int in range(_machine_mmis.size()):
+		var list: Array = machines[k]
+		var mm: MultiMesh = _machine_mmis[k].multimesh
+		mm.instance_count = list.size()
+		for j: int in range(list.size()):
+			mm.set_instance_transform(j, list[j] as Transform3D)
+
+
+func _ensure_machines() -> void:
+	if not _machine_mmis.is_empty() or not is_inside_tree():
+		return
+	for k: int in range(SITE_MACHINES.size()):
+		var mesh: ArrayMesh = OwnerModels.vehicle_mesh(SITE_MACHINES[k], 0.0, 0.0)
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "ConstructionMachines%d" % k
+		mmi.multimesh = mm
+		mmi.visibility_range_end = 400.0
+		add_child(mmi)
+		_machine_mmis.append(mmi)
 
 
 func _spawn_dust_puff(pos: Vector3) -> void:
@@ -732,9 +955,16 @@ func _ensure_shared_resources() -> void:
 	if _facade_material == null:
 		_facade_material = ShaderNoise.make_material("res://game/shaders/building_facade.gdshader")
 		_facade_material.set_shader_parameter("abandoned_mode", 0.0)
+		_facade_material.set_shader_parameter("shingle_tex", load("res://assets/textures/wood_shingle_01/color.png"))
+		_facade_material.set_shader_parameter("timber_tex", load("res://assets/textures/timber_board_01/color.png"))
+		_facade_material.set_shader_parameter("planted_tex", load("res://assets/textures/planted_roof_01/color.png"))
 	if _abandoned_material == null:
 		_abandoned_material = _facade_material.duplicate() as ShaderMaterial
 		_abandoned_material.set_shader_parameter("abandoned_mode", 1.0)
+	if _site_kit == null and is_inside_tree() and SiteKit.available():
+		_site_kit = SiteKit.new()
+		_site_kit.name = "SiteKit"
+		add_child(_site_kit)
 	if _scaffolding_mmi == null and is_inside_tree():
 		_scaffolding_mesh = BuildingLotBuilder.build_scaffolding_mesh()
 		var smm: MultiMesh = MultiMesh.new()

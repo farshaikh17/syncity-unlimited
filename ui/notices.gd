@@ -2,41 +2,77 @@ class_name Notices
 extends CanvasLayer
 ## News on the right: goals reached, and early warnings before something goes wrong.
 
+signal warning_location_requested(tile: Vector2i)
+
 const SHOW_SECONDS: float = 9.0
 const MAX_SHOWN: int = 3
 ## Distance from the right side of the screen, or from the window that is open there.
 const EDGE: float = 10.0
-## The same warning comes back after this many months at the earliest.
-const REPEAT_MONTHS: int = 8
 
 var _world: SimWorld
 var _box: VBoxContainer
 var _window: Control
+var _guide: Control
+var _build_dock_right: bool = false
+var _drawer_open: bool = false
 var _celebration: PanelContainer
+var _cash_due: bool = false
 var _month_due: int = -1 # a new month whose warnings still have to be looked for
-var _last_month: Dictionary = {} # warning id -> month it was last shown
 
 
 func setup(p_world: SimWorld) -> void:
 	_world = p_world
-	_last_month.clear()
 	_month_due = -1
+	_cash_due = true
 	_build_ui()
 	_dismiss_celebration()
 	for child: Node in _box.get_children():
 		child.queue_free()
 	_world.month_passed.connect(func(month: int, _t: int) -> void: _month_due = month)
+	_world.tick_passed.connect(func(_t: int) -> void: _cash_due = true)
+	_world.command_bus.command_dispatched.connect(func(_cmd: Dictionary) -> void: _cash_due = true)
 	_world.milestones.milestone_unlocked.connect(_on_milestone)
 	_world.goal_reached.connect(func(title: String, prize: int) -> void: show_notice("Goal reached: " + UiTheme.money(prize), title, UiTheme.GOOD))
 	_world.event_news.connect(_show_city_event)
 	_world.mission_news.connect(func(title: String, prize: int) -> void: show_notice(title, "Prize " + UiTheme.money(prize) if prize > 0 else "No harm done. It can be tried again.", UiTheme.GOOD if prize > 0 else UiTheme.WARN))
 	_world.fires.fire_started.connect(_on_fire)
 	_world.fires.fire_ended.connect(_on_fire_ended)
+	_world.fires.incident_recorded.connect(_on_incident)
+	_world.road_wear.incident_recorded.connect(_on_road_incident)
 
 
 func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.lightened(0.3), category: String = "") -> void:
+	if color == UiTheme.WARN or color == UiTheme.BAD:
+		show_warning_at(title, text, color, CityHistory.NO_WARNING_TILE, category)
+	else:
+		_show_card(title, text, color, category)
+
+
+func show_warning_at(title: String, text: String, color: Color, tile: Vector2i, category: String = "") -> void:
+	if _world != null and not _world.history.record_warning(_world.month_count, "event:" + title, title, text, tile):
+		return
+	_show_warning_card(title, text, color, tile, category)
+
+
+func _show_warning_card(title: String, text: String, color: Color, tile: Vector2i, category: String = "") -> void:
+	var content: VBoxContainer = _show_card(title, text, color, category, tile)
+	var panel: Control = content.get_parent().get_parent() as Control
+	var local: bool = _world != null and _world.terrain.in_tile_bounds(tile.x, tile.y)
+	var label: String = "Go to location" if local else "City-wide overview"
+	var locate: Button = UiTheme.button(label, func() -> void:
+		warning_location_requested.emit(tile if local else CityHistory.NO_WARNING_TILE)
+		panel.hide()
+		panel.queue_free())
+	locate.name = "WarningLocation"
+	locate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	UiTheme.enable_keyboard(locate)
+	content.add_child(locate)
+
+
+func _show_card(title: String, text: String, color: Color, category: String = "", site: Vector2i = CityHistory.NO_WARNING_TILE) -> VBoxContainer:
 	for shown: Node in _box.get_children():
-		if str(shown.get_meta("title", "")) == title and not shown.is_queued_for_deletion():
+		var same_warning: bool = shown.get_meta("title", "") == title and shown.get_meta("warning_tile", CityHistory.NO_WARNING_TILE) == site
+		if same_warning and not shown.is_queued_for_deletion():
 			_box.remove_child(shown)
 			shown.queue_free()
 	while _box.get_child_count() >= MAX_SHOWN:
@@ -49,31 +85,52 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 	var panel: PanelContainer = PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_meta("title", title)
-	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_PANEL, 14.0)
-	look.border_width_left = 3
+	panel.set_meta("category", category)
+	panel.set_meta("warning_tile", site)
+	var look: StyleBoxFlat = WheelStyle.box(WheelStyle.ground(), 8, 14.0, true)
 	look.border_color = color
+	look.border_width_left = 4
+	look.shadow_color = Color(0, 0, 0, 0.3)
+	look.shadow_size = 12
 	panel.add_theme_stylebox_override("panel", look)
-	UiTheme.apply_frost(panel, UiTheme.RADIUS_PANEL, false)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTheme.ICON_LABEL_GAP)
+	panel.add_child(row)
+	var mark: MarginContainer = MarginContainer.new()
+	mark.add_theme_constant_override("margin_top", UiTheme.SPACE_6)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(mark)
+	var dot: Panel = Panel.new()
+	dot.custom_minimum_size = Vector2.ONE * UiTheme.WARNING_DOT_SIZE
+	dot.add_theme_stylebox_override("panel", UiTheme.box(color, UiTheme.RADIUS_BADGE, 0))
+	mark.add_child(dot)
+	for passive: Control in [row, mark, dot]:
+		passive.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
-	panel.add_child(col)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", UiTheme.SPACE_6)
+	row.add_child(col)
 	if not category.is_empty():
-		col.add_child(UiTheme.label(category, 13, UiTheme.MUTED))
-	var headline: Label = UiTheme.label(title, 16)
+		col.add_child(UiTheme.label(category, UiTheme.FONT_SMALL, UiTheme.MUTED))
+	var headline: Label = UiTheme.label(title, UiTheme.FONT_SECTION + 3)
+	headline.add_theme_font_override("font", WheelStyle.title_font())
+	headline.uppercase = true
 	headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	headline.custom_minimum_size.x = 270
 	col.add_child(headline)
-	var body: Label = UiTheme.label(text, 13)
+	var body: Label = UiTheme.label(text, UiTheme.FONT_SMALL)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(270, 0)
 	col.add_child(body)
 	_box.add_child(panel)
 	if is_inside_tree():
 		var tween: Tween = panel.create_tween()
+		panel.set_meta("notice_tween", tween)
 		tween.tween_interval(SHOW_SECONDS)
 		if not UiTheme.reduce_motion:
 			tween.tween_property(panel, "modulate:a", 0.0, 0.6)
 		tween.tween_callback(panel.queue_free)
+	return col
 
 
 func _show_city_event(title: String, text: String) -> void:
@@ -92,32 +149,106 @@ func make_room_for(window: Control) -> void:
 	_window = window
 
 
-## How far from the right side of the screen the messages go. Only a window on the right half is in the way:
-## a wide one in the middle is simply drawn over them.
+## A right-docked window may span the centre as well. The right edge also identifies the wide City Hall dock;
+## a genuinely centred settings window keeps the existing placement.
 static func distance_from_right(window_area: Rect2, screen_width: float) -> float:
-	return screen_width - window_area.position.x + EDGE if window_area.position.x > screen_width * 0.5 else EDGE
+	return screen_width - window_area.position.x + EDGE if window_area.position.x > screen_width * 0.5 or window_area.end.x >= screen_width - 2.0 * EDGE else EDGE
+
+
+## The build rail may move to either edge. Its open drawer is also reserved.
+func set_build_dock(right: bool, drawer_open: bool) -> void:
+	_build_dock_right = right
+	_drawer_open = drawer_open
+
+
+func avoid_guide(panel: Control) -> void:
+	_guide = panel
+
+
+## Rightmost available strip wide enough for a notice, after subtracting
+## the rail and any overlapping report/guide. A negative result means wait
+## until a panel closes rather than clipping a warning behind it.
+static func notice_right(screen_width: float, width: float, dock_right: bool, drawer_open: bool, obstacles: Array[Rect2]) -> float:
+	var occupied: float = UiTheme.SCREEN_EDGE + BottomToolbar.RAIL_WIDTH + BottomToolbar.DOCK_GAP
+	if drawer_open:
+		occupied += BottomToolbar.DRAWER_WIDTH + BottomToolbar.DOCK_GAP
+	var left_edge: float = EDGE if dock_right else occupied
+	var right_edge: float = screen_width - occupied if dock_right else screen_width - EDGE
+	var strips: Array[Vector2] = [Vector2(left_edge, right_edge)]
+	for obstacle: Rect2 in obstacles:
+		var next: Array[Vector2] = []
+		for strip: Vector2 in strips:
+			if obstacle.end.x + EDGE <= strip.x or obstacle.position.x - EDGE >= strip.y:
+				next.append(strip)
+			else:
+				next.append(Vector2(strip.x, minf(strip.y, obstacle.position.x - EDGE)))
+				next.append(Vector2(maxf(strip.x, obstacle.end.x + EDGE), strip.y))
+		strips = next
+	var best: float = -1.0
+	for strip: Vector2 in strips:
+		if strip.y - strip.x >= width:
+			best = maxf(best, strip.y)
+	return best
 
 
 func _place() -> void:
-	var away: float = EDGE
-	if is_instance_valid(_window) and _window.is_visible_in_tree():
-		away = distance_from_right(_window.get_global_rect(), _window.get_viewport_rect().size.x)
+	var screen: Vector2 = _box.get_viewport_rect().size
+	var width: float = maxf(298.0, _box.get_combined_minimum_size().x)
+	# The adviser chip occupies the line at y=154. Start below it, so
+	# even a three-card stack never covers its button.
+	var top: float = UiTheme.WINDOW_TOP + 122.0
+	var bottom: float = top + maxf(_box.size.y, 300.0)
+	var obstacles: Array[Rect2] = []
+	for panel: Control in [_window, _guide]:
+		if is_instance_valid(panel) and panel.is_visible_in_tree():
+			var rect: Rect2 = panel.get_global_rect()
+			if rect.position.y < bottom and rect.end.y > top:
+				obstacles.append(rect)
+	var right: float = notice_right(screen.x, width, _build_dock_right, _drawer_open, obstacles)
+	var can_show: bool = right >= 0.0
+	_box.visible = can_show
+	# Deferred warnings keep their remaining display time, rather than
+	# quietly expiring while a wide report leaves no usable strip.
+	for child: Node in _box.get_children():
+		var tween: Tween = child.get_meta("notice_tween", null) as Tween
+		if tween != null and tween.is_valid():
+			if can_show and not tween.is_running():
+				tween.play()
+			elif not can_show and tween.is_running():
+				tween.pause()
+	if not can_show:
+		return
+	var away: float = screen.x - right
 	if not is_equal_approx(_box.offset_right, -away):
 		_box.offset_left += -away - _box.offset_right
 		_box.offset_right = -away
-		# Beside an open window the messages would cover the short line under the clock, so they start below it.
-		_box.offset_top = UiTheme.WINDOW_TOP + (44.0 if away > EDGE else 0.0)
+	_box.offset_top = top
 
 
 func _on_fire(building_id: int) -> void:
 	var f: Dictionary = _world.fires.burning.get(building_id, {}) as Dictionary
 	var helped: bool = int(f.get("arrive", -1)) >= 0
-	show_notice("Fire!", "Fire engines are on their way." if helped else "No fire engine can reach it. Build a fire station closer by.", UiTheme.WARN)
+	show_warning_at("Fire!", "Fire engines are on their way." if helped else "No fire engine can reach it. Build a fire station closer by.", UiTheme.WARN, f.get("origin", CityHistory.NO_WARNING_TILE))
 
 
 func _on_fire_ended(_building_id: int, saved: bool) -> void:
 	if saved:
 		show_notice("Fire put out", "The building was saved.", UiTheme.GOOD)
+
+
+func _on_incident(incident: Dictionary) -> void:
+	var lost: bool = str(incident["outcome"]) == "lost"
+	var text: String = ("The fire burnt the building down. " if lost else "") + str(incident["why"])
+	if int(incident["bill"]) > 0:
+		text += " The engine came late: repairs cost %s." % UiTheme.money(int(incident["bill"]))
+	if not text.strip_edges().is_empty() and (lost or int(incident["bill"]) > 0):
+		show_notice("Help came too late" if not lost else "Building lost to fire", text.strip_edges(), UiTheme.BAD)
+
+
+func _on_road_incident(incident: Dictionary) -> void:
+	if str(incident["why"]).is_empty():
+		return
+	show_warning_at("Road accident", str(incident["why"]), UiTheme.WARN, incident["tile"])
 
 
 func _on_milestone(id: String, title: String) -> void:
@@ -129,21 +260,21 @@ func _on_milestone(id: String, title: String) -> void:
 	_dismiss_celebration()
 	_celebration = PanelContainer.new()
 	_celebration.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var glass: StyleBoxFlat = UiTheme.window_box(12)
+	var glass: StyleBoxFlat = UiTheme.window_box(UiTheme.SPACE_12)
 	glass.border_width_top = 2
 	glass.border_color = Color(UiTheme.AMBER, 0.85)
 	_celebration.add_theme_stylebox_override("panel", glass)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.custom_minimum_size.x = 280
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_celebration.add_child(column)
 	var header: HBoxContainer = HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(header)
 	var award: ToolIcon = ToolIcon.create("rewards", 22.0, UiTheme.AMBER)
 	header.add_child(award)
-	var title_label: Label = UiTheme.label(title, 19)
+	var title_label: Label = UiTheme.label(title, UiTheme.FONT_HEADING_LARGE)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title_label)
 	var close_button: Button = UiTheme.close_button(_dismiss_celebration)
@@ -152,10 +283,10 @@ func _on_milestone(id: String, title: String) -> void:
 
 	var items: Array[Dictionary] = _unlock_items(keys)
 	if not items.is_empty():
-		column.add_child(UiTheme.label("Available to build", 13, UiTheme.MUTED))
+		column.add_child(UiTheme.label("Available to build", UiTheme.FONT_SMALL, UiTheme.MUTED))
 		var previews: HBoxContainer = HBoxContainer.new()
 		previews.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		previews.add_theme_constant_override("separation", 6)
+		previews.add_theme_constant_override("separation", UiTheme.SPACE_6)
 		column.add_child(previews)
 		for i: int in range(mini(items.size(), 3)):
 			var item: Dictionary = items[i]
@@ -167,17 +298,18 @@ func _on_milestone(id: String, title: String) -> void:
 			var picture: CardPicture = CardPicture.create(CardPicture.id_of(item))
 			picture.custom_minimum_size.y = 48
 			tile.add_child(picture)
-			var name: Label = UiTheme.label(str(item["label"]), 13)
+			var name: Label = UiTheme.label(str(item["label"]), UiTheme.FONT_SMALL)
 			name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			tile.add_child(name)
 		if items.size() > 3:
-			column.add_child(UiTheme.label("+ %d more in the build menu" % (items.size() - 3), 13, UiTheme.MUTED))
+			column.add_child(UiTheme.label("+ %d more in the build menu" % (items.size() - 3), UiTheme.FONT_SMALL, UiTheme.MUTED))
 	while _box.get_child_count() >= MAX_SHOWN:
 		var oldest: Node = _box.get_child(0)
 		_box.remove_child(oldest)
 		oldest.queue_free()
 	_box.add_child(_celebration)
 	var tween: Tween = _celebration.create_tween()
+	_celebration.set_meta("notice_tween", tween)
 	if not UiTheme.reduce_motion:
 		_celebration.modulate.a = 0.0
 		tween.tween_property(_celebration, "modulate:a", 1.0, 0.20)
@@ -227,19 +359,102 @@ static func _unlock_items(keys: Array) -> Array[Dictionary]:
 func _process(_delta: float) -> void:
 	if _box != null:
 		_place()
+	if not visible:
+		return
 	if _month_due >= 0 and FrameShare.claim():
 		var month: int = _month_due
 		_month_due = -1
+		_cash_due = false
 		_on_month(month, 0)
+	elif _cash_due and FrameShare.claim():
+		_cash_due = false
+		_show_cash_if_due()
+
+
+## Only the first visit to a new, more urgent level raises a cash warning.
+func _show_cash_if_due() -> bool:
+	var months: int = _world.budget.cash_months(_world)
+	var level: int = BudgetSystem.cash_risk_level(months)
+	if level <= _world.budget.cash_warning_seen_level:
+		return false
+	var warning: Dictionary = CashWarning.describe(_world)
+	_world.budget.cash_warning_seen_level = level
+	# A more urgent warning replaces the older cash card instead of stacking them.
+	for shown: Node in _box.get_children():
+		if str(shown.get_meta("category", "")) == "City finances":
+			_box.remove_child(shown)
+			shown.queue_free()
+	_world.history.record_warning(_world.month_count, str(warning["id"]) + ":" + str(level), str(warning["title"]), str(warning["text"]))
+	_show_warning_card(str(warning["title"]), str(warning["text"]), UiTheme.WARN, CityHistory.NO_WARNING_TILE, "City finances")
+	return true
 
 
 func _on_month(month: int, _tick: int) -> void:
-	for w: Dictionary in find_warnings(_world):
-		var id: String = str(w["id"])
-		if month - int(_last_month.get(id, -REPEAT_MONTHS)) >= REPEAT_MONTHS:
-			_last_month[id] = month
-			show_notice(str(w["title"]), str(w["text"]), UiTheme.WARN)
-			return
+	var cash_shown: bool = _show_cash_if_due()
+	var rows: Array[Dictionary] = find_warnings(_world)
+	for row: Dictionary in rows:
+		if not _world.history.active_warning_ids.has(str(row["id"])):
+			row["tile"] = warning_tile(_world, str(row["id"]))
+	var added: Array[Dictionary] = _world.history.record_warning_episodes(month, rows)
+	# Keep the toast calm; every other new warning is still available in the list.
+	if not cash_shown and not added.is_empty():
+		var first: Dictionary = added[0]
+		_show_warning_card(str(first["title"]), str(first["text"]), UiTheme.WARN, first.get("tile", CityHistory.NO_WARNING_TILE))
+
+
+## Point to evidence, not a guessed building. Citywide warnings get an overview.
+static func warning_tile(world: SimWorld, id: String) -> Vector2i:
+	var target: Vector2i = CityHistory.NO_WARNING_TILE
+	var best: float = 0.0
+	match id:
+		"no_highway_connection":
+			return CityStart.highway_anchor_tile(world)
+		"landfill_full":
+			for site: Dictionary in world.services.active_landfills():
+				var fraction: float = world.services.landfill_fraction(site)
+				if fraction >= 0.75 and fraction > best:
+					best = fraction
+					target = site["origin"]
+		"old_plant", "dirty_water":
+			for site: Dictionary in world.utilities.utility_buildings.values():
+				if site.has("broken"):
+					continue
+				var tile: Vector2i = site["origin"]
+				var score: float = 0.0
+				if id == "old_plant":
+					score = 1.0 - world.utilities.wear(site, world.month_count)
+				elif str(world.utilities.get_def(str(site["def_id"])).get("kind", "")) == "water_source":
+					score = world.civics.water_pollution_at(tile.x, tile.y)
+				if score > best:
+					best = score
+					target = tile
+		"power", "water":
+			for b: Dictionary in world.buildings.values():
+				var use: float = float(b.get(id + "_use", 0))
+				if not bool(b.get("has_" + id, true)) and use > best:
+					best = use
+					target = b["origin"]
+		"deliveries":
+			for tile: Vector2i in world.road_graph.road_tiles:
+				var congestion: float = world.traffic_layer.get_value(tile.x, tile.y)
+				if congestion > best:
+					best = congestion
+					target = tile
+	return target
+
+
+## Use the actual occupied city for city-wide warnings, not an arbitrary lot.
+static func warning_overview_tile(world: SimWorld) -> Vector2i:
+	var total: Vector2 = Vector2.ZERO
+	var count: int = 0
+	for sites: Dictionary in [world.buildings, world.services.service_buildings, world.utilities.utility_buildings]:
+		for site: Dictionary in sites.values():
+			total += Vector2(site["origin"])
+			count += 1
+	if count > 0:
+		return Vector2i(total / float(count))
+	var anchor: Vector2i = CityStart.highway_anchor_tile(world)
+	return anchor if world.terrain.in_tile_bounds(anchor.x, anchor.y) else Vector2i(world.width / 2, world.height / 2)
 
 
 ## How late deliveries are before the player is told, see TrafficSystem.freight_late.
@@ -248,12 +463,13 @@ const LATE_DELIVERIES: float = 0.3
 ## Most urgent first.
 static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var hw_line: String = CityStart.connection_status_line(world)
+	if not hw_line.is_empty():
+		out.append({"id": "no_highway_connection", "title": "Not connected to the highway", "text": hw_line})
 	var pop: int = world.demand_model.pop_total
-	var net: int = world.budget.last_net
-	if world.funds < 0:
-		out.append({"id": "debt", "title": "The city is in debt", "text": "You can't build until there is money again. Raise taxes a little in City Hall, or bulldoze services you can't afford."})
-	elif net < 0 and world.funds < -net * 12:
-		out.append({"id": "money", "title": "Money is running out", "text": "At this rate it lasts less than a year. Add homes and jobs, or cut running costs."})
+	var cash: Dictionary = CashWarning.describe(world)
+	if not cash.is_empty():
+		out.append(cash)
 	var power: Dictionary = world.utilities.get_balance(world, "power_plant")
 	var waits: Array[String] = world.utilities.growth_waits
 	if waits.has("power") or int(power["use"]) > int(power["supply"]) * 9 / 10:
@@ -277,7 +493,7 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		}
 		out.append({"id": "age_needs", "title": "%s need more support" % age_group.capitalize(), "text": advice[age_group]})
 	if world.civics.garbage_stress > 0.25:
-		out.append({"id": "rubbish", "title": "Rubbish is piling up", "text": "Nobody collects all of it. Build a landfill away from homes, or a recycling centre."})
+		out.append({"id": "rubbish", "title": "Garbage is piling up", "text": "Nobody collects all of it. Build a landfill away from homes, or a recycling centre."})
 	elif world.options.resources_run_out and world.services.active_landfills().any(
 		func(site: Dictionary) -> bool: return world.services.landfill_fraction(site) >= 0.75
 	):
@@ -295,7 +511,7 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		out.append({"id": "rating", "title": "People are unhappy with you", "text": "Some of them are leaving. What bothers them most: %s." % worst_opinion(world)})
 	if not world.demand_model.held_back.is_empty():
 		var key: String = world.demand_model.held_back[0]
-		out.append({"id": "held_back_" + key, "title": "Growth is held back", "text": str(DemandModel.LIMIT_HELP.get(key, "")) + " Click the demand bars (or press N) for details."})
+		out.append({"id": "held_back_" + key, "title": "Growth is held back", "text": str(DemandModel.LIMIT_HELP.get(key, "")) + " Open Demand (or press N) for details."})
 	if waits.has("clean_air"):
 		out.append({"id": "clean_air", "title": "Laboratories want clean air", "text": "%d high-tech jobs could come, but the air over your industry is too dirty. Zone medium or high industry away from the factories." % roundi(world.demand_model.get_kind_demand("high_tech"))})
 	var full: String = nowhere_to_build(world)

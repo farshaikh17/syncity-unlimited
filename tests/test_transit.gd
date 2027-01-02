@@ -5,7 +5,10 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	_test_building(assert_fn)
+	_test_removed_stop_state(assert_fn)
+	_test_partial_card_refresh(assert_fn)
 	_test_riders_and_money(assert_fn)
+	_test_historic_rail_cost(assert_fn)
 	_test_other_modes(assert_fn)
 	_test_save_and_removal(assert_fn)
 	_test_changing_lines(assert_fn)
@@ -66,6 +69,17 @@ static func _test_riders_and_money(assert_fn: Callable) -> void:
 	world.traffic.step(world)
 	var line: Dictionary = world.transit.lines[1] as Dictionary
 	assert_fn.call(float(line["daily_riders"]) > 50.0, "People ride the bus (%d a day)" % roundi(float(line["daily_riders"])))
+	# Use the actual traffic simulation on two copies of the same city,
+	# not the separate experimental ticket-price model or invented riders.
+	var original_fare: float = world.transit.ticket_price("bus")
+	var original_funds: int = world.funds
+	var original_daily: float = float(line["daily_riders"])
+	var snapshot: Dictionary = SaveLoad.save_to_dict(world)
+	var low: Dictionary = TransitSystem.forecast_ticket_price(snapshot.duplicate(true), "bus", 0.0)
+	var high: Dictionary = TransitSystem.forecast_ticket_price(snapshot.duplicate(true), "bus", 2.0)
+	assert_fn.call(float(low["daily"]) > float(high["daily"]) and int(low["income"]) == 0, "Fare preview: real traffic assignment predicts fewer boardings for expensive fares")
+	assert_fn.call(int(high["income"]) == roundi(float(high["daily"]) * float(world.transit.cfg["workdays_per_month"]) * 2.0), "Fare preview uses actual budget fare accounting")
+	assert_fn.call(is_equal_approx(world.transit.ticket_price("bus"), original_fare) and world.funds == original_funds and is_equal_approx(float(line["daily_riders"]), original_daily), "Fare estimates never apply the proposal or change live traffic or funds")
 	var with_bus: float = 0.0
 	for v: Variant in world.traffic.edge_volumes.values():
 		with_bus = maxf(with_bus, float(v))
@@ -190,3 +204,56 @@ static func _test_next_door(assert_fn: Callable) -> void:
 	assert_fn.call(float((world.transit.lines[2] as Dictionary)["daily_riders"]) < riders, "A dear ticket keeps them away")
 	world.wide.empty_sides = ["west"] as Array[String]
 	assert_fn.call(world.transit.lines_next_door(world).is_empty(), "With the neighbours switched off nobody lives there")
+
+
+static func _test_partial_card_refresh(check: Callable) -> void:
+	var world := _world()
+	_town(world)
+	world.command_bus.build_transit_line("bus", [Vector2i(8, 20), Vector2i(70, 20)], 3)
+	var panel := TransitPanel.new()
+	panel._world = world
+	panel._list = VBoxContainer.new()
+	panel._summary = Label.new()
+	panel.add_child(panel._list)
+	panel.add_child(panel._summary)
+	var card := VBoxContainer.new()
+	card.name = "Line1"
+	panel._list.add_child(card)
+	var count := Label.new()
+	count.name = "Count"
+	card.add_child(count)
+	panel._update_numbers()
+	check.call(count.text.strip_edges() == "3", "Transit refresh updates surviving controls even when Stats and Load are absent")
+	panel.free()
+
+
+static func _test_historic_rail_cost(check: Callable) -> void:
+	var world := _world()
+	var transit: TransitSystem = world.transit
+	var a := Vector2i(2, 2)
+	var b := Vector2i(3, 2)
+	var c := Vector2i(4, 2)
+	var line: Dictionary = {"mode": "train", "stops": [a, c], "path": [a, b, c], "vehicles": 1}
+	transit.lines[1] = line
+	transit.tracks["train"] = {a: 1, b: 1, c: 1}
+	var full_cost: int = transit.line_upkeep(line)
+	transit.historic_rail[a] = true
+	transit.historic_rail[b] = true
+	var reduced: int = transit.line_upkeep(line)
+	check.call(reduced < full_cost, "Historic rail does not incur per-line track upkeep")
+	check.call(reduced == transit.upkeep(), "Single train line expense agrees with actual network budget charge")
+
+
+static func _test_removed_stop_state(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	_town(world)
+	var built: bool = world.command_bus.build_transit_line("bus", [Vector2i(8, 20), Vector2i(40, 20), Vector2i(70, 20)], 2)
+	assert_fn.call(built, "Stop removal regression: three-stop line built")
+	if not built:
+		return
+	var line: Dictionary = world.transit.lines[1]
+	line["broken"] = true
+	line["stop_riders"] = [12, 34, 56]
+	world.transit._acc[1] = {}
+	assert_fn.call(world.transit.remove_stops_in(world, Rect2i(40, 20, 1, 1)), "Removing middle bus stop changes the line")
+	assert_fn.call(world.transit.lines.has(1) and not bool(line["broken"]) and (line["stops"] as Array).size() == 2 and (line["stop_riders"] as Array).is_empty() and not world.transit._acc.has(1), "Rerouted bus line clears old broken and stop rider state")

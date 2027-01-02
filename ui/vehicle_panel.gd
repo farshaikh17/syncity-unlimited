@@ -75,8 +75,7 @@ static func _building_near(world: SimWorld, road_tile: Vector2i) -> Dictionary:
 
 
 static func _way_out(world: SimWorld, tile: Vector2i) -> String:
-	var at_edge: bool = tile.x == 0 or tile.y == 0 or tile.x == world.width - 1 or tile.y == world.height - 1
-	return "the road out of the city" if at_edge else "a port or trade depot"
+	return Freight.hub_name(world, tile)
 
 
 static func _place(b: Dictionary) -> String:
@@ -97,7 +96,7 @@ func is_following() -> bool:
 
 ## Called every frame while following: the camera stays over the vehicle.
 func update_follow() -> void:
-	if not is_following() or _sampler == null or _selected >= _sampler.get_car_count():
+	if not visible or not is_following() or _sampler == null or _selected >= _sampler.get_car_count():
 		return
 	_camera.look_at_point(_sampler.get_car_position(_selected))
 
@@ -132,16 +131,16 @@ func _build_ui() -> void:
 	_panel.custom_minimum_size = Vector2(300, 0)
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	_panel.add_child(box)
-	_title = UiTheme.label("", 17)
+	_title = UiTheme.label("", UiTheme.FONT_SUBHEADING)
 	box.add_child(_title)
-	_body = UiTheme.label("", 13, UiTheme.MUTED)
+	_body = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.custom_minimum_size = Vector2(280, 0)
 	box.add_child(_body)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.add_child(row)
 	_follow_btn = UiTheme.button("Follow", func() -> void: _set_follow(not following), "The camera stays with this vehicle")
 	row.add_child(_follow_btn)

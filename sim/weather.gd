@@ -167,9 +167,6 @@ static func _hash(a: int, b: int) -> int:
 
 
 func step_day(world: SimWorld) -> void:
-	if not enabled:
-		_settle(0.05)
-		return
 	var tick: int = world.tick_count
 	# The month of the date on screen, so the season can never say something else than the calendar.
 	var month: int = world.month_count
@@ -177,8 +174,12 @@ func step_day(world: SimWorld) -> void:
 	if new_season != season:
 		season = new_season
 		season_changed.emit(season)
-	var period: int = tick / PERIOD_DAYS
 	temperature = climate_temperature(month) + 3.0 * sin(float(tick) * 0.9)
+	if not enabled:
+		wetness = maxf(0.0, wetness - 0.05)
+		snow_cover = maxf(0.0, snow_cover - 0.05)
+		return
+	var period: int = tick / PERIOD_DAYS
 	if period != _period:
 		_period = period
 		var next: int = _roll(period)

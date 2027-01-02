@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8wfqi58cjf2"
-path="res://.godot/imported/Street_Row_01_mid_Mat_Trim_WarmStone_Tex.jpg-7ff97da6cffc1a96483d70f04407de7d.ctex"
+path.bptc="res://.godot/imported/Street_Row_01_mid_Mat_Trim_WarmStone_Tex.jpg-7ff97da6cffc1a96483d70f04407de7d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0bcb079c59aff608c8bef92ca03b7036"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/street_buildings/Street_Row_01_mid_Mat_Trim_WarmStone_Tex.jpg"
-dest_files=["res://.godot/imported/Street_Row_01_mid_Mat_Trim_WarmStone_Tex.jpg-7ff97da6cffc1a96483d70f04407de7d.ctex"]
+dest_files=["res://.godot/imported/Street_Row_01_mid_Mat_Trim_WarmStone_Tex.jpg-7ff97da6cffc1a96483d70f04407de7d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

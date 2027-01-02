@@ -10,6 +10,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_water_and_far_views(assert_fn)
 	_test_land_types(assert_fn)
 	_test_mumbai(assert_fn)
+	_test_deep_water_brush(assert_fn)
 
 
 static func _test_tile_world_roundtrip(assert_fn: Callable) -> void:
@@ -74,6 +75,8 @@ static func _test_water_and_far_views(assert_fn: Callable) -> void:
 	var plane: PlaneMesh = water.mesh as PlaneMesh
 	assert_fn.call(plane.size.x * 0.5 - 512.0 >= 14400.0 and plane.size.y * 0.5 - 512.0 >= 14400.0,
 		"The water reaches beyond the far plane at maximum free zoom")
+	assert_fn.call(water.position.y < terrain.sea_level - 0.05 and water.position.y > terrain.sea_level - 0.2,
+		"Land levelled to sea height is not drawn in the same place as the water, so it cannot flicker")
 	var water_bed: float = view.apron_surface_height(Vector2(514.0, 1282.0))
 	assert_fn.call(water_bed < terrain.sea_level, "Apron decorations can distinguish dry land from the rendered seabed")
 	view.set_region_land(LandGen.new(97, "islands", Vector2i(128, 128)), Vector2i.ZERO)
@@ -94,7 +97,15 @@ static func _test_land_types(assert_fn: Callable) -> void:
 		LandGen.apply(world, type)
 		var share: float = LandGen.buildable_share(world.terrain)
 		assert_fn.call(share >= 0.4, "Land type %s leaves room to build (%.0f%%)" % [type, share * 100.0])
-		assert_fn.call(AmbientView.find_waterway(world.terrain).size() > 8, "Land type %s has a waterway ships can travel" % type)
+		if type == "flat":
+			assert_fn.call(share == 1.0 and world.terrain.get_corner_height(0, 0) == world.terrain.get_corner_height(256, 256), "Flat land is entirely buildable and level")
+			assert_fn.call(AmbientView.find_waterway(world.terrain).is_empty(), "Flat land has no artificial river")
+			var saved: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+			assert_fn.call(saved.terrain.heights == world.terrain.heights and saved.wide.land_gen["type"] == "flat", "Flat land survives a save and reload")
+			var flat_source: RefCounted = LandGen.source(saved.wide.land_gen)
+			assert_fn.call(is_equal_approx(float(flat_source.call("height", -100, 600)), world.terrain.get_corner_height(0, 0)), "Flat land stays flat beyond the original map")
+		else:
+			assert_fn.call(AmbientView.find_waterway(world.terrain).size() > 8, "Land type %s has a waterway ships can travel" % type)
 	var city: SimWorld = SimWorld.new(11, 128, 128)
 	LandGen.apply(city, "mountains")
 	var back: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(city))
@@ -114,3 +125,23 @@ static func _test_mumbai(assert_fn: Callable) -> void:
 	land.fill(terrain, Vector2i.ZERO)
 	# The Arabian Sea in the west, Sanjay Gandhi National Park's hills in the north, the built-up south.
 	assert_fn.call(terrain.is_water_tile(20, 500) and terrain.get_tile_height(300, 150) > 20.0 and not terrain.is_water_tile(140, 780), "Mumbai has its sea, hills and south city where they belong")
+
+
+static func _test_deep_water_brush(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(11, 128, 128)
+	world.terrain.heights.fill(60.0)
+	var center: Vector2i = Vector2i(64, 64)
+	var result: Dictionary = TerrainTools.apply(world, TerrainTools.Tool.LAKE, center, 1)
+	assert_fn.call(bool(result["ok"]) and world.terrain.is_water_tile(center.x, center.y), "Live lake tool cuts high land below sea level")
+	var before: PackedByteArray = world.terrain.to_bytes()
+	var funds: int = world.funds
+	var repeat: Dictionary = TerrainTools.apply(world, TerrainTools.Tool.LAKE, center, 1)
+	assert_fn.call(not bool(repeat["ok"]) and world.terrain.to_bytes() == before and world.funds == funds, "Repeated lake stroke leaves terrain and funds unchanged")
+
+	world.wide.founded = true
+	var tiles: Array[Vector2i] = TerrainTools.brush_tiles(world, center, 1)
+	assert_fn.call(TerrainTools.estimate_cost(world, TerrainTools.Tool.LAKE, tiles) == 0, "Already excavated lake quotes zero even after founding")
+	world.terrain.heights.fill(60.0)
+	var quote: int = TerrainTools.estimate_cost(world, TerrainTools.Tool.LAKE, tiles)
+	var paid: Dictionary = TerrainTools.apply(world, TerrainTools.Tool.LAKE, center, 1)
+	assert_fn.call(quote > 0 and bool(paid["ok"]) and int(paid["cost"]) == quote, "Paid lake stroke matches cost quote")

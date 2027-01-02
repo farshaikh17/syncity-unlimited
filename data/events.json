@@ -1,11 +1,134 @@
 [
-  {"id": "street_festival", "name": "Street Festival", "needs_people": 200, "cost": 1500, "ticket": 1.0, "sights": 12, "cheer": 3, "months": 2,
-   "venues": {"park": 500, "plaza": 1500, "large_park": 4000, "holo_plaza": 2500, "farmers_market": 1200},
-   "text": "Stalls, lights and music in the open. A cheap way to cheer people up and bring a few visitors."},
-  {"id": "concert", "name": "Concert", "needs_people": 1500, "cost": 8000, "ticket": 8.0, "sights": 25, "cheer": 3, "months": 2,
-   "venues": {"opera_house": 2000, "large_park": 5000, "holo_plaza": 2500, "stadium": 8000},
-   "text": "A big name plays in town. Tickets can pay for it, and visitors travel in."},
-  {"id": "big_match", "name": "Big Match", "needs_people": 800, "cost": 4000, "ticket": 5.0, "sights": 20, "cheer": 2, "months": 1,
-   "venues": {"sports_field": 800, "stadium": 8000},
-   "text": "The city's team plays at home. A win lifts everyone."}
+  {
+    "id": "street_festival",
+    "name": "Street Festival",
+    "needs_people": 200,
+    "cost": 1500,
+    "ticket": 1.0,
+    "sights": 12,
+    "cheer": 3,
+    "months": 2,
+    "venues": {
+      "park": 500,
+      "plaza": 1500,
+      "large_park": 4000,
+      "holo_plaza": 2500,
+      "farmers_market": 1200
+    },
+    "text": "Stalls, lights and music in the open. A cheap way to cheer people up and bring a few visitors.",
+    "traffic_mult": 1.12,
+    "demand_c_mult": 1.08,
+    "demand_r_mult": 1.02,
+    "demand_i_mult": 1.0,
+    "preferred_season": "spring"
+  },
+  {
+    "id": "concert",
+    "name": "Concert",
+    "needs_people": 1500,
+    "cost": 8000,
+    "ticket": 8.0,
+    "sights": 25,
+    "cheer": 3,
+    "months": 2,
+    "venues": {
+      "opera_house": 2000,
+      "large_park": 5000,
+      "holo_plaza": 2500,
+      "stadium": 8000
+    },
+    "text": "A big name plays in town. Tickets can pay for it, and visitors travel in.",
+    "traffic_mult": 1.2,
+    "demand_c_mult": 1.12,
+    "demand_r_mult": 1.03,
+    "demand_i_mult": 1.0,
+    "preferred_season": "summer"
+  },
+  {
+    "id": "big_match",
+    "name": "Big Match",
+    "needs_people": 800,
+    "cost": 4000,
+    "ticket": 5.0,
+    "sights": 20,
+    "cheer": 2,
+    "months": 1,
+    "venues": {
+      "sports_field": 800,
+      "stadium": 8000
+    },
+    "text": "The city's team plays at home. A win lifts everyone.",
+    "traffic_mult": 1.25,
+    "demand_c_mult": 1.1,
+    "demand_r_mult": 1.01,
+    "demand_i_mult": 1.0,
+    "preferred_season": "autumn"
+  },
+  {
+    "id": "winter_market",
+    "name": "Winter Market",
+    "needs_people": 400,
+    "cost": 2500,
+    "ticket": 2.0,
+    "sights": 16,
+    "cheer": 4,
+    "months": 2,
+    "traffic_mult": 1.15,
+    "demand_c_mult": 1.14,
+    "demand_r_mult": 1.02,
+    "demand_i_mult": 1.0,
+    "preferred_season": "winter",
+    "venues": {
+      "plaza": 1600,
+      "park": 600,
+      "large_park": 3800,
+      "farmers_market": 1400,
+      "holo_plaza": 2500
+    },
+    "text": "Warm lights, hot food and gift stalls keep shops lively through the cold season."
+  },
+  {
+    "id": "summer_carnival",
+    "name": "Summer Carnival",
+    "needs_people": 1000,
+    "cost": 5500,
+    "ticket": 4.5,
+    "sights": 28,
+    "cheer": 4,
+    "months": 2,
+    "traffic_mult": 1.22,
+    "demand_c_mult": 1.15,
+    "demand_r_mult": 1.04,
+    "demand_i_mult": 1.0,
+    "preferred_season": "summer",
+    "venues": {
+      "large_park": 5000,
+      "theme_park": 7500,
+      "plaza": 2000,
+      "holo_plaza": 3000
+    },
+    "text": "Parades, rides and evening music fill hotels and pack the avenues."
+  },
+  {
+    "id": "tech_expo",
+    "name": "City Tech Expo",
+    "needs_people": 2000,
+    "cost": 10000,
+    "ticket": 9.0,
+    "sights": 24,
+    "cheer": 2,
+    "months": 2,
+    "traffic_mult": 1.18,
+    "demand_c_mult": 1.1,
+    "demand_r_mult": 1.01,
+    "demand_i_mult": 1.12,
+    "preferred_season": "autumn",
+    "venues": {
+      "museum": 2400,
+      "opera_house": 2200,
+      "stadium": 8000,
+      "holo_plaza": 3000
+    },
+    "text": "Exhibitors and buyers fly in from across the region, lifting both shops and factories."
+  }
 ]

@@ -39,8 +39,8 @@ static func _airport(st: SurfaceTool, w: float, d: float) -> void:
 	LB.add_frustum(st, Vector3(w * 0.22, 14.0, d * 0.10), 2.8, 3.4, 2.6, 12, Color(0.40, 0.58, 0.66), GLASS, false)
 	LB.add_frustum(st, Vector3(w * 0.22, 16.6, d * 0.10), 3.6, 0.5, 0.8, 12, LB.WHITE, TRIM)
 	# Two parked planes on the apron
-	for px: float in [-0.30, 0.10]:
-		_plane(st, Vector3(px * w, 0.2, -d * 0.06), 1.0)
+	for px: float in [-0.30, -0.05, 0.20]:
+		_plane(st, Vector3(px * w, 0.2, -d * 0.10), 1.5)
 
 
 ## A small airliner: body, wings and tail, nose to +X.

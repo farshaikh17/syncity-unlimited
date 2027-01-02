@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c72kog6god7v7"
-path="res://.godot/imported/Sewage_Plant_far_Sewage_Plant_far_albedo.jpg-c367f4d3bbf8de1586e42898a309b3b5.ctex"
+path.bptc="res://.godot/imported/Sewage_Plant_far_Sewage_Plant_far_albedo.jpg-c367f4d3bbf8de1586e42898a309b3b5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "652de40786b37c85e547952d53330a42"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/owner/services/Sewage_Plant_far_Sewage_Plant_far_albedo.jpg"
-dest_files=["res://.godot/imported/Sewage_Plant_far_Sewage_Plant_far_albedo.jpg-c367f4d3bbf8de1586e42898a309b3b5.ctex"]
+dest_files=["res://.godot/imported/Sewage_Plant_far_Sewage_Plant_far_albedo.jpg-c367f4d3bbf8de1586e42898a309b3b5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

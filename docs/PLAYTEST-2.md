@@ -28,16 +28,18 @@ owner presses "Show what is slow" on the result screen and sends the picture; th
 Note Low is the same at all three heights, so look at costs that do not depend on what is in view.
 
 ## Faults
-1. Building a flyover gave an error and the game lagged. Checked: the tool refuses with a message when the drag is not on an
-   existing ground road, is shorter than 7 tiles, or starts or ends near a junction or bend. Probably that, not a crash. Show
-   what is allowed before the player lets go, and say why in plain words.
-2. Adding coal and oil (cheat menu) seemed to do nothing and lagged. Checked: the brush does write the deposit, but deposit
-   colours only show while a mine or well tool is picked, so nothing is visible. Show them while the brush is held.
-   Cause of the lag not found (frame rate is low anyway).
-3. Two bus stops ended up right next to each other.
-4. Low density homes: the owner zoned 3 tiles and only 1 seemed to build. Not checked.
+1. Building a flyover gave an error and the game lagged. Fixed on playtest (claude/playtest): tool_controller.gd
+   _flyover_preview_plan() / _describe_flyover() now show the problem in plain words during the drag, before the player lets go
+   (e.g. "Its ramps need a clear straight stretch", "Too short. A flyover needs 7 tiles").
+2. Adding coal and oil (cheat menu) seemed to do nothing. Fixed on playtest: resource_view.gd colours deposits while the cheat
+   brush is active (_brush_kind / forced_on), so deposits show while the brush is held. Cause of the lag not found (frame rate is
+   low anyway).
+3. Two bus stops ended up right next to each other. Fixed on playtest: transit.gd bus_spacing_problem() enforces
+   physical_stop_gap_tiles and refuses stops that are too close.
+4. Low density homes: the owner zoned 3 tiles and only 1 seemed to build. Not checked; needs owner play input.
 5. The view or interface keeps turning around when a new road is made. Not checked; needs the owner to say what turns.
-6. No building sequence when the wind turbine was placed.
+6. No building sequence when the wind turbine was placed. CraneAndScaffold.compute_site_schedule() exists in sim/ but is not
+   wired into building placement; wiring it in is a larger integration (others own models/region/menu styling).
 
 ## Questions, answered from the code
 7. New soundtrack: not in the game. It still has the 10 computer-made tracks. No new track has been added to the repo.

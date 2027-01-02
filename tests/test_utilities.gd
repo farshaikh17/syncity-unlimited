@@ -8,6 +8,9 @@ static func run(assert_fn: Callable) -> void:
 	_test_connectivity_and_bridging(assert_fn)
 	_test_roads_carry_both(assert_fn)
 	_test_over_capacity_drops_farthest(assert_fn)
+	_test_inactive_sources(assert_fn)
+	_test_nonresidential_sewage(assert_fn)
+	_test_staffed_landfill_intake(assert_fn)
 
 
 static func _test_connectivity_and_bridging(assert_fn: Callable) -> void:
@@ -99,3 +102,46 @@ static func _supplied(world: SimWorld) -> Array:
 		var b: Dictionary = world.buildings[bid_v] as Dictionary
 		on.append([bid_v, b["has_power"], b["has_water"]])
 	return [on, world.utilities.power_layer.to_bytes(), world.utilities.water_layer.to_bytes()]
+
+
+static func _test_inactive_sources(check: Callable) -> void:
+	var world := SimWorld.new(42, 32, 32)
+	for kind: String in ["power_plant", "water_source"]:
+		var source: Dictionary = {"kind": kind, "origin": Vector2i(2, 2), "size": Vector2i.ONE}
+		var remote: Dictionary = {"kind": kind, "origin": Vector2i(26, 26), "size": Vector2i.ONE}
+		world.utilities.utility_buildings = {1: source, 2: remote}
+		var conduit: GridLayer = world.utilities.power_lines if kind == "power_plant" else world.utilities.water_pipes
+		for inactive: String in ["broken", "unfinished"]:
+			source[inactive] = true
+			var dist: PackedInt32Array = world.utilities._find_reach(world, kind, conduit)
+			check.call(dist.size() == world.width * world.height and dist[2 * world.width + 2] == -1 and dist[26 * world.width + 26] == 0, "%s %s cannot seed an isolated network" % [inactive, kind])
+			source.erase(inactive)
+		var restored: PackedInt32Array = world.utilities._find_reach(world, kind, conduit)
+		check.call(restored[2 * world.width + 2] == 0, "Operational %s seeds its own network" % kind)
+
+
+static func _test_nonresidential_sewage(check: Callable) -> void:
+	var world := SimWorld.new(42, 32, 32)
+	world.buildings = {
+		1: {"zone_cat": Zones.Category.RESIDENTIAL, "origin": Vector2i(2, 2), "density": 1, "residents": 10, "jobs": 0, "water_use": 3, "abandoned": false},
+		2: {"zone_cat": Zones.Category.COMMERCIAL, "origin": Vector2i(3, 3), "density": 1, "residents": 0, "jobs": 10, "water_use": 5, "abandoned": false},
+		3: {"zone_cat": Zones.Category.INDUSTRIAL, "origin": Vector2i(4, 4), "density": 1, "residents": 0, "jobs": 10, "water_use": 7, "abandoned": false},
+		4: {"zone_cat": Zones.Category.COMMERCIAL, "origin": Vector2i(5, 5), "density": 1, "residents": 0, "jobs": 10, "water_use": 99, "abandoned": true},
+		5: {"zone_cat": Zones.Category.RESIDENTIAL, "origin": Vector2i(6, 6), "density": 1, "residents": 0, "jobs": 0, "water_use": 99, "abandoned": false},
+	}
+	world.civics._step_dirty_water(world, 10.0)
+	check.call(is_equal_approx(world.civics.sewage_made, 15.0), "Homes, occupied shops and industry all make sewage; empty and abandoned buildings do not")
+
+
+static func _test_staffed_landfill_intake(check: Callable) -> void:
+	var world := SimWorld.new(42, 32, 32)
+	var site: Dictionary = {"id": 1, "def_id": "landfill", "staffed": 0.25, "landfill_fill": 0.0}
+	world.services.service_buildings[1] = site
+	var intake: float = float(world.services.get_def("landfill").get("garbage", 0.0))
+	var staffed: float = intake * ServicesSystem.strength(site)
+	var other_treatment: float = 40.0
+	world.civics.garbage_capacity = world.services.sum_bonus("garbage") + other_treatment
+	var remaining: float = world.civics._fill_landfills(world, staffed + other_treatment + 10.0, 1.0, 0.0)
+	check.call(intake > 0.0 and staffed < intake, "Landfill fixture is understaffed")
+	check.call(is_equal_approx(float(site["landfill_fill"]), staffed), "Landfill accepts only its staffed intake")
+	check.call(is_equal_approx(remaining, 10.0) and is_equal_approx(world.civics.garbage_capacity, staffed + other_treatment), "Understaffed landfill does not steal other treatment capacity")

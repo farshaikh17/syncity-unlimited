@@ -7,12 +7,23 @@ const VISIBLE_M: float = 190.0
 ## Beyond this people are drawn without separate arms and legs.
 const DETAIL_M: float = 70.0
 const MAX_PEOPLE: int = 3000
+## The graphics setting People and cars lowers this.
+var max_people: int = MAX_PEOPLE
 ## One figure on a side of a tile for this many walkers a day.
 const WALKERS_PER_FIGURE: float = 14.0
 const CLOTHES: Array[Color] = [
 	Color(0.51, 0.29, 0.25), Color(0.26, 0.36, 0.48), Color(0.75, 0.70, 0.61), Color(0.34, 0.42, 0.31),
 	Color(0.25, 0.26, 0.28), Color(0.60, 0.49, 0.29), Color(0.44, 0.34, 0.42), Color(0.48, 0.53, 0.57),
 ]
+
+## The same numbers as in the walking shader (keep_left and turn_m).
+const KEEP_LEFT_M: float = 0.28
+const TURN_M: float = 0.5
+## Walkers turn round this far inside their tile.
+const END_M: float = 0.3
+
+## Game speed for everything that moves: 0 while paused. Set by main.gd.
+static var speed: float = 1.0
 
 var sim_world: SimWorld
 var _material: ShaderMaterial
@@ -43,7 +54,7 @@ func get_person_count() -> int:
 
 
 func _process(delta: float) -> void:
-	_walk_time += delta
+	_walk_time += delta * minf(speed, 2.0)
 	if _material != null:
 		_material.set_shader_parameter("walk_time", _walk_time)
 	if sim_world == null or (not _dirty and not _refreshing) or not FrameShare.claim():
@@ -74,7 +85,7 @@ func _begin() -> void:
 
 ## Goes on with the refresh until the deadline; -1 means until it is finished.
 func _advance(deadline: int) -> void:
-	while _next_tile < _tiles.size() and _count < MAX_PEOPLE:
+	while _next_tile < _tiles.size() and _count < max_people:
 		_place_people(_tiles[_next_tile] as Vector2i)
 		_next_tile += 1
 		if deadline >= 0 and _next_tile % 16 == 0 and Time.get_ticks_usec() > deadline:
@@ -108,11 +119,14 @@ func _place_people(t: Vector2i) -> void:
 	for side: int in [-1, 1]:
 		var beside: Vector2i = t + Vector2i(run.y, run.x) * side
 		var people: int = _people_beside(beside, hash(t) + side, float(_foot.get(t, 0.0)))
+		# Everybody on one side of a street walks at one pace, spread along the way there and back: nobody walks into the one ahead.
+		var pace: float = 1.0 + float(posmod(hash(Vector2i(hash(t), side)), 7)) * 0.09
 		for k: int in range(people):
 			var h: int = absi(hash(Vector3i(t.x, t.y, side * 10 + k)))
-			var a: Vector2 = (Vector2(t) + Vector2(0.5, 0.5) - Vector2(run) * 0.5) * ts
-			var b: Vector2 = a + Vector2(run) * ts
-			var across: Vector2 = Vector2(run.y, run.x) * float(side) * (off + float(h % 5) * 0.05)
+			# They turn round short of the tile's end, so walkers of the next tile never meet them.
+			var a: Vector2 = (Vector2(t) + Vector2(0.5, 0.5) - Vector2(run) * 0.5) * ts + Vector2(run) * END_M
+			var b: Vector2 = a + Vector2(run) * (ts - END_M * 2.0)
+			var across: Vector2 = Vector2(run.y, run.x) * float(side) * (off + 0.1)
 			var ya: float = _ground(a + across) + StreetEdges.WALK_TOP
 			var yb: float = _ground(b + across) + StreetEdges.WALK_TOP
 			var fwd: Vector3 = Vector3(float(run.x), 0.0, float(run.y))
@@ -131,7 +145,7 @@ func _place_people(t: Vector2i) -> void:
 			colors.append(cloth)
 			bucket["c"] = colors
 			var custom: PackedColorArray = bucket["k"] as PackedColorArray
-			custom.append(Color(float(h % 101) / 101.0, 1.0 + float(h % 7) * 0.09, ts, (yb - ya) / size))
+			custom.append(Color((float(k) + float(h % 101) / 101.0 * 0.3) / float(people), pace, ts - END_M * 2.0, (yb - ya) / size))
 			bucket["k"] = custom
 			_count += 1
 
@@ -218,8 +232,10 @@ func person_position(xf: Transform3D, k: Color) -> Vector3:
 	var len: float = maxf(k.b, 0.5)
 	var travelled: float = _walk_time * k.g + k.r * len * 2.0
 	var cycle: float = fposmod(travelled, len * 2.0)
-	var along: float = 2.0 * len - cycle if cycle > len else cycle
-	return xf.origin - xf.basis.z.normalized() * along + Vector3(0.0, k.a * along / len, 0.0)
+	var back: bool = cycle > len
+	var along: float = 2.0 * len - cycle if back else cycle
+	var aside: float = (KEEP_LEFT_M if back else -KEEP_LEFT_M) * smoothstep(0.0, TURN_M, along) * smoothstep(0.0, TURN_M, len - along)
+	return xf.origin - xf.basis.z.normalized() * along + xf.basis.x * aside + Vector3(0.0, k.a * along / len, 0.0)
 
 
 ## The person under a screen point, or {}. People far away are specks, so then the click goes to whatever is behind them.

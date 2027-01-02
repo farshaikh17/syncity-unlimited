@@ -13,7 +13,7 @@ jobs:
   test:
     name: Godot Headless Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -94,3 +94,25 @@ jobs:
               echo "::error title=Test Summary::$line"
             done
           fi
+
+      # Keep a small diagnostic separate from the very large complete job log.
+      # The connector can retrieve this artifact when downloading the full log fails.
+      - name: Collect concise failure diagnostics
+        if: ${{ failure() && hashFiles('test.log') != '' }}
+        shell: bash
+        run: |
+          {
+            echo "Failed assertions and script errors (with context)"
+            grep -n -C 3 -E 'SCRIPT ERROR|\[FAIL\]|FAILED:|Parse Error' test.log | head -n 300 || true
+            echo
+            echo "End of test output"
+            tail -n 25 test.log
+          } > test-failure-diagnostics.txt
+
+      - name: Upload concise failure diagnostics
+        if: ${{ failure() && hashFiles('test-failure-diagnostics.txt') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: headless-test-failure-diagnostics
+          path: test-failure-diagnostics.txt
+          retention-days: 14

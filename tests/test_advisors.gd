@@ -49,6 +49,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(AdvisorPanel.toolbar_card("police_station").size() == 2, "A tool name finds its build-menu card")
 	assert_fn.call(AdvisorPanel.toolbar_card("nonsense").is_empty(), "An unknown tool finds no card")
 	_test_live_tips(w, victim, assert_fn)
+	_test_once_and_quiet(assert_fn)
 
 
 static func _test_live_tips(world: SimWorld, victim: Dictionary, check: Callable) -> void:
@@ -92,7 +93,7 @@ static func run_new_topics(assert_fn: Callable) -> void:
 	var all_text: String = ""
 	for a: Dictionary in Advisors.advise(w):
 		all_text += str(a["text"]) + "\n"
-	assert_fn.call(all_text.contains("Rubbish is piling up"), "The utilities advisor reports rubbish that is piling up")
+	assert_fn.call(all_text.contains("Garbage is piling up"), "The utilities advisor reports garbage that is piling up")
 	assert_fn.call(all_text.contains("tap water is dirty"), "The health advisor reports dirty tap water with the real share")
 	assert_fn.call(all_text.contains("Public health is only 30"), "The health advisor quotes public health")
 	var victim: Dictionary = w.buildings.values()[0] as Dictionary
@@ -108,3 +109,51 @@ static func run_new_topics(assert_fn: Callable) -> void:
 	var each_ms: float = float(Time.get_ticks_usec() - t0) / 20000.0
 	print("  [PERF] advisors: %.2f ms per call with %d buildings" % [each_ms, w.buildings.size()])
 	assert_fn.call(each_ms < 15.0, "Asking all advisors takes under 15 ms (%.2f ms)" % each_ms)
+
+static func _test_once_and_quiet(check: Callable) -> void:
+	var w: SimWorld = ShowcaseBuilder.build_showcase_world()
+	w.funds = -5000
+	var panel: AdvisorPanel = AdvisorPanel.new()
+	panel.setup(w)
+	var initial: int = w.advisors.new_tips(panel.advice).size()
+	check.call(initial > 0, "A new city has new actionable tips")
+	panel.toggle_next()
+	check.call(panel._open_id == AdvisorPanel.NEXT and panel._shown.size() == initial, "Opening the new-tip list records the displayed messages once")
+	var debt: String = "%d:debt" % Advisors.Id.FINANCE
+	check.call(w.advisors.tip_seen.has(debt), "Stable problem ID records debt rather than its changing number")
+	var move: Button
+	for child: Node in panel._list.find_children("*", "Button", true, false):
+		if (child as Button).text == "Move to to-do":
+			move = child as Button
+			break
+	check.call(move != null, "Each new tip has a move-to-to-do button")
+	if move != null:
+		move.pressed.emit()
+	check.call(panel._shown.size() == initial - 1, "Moving one message removes it from the new list")
+	panel.close()
+	check.call(w.advisors.new_tips(panel.advice).is_empty() and w.advisors.todo_tips(panel.advice).size() == initial, "Closing puts all shown unresolved tips on the to-do list")
+	w.funds = -17000
+	panel.refresh()
+	check.call(w.advisors.new_tips(panel.advice).is_empty(), "A changed amount or severity never re-announces a known problem")
+	panel.toggle_next()
+	check.call(panel._open_id == AdvisorPanel.TODO and panel._title.text.contains("to-do"), "Clicking the chip opens the unresolved to-do list when no tips are new")
+	w.funds = 500000
+	panel.refresh()
+	check.call(not w.advisors.todo_tips(panel.advice).any(func(a: Dictionary) -> bool: return a["problem"] == "debt"), "Resolved debt leaves the to-do list")
+	w.funds = -2000
+	panel.refresh()
+	check.call(not w.advisors.new_tips(panel.advice).any(func(a: Dictionary) -> bool: return a["problem"] == "debt"), "Recurring debt stays a to-do, not a repeat notification")
+	panel._directory_button.pressed.emit()
+	check.call(panel._open_id == AdvisorPanel.DIRECTORY and panel._list.get_child_count() >= Advisors.NAMES.size(), "The adviser directory remains reachable")
+	panel._silence_button.pressed.emit()
+	check.call(not w.advisors.tips_silenced, "Permanent silence requires explicit confirmation")
+	panel._silence_button.pressed.emit()
+	check.call(w.advisors.tips_silenced and panel._new_button.disabled and panel._open_id == AdvisorPanel.TODO, "Confirmed silence keeps the to-do list accessible but disables new notifications")
+	var data: Dictionary = SaveLoad.save_to_dict(w)
+	var restored: SimWorld = SaveLoad.load_from_dict(data)
+	check.call(restored.advisors.tips_silenced and restored.advisors.tip_seen.has(debt), "Silence and seen IDs survive saving and loading")
+	check.call(restored.advisors.new_tips(Advisors.advise(restored)).is_empty(), "A muted city never announces new advice after reopening")
+	data.erase("advisers")
+	var old: SimWorld = SaveLoad.load_from_dict(data)
+	check.call(not old.advisors.tips_silenced and old.advisors.tip_seen.is_empty(), "Old saves default to enabled, unseen tips")
+	panel.free()

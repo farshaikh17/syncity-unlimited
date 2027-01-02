@@ -5,6 +5,7 @@ class TestGame:
 	extends "res://scripts/main.gd"
 
 	var saves: int = 0
+	var recovery_saves: int = 0
 	var quits: int = 0
 	var failures: int = 0
 	var save_succeeds: bool = true
@@ -18,6 +19,12 @@ class TestGame:
 	func save_city() -> bool:
 		saves += 1
 		return save_succeeds
+
+	func _autosave(background: bool = true) -> bool:
+		if background:
+			return false
+		recovery_saves += 1
+		return true
 
 	func _finish_quit() -> void:
 		quits += 1
@@ -41,14 +48,14 @@ static func run(check: Callable) -> void:
 	check.call(app._quit_dialog == null and app.saves == 0 and app.quits == 0, "Cancel keeps the city open without saving")
 	app.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	app._quit_dialog.custom_action.emit(&"discard")
-	check.call(app.saves == 0 and app.quits == 1, "Quit without saving skips the final save")
+	check.call(app.saves == 0 and app.recovery_saves == 0 and app.quits == 1, "Quit without saving skips the final save")
 	app._quit_game()
 	app._quit_dialog.confirmed.emit()
-	check.call(app.saves == 1 and app.quits == 2, "Confirm saves before quitting")
+	check.call(app.saves == 1 and app.recovery_saves == 1 and app.quits == 2, "Confirm saves before quitting")
 	app.save_succeeds = false
 	app._quit_game()
 	app._quit_dialog.confirmed.emit()
-	check.call(app.saves == 2 and app.quits == 2 and app.failures == 1, "A failed save keeps the game open")
+	check.call(app.saves == 2 and app.recovery_saves == 1 and app.quits == 2 and app.failures == 1, "A failed save keeps the game open")
 	app._is_players_city = false
 	app._quit_game()
 	check.call(app._quit_dialog.ok_button_text == "Quit", "The title screen confirms exit without offering to save a sample city")

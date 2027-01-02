@@ -6,6 +6,9 @@ const STROKE: float = 1.8
 
 var icon_id: String = ""
 var tint: Color = UiTheme.TEXT
+var menu_texture: Texture2D
+## Takes the current text colour whenever it is drawn, so it stays visible after a dark/light switch.
+var follows_text: bool = false
 
 
 static func create(p_id: String, p_size: float, p_tint: Color = UiTheme.TEXT) -> ToolIcon:
@@ -18,12 +21,26 @@ static func create(p_id: String, p_size: float, p_tint: Color = UiTheme.TEXT) ->
 	return icon
 
 
+## Only build-menu rail icons use the approved art. Other HUD controls
+## (close, map, speed, and so on) keep their original symbols.
+static func create_menu(p_id: String, p_size: float, p_tint: Color = UiTheme.TEXT) -> ToolIcon:
+	var icon: ToolIcon = create(p_id, p_size, p_tint)
+	icon.menu_texture = MenuArt.texture(MenuArt.rail_path(p_id))
+	return icon
+
+
 func set_tint(color: Color) -> void:
 	tint = color
 	queue_redraw()
 
 
 func _draw() -> void:
+	if menu_texture != null:
+		var scaled: Vector2 = menu_texture.get_size() * minf(size.x / menu_texture.get_width(), size.y / menu_texture.get_height())
+		draw_texture_rect(menu_texture, Rect2((size - scaled) * 0.5, scaled), false)
+		return
+	if follows_text:
+		tint = UiTheme.TEXT
 	var s: float = minf(size.x, size.y) / 24.0
 	draw_set_transform((size - Vector2(24.0, 24.0) * s) * 0.5, 0.0, Vector2(s, s))
 	match icon_id:
@@ -124,6 +141,14 @@ func _draw() -> void:
 				var a: float = TAU * float(i) / 24.0
 				side.append_array([12.0 + cos(a) * 4.0, 12.0 + sin(a) * 9.0])
 			_line(side)
+		"settings":
+			# Three sliders, the conventional settings symbol.
+			_line([4, 6, 20, 6])
+			_line([4, 12, 20, 12])
+			_line([4, 18, 20, 18])
+			_dot(9, 6, 2.2)
+			_dot(15, 12, 2.2)
+			_dot(10, 18, 2.2)
 		"menu":
 			for y: float in [6.0, 12.0, 18.0]:
 				_line([4, y, 20, y])

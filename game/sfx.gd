@@ -29,9 +29,26 @@ func _ready() -> void:
 		_players[sound_name] = p
 
 
+## A deliberate building placement gets a short construction sound; roads and zones retain the general build cue.
+static func sound_for_action(ok: bool, bulldozing: bool, placing_building: bool) -> String:
+	if not ok:
+		return "error"
+	if bulldozing:
+		return "bulldoze"
+	return "construct" if placing_building else "build"
+
+
+static func sound_for_prize(prize: int) -> String:
+	return "cash" if prize > 0 else "goal"
+
+
 func play(sound_name: String) -> void:
 	if enabled and _players.has(sound_name):
-		(_players[sound_name] as AudioStreamPlayer).play()
+		var player: AudioStreamPlayer = _players[sound_name] as AudioStreamPlayer
+		# Do not restart long effects on every placement, reward or fire.
+		if sound_name in ["construct", "cash", "siren"] and player.playing:
+			return
+		player.play()
 
 
 static func make_stream(sound_name: String) -> AudioStreamWAV:

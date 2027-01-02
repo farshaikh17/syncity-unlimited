@@ -5,12 +5,20 @@ extends CanvasLayer
 const ARM_NAMES: Array[String] = ["north", "east", "south", "west"]
 const BUTTON_SIZE: Vector2 = Vector2(48, 48)
 const ROAD_BUTTON: Vector2 = Vector2(40, 40)
+const PANEL_WIDTH: float = 464.0
+const PANEL_TOP: float = 212.0
+const PANEL_HEIGHT: float = 510.0
 
 var node: Vector2i = Vector2i(-1, -1)
 var _world: SimWorld
 var _panel: PanelContainer
 var _rows: VBoxContainer
+var _scroll: ScrollContainer
+var _foot: HBoxContainer
+var _build_dock_right: bool = false
 var _summary: Label
+var _control_summary: Label
+var _control_buttons: Dictionary = {}
 var _arrows: Control # the arrow buttons that lie on the road itself
 var _on_road: Array[Dictionary] = [] # {"button", "arm", "index", "count"}
 
@@ -50,6 +58,27 @@ func setup(p_world: SimWorld) -> void:
 		_world.road_tiles_changed.connect(_on_roads_changed)
 
 
+## Turning controls belong opposite the build drawer, not on top of it.
+func set_build_dock_right(right: bool) -> void:
+	_build_dock_right = right
+	_position_panel()
+
+
+func _position_panel() -> void:
+	if _panel == null:
+		return
+	var anchor: float = 0.0 if _build_dock_right else 1.0
+	var edge: float = UiTheme.SCREEN_EDGE
+	_panel.anchor_left = anchor
+	_panel.anchor_right = anchor
+	_panel.grow_horizontal = Control.GROW_DIRECTION_END if _build_dock_right else Control.GROW_DIRECTION_BEGIN
+	_panel.offset_left = edge if _build_dock_right else -edge - PANEL_WIDTH
+	_panel.offset_right = edge + PANEL_WIDTH if _build_dock_right else -edge
+	_panel.offset_top = PANEL_TOP
+	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	_panel.offset_bottom = PANEL_TOP + minf(PANEL_HEIGHT, maxf(160.0, height - PANEL_TOP - UiTheme.DESK_HEIGHT))
+
+
 func show_junction(tile: Vector2i) -> void:
 	if not LaneControl.can_control(_world.road_graph, tile):
 		return
@@ -77,37 +106,67 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_top = UiTheme.WINDOW_TOP
-	_panel.offset_right = -12.0
-	_panel.custom_minimum_size = Vector2(380, 0)
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
+	_panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 	add_child(_panel)
+	_position_panel()
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_position_panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_panel.add_child(box)
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
-	var title: Label = UiTheme.label("Turning lanes", 18)
+	var title: Label = UiTheme.label("Turning lanes", UiTheme.FONT_TITLE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(UiTheme.close_button(close))
-	_summary = UiTheme.label("", 13, UiTheme.MUTED)
+	_summary = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.custom_minimum_size = Vector2(360, 0)
-	box.add_child(_summary)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	box.add_child(_scroll)
+	var content: VBoxContainer = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", UiTheme.SPACE_12)
+	_scroll.add_child(content)
+	_control_summary = UiTheme.label("", UiTheme.FONT_BODY)
+	_control_summary.name = "JunctionControlStatus"
+	_control_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(_control_summary)
+	var controls: HBoxContainer = HBoxContainer.new()
+	content.add_child(controls)
+	for choice: String in ["auto", "stop", "lights"]:
+		var label: String = str({"auto": "Auto", "stop": "Stop signs", "lights": "Lights"}[choice])
+		var button: Button = UiTheme.button("%s · %s" % [label, UiTheme.money(int(RoadBuilder.JUNCTION_COST[choice]))], _choose_control.bind(choice), "Change the control at this junction")
+		button.name = "Control_" + choice
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiTheme.enable_keyboard(button)
+		controls.add_child(button)
+		_control_buttons[choice] = button
+	content.add_child(_summary)
 	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", 6)
-	box.add_child(_rows)
-	var foot: HBoxContainer = HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 8)
-	box.add_child(foot)
-	foot.add_child(UiTheme.button("Best for this traffic", use_best, "Picks the lanes that pass the most of today's cars. Every turn stays allowed"))
-	foot.add_child(UiTheme.button("Back to automatic", func() -> void: _world.command_bus.set_lanes(node, []), "Gives the junction back to the game"))
+	_rows.add_theme_constant_override("separation", UiTheme.SPACE_10)
+	content.add_child(_rows)
+	_foot = HBoxContainer.new()
+	_foot.add_theme_constant_override("separation", UiTheme.SPACE_8)
+	box.add_child(_foot)
+	_foot.add_child(UiTheme.button("Best for this traffic", use_best, "Picks the lanes that pass the most of today's cars. Every turn stays allowed"))
+	_foot.add_child(UiTheme.button("Back to automatic", func() -> void: _world.command_bus.set_lanes(node, []), "Gives the junction back to the game"))
+	for button: Button in _foot.get_children():
+		button.custom_minimum_size.y = 42
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiTheme.enable_keyboard(button)
 
 
 func _rebuild() -> void:
 	for child: Node in _rows.get_children():
+		_rows.remove_child(child)
 		child.queue_free()
 	var rg: RoadGraph = _world.road_graph
+	_refresh_control()
 	var turns: PackedFloat32Array = LaneControl.count_turns(_world, node)
 	var at: Dictionary = LaneControl.arms(rg, node)
 	for arm: int in range(4):
@@ -122,7 +181,7 @@ func _rebuild() -> void:
 		if widest == 1:
 			_summary.text = "Every road here has one lane each way, so you can only forbid turns. Avenues and one-way roads have lanes to share out."
 			return
-		_summary.text = "The usual lanes. Click a lane to change where it leads. A turn that no lane allows is forbidden."
+		_summary.text = ("The game chose lanes for current traffic." if rg.extras.auto_lanes.has(node) else "The usual lanes.") + " Click a lane to change where it leads. A turn that no lane allows is forbidden."
 	elif not LaneControl.bans(rg, node).is_empty():
 		var away: int = roundi(float(rg.extras.turned_away.get(node, 0.0)))
 		var rest: String = "" if gain == 0 else " For the cars that still come here it passes %d%% %s." % [absi(gain), "more" if gain > 0 else "fewer"]
@@ -133,6 +192,29 @@ func _rebuild() -> void:
 		_summary.text = "Your lanes. This junction passes %d%% %s cars than with the usual ones." % [absi(gain), "more" if gain > 0 else "fewer"]
 
 
+## Show what actually controls this junction, independently of who chose its lanes.
+func _refresh_control() -> void:
+	var rg: RoadGraph = _world.road_graph
+	var current: String = rg.junction_control(node)
+	var manual: bool = rg.extras.junction.has(node)
+	var label: String = str({"stop": "Stop signs", "lights": "Traffic lights", "free": "Free flow", "round": "Roundabout"}.get(current, current))
+	_control_summary.text = "%s · %s" % [label, "player choice" if manual else "automatic"]
+	if current == "lights" and rg.extras.signal_plans.has(node):
+		var plan: Dictionary = rg.extras.signal_plans[node]
+		_control_summary.text += " · %.0fs signal cycle" % float(plan.get("cycle_duration_s", 0.0))
+	for choice: String in _control_buttons:
+		var button: Button = _control_buttons[choice]
+		button.disabled = (choice == current and manual) or (choice == "auto" and not manual)
+		if CityStart.is_historic_highway(_world, node):
+			button.disabled = true
+			button.tooltip_text = CityStart.HISTORIC_HIGHWAY_MSG
+
+
+func _choose_control(choice: String) -> void:
+	if not _world.command_bus.set_junction(node, choice):
+		_control_summary.text = _world.last_action_error
+
+
 func _row(at: Dictionary, arm: int, turns: PackedFloat32Array) -> Control:
 	var rg: RoadGraph = _world.road_graph
 	var ways: int = LaneControl.movements(rg, node, at, arm)
@@ -141,7 +223,7 @@ func _row(at: Dictionary, arm: int, turns: PackedFloat32Array) -> Control:
 	for to: int in range(4):
 		cars += turns[arm * 4 + to]
 	var line: HBoxContainer = HBoxContainer.new()
-	line.add_theme_constant_override("separation", 6)
+	line.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	var text: String = "From the %s\n%s cars a day" % [ARM_NAMES[arm], UiTheme.number(roundi(cars))]
 	var missing: PackedStringArray = PackedStringArray()
 	for way: Array in [[LaneControl.LEFT, "left"], [LaneControl.AHEAD, "ahead"], [LaneControl.RIGHT, "right"]]:
@@ -149,8 +231,10 @@ func _row(at: Dictionary, arm: int, turns: PackedFloat32Array) -> Control:
 			missing.append(str(way[1]))
 	if not missing.is_empty():
 		text += "\nNot allowed: " + ", ".join(missing)
-	var label: Label = UiTheme.label(text, 13, UiTheme.TEXT if missing.is_empty() else UiTheme.WARN)
+	var label: Label = UiTheme.label(text, UiTheme.FONT_SMALL, UiTheme.TEXT if missing.is_empty() else UiTheme.WARN)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.custom_minimum_size.x = 142.0
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.add_child(label)
 	for i: int in range(lanes.size()):
 		var btn: LaneButton = LaneButton.new()
@@ -284,3 +368,4 @@ func get_window_control() -> Control:
 func close() -> void:
 	if _panel != null:
 		_panel.visible = false
+		_arrows.visible = false

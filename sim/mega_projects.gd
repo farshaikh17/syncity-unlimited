@@ -88,6 +88,11 @@ static func start(world: SimWorld, id: String) -> String:
 	return ""
 
 
+## True only in tests and sample-city tools: service and utility buildings then appear finished
+## at once instead of building over months (the player always gets the building sequence).
+static var instant_build: bool = false
+
+
 ## One month of building. Returns what the finished projects earned.
 static func step_month(world: SimWorld) -> int:
 	var income: int = 0
@@ -95,11 +100,34 @@ static func step_month(world: SimWorld) -> int:
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
 		var def: Dictionary = world.services.get_def(str(s["def_id"]))
-		if not def.has("stages"):
+		if def.has("stages"):
+			if not s.has("unfinished"):
+				if not s.has("broken"):
+					income += int(def.get("income", 0))
+				continue
+			if int(s.get("months_left", 0)) <= 0:
+				continue
+			s["months_left"] = int(s["months_left"]) - 1
+			if int(s["months_left"]) > 0:
+				continue
+			s["stage"] = int(s["stage"]) + 1
+			changed = true
+			if int(s["stage"]) >= (def["stages"] as Array).size():
+				s.erase("unfinished")
+				s["upkeep"] = int(def.get("upkeep", 0))
 			continue
-		if not s.has("unfinished"):
-			if not s.has("broken"):
-				income += int(def.get("income", 0))
+		# Construction-schedule service (wind turbine, power plant, ...): builds
+		# phase by phase over the months in its schedule, then becomes operational.
+		if s.has("schedule") and s.has("unfinished"):
+			if int(s.get("construction_months_left", 0)) <= 0:
+				s.erase("unfinished")
+				s["upkeep"] = int(def.get("upkeep", 0))
+				changed = true
+				continue
+			s["construction_months_left"] = int(s["construction_months_left"]) - 1
+			changed = true
+			continue
+		if not def.has("stages"):
 			continue
 		if int(s.get("months_left", 0)) <= 0:
 			continue
@@ -111,10 +139,27 @@ static func step_month(world: SimWorld) -> int:
 		if int(s["stage"]) >= (def["stages"] as Array).size():
 			s.erase("unfinished")
 			s["upkeep"] = int(def.get("upkeep", 0))
+	# Construction-schedule utility (wind turbine, power plant, ...): builds
+	# phase by phase over the months in its schedule, then becomes operational.
+	for u_v: Variant in world.utilities.utility_buildings.values():
+		var u: Dictionary = u_v as Dictionary
+		var udef: Dictionary = world.utilities.get_def(str(u.get("def_id", "")))
+		if not u.has("schedule") or not u.has("unfinished"):
+			continue
+		if int(u.get("construction_months_left", 0)) <= 0:
+			u.erase("unfinished")
+			u["upkeep"] = int(udef.get("upkeep", 0))
+			changed = true
+			continue
+		u["construction_months_left"] = int(u["construction_months_left"]) - 1
+		changed = true
+		continue
 	if changed:
 		world.services.dirty = true
 		world.traffic.dirty = true
 		world.services_changed.emit()
+		world.utilities.dirty = true
+		world.utilities_changed.emit()
 	return income
 
 
@@ -133,6 +178,6 @@ static func wonders(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if bool(world.services.get_def(str(s["def_id"])).get("wonder", false)) and not s.has("broken"):
+		if bool(world.services.get_def(str(s["def_id"])).get("wonder", false)) and not s.has("broken") and not s.has("unfinished"):
 			out.append(s)
 	return out
