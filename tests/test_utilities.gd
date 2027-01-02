@@ -8,6 +8,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_connectivity_and_bridging(assert_fn)
 	_test_roads_carry_both(assert_fn)
 	_test_over_capacity_drops_farthest(assert_fn)
+	_test_inactive_sources(assert_fn)
 
 
 static func _test_connectivity_and_bridging(assert_fn: Callable) -> void:
@@ -99,3 +100,19 @@ static func _supplied(world: SimWorld) -> Array:
 		var b: Dictionary = world.buildings[bid_v] as Dictionary
 		on.append([bid_v, b["has_power"], b["has_water"]])
 	return [on, world.utilities.power_layer.to_bytes(), world.utilities.water_layer.to_bytes()]
+
+
+static func _test_inactive_sources(check: Callable) -> void:
+	var world := SimWorld.new(42, 32, 32)
+	for kind: String in ["power_plant", "water_source"]:
+		var source: Dictionary = {"kind": kind, "origin": Vector2i(2, 2), "size": Vector2i.ONE}
+		var remote: Dictionary = {"kind": kind, "origin": Vector2i(26, 26), "size": Vector2i.ONE}
+		world.utilities.utility_buildings = {1: source, 2: remote}
+		var conduit: GridLayer = world.utilities.power_lines if kind == "power_plant" else world.utilities.water_pipes
+		for inactive: String in ["broken", "unfinished"]:
+			source[inactive] = true
+			var dist: PackedInt32Array = world.utilities._find_reach(world, kind, conduit)
+			check.call(dist.size() == world.width * world.height and dist[2 * world.width + 2] == -1 and dist[26 * world.width + 26] == 0, "%s %s cannot seed an isolated network" % [inactive, kind])
+			source.erase(inactive)
+		var restored: PackedInt32Array = world.utilities._find_reach(world, kind, conduit)
+		check.call(restored[2 * world.width + 2] == 0, "Operational %s seeds its own network" % kind)
