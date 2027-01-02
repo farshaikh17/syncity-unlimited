@@ -16,7 +16,7 @@ Jobs 1 to 3 (policies, trade, farming seasons) are **DONE** and pushed on `gpt/s
 
 Building ageing follows when Gemini has finished it.
 
-**Styling is on hold:** apply the wheel look to settings, graphs, advisers, guide, trade, new city and the Build confirm dialog **only once `docs/UI-PREMIUM.md` on `main` says "Corrected 2 January" at the top.**
+**Styling is open now** (`docs/UI-PREMIUM.md` says "Corrected 2 January"): apply the wheel look to settings, graphs, advisers, guide, trade, new city and the Build confirm dialog, before job 5.
 
 **Do not touch** the playing screen, the wheel, the top line, the building pop-up, City Hall, save and load, autosave, remembered settings (Sakshi's "big push" chat has these), the map views (Sakshi's Claude restyles them), or roads and traffic. Put data and functions in `sim/` or in their own screen files, so nothing clashes.
 
@@ -37,7 +37,7 @@ After the jobs above and **Later**:
 4. Read `docs/NEXT-VERSION.md` (it wins over this list) and `docs/RULEBOOK.md`. Merge `claude/final` into your branch when it changes.
 5. Colours and fonts come from `WheelStyle` (`ui/wheel_style.gd`), never written into a screen file. Screens must fit at 1366x768 and 1920x1080, with a test.
 6. No local Godot or git is normal: work through the GitHub connector and read the "Godot Headless Tests" result. If it cannot be run, write "untested". Never force-push, weaken or delete a test, or merge your pull request. Keep old saved cities loading.
-7. No levels or unlocking anywhere.
+7. No levels or unlocking anywhere. No speed or texture-lightening work: a Claude speed chat owns it. Never start several background file loads at once: Godot 4.8 can freeze for good.
 8. **Job numbers in titles:** when a job is finished and merged, or finished on its branch, put "Job <number> done" in the pull request title, so the dashboard can be updated from it.
 
 ---
@@ -51,10 +51,10 @@ L10. Cost preview while dragging roads and zones, with a red state when money is
 L11. One de-zone tool, and a confirmation with the refund before a large bulldoze (undoing a bulldoze is being brought in by Sakshi's Claude).
 L12. Call rubbish "garbage" everywhere the player can read it, and put coal and other mines on their own menu tab (the coal mine refusal message is being brought in by Sakshi's Claude).
 L27. A long unattended test: run 50 game years on the three sample cities with no errors, and report what broke.
-11. Make model textures lighter (compression), measure graphics memory before and after.
+11. **Moved to the speed chat:** lighter textures. Do not do it.
 A. Everything in `docs/CHATGPT-JOBS.md` (bridges and transport, street lamps, Parks menu sports).
 T4. Hundreds of models in one city: find and fix errors and missing files. Do not lower looks. (Frame rate belongs to Sakshi's Claude.)
-T11. Keep the Windows export working: check the export settings and that no file is missing. The last build was 1.53 GB, mostly imported model textures; say what can be made smaller without changing how anything looks.
+T11. Keep the Windows export working: check the export settings and that no file is missing. (Making the build smaller belongs to the speed chat.)
 
 Land jobs, also later:
 Checked in the code of `claude/final` and pull request 731 on 31 December (read, not played). `claude/final` already has the earlier `gpt/land-maps` work, so **read the code there before you write anything**, and build only what is listed as left. The numbers are the old job numbers.
@@ -76,7 +76,7 @@ L13. Notifications list: every warning can be clicked to move the camera to the 
 L14. First-city tutorial logic: short steps that tick themselves off, can be skipped and replayed.
 L15. Statistics history for graphs: population, money, happiness, jobs, pollution, traffic, saved with the city.
 L24. Photo mode: hide all panels, free camera, save a picture.
-L25. Loading screen with real progress, and no freeze when opening menus or starting a city.
+L25. **Moved to the speed chat:** loading progress and freezes. Do not do it.
 B. Trade page; ticket prices with expected riders and money; controls page and small-screen check; city news and renaming.
 From `docs/PLAYTEST-2.md`: the in-game guide looks premium (14); the player can change the size of menus and bars (20); a way back from a city to the main menu (the button in the game, not the main menu panels themselves).
 
