@@ -21,7 +21,7 @@ Building ageing follows when Gemini has finished it.
 
 **Do not touch** the playing screen, the wheel, the top line, the building pop-up, City Hall, the map views (Claude is changing them now), or roads and traffic. Put data and functions in `sim/` or in their own screen files, so nothing clashes.
 
-**Gemini's files:** Drive, SYNCITY QUEUE 11 order 9: https://drive.google.com/drive/folders/1XAzjOdL5PPTOISgrbh2vjcqkDNKMDmUn . BUG HUNT: https://docs.google.com/document/d/1FwOaLW0mRVW_aeS7TDMDKsymwt3hbtSZZO3HLXfudQ8/edit . SCREEN_TEXTS.json: https://drive.google.com/file/d/1wOYdO5rzDWzW4kxxXS5x86XR12aZw4qB/view . If you cannot open Drive, use the copies in `docs/gemini-code/` on `main` (being added now; merge `main` or read them there).
+**Gemini's files:** Drive, SYNCITY QUEUE 11 order 9: https://drive.google.com/drive/folders/1XAzjOdL5PPTOISgrbh2vjcqkDNKMDmUn . BUG HUNT: https://docs.google.com/document/d/1FwOaLW0mRVW_aeS7TDMDKsymwt3hbtSZZO3HLXfudQ8/edit . SCREEN_TEXTS.json: https://drive.google.com/file/d/1wOYdO5rzDWzW4kxxXS5x86XR12aZw4qB/view . If you cannot open Drive, use the copies on `main`: `docs/gemini-code/policies/`, `docs/gemini-code/trade/`, `docs/gemini-code/farming/`, `docs/gemini-code/BUG-HUNT.txt` and `docs/gemini-code/SCREEN_TEXTS.json` (reference only, NOT RUN).
 
 ## Every run
 1. **Continue where you stopped.** A run can be cut off without warning. Read `docs/progress/style-b.md` (start it if missing) and your branch's last commits. Finish the half-done piece first. Do not redo or recheck what is pushed.

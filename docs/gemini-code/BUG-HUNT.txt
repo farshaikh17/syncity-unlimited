@@ -1,0 +1,317 @@
+Syncity Unlimited Bug Hunt Report
+
+Static Code Audit: Branch claude/final (254 Non-Road/Traffic Scripts)
+
+# Executive Summary
+
+This report covers the static code audit completed on branch claude/final across 254 scripts in the sim/, game/, and ui/ directories. In accordance with Order 10, all road and traffic subsystems were excluded from this pass.
+
+All identified findings are documented from highest to lowest severity, categorized by their runtime failure characteristics, impact on simulation stability, and visual presentation.
+
+| ID | Domain | File | Severity | Summary |
+|---|---|---|---|---|
+| 01 | UI | ui/building_info_panel.gd | HIGH | Null-dereference crash post-await |
+| 02 | SIM | sim/*.gd (4 data loaders) | HIGH | Hard cast crash on invalid/modded JSON |
+| 03 | GAME | game/tool_controller.gd | HIGH | Unchecked subscript KeyError on empty def |
+| 04 | UI | ui/top_bar.gd, ui/world_panel.gd | MEDIUM | Top-bar weather clipping ("Spring,") |
+| 05 | SIM | sim/fires.gd | MEDIUM | Construction sites supply fire engines |
+| 06 | GAME | game/emergency_view.gd | MEDIUM | Unfinished stations spawn active units |
+| 07 | SIM | sim/crime.gd, civics.gd, housing.gd | MEDIUM | Area effects applied by unfinished/broken sites |
+| 08 | SIM | Core Serialization Subsystems | LOW | Transient SimWorld constructor defaults |
+
+# Audit Findings
+
+## High Severity: Crash & Runtime Error Risks
+
+### 1. Null-Dereference Crash After Await in BuildingInfoPanel._shrink_later()
+- Domain: UI
+- Files & Lines: ui/building_info_panel.gd:337-343
+- Verified Cause: _shrink_later() verifies tree membership before yielding via if not is_inside_tree(): return (line 337). However, execution resumes after await get_tree().process_frame (line 340) where the method only checks is_instance_valid(_panel) and _panel.visible. If the node leaves the active scene tree during the elapsed frame (e.g., scene transition to main menu, city reload, or parent viewport teardown), the subsequent invocation of get_viewport().get_visible_rect().size.y (line 343) fails because get_viewport() evaluates to null, resulting in a fatal engine crash.
+- Impact: Immediate runtime crash upon unmounting or toggling UI panels across scene boundaries while a deferred shrink layout cycle is pending.
+- Concrete Fix: Add an explicit tree validity check immediately after the frame yield:
+
+await get_tree().process_frame
+
+if not is_inside_tree():
+
+    return
+
+var vp := get_viewport()
+
+if vp == null:
+
+    return
+
+### 2. Hard Runtime Crash on Malformed/Modded JSON Cast in Four Data Loaders
+- Domain: SIM
+- Files & Lines:
+- sim/extensions.gd:28 (wraps ModLoader.changed("extensions", ...))
+- sim/city_events.gd:31
+- sim/missions.gd:23
+- sim/specialisations.gd:31
+- Verified Cause: Direct static typed casting of the parser output: JSON.parse_string(file.get_as_text()) as Array (or as Dictionary). Under Godot 4, any invalid or malformed JSON payload causes JSON.parse_string() to return null. Evaluating null as Array or null as Dictionary fails runtime type constraints and raises a hard script error rather than failing softly. This poses an elevated stability risk in sim/extensions.gd where third-party mod payloads are evaluated dynamically.
+- Impact: Hard engine crash on launch or reload when encountering malformed custom scenarios, corrupted assets, or broken mod manifests.
+- Concrete Fix: Decouple parsing from type validation using intermediate untyped assignment:
+
+var parsed: Variant = JSON.parse_string(file.get_as_text())
+
+if not (parsed is Array):
+
+    push_error("Failed to parse data as Array from: " + file.get_path())
+
+    return
+
+### 3. Unchecked Dictionary Subscript ["name"] on get_def() in ToolController._describe_path()
+- Domain: GAME
+- Files & Lines: game/tool_controller.gd:656
+- Verified Cause: The method accesses the dictionary returned by definition lookup directly: sim_world.services.get_def(tool_state.path_kind)["name"]. When tool_state.path_kind is unassigned, empty, or not defined within services.json, get_def() returns an empty dictionary ({}). Accessing the literal key ["name"] without validation throws a terminal KeyError.
+- Impact: Immediate crash when querying path descriptions or hovering over undefined or custom service paths.
+- Concrete Fix: Replace direct subscript indexing with safe .get() fallback semantics:
+
+var def: Dictionary = sim_world.services.get_def(tool_state.path_kind)
+
+var path_name: String = str(def.get("name", tool_state.path_kind))
+
+## Medium Severity: Visible Gameplay & UI Bugs
+
+### 4. Top-Bar Weather Text Clips to "Spring,"
+- Domain: UI
+- Files & Lines: ui/top_bar.gd:286-288 and ui/world_panel.gd:214
+- Verified Cause: ui/world_panel.gd:214 formats weather output as "%s, %s %d°C" (e.g., "Spring, clear 15°C"). Concurrently, ui/top_bar.gd:287-288 binds _weather_label with clip_text = true, OVERRUN_TRIM_ELLIPSIS, and enforces a restrictive fixed bounding size of custom_minimum_size = Vector2(122.0, 0.0). In target resolutions (confirmed live in screen capture premium-dark-popup-1920.jpg), the rendered label truncates immediately after "Spring,", occluding both current atmospheric condition and temperature metrics.
+- Impact: Broken UI aesthetics and critical missing information in the primary HUD across standard display resolutions.
+- Concrete Fix: Expand custom_minimum_size.x on the container to accommodate the string length, or adopt a condensed layout format:
+
+# Alternative 1: Shortened string formatting
+
+var weather_text := "%s · %d°C" % [season_str, temp_c]
+
+# Alternative 2: Container expansion in ui/top_bar.gd
+
+_weather_label.custom_minimum_size = Vector2(160.0, 0.0)
+
+### 5. Unfinished Fire Stations Immediately Supply Fire Engines
+- Domain: SIM
+- Files & Lines: sim/fires.gd:28-31
+- Verified Cause: engines(world) enumerates service structures checking: if str(s["category"]) == "fire" and not s.has("broken"):, omitting any verification of the construction lifecycle. Unlike CityEvents, Hotels, and Travellers, unbuilt foundation sites (s.has("unfinished")) register as fully operational, instantly contributing 2 active engines (or 5 for Fire HQ).
+- Impact: Erroneous simulation balance; players acquire emergency coverage and city service index bonuses prior to completing building construction.
+- Concrete Fix: Enforce operational readiness checks within the filter condition on line 30:
+
+if str(s.get("category", "")) == "fire" and not s.has("broken") and not s.has("unfinished"):
+
+    # register engines
+
+### 6. Unfinished Police Stations and Hospitals Dispatch Units
+- Domain: GAME
+- Files & Lines: game/emergency_view.gd:88-92, 137
+- Verified Cause: Dispatch routines evaluate s.has("broken") to inhibit vehicle instantiation, but do not assess whether s.has("unfinished") is present. Under-construction entities spawn and dispatch physical patrol cars and ambulance units across the map grid.
+- Impact: Visual inconsistency and functional exploit where emergency responses originate from empty construction scaffolding.
+- Concrete Fix: Update the filter check across lines 88 and 137 to exclude pending construction:
+
+if s.has("broken") or s.has("unfinished"):
+
+    continue
+
+### 7. Broken or Unfinished Special Buildings Apply Area Effects
+- Domain: SIM
+- Files & Lines:
+- sim/crime.gd:39-43 (Casinos increase crime rate while under construction or broken)
+- sim/civics.gd:227-231 (Landfills contaminate adjacent water tables while unfinished)
+- sim/housing.gd:79-85 (Council homes inhibit displacement checks while unfinished or broken)
+- Verified Cause: System iteration blocks evaluate service instances without checking for the presence of "unfinished" or "broken" metadata tags. As a result, static area-of-effect calculations take effect from day zero of placement.
+- Impact: Unfair civic penalties and improper gameplay shielding before asset completion or while buildings require repair.
+- Concrete Fix: Prepend state guards to the processing loops across each subsystem:
+
+if s.has("unfinished") or s.has("broken"):
+
+    continue
+
+## Low Severity: Hardening & Cleanup
+
+### 8. SimWorld Transient Field Constructor Fallbacks
+- Domain: SIM
+- Files & Lines: Core Serialization Handlers
+- Verified Cause: Full audit of the SaveLoad architecture confirms serialization completeness across all primary persistent data tables. No data-loss asymmetry was identified. However, transient simulation control fields (ticks_per_month, ticks_per_week, time_slice_monthly) reset to default class constructor constants upon deserialization rather than persisting state.
+- Impact: Negligible in the baseline build. Non-standard tick length configurations or dynamic speed mods may revert to defaults following a save/load round-trip.
+- Concrete Fix: No immediate remediation required. If custom tick pacing or scenario modifiers are integrated into core, persist these parameters inside the root metadata dictionary of the save format.
+
+# Audit Scope & Methodology
+
+This pass constitutes a rigorous static code audit of the target revision branch. Static analysis rules focused on variant safety, dictionary index guarantees, node lifecycle handling over asynchronous suspension points, and gameplay state flags.
+
+Future audits are scheduled to cover the remaining game/ rendering pipelines, procedural mesh and model baking routines, and nested ui/ contextual controls.
+
+# Pass 2 Findings (2 January 2027, 03:42 IST — Model Loader, Services & Resolution Audit)
+
+## High Severity: Crash & Runtime Error Risks
+
+### 9. Singular-Matrix Inversion Produces NaN Normals in GLB Mesh Loader
+- Domain: GAME
+- Files & Lines: game/owner_models.gd:326
+- Verified Cause: var norm_basis: Basis = xf.basis.inverse().transposed() runs without checking absf(xf.basis.determinant()) > 1e-6. Any GLB mesh node with a zero-scale axis (common in Blender exports with collapsed/hidden helper meshes) produces NaN/INF normals and corrupted black shading.
+- Impact: Corrupted rendering, NaN/INF normals, and pitch-black shading artifacts across imported assets containing zero-scale nodes.
+- Concrete Fix: Guard matrix inversion or fall back to an identity basis when the determinant is near zero:
+
+if absf(xf.basis.determinant()) < 1e-6:
+
+    continue  # or fall back to Basis.IDENTITY
+
+## Medium Severity: Visible Gameplay & UI Bugs
+
+### 10. Unchecked RenderingServer.MAX_MESH_SURFACES (256) Limit in OwnerModels
+- Domain: GAME
+- Files & Lines: game/owner_models.gd:359-368
+- Verified Cause: Even when join == true (total_surfaces > 120), if a GLB has more than 256 distinct materials, out.add_surface_from_arrays() exceeds Godot's 256-surface cap and out.surface_set_material(idx, mat_key) fails out of bounds.
+- Impact: Array index out of bounds errors and missing surfaces when loading highly complex models with numerous material assignments.
+- Concrete Fix: Validate surface count against the engine limit before adding surfaces or applying materials:
+
+if out.get_surface_count() >= RenderingServer.MAX_MESH_SURFACES:
+
+    break  # or merge excess surfaces
+
+### 11. Region Map 3D SubViewport Hardcoded to 1280x720
+- Domain: UI
+- Files & Lines: ui/region_world.gd:1338
+- Verified Cause: _viewport.size = Vector2i(1280, 720) inside a stretch = true SubViewportContainer causes the 3D region map to upscale blurrily on 1920x1080 and 1366x768 displays.
+- Impact: Blurry rendering and upscaling artifacts in the region map viewport across common widescreen display resolutions.
+- Concrete Fix: Permit the viewport container to adapt dynamically to the parent container resolution:
+
+# Let SubViewportContainer stretch_shrink = 1 resize to actual container size,
+
+# or synchronize viewport dimensions dynamically on resize.
+
+### 12. Broken and Unfinished Service Buildings Charge Full Monthly Upkeep
+- Domain: SIM
+- Files & Lines: sim/services.gd:215-221
+- Verified Cause: upkeep_for() sums upkeep across every entry in service_buildings.values() without skipping s.has("unfinished") or s.has("broken"), even though sum_bonus() (line 229) excludes them from providing any service.
+- Impact: Players incur recurring monthly financial expenses for structures that provide no municipal service bonuses.
+- Concrete Fix: Filter out unfinished and non-functional buildings during the upkeep calculation loop:
+
+if s.has("unfinished"):
+
+    continue  # optionally reduce or skip s.has("broken")
+
+## Low Severity: Hardening & Cleanup
+
+### 13. WorldPanel Disasters Tab Hardcodes a 720px Height Cap on 1080p Screens
+- Domain: UI
+- Files & Lines: ui/world_panel.gd:681
+- Verified Cause: bottom = minf(limit, 720.0) caps the Disasters tab at 720px even on 1920x1080 screens, unlike the Trade tab (bottom = limit).
+- Impact: Visual asymmetry and unnecessary vertical scrolling on standard 1080p displays.
+- Concrete Fix: Align disaster panel sizing logic with the trade view layout:
+
+bottom = limit  # or scale proportionally to viewport height
+
+
+
+# Pass 3 Findings (2 January 2027, 04:35 IST — Waterfront Economy & UI Panel Audit)
+
+## Medium Severity: Visible Gameplay & UI Bugs
+
+### 14. Waterfront step_month() Deducts Unhappiness Penalty as Cash and Bypasses BudgetSystem
+- Domain: SIM
+- Files & Lines: sim/waterfront.gd:155-181 (called from sim/sim_world.gd:585)
+- Verified Cause: Line 156 directly runs world.funds -= upkeep_per_month instead of reporting into BudgetSystem.step_month(), so monthly budget totals (BudgetSystem.last_net / last_service_upkeep) silently disagree with actual world.funds. Worse, line 180 runs world.funds -= roundi(float(world.tuning.get("waterfront", {}).get("unhappiness_when_closed", 4.0)) * float(closed_beaches)), charging a happiness penalty tuning constant directly out of the city treasury as cash.
+- Impact: Budget desynchronization and unintended treasury draining from civic happiness penalty calculations.
+- Concrete Fix: Return waterfront upkeep cleanly into BudgetSystem.step_month() so it appears on the budget ledger, and apply closed-beach unhappiness to civics/rating rather than deducting it from world.funds.
+
+## Low Severity: Hardening & Cleanup
+
+### 15. Waterfront remove() Does Not Clamp upkeep_per_month >= 0
+- Domain: SIM
+- Files & Lines: sim/waterfront.gd:123
+- Verified Cause: upkeep_per_month -= UPKEEP[kind] can drift negative if a loaded/migrated layer value ever mismatches upkeep_per_month, causing step_month() (line 156) to add free money every month.
+- Impact: Potential economy exploit generating free monthly funds if upkeep values drift below zero.
+- Concrete Fix: Use upkeep_per_month = maxi(0, upkeep_per_month - UPKEEP[kind]) (or recompute upkeep from the layer on load).
+
+### 16. Unguarded find_child() Dereferences in TransitPanel Card Refresh
+- Domain: UI
+- Files & Lines: ui/transit_panel.gd:531, 534-537
+- Verified Cause: (card.find_child("Stats", true, false) as Label).text, (card.find_child("Load", true, false) as ProgressBar).value, and (card.find_child("Count", true, false) as Label).text assume find_child() is never null; any template/child mismatch triggers a null-dereference crash.
+- Impact: UI crash when rendering or updating transit cards if template hierarchy mismatches occur.
+- Concrete Fix: Assign to local typed variables and guard with if label != null: before setting properties.
+
+# Pass 4 Findings (2 January 2027, 05:57 IST — Mega Projects & Treasury Ledger Audit)
+
+## Medium Severity: Visible Gameplay & UI Bugs
+
+### 17. MegaProjects.wonders() Returns Unfinished Wonders
+- Domain: SIM
+- Files & Lines:sim/mega_projects.gd:176-183
+- Verified Cause: Line 181 checks bool(world.services.get_def(str(s["def_id"])).get("wonder", false)) and not s.has("broken"), omitting and not s.has("unfinished") despite its docstring stating "The finished wonders of this city". Under-construction wonder sites immediately boost the regional tourism visitor cap (+300 * wonders.size() in sim/specialisations.gd:234) before completion.
+- Impact: Exploitative gameplay advantage where unfinished wonder sites grant tourism visitor capacity bonuses prior to completion.
+- Concrete Fix: Add and not s.has("unfinished") to the validation check on line 181:
+
+if bool(world.services.get_def(str(s["def_id"])).get("wonder", false)) and not s.has("broken") and not s.has("unfinished"):
+
+    # register wonder
+
+## Low Severity: Hardening & Cleanup
+
+### 18. WideWorld Commuter Settlement Bypasses BudgetSystem.last_net
+- Domain: SIM
+- Files & Lines:sim/wide_world.gd:243 (called from sim/sim_world.gd:753 via wide.step_month(self))
+- Verified Cause:world.funds += last_commute_net adds or subtracts monthly regional commuter net income directly to treasury cash after BudgetSystem.step_month(), so BudgetSystem.last_net shown on the top bar and budget screen does not reconcile with actual month-over-month cash flow.
+- Impact: Budget desynchronization where displayed monthly ledger totals do not match treasury fluctuations.
+- Concrete Fix: Include world.wide.last_commute_net in BudgetSystem.step_month() or settle it inside BudgetSystem.last_deal_net.
+
+# Pass 5 — Static Code Audit (claude/final, HEAD 66ce8b3ca0, 2 Jan 2027 — NOT RUN)
+
+### 19. [HIGH] Processor buildings (Steel Mill, Plastics Plant, Electronics Factory, Fuel Refinery) are charged monthly upkeep TWICE (Water department + Resource books)
+- Files & Functions: sim/utilities.gd:303-311 (upkeep_for), sim/resources.gd:278-285, 294 (settle_month), sim/budget.gd:131, 163-164, 176, 190 (step_month).
+- Cause: Every placed utility stores "kind": str(def.get("kind", "")) (sim/utilities.gd:115). In data/utilities.json, steel_mill ($320), plastics_plant ($360), electronics_factory ($420), and fuel_refinery ($380) all have "kind": "processor". In sim/utilities.gd:306, upkeep_for(department) skips "extractor" (# mines and farms pay their own way through the resource books), but forgets to skip "processor". Line 308 then sets is_power = (kind == "power_plant") (false), so upkeep_for("water") matches is_power == false and adds every processor's upkeep into the Water department's monthly cost (last_utility_upkeep). In the same monthly step (sim/budget.gd:176), sim/resources.gd:278-285, 294 also adds every processor's upkeep to upkeep_last and subtracts it from last_resource_net. Finally, sim/budget.gd:190 adds last_resource_net and subtracts last_utility_upkeep, double-charging the player every month (and inflating the Water department line and sim/plan_mode.gd:101 upkeep estimates).
+- Player Impact: Every Steel Mill, Plastics Plant, Electronics Factory, and Fuel Refinery drains twice its listed monthly upkeep from city funds (e.g., $640–$840/mo instead of $320–$420/mo at 100% water funding), and the Water budget line shows inflated costs that scale with processor buildings.
+- Exact Fix: In sim/utilities.gd:306, skip both resource kinds: if str((u_v as Dictionary)["kind"]) in ["extractor", "processor"]: continue
+- Status: NOT RUN (static code audit).
+
+### 20. [HIGH] Unfinished utilities produce/extract/process and burn fuel at 100% capacity, and broken/unfinished utilities still charge full monthly upkeep
+- Files & Functions: sim/utilities.gd:214-219 (plant_output), sim/utilities.gd:270-277 (wear), sim/utilities.gd:303-311 (upkeep_for), sim/utilities.gd:339-343 (total_upkeep), sim/resources.gd:271-290 (settle_month).
+- Cause: When a utility is placed with construction time enabled, sim/utilities.gd:130 sets utility_buildings[uid]["unfinished"] = true. However, wear() (line 271) only returns 0.0 for broken utilities and never checks u.has("unfinished"), and plant_output() (line 214) has no unfinished guard either. As a result, unfinished power plants and water pumps supply full capacity immediately, unfinished extractors mine deposits, unfinished processors run recipes, and unfinished coal/oil/gas plants burn fuel stock or buy imported fuel (_burn() at sim/resources.gd:466-475). Additionally, sim/utilities.gd:305-310 (upkeep_for) and sim/resources.gd:271-285 (settle_month) add upkeep unconditionally for both broken and unfinished utilities.
+- Player Impact: Unfinished power/water plants and resource facilities behave as already built (supplying power/water, depleting finite deposits, and burning/buying fuel before construction completes), while disaster-broken and unfinished utilities continue draining full monthly upkeep.
+- Exact Fix:1. In sim/utilities.gd:271 (wear), return 0.0 when bool(u.get("broken", false)) or u.has("unfinished").2. In sim/utilities.gd:305-310 (upkeep_for) and 339-343 (total_upkeep), skip entries where bool(u.get("broken", false)) or u.has("unfinished").3. In sim/resources.gd:271-290 (settle_month), add if bool(u.get("broken", false)) or u.has("unfinished"): continue in all three utility_buildings loops (extractors, processors, and fuel burners).
+- Status: NOT RUN (static code audit).
+
+### 21. [MEDIUM] Broken and unfinished power plants and polluting service buildings still emit 100% air pollution
+- Files & Functions: sim/pollution.gd:31-47 (add_sources).
+- Cause: While zoned industrial buildings check if bool(b.get("abandoned", false)) at line 52, neither the utility_buildings loop (lines 31-39) nor the service_buildings loop (lines 41-47) checks bool(u.get("broken", false)) or u.has("unfinished").
+- Player Impact: Coal plants, incinerators, and other polluting public buildings emit full air pollution even while still under construction or while shut down/broken after a disaster.
+- Exact Fix: Add if bool(u.get("broken", false)) or u.has("unfinished"): continue at the top of the utility_buildings loop (sim/pollution.gd:33) and if bool(s.get("broken", false)) or s.has("unfinished"): continue at the top of the service_buildings loop (sim/pollution.gd:43).
+- Status: NOT RUN (static code audit).
+
+### 22. [MEDIUM] Unfinished and broken seaports, airports, trade depots, and freight stations act as active freight hubs
+- Files & Functions: sim/freight.gd:81-86 (ways_out) and sim/freight.gd:136-140 (_hub_table).
+- Cause: Both loops over world.services.service_buildings.values() omit bool(s.get("broken", false)) and s.has("unfinished") checks.
+- Player Impact: A seaport, airport, trade depot, or freight rail station immediately ships freight and generates freight income before construction finishes or while broken by a disaster.
+- Exact Fix: Add if bool(s.get("broken", false)) or s.has("unfinished"): continue at the top of both service_buildings loops in sim/freight.gd (ways_out and _hub_table).
+- Status: NOT RUN (static code audit).
+
+# Pass 6 — Static Code Audit (claude/final, HEAD 6df90a57be, 2 Jan 2027 — NOT RUN)
+
+### 23. [HIGH] Broken and unfinished water treatment, sewage, and garbage utilities still provide 100% city capacity
+- Files & Functions: sim/utilities.gd:314-336 (sum_field, staffed_flag, sum_flag), called by sim/civics.gd:170, 250, 260.
+- Cause: Unlike ServicesSystem.sum_bonus(), which skips broken and unfinished buildings, all three utility aggregation helpers in sim/utilities.gd (sum_field, staffed_flag, sum_flag) iterate utility_buildings.values() without checking bool(u.get("broken", false)) or u.has("unfinished"). sim/civics.gd relies directly on these helpers for garbage_capacity (sum_field("garbage")), water purification (sum_flag("cleans") and sum_field("clean_people")), and sewage_capacity (staffed_flag("cleans_sewage")).
+- Player Impact: Disaster-destroyed or still-under-construction water treatment plants, sewage facilities, and garbage utilities continue cleaning dirty water, treating sewage, and handling garbage at full capacity, masking infrastructure failures after disasters.
+- Exact Fix: At the start of each for u_v: Variant in utility_buildings.values(): loop in sim/utilities.gd:316, 326, 334, add:
+- if bool(u.get("broken", false)) or u.has("unfinished"): continue
+- Status: NOT RUN (static code audit).
+
+### 24. [MEDIUM] Broken and unfinished Farm Estates still generate full monthly farm income and nearby shop bonuses
+- Files & Functions: sim/living_farms.gd:207-227 (collect_farms), called by monthly_income (313-338) and shop_bonus_at (342-348).
+- Cause: In collect_farms(), zoned farming buildings skip abandoned plots (if b.get("abandoned", false): continue at line 230), but the preceding utility_buildings loop for farm_estate (lines 207-227) never checks bool(site.get("broken", false)) or site.has("unfinished").
+- Player Impact: Unfinished or disaster-damaged Farm Estates immediately pay out full monthly last_farm_income and grant surrounding commercial zones the shop_bonus_at desirability boost.
+- Exact Fix: In sim/living_farms.gd:209, skip inactive utility farms:
+- if str(site.get("def_id", "")) != "farm_estate" or bool(site.get("broken", false)) or site.has("unfinished"): continue
+- Status: NOT RUN (static code audit).
+
+### 25. [MEDIUM] Broken and unfinished airports, seaports, stadiums, and theme parks still emit 100% noise pollution
+- Files & Functions: sim/noise_pollution.gd:38-51 (add_sources).
+- Cause: Industrial zoned buildings skip abandoned entries at line 32, but the service_buildings loop at lines 38-51 emits full airport, seaport, stadium, and theme_park noise without checking bool(s.get("broken", false)) or s.has("unfinished") (and line 50 also omits the clampi bounds check used on lines 35-36).
+- Player Impact: Airports, seaports, stadiums, and theme parks generate full neighborhood noise penalties while still under construction or while shut down/broken after a disaster.
+- Exact Fix: In sim/noise_pollution.gd:40, add if bool(s.get("broken", false)) or s.has("unfinished"): continue and clamp so.x / 4 and so.y / 4 to [0, cw - 1] and [0, ch - 1].
+- Status: NOT RUN (static code audit).
+
+### 26. [LOW] take_photo() can dereference a null viewport after awaiting 3 frames
+- Files & Functions: scripts/main.gd:413-434 (take_photo).
+- Cause: take_photo() awaits get_tree().process_frame twice and RenderingServer.frame_post_draw once (lines 421-423), then calls get_viewport().get_texture().get_image() at line 426 without verifying is_inside_tree() or get_viewport() != null.
+- Player Impact: If the scene is freed or transitions during F12 photo capture, get_viewport() returns null and throws a runtime null-dereference error.
+- Exact Fix: Guard line 425 with if not is_inside_tree() or get_viewport() == null: _taking_photo = false; return before calling get_viewport().get_texture().get_image().
+- Status: NOT RUN (static code audit).
