@@ -6,6 +6,7 @@ extends RefCounted
 const DEFAULT_PATH: String = "res://data/extensions.json"
 
 static var _defs: Dictionary = {}
+static var _defs_read: bool = false
 const AUTO_SPOT: Vector2i = Vector2i(-1, -1)
 const MAX_LEVELS: int = 12
 ## Upgrade levels have no last one. Each holds 20% more than the level before it, so the numbers stop growing after
@@ -21,12 +22,27 @@ const LEVEL_PLACES: Array[String] = ["capacity", "school_places", "high_places",
 const BRIDGE_REACH: float = 30.0
 
 
+const DEF_SHAPE: Dictionary = {"id": TYPE_STRING, "name": TYPE_STRING, "for": TYPE_ARRAY,
+	"cost": TYPE_FLOAT, "upkeep": TYPE_FLOAT, "share": TYPE_DICTIONARY, "add": TYPE_DICTIONARY, "max": TYPE_FLOAT, "text": TYPE_STRING}
+
+
+static func read_definitions(path: String) -> Dictionary:
+	var raw: Variant = DefinitionJson.read(path)
+	if not raw is Array:
+		return {}
+	# ModLoader expects dictionaries with IDs in its base array.
+	var base: Array[Dictionary] = DefinitionJson.rows(raw, DEF_SHAPE)
+	var result: Dictionary = {}
+	for d: Dictionary in DefinitionJson.rows(ModLoader.changed("extensions", base), DEF_SHAPE):
+		if DefinitionJson.numeric_values(d["share"]) and DefinitionJson.numeric_values(d["add"]):
+			result[str(d["id"])] = d
+	return result
+
+
 static func defs() -> Dictionary:
-	if _defs.is_empty():
-		var file: FileAccess = FileAccess.open(DEFAULT_PATH, FileAccess.READ)
-		if file != null:
-			for d_v: Variant in ModLoader.changed("extensions", JSON.parse_string(file.get_as_text())) as Array:
-				_defs[str((d_v as Dictionary)["id"])] = d_v
+	if not _defs_read:
+		_defs = read_definitions(DEFAULT_PATH)
+		_defs_read = true
 	return _defs
 
 

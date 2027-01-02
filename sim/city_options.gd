@@ -14,7 +14,7 @@ const FUTURE_KEYS: Array[String] = ["fusion_plant", "future_arcology_spire_redo"
 ## Every option with its value in a new city. The first page of a new city shows these, so Start works at once.
 const DEFAULTS: Dictionary = {
 	"growth": 1, "future": "now", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
-	"dam_failures": true,
+	"dam_failures": true, "starting_policies": [],
 	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": false, "can_resign": true, "unlimited_money": false, "casinos": true, "smoke": true, "fires": true,
 }
 
@@ -104,3 +104,10 @@ static func set_value(world: SimWorld, key: String, value: Variant) -> void:
 static func apply(world: SimWorld, values: Dictionary) -> void:
 	for key_v: Variant in values.keys():
 		set_value(world, str(key_v), values[key_v])
+	var starting: Variant = values.get("starting_policies", [])
+	if starting is Array and not starting.is_empty():
+		world.policies.apply_starting_policies(starting)
+		world.road_graph.set_lights_mult(world.policies.factor("junction_capacity"))
+		world.utilities.dirty = true
+		world._update_demand_mods()
+		world.demand_model.recompute(world.buildings, world.tuning)

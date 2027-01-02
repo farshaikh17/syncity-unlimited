@@ -78,7 +78,7 @@ static func _value(world: SimWorld, b: Dictionary) -> float:
 static func council_near(world: SimWorld, tile: Vector2i, radius: int = 8) -> bool:
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if str(s.get("def_id", "")) != "council_homes":
+		if str(s.get("def_id", "")) != "council_homes" or s.has("broken") or s.has("unfinished"):
 			continue
 		var o: Vector2i = s["origin"] as Vector2i
 		if o.distance_squared_to(tile) <= radius * radius:

@@ -14,6 +14,7 @@ const TURNOUT: float = 0.3
 const SEASON_MATCH_BONUS: float = 1.2
 
 static var _defs: Array[Dictionary] = []
+static var _defs_read: bool = false
 
 ## The event paid for and waiting for the end of the month.
 var planned: String = ""
@@ -33,12 +34,21 @@ var last_text: String = ""
 var news: bool = false
 
 
+const DEF_SHAPE: Dictionary = {"id": TYPE_STRING, "name": TYPE_STRING, "needs_people": TYPE_FLOAT, "cost": TYPE_FLOAT, "ticket": TYPE_FLOAT, "sights": TYPE_FLOAT, "cheer": TYPE_FLOAT, "months": TYPE_FLOAT, "venues": TYPE_DICTIONARY, "text": TYPE_STRING}
+
+
+static func read_definitions(path: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for d: Dictionary in DefinitionJson.rows(DefinitionJson.read(path), DEF_SHAPE):
+		if DefinitionJson.numeric_values(d["venues"]):
+			result.append(d)
+	return result
+
+
 static func all() -> Array[Dictionary]:
-	if _defs.is_empty():
-		var file: FileAccess = FileAccess.open(DEFAULT_PATH, FileAccess.READ)
-		if file != null:
-			for d_v: Variant in JSON.parse_string(file.get_as_text()) as Array:
-				_defs.append(d_v as Dictionary)
+	if not _defs_read:
+		_defs = read_definitions(DEFAULT_PATH)
+		_defs_read = true
 	return _defs
 
 

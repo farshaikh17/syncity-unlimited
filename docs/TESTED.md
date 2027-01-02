@@ -71,3 +71,9 @@ All pass on 1 January.
 
 ## After a test
 Add or change one line here: what, how, date, result. Move it out of "Never tried".
+
+- 2 January 2027: malformed simulation definition regression (extensions, events, missions, specialties) and existing feature suites, Godot 4.8 asset-light import then seven headless suites: 296/296 assertions passed. Actual UI interaction not seen; full asset import and CI not yet complete.
+
+- 2 January 2027: operational readiness audit #5/#7/#17/#24: new 24-assertion regression reproduced 14 failures on unchanged code, then passed; ten focused Godot 4.8 headless suites 187/187 assertions passed after asset-light import. Actual moving/clicking not seen.
+
+- 2 January 2027: utility operating/ledger audit #19/#20/#23; 36-assertion regression reproduced 19 failures before fix; after import with relevant utility models, eleven focused Godot 4.8 suites 251/251 passed, including save/power/water. Actual UI interaction not seen.

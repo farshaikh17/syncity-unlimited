@@ -10,8 +10,11 @@ const LAST_PLAYED: String = "user://last_played_city.cfg"
 const RESIDENTIAL_SAMPLE: String = "res://assets/showcase/sample_residential.city"
 const SAMPLE_CITIES: Dictionary = {
 	"Small": RESIDENTIAL_SAMPLE,
+	# The farming town and the industrial city of the region map (tools/make_region_samples.gd); listed by size of the city.
+	"Farming Town": "res://assets/showcase/grown_harvest_vale.city",
 	"Medium": "res://assets/showcase/sample_medium.city",
 	"Large": "res://assets/showcase/sample_large.city",
+	"Industrial City": "res://assets/showcase/grown_ironworks.city",
 	# Grown by 20 years of tools/long_play.gd (see tools/save_grown_samples.gd), in order of size.
 	"Town": "res://assets/showcase/grown_eldermark.city",
 	"Large Town": "res://assets/showcase/grown_kesar_nagar.city",

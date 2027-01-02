@@ -55,6 +55,7 @@ func attach(p_main: Node) -> void:
 	panel.region_requested.connect(open_region)
 	panel.opened.connect(func() -> void: main.get("tool_controller").call("put_tool_away"))
 	region_screen.travel_requested.connect(travel_to_plot)
+	region_screen.sample_requested.connect(open_sample)
 	region_screen.fund_requested.connect(fund_airport)
 	region_screen.exit_requested.connect(buy_exit)
 	region_screen.towns_toggled.connect(set_computer_towns)
@@ -319,6 +320,29 @@ func buy_exit(plot_id: int, kind: String) -> void:
 	region.save()
 	region_screen.refresh()
 	notices.show_notice("New exit", "A %s exit now joins the city to the %s. It cost %s." % [kind, "highway" if kind == "road" else "railway", UiTheme.money(cost)], UiTheme.GOOD)
+
+
+## A plot that holds a ready-made sample city: the sample is copied into the player's saves, bound to this plot and opened paused.
+func open_sample(plot_id: int) -> void:
+	if region == null or plot_id < 0 or plot_id >= region.plots.size():
+		return
+	var sample: Dictionary = RegionSamples.kind_of(region.plots[plot_id])
+	if sample.is_empty() or str(region.plots[plot_id]["status"]) == "player":
+		travel_to_plot(plot_id)
+		return
+	var menu: MainMenu = main.get("main_menu") as MainMenu
+	if bool(main.get("_is_players_city")) and world != null:
+		if not bool(main.call("save_city")):
+			if menu.is_open():
+				menu.show_message("Could not save your city. Free some disk space and try again.")
+			else:
+				(main.get("notices") as Notices).show_notice("Saving failed", "Your city is still open.", UiTheme.BAD)
+			return
+		_record_current()
+	region_screen.visible = false
+	if menu.is_open():
+		menu.close()
+	main.call("_load_city", str(sample["path"]), plot_id)
 
 
 func travel_to_plot(plot_id: int) -> void:

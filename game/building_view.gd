@@ -350,6 +350,41 @@ func construction_stage_of(b: Dictionary) -> int:
 	return int(progress * float(HOME_STAGES.size()))
 
 
+## Share of its finished height that a big building shows in each of its four building steps, behind the scaffolding.
+const RISE_STEPS: Array[float] = [0.25, 0.5, 0.75, 0.9]
+
+
+## Which of the four building steps a big new building (towers, mid-rise blocks, big shops and factories) is in, 0 to 3, or -1 when it
+## is finished, is not a big building, or is a small home, which shows its own four stage models instead.
+func rising_stage_of(b: Dictionary) -> int:
+	var bid: int = int(b.get("id", -1))
+	if sim_world == null or not _construction_end_day.has(bid) or construction_stage_of(b) >= 0:
+		return -1
+	var cat: int = int(b.get("zone_cat", 0))
+	if cat != Zones.Category.RESIDENTIAL and cat != Zones.Category.COMMERCIAL and cat != Zones.Category.INDUSTRIAL:
+		return -1
+	if int(b.get("density", 1)) < 2 and float(b.get("height_m", 0.0)) < 9.0:
+		return -1
+	var end_day: int = int(_construction_end_day[bid])
+	var progress: float = clampf(float(sim_world.tick_count - (end_day - CONSTRUCTION_DAYS)) / float(CONSTRUCTION_DAYS), 0.0, 0.999)
+	return int(progress * float(RISE_STEPS.size()))
+
+
+## How much of its height a building is drawn with right now: a share while a big building is going up, otherwise all of it (1.0).
+func rise_fraction(b: Dictionary) -> float:
+	var stage: int = rising_stage_of(b)
+	if stage < 0:
+		return 1.0
+	_stage_drawn[int(b.get("id", -1))] = stage
+	return RISE_STEPS[stage]
+
+
+## The stage of whichever kind of building step applies to this building, or -1.
+func build_step_of(b: Dictionary) -> int:
+	var home: int = construction_stage_of(b)
+	return home if home >= 0 else rising_stage_of(b)
+
+
 ## The stage model to draw for a home still being built, or "" (draw the real building).
 func construction_model_for(b: Dictionary) -> String:
 	var stage: int = construction_stage_of(b)
@@ -420,7 +455,7 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 		var f: Dictionary = OwnerBuildingTable.fit(slot_w, depth_m, base, float(b.get("height_m", base.y)))
 		var s: float = float(f["scale"])
 		var local: Vector3 = Vector3(-width_m * 0.5 + slot_w * (float(k) + 0.5), 0.0, depth_m * 0.5 - gap - base.z * s * 0.5)
-		var xf: Transform3D = Transform3D(basis * Basis.from_scale(Vector3(s, float(f["height_scale"]), s)), centre + basis * local)
+		var xf: Transform3D = Transform3D(basis * Basis.from_scale(Vector3(s, float(f["height_scale"]) * rise_fraction(b), s)), centre + basis * local)
 		out.append({"id": id, "bid": bid, "xf": xf, "col": owner_tint(bid * 13 + k)})
 		previous_id = id
 	return out
@@ -552,8 +587,8 @@ func _on_tick_passed(tick_idx: int) -> void:
 					_on_building_changed(id) # the finished house replaces the last stage
 				changed = true
 	for bid: int in _stage_drawn.keys():
-		if sim_world != null and sim_world.buildings.has(bid) and construction_stage_of(sim_world.buildings[bid] as Dictionary) != int(_stage_drawn[bid]):
-			_on_building_changed(bid) # the next stage model
+		if sim_world != null and sim_world.buildings.has(bid) and build_step_of(sim_world.buildings[bid] as Dictionary) != int(_stage_drawn[bid]):
+			_on_building_changed(bid) # the next stage model, or the next step of a big building
 	if changed:
 		_refresh_scaffolding()
 
