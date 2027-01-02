@@ -5,12 +5,21 @@
 **Job numbers in titles:** when a job is finished and merged, or finished on its branch, put "Job <number> done" in the pull request title, so the dashboard can be updated from it.
 
 ## Light work only (2 January)
-**When a Gemini folder for job 21, 22, 23 or 24 is waiting in Drive, Syncity queue / Results 2 / GAME_CODE / JOB <number>: connect that one job, run its own test, and push it on its own branch. With no folder waiting, end the run at once.**
+**When a Gemini folder for job 21, 22, 23 or 24 is waiting in Drive, Syncity queue / Results 2 / GAME_CODE / JOB <number>: connect that one job, run its own test, and push it on its own branch. With no folder waiting, take the next job under "The week" below.**
 - No full test runs, no merging (a Claude thread does those), no play-testing, no re-checking.
 - Gemini writes the code and the tests, each folder with a CONNECT document. It cannot run Godot. You connect, run and repair them; never write a missing job yourself.
 - Read only the files the job needs, and push each piece as soon as it is done.
 
 **Done:** the card pictures on `ag2/left-out-combined` (66 cards, 2 January). The full tests and the merge of that branch are the Claude thread "Build a new playable Windows version"'s.
+
+## The week (to 9 January): light connecting only
+**Faults from Safar's play test go here and come first (none yet).**
+After jobs 21 to 24, one small batch per run, to save the weekly limit:
+- A1. Bring Gemini's icon set (Results 2 / ICON_SET) into the game.
+- A2. Bring Gemini's menu pictures (Results 2 / MENU_PICTURES) into the game.
+- A3. Bring in rebuilt and lighter models (Results 2 / REPAIRS), replacing by the same file name.
+- A4. Bring in new regional buildings and mega towers as they appear in Results 2.
+- **Standing job:** one model or picture in the game that is broken or missing: fix it or report it.
 
 ## Continue where you stopped
 Keep a progress note, `docs/progress/antigravity.md`, on your current branch: the current job, what is pushed, what is half done and in which files, and the exact next step. Read it first every run and finish the job you are on before a new one.

@@ -26,3 +26,11 @@ Read this file from `main` at the start of every run. Do the jobs in order, as m
 7. **First-hour leftovers** (the first-hour chat was a one-off; `docs/FIRST-HOUR.md` on `claude/final` says these were not really checked): T5 random input, T9 keyboard, mouse and camera, T10 sound, T3 stalls, the PLAYTEST-1 faults, and telling the player how to join the highway (drag the road onto its edge; the placing preview counts the highway as a road for power and water, `game/tool_controller.gd` `_touches_network`). Build and fix, with one test each. No general test rounds.
 8. **(Big push chat's, not yours.)** **Big buildings rise in stages while being built.** Today only small homes do; big ones appear at full size under the scaffolding.
 9. **The map views in the wheel look** (`docs/UI-PREMIUM.md`). **Only once that page on `main` says "Corrected 2 January";** until then skip this job. City Hall is not yours: the Claude thread "Redesign the game's menus" does it.
+
+## The week (to 9 January): never stop
+**Faults from Safar's play test and laptop speed test go here, and come before everything below (none yet).**
+After the order above:
+10. **Speed on a weak laptop** (Intel UHD, aim 30 frames a second). Use Gemini's SPEED PLAN and speed code; measure before and after.
+11. **Mega towers and giant projects in the game**, rising in stages (Gemini supplies the models).
+12. **More regions in the game, Mumbai first** (Gemini supplies the region data).
+13. **Standing job:** the weakest part of the game's building and growth (something that looks or behaves wrong, or a rule with no test). Fix it, with a test. Do not redo finished work.

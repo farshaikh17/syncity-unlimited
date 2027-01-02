@@ -18,3 +18,14 @@ The full orders are in the Drive document **SYNCITY QUEUE 11**, order 7, which w
 **Worker 5 (new, every 2 hours, order 9):** writes the code for policies, trade, crop seasons and farm income, and building life, then a speed plan. Sakshi's build chat connects and tests it.
 
 Gemini cannot push to GitHub. A Claude thread copies finished specs (with small pictures) into `docs/ui-premium-screens/` and the review into `docs/SCREEN-REVIEW.md`.
+
+## The week (to 9 January): order 12 in SYNCITY QUEUE 11
+| Worker | After the current job | Standing job |
+|---|---|---|
+| 1 | Commuters; land tools; map seed and views; missing tests | Bug hunt each new claude/final |
+| 2 | Mumbai region; three more regions; European buildings | Fix the weakest icon or picture |
+| 3 | Indian buildings; Chinese buildings | Check and repair its own sets |
+| 4 | Lighter models; mega towers in stages | Slim the ten heaviest models |
+| 5 | Speed code; mega project rules; district styles; phones and Mac plan | One more measured speed change |
+
+ChatGPT connects the code from Workers 1 and 5 (except speed, which is Sakshi's build chat's). Sakshi's build chat puts mega towers and regions in the game. Antigravity brings in models and pictures.
