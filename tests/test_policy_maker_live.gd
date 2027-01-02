@@ -186,14 +186,15 @@ static func _test_all_thirteen_effects_live(assert_fn: Callable) -> void:
 	world.policies.add_custom_policy({"id": "cust_dem_c", "name": "Shop Local Days", "effects": {"demand_c": 0.12}})
 	world.policies.set_active("cust_dem_c", true)
 	world._update_demand_mods()
-	assert_fn.call(world.demand_model.mod_c >= 1.12, "Live 9/13 demand_c: demand_model.mod_c boosted")
+	# The season and the weekend scale demand too (Job 22), so the policy is measured on top of them.
+	assert_fn.call(world.demand_model.mod_c >= 1.12 * float(TrafficClock.demand_multipliers(world)["c"]) - 0.001, "Live 9/13 demand_c: demand_model.mod_c boosted")
 	world.policies.set_active("cust_dem_c", false)
 
 	# 10. Demand I: industrial demand factor rises
 	world.policies.add_custom_policy({"id": "cust_dem_i", "name": "Maker Subsidies", "effects": {"demand_i": 0.15}})
 	world.policies.set_active("cust_dem_i", true)
 	world._update_demand_mods()
-	assert_fn.call(is_equal_approx(world.demand_model.mod_i, 1.15), "Live 10/13 demand_i: demand_model.mod_i is 1.15")
+	assert_fn.call(is_equal_approx(world.demand_model.mod_i, 1.15 * float(TrafficClock.demand_multipliers(world)["i"])), "Live 10/13 demand_i: demand_model.mod_i is 1.15")
 	world.policies.set_active("cust_dem_i", false)
 
 	# 11. Health: civics health target rises

@@ -34,7 +34,7 @@ static func run(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 48, 48)
 	var ach: AchievementSystem = AchievementSystem.new()
 	var known: Array[String] = ["population", "rating", "months", "funds", "loans", "max_tax", "life_expectancy", "education",
-		"poor_towers", "rich_villas", "abandoned", "taller_homes", "policies", "heavy_industry", "net", "upkeep", "crime"]
+		"poor_towers", "rich_villas", "abandoned", "taller_homes", "policies", "heavy_industry", "net", "upkeep", "crime", "neighbours"]
 	for d: Dictionary in ach.defs:
 		for c_v: Variant in d.get("all", []) as Array:
 			var stat: String = str((c_v as Array)[0])
