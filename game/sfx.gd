@@ -29,6 +29,13 @@ func _ready() -> void:
 		_players[sound_name] = p
 
 
+## Which sound a finished action makes: a failed one is the error, a bulldozed one is the crash, the rest is building.
+static func sound_for_build(ok: bool, bulldozing: bool) -> String:
+	if not ok:
+		return "error"
+	return "bulldoze" if bulldozing else "build"
+
+
 func play(sound_name: String) -> void:
 	if enabled and _players.has(sound_name):
 		(_players[sound_name] as AudioStreamPlayer).play()

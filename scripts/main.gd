@@ -355,7 +355,8 @@ func _connect_ui() -> void:
 	consequence_card.bulldoze_confirmed.connect(tool_controller.bulldoze_confirmed)
 	consequence_card.build_confirmed.connect(tool_controller.place_confirmed)
 	consequence_card.cancelled.connect(tool_controller.cancel_confirmed)
-	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
+	tool_controller.built.connect(func(ok: bool) -> void:
+		sfx.play(Sfx.sound_for_build(ok, tool_controller.tool_state.mode == ToolState.Mode.BULLDOZE)))
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
 		notices.show_warning_at(title, text, UiTheme.WARN, tool_controller.last_unconnected_tile)
 		sfx.play("warn"))
