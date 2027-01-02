@@ -47,6 +47,8 @@ static func describe(world: SimWorld) -> Dictionary:
 		advice = "Build a college or university: high-tech industry and wealthy homes need it."
 	elif dm.education < 100.0 and not world.services.service_buildings.is_empty():
 		advice = "Schools are keeping up. More libraries, policies or a university raise it further."
+	if dm.blocked_kinds.has("high_tech") and dm.education > 35.0:
+		advice = (advice + " High-tech work also needs medium or dense industrial land.").strip_edges()
 	return {"level": dm.education, "stage": SchoolYears.stage_label(dm.education * 2.0), "parts": parts, "gaps": gaps,
 		"job_shares": now["jobs"], "wealth_shares": now["wealth"],
 		"ten_more": {"high_tech": float(up["jobs"]["high_tech"]) - float(now["jobs"]["high_tech"]),
@@ -58,9 +60,13 @@ static func describe(world: SimWorld) -> Dictionary:
 ## Job and wealth shares at an education level, without changing the city.
 static func _effects(dm: DemandModel, level: float) -> Dictionary:
 	var saved: float = dm.education
+	# The report says what schooling can do, so work that has no dense industrial land yet still shows its share.
+	var blocked: Dictionary = dm.blocked_kinds
+	dm.blocked_kinds = {}
 	dm.education = level
 	var jobs: Dictionary = dm._kind_shares()
 	var tiers: Array[float] = dm._tier_shares()
 	dm.education = saved
+	dm.blocked_kinds = blocked
 	var sum: float = maxf(0.0001, tiers[0] + tiers[1] + tiers[2])
 	return {"jobs": jobs, "wealth": [tiers[0] / sum, tiers[1] / sum, tiers[2] / sum]}
