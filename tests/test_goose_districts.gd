@@ -55,3 +55,22 @@ static func run(assert_fn: Callable) -> void:
 	fresh.from_dict(saved)
 	assert_fn.call(fresh.district_at(Vector2i(11, 11)) == id3, "Districts: from_dict restores painted tiles")
 	assert_fn.call(fresh.district_at(Vector2i(1, 1)) == 0, "Districts: from_dict restores cleared tiles")
+
+
+	# Specialised district effects must exist immediately after loading, before a month passes.
+	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
+	var park_id: int = world.wide.districts.create("Park district")
+	world.wide.districts.paint(Rect2i(4, 4, 12, 12), park_id)
+	world.wide.districts.set_kind(park_id, "park")
+	world.command_bus.place_road(Vector2i(4, 5), Vector2i(15, 5), "street")
+	var placed: bool = world.command_bus.place_service(Vector2i(6, 6), "park")
+	assert_fn.call(placed, "District save regression: park can be placed")
+	if placed:
+		for service: Dictionary in world.services.service_buildings.values():
+			service.erase("unfinished")
+		world.wide.districts.update_areas(world)
+		var expected: float = world.wide.districts.park_attraction()
+		var restored: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+		assert_fn.call(expected > 0.0 and restored.wide.districts.park_attraction() == expected and restored.wide.districts.active_kinds.has(park_id), "District save: park bonus available immediately after load")
