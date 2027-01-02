@@ -1,0 +1,237 @@
+{
+  "set": "Gemini MENU_PICTURES Batch 1 (Roads & Traffic)",
+  "source": "Results 2 / MENU_PICTURES",
+  "hires_resolution": "512x304",
+  "card_resolution": "256x152",
+  "count": 38,
+  "pictures": [
+    {
+      "id": "street",
+      "file": "street.png",
+      "hires_path": "res://assets/menu_pictures/roads/street.png",
+      "card_path": "res://assets/cards/street.png"
+    },
+    {
+      "id": "road",
+      "file": "road.png",
+      "hires_path": "res://assets/menu_pictures/roads/road.png",
+      "card_path": "res://assets/cards/road.png"
+    },
+    {
+      "id": "avenue",
+      "file": "avenue.png",
+      "hires_path": "res://assets/menu_pictures/roads/avenue.png",
+      "card_path": "res://assets/cards/avenue.png"
+    },
+    {
+      "id": "highway",
+      "file": "highway.png",
+      "hires_path": "res://assets/menu_pictures/roads/highway.png",
+      "card_path": "res://assets/cards/highway.png"
+    },
+    {
+      "id": "ramp",
+      "file": "ramp.png",
+      "hires_path": "res://assets/menu_pictures/roads/ramp.png",
+      "card_path": "res://assets/cards/ramp.png"
+    },
+    {
+      "id": "trumpet",
+      "file": "trumpet.png",
+      "hires_path": "res://assets/menu_pictures/roads/trumpet.png",
+      "card_path": "res://assets/cards/trumpet.png"
+    },
+    {
+      "id": "cloverleaf",
+      "file": "cloverleaf.png",
+      "hires_path": "res://assets/menu_pictures/roads/cloverleaf.png",
+      "card_path": "res://assets/cards/cloverleaf.png"
+    },
+    {
+      "id": "interchange",
+      "file": "interchange.png",
+      "hires_path": "res://assets/menu_pictures/roads/interchange.png",
+      "card_path": "res://assets/cards/interchange.png"
+    },
+    {
+      "id": "boulevard",
+      "file": "boulevard.png",
+      "hires_path": "res://assets/menu_pictures/roads/boulevard.png",
+      "card_path": "res://assets/cards/boulevard.png"
+    },
+    {
+      "id": "grand_boulevard",
+      "file": "grand_boulevard.png",
+      "hires_path": "res://assets/menu_pictures/roads/grand_boulevard.png",
+      "card_path": "res://assets/cards/grand_boulevard.png"
+    },
+    {
+      "id": "expressway",
+      "file": "expressway.png",
+      "hires_path": "res://assets/menu_pictures/roads/expressway.png",
+      "card_path": "res://assets/cards/expressway.png"
+    },
+    {
+      "id": "one_way",
+      "file": "one_way.png",
+      "hires_path": "res://assets/menu_pictures/roads/one_way.png",
+      "card_path": "res://assets/cards/one_way.png"
+    },
+    {
+      "id": "bridge",
+      "file": "bridge.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge.png",
+      "card_path": "res://assets/cards/bridge.png"
+    },
+    {
+      "id": "tunnel",
+      "file": "tunnel.png",
+      "hires_path": "res://assets/menu_pictures/roads/tunnel.png",
+      "card_path": "res://assets/cards/tunnel.png"
+    },
+    {
+      "id": "bridge_arch",
+      "file": "bridge_arch.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_arch.png",
+      "card_path": "res://assets/cards/bridge_arch.png"
+    },
+    {
+      "id": "bridge_beam",
+      "file": "bridge_beam.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_beam.png",
+      "card_path": "res://assets/cards/bridge_beam.png"
+    },
+    {
+      "id": "bridge_cable",
+      "file": "bridge_cable.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_cable.png",
+      "card_path": "res://assets/cards/bridge_cable.png"
+    },
+    {
+      "id": "bridge_cantilever",
+      "file": "bridge_cantilever.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_cantilever.png",
+      "card_path": "res://assets/cards/bridge_cantilever.png"
+    },
+    {
+      "id": "bridge_causeway",
+      "file": "bridge_causeway.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_causeway.png",
+      "card_path": "res://assets/cards/bridge_causeway.png"
+    },
+    {
+      "id": "bridge_drawbridge",
+      "file": "bridge_drawbridge.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_drawbridge.png",
+      "card_path": "res://assets/cards/bridge_drawbridge.png"
+    },
+    {
+      "id": "bridge_lift",
+      "file": "bridge_lift.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_lift.png",
+      "card_path": "res://assets/cards/bridge_lift.png"
+    },
+    {
+      "id": "bridge_stone",
+      "file": "bridge_stone.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_stone.png",
+      "card_path": "res://assets/cards/bridge_stone.png"
+    },
+    {
+      "id": "bridge_suspension",
+      "file": "bridge_suspension.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_suspension.png",
+      "card_path": "res://assets/cards/bridge_suspension.png"
+    },
+    {
+      "id": "bridge_trestle",
+      "file": "bridge_trestle.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_trestle.png",
+      "card_path": "res://assets/cards/bridge_trestle.png"
+    },
+    {
+      "id": "bridge_truss",
+      "file": "bridge_truss.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_truss.png",
+      "card_path": "res://assets/cards/bridge_truss.png"
+    },
+    {
+      "id": "bridge_viaduct",
+      "file": "bridge_viaduct.png",
+      "hires_path": "res://assets/menu_pictures/roads/bridge_viaduct.png",
+      "card_path": "res://assets/cards/bridge_viaduct.png"
+    },
+    {
+      "id": "junction_lights",
+      "file": "junction_lights.png",
+      "hires_path": "res://assets/menu_pictures/roads/junction_lights.png",
+      "card_path": "res://assets/cards/junction_lights.png"
+    },
+    {
+      "id": "junction_stop",
+      "file": "junction_stop.png",
+      "hires_path": "res://assets/menu_pictures/roads/junction_stop.png",
+      "card_path": "res://assets/cards/junction_stop.png"
+    },
+    {
+      "id": "lanes",
+      "file": "lanes.png",
+      "hires_path": "res://assets/menu_pictures/roads/lanes.png",
+      "card_path": "res://assets/cards/lanes.png"
+    },
+    {
+      "id": "roundabout",
+      "file": "roundabout.png",
+      "hires_path": "res://assets/menu_pictures/roads/roundabout.png",
+      "card_path": "res://assets/cards/roundabout.png"
+    },
+    {
+      "id": "footbridge",
+      "file": "footbridge.png",
+      "hires_path": "res://assets/menu_pictures/roads/footbridge.png",
+      "card_path": "res://assets/cards/footbridge.png"
+    },
+    {
+      "id": "flyover",
+      "file": "flyover.png",
+      "hires_path": "res://assets/menu_pictures/roads/flyover.png",
+      "card_path": "res://assets/cards/flyover.png"
+    },
+    {
+      "id": "reshape",
+      "file": "reshape.png",
+      "hires_path": "res://assets/menu_pictures/roads/reshape.png",
+      "card_path": "res://assets/cards/reshape.png"
+    },
+    {
+      "id": "bus_lane",
+      "file": "bus_lane.png",
+      "hires_path": "res://assets/menu_pictures/roads/bus_lane.png",
+      "card_path": "res://assets/cards/bus_lane.png"
+    },
+    {
+      "id": "trucks",
+      "file": "trucks.png",
+      "hires_path": "res://assets/menu_pictures/roads/trucks.png",
+      "card_path": "res://assets/cards/trucks.png"
+    },
+    {
+      "id": "toll",
+      "file": "toll.png",
+      "hires_path": "res://assets/menu_pictures/roads/toll.png",
+      "card_path": "res://assets/cards/toll.png"
+    },
+    {
+      "id": "flip",
+      "file": "flip.png",
+      "hires_path": "res://assets/menu_pictures/roads/flip.png",
+      "card_path": "res://assets/cards/flip.png"
+    },
+    {
+      "id": "jams",
+      "file": "jams.png",
+      "hires_path": "res://assets/menu_pictures/roads/jams.png",
+      "card_path": "res://assets/cards/jams.png"
+    }
+  ]
+}

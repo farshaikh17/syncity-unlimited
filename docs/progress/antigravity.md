@@ -46,3 +46,50 @@ Job 23: City achievements and rewards that unlock nothing but are recorded and s
 - What is pushed: this run's commit.
 - Half done: none (Job 23 fully connected, checked, and ready).
 - Exact next step: Push branch `ag2/achievements` and open draft pull request to `claude/final`.
+# Antigravity progress note
+
+## Current Job
+Job A1: Gemini's icon set (Results 2 / ICON_SET) into the game.
+
+## Status
+- Files connected:
+  - `assets/icons/icon_set/`: 100 icons with `ICON_SET_MANIFEST.json`, `ICON_SET_SHEET_DARK.png`, `ICON_SET_SHEET_LIGHT.png`, `png_24/`, `png_48/`, `png_96/`, and `svg/` (400 asset files).
+  - `assets/CREDITS.md`: added CC0 1.0 license credit for the icon set.
+  - `ui/icon_set.gd`: added `IconSet` resolution manager with manifest loading, alias resolution, high-DPI tier selection (24px, 48px, 96px, SVG), and texture caching.
+  - `ui/tool_icon.gd`: integrated `IconSet.get_texture()` into `ToolIcon._draw()` with fallback to procedural drawing.
+  - `tests/test_icon_set.gd`: added unit/integration tests for manifest loading, 100 icon counts, aliases, tier resolution, and ToolIcon instantiation.
+  - `docs/captures/icons/ICON_SET_SHEET_DARK.png`: visual showcase sheet of all 100 icons.
+  - `docs/TESTED.md`: added test report line.
+- What is pushed: this run's commit.
+- Half done: none (Job A1 fully connected, checked, and ready).
+- Exact next step: Push branch `ag2/icon-set` and open draft pull request to `claude/final`.
+
+# Antigravity progress note
+
+## Current Job
+Job A2: Gemini's menu pictures (Results 2 / MENU_PICTURES): roads first.
+
+## Status
+- Files connected:
+  - `assets/menu_pictures/roads/`: 38 master high-resolution (512x304) 3D rendered menu illustrations from Gemini's `Results 2 / MENU_PICTURES` with `MANIFEST.json`.
+  - `assets/cards/`: updated 17 existing road mesh cards and connected 21 previously missing road, traffic, and bridge style illustrations at standard card resolution (256x152) for instant loading in `CardPicture` and `MenuArt`.
+  - `docs/captures/menus/`: dark and light contact sheets (`MENU_PICTURES_ROADS_TRANSIT_DARK.png` and `MENU_PICTURES_ROADS_TRANSIT_LIGHT.png`) for Safar's visual inspection.
+  - `assets/CREDITS.md`: added CC0 1.0 credit entry for Gemini build menu pictures.
+  - `ui/card_picture.gd`: updated `has_picture()` fallback to support `grand_boulevard`, `expressway`, and `bridge_*` styles.
+  - `tests/test_road_menu_pictures.gd`: added test suite exercising road cards, traffic tool cards, road size options, bridge styles, texture loading, and manifest/contact sheet existence.
+  - `docs/TESTED.md`: added test report line.
+- What is pushed: this run's commit.
+- Half done: none (Job A2 fully connected, tested, and ready).
+- Exact next step: Push branch `ag2/menu-pictures-roads` and open draft pull request to `claude/final`.
+
+Job 24: A short report each game month — what changed, why, and what to do, as data the screens can show.
+
+## Status
+- Files connected:
+  - `sim/monthly_report.gd`: added `MonthlyReport` pure deterministic simulation builder returning screen-ready Dictionaries (`changes`, `budget_breakdown`, `reasons`, `actions`, `highlights`, `mood`, `headline`).
+  - `sim/city_history.gd`: extended `CityHistory` with `MAX_MONTHLY_REPORTS = 24`, `monthly_report_ready(report)` signal, `monthly_reports` storage, `latest_monthly_report()`, `get_monthly_report(month)`, and `get_monthly_reports(limit)`.
+  - `sim/sim_world.gd`: moved `history.record(self)` after `wide.step_month(self)` in `_step_monthly_sliced` and `_close_month` so current month achievements and goals are included in monthly report highlights.
+  - `tests/test_monthly_report.gd`: added test suite covering first/second month deltas, causal explanations, actionable recommendations, 24-month cap, and save/load persistence and legacy save compatibility.
+- What is pushed: this run's commit.
+- Half done: none (Job 24 fully connected, checked, and ready).
+- Exact next step: Push branch `ag2/monthly-report` and open draft pull request to `claude/final`.

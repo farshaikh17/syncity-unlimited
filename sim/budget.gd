@@ -49,6 +49,8 @@ var last_resource_net: int = 0
 var last_transit_income: int = 0
 var last_toll_income: int = 0 # highway tolls, less their running costs
 var last_repair_cost: int = 0 # worn roads repaired, see RoadWear
+var pending_fire_damage: int = 0 # already paid during the current month
+var last_fire_damage: int = 0 # settled monthly ledger expense
 var last_special_income: int = 0 # visitors, food, machines, trade and students, minus promotion
 var last_farm_income: int = 0 # modest monthly earnings from living farms
 var last_freight_income: int = 0 # cargo and handling fees from stations, port and airport
@@ -141,7 +143,11 @@ func department_cost(world: SimWorld, department: String, funding_level: float =
 			full = world.transit.upkeep()
 		_:
 			full = world.services.upkeep_for(department)
-	return roundi(float(full) * (get_funding(department) if funding_level < 0.0 else clampf(funding_level, FUNDING_MIN, FUNDING_MAX)))
+	var cost: int = roundi(float(full) * (get_funding(department) if funding_level < 0.0 else clampf(funding_level, FUNDING_MIN, FUNDING_MAX)))
+	# Waterfront tiles have fixed upkeep independent of park building funding.
+	if department == "park":
+		cost += maxi(0, world.waterfront.upkeep_per_month)
+	return cost
 
 
 ## A big city needs clerks, inspectors and cleaners that a town does without, so riches grow more slowly than the city does.
@@ -150,6 +156,16 @@ static func staff_cost(people: int, econ_cfg: Dictionary) -> int:
 	# A very big city needs offices to run its offices. A newcomer still brings in more than this, so growing always pays.
 	cost += float(maxi(0, people - int(econ_cfg.get("big_city_from_people", 15000)))) * float(econ_cfg.get("big_city_staff_per_person", 0.0))
 	return roundi(cost)
+
+
+## Pay a fire damage bill once, and retain it for this month’s accounts.
+func record_fire_damage(world: SimWorld, amount: int) -> int:
+	if world.cheats.unlimited_money:
+		return 0
+	var paid: int = maxi(0, amount)
+	world.funds -= paid
+	pending_fire_damage += paid
+	return paid
 
 
 ## The game collects the taxes one step earlier, because going past every building takes a while in a big city.
@@ -189,7 +205,7 @@ func step_month_costs(world: SimWorld, taxes_done: bool = false) -> void:
 		bonds[i]["months_left"] = int(bonds[i]["months_left"]) - 1
 		if int(bonds[i]["months_left"]) <= 0:
 			bonds.remove_at(i)
-	last_deal_net = world.neighbours.settle_month(world) - world.housing.next_door_bill(world)
+	last_deal_net = world.neighbours.settle_month(world) - world.housing.next_door_bill(world) + world.wide.settle_commuters(world)
 	world.neighbours.generate_monthly_offers(world)
 	last_resource_net = world.wide.resources.settle_month(world)
 	last_transit_income = world.transit.step_month(world)
@@ -214,8 +230,11 @@ func step_month_income(world: SimWorld) -> Dictionary:
 		world.event_news.emit("An old building", "A building %d years old could be protected. Open the adviser to decide." % (int(offer["age_months"]) / 12))
 	last_heritage_cost = int(world.heritage.get_city_totals()["total_monthly_cost"])
 	last_stamp_duty = world.policies.settle_stamp_duty()
-	last_net = last_stamp_duty + last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income + last_farm_income + last_freight_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_heritage_cost + last_loan_cost + last_staff_cost + last_repair_cost)
-	world.funds += last_net
+	last_fire_damage = pending_fire_damage
+	pending_fire_damage = 0
+	last_net = last_stamp_duty + last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income + last_farm_income + last_freight_income - running_costs()
+	# Fire damage was paid when the incident ended; report it without paying twice.
+	world.funds += last_net + last_fire_damage
 
 	_step_trouble(world, limit, max_months)
 
@@ -226,8 +245,14 @@ func step_month_income(world: SimWorld) -> Dictionary:
 		"road_upkeep": last_road_upkeep,
 		"utility_upkeep": last_utility_upkeep,
 		"service_upkeep": last_service_upkeep,
+		"fire_damage": last_fire_damage,
 		"net": last_net,
 	}
+
+
+## Recorded expense categories; net resource and neighbour accounts remain net income lines.
+func running_costs() -> int:
+	return last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_heritage_cost + last_loan_cost + last_staff_cost + last_repair_cost + last_fire_damage
 
 
 func collect_taxes(world: SimWorld) -> void:

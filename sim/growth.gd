@@ -272,7 +272,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 					if new_def.has("residents"):
 						b["resident_capacity"] = int(new_def["residents"])
 						if int(b["residents"]) > int(b["resident_capacity"]):
-							b["residents"] = int(b["resident_capacity"])
+							_shrink_residents(world, b, int(b["resident_capacity"]))
 					if new_def.has("jobs"):
 						b["jobs"] = int(new_def["jobs"])
 			b["declining"] = true
@@ -282,7 +282,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			if cat == Zones.Category.RESIDENTIAL:
 				var res: int = int(b.get("residents", 0))
 				var leaving: int = maxi(1, res / 4)
-				b["residents"] = maxi(0, res - leaving)
+				_shrink_residents(world, b, maxi(0, res - leaving))
 				world.traffic.dirty = true
 			elif int(b.get("jobs", 0)) > 0:
 				var j: int = int(b.get("jobs", 0))
@@ -309,7 +309,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		if ok:
 			b["fail_months"] = 0
 			# A home with spare rooms can take newcomers even when there is no empty lot to develop.
-			if cat == Zones.Category.RESIDENTIAL and not fed_up and free_jobs > 0.0 and world.demand_model.raw_r > 0.0:
+			if cat == Zones.Category.RESIDENTIAL and not fed_up and not bool(b.get("declining", false)) and free_jobs > 0.0 and world.demand_model.raw_r > 0.0:
 				var room: int = int(b.get("resident_capacity", b["residents"])) - int(b["residents"])
 				var tier: int = int(b.get("tier", 1))
 				var arrivals: int = world.policies.stamp_arrivals(tier, mini(room, floori(free_jobs)))
@@ -332,6 +332,24 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				world.traffic.dirty = true
 				world.services.dirty = true
 				world.building_state_changed.emit(bid)
+
+
+## Remove departing residents from the actual cohorts, preserving proportions and exact headcount.
+static func _shrink_residents(world: SimWorld, b: Dictionary, remaining: int) -> void:
+	var mix: Dictionary = world.aging.ages.get(int(b["id"]), {}) as Dictionary
+	var total: int = AgingSystem.headcount(mix) if not mix.is_empty() else 0
+	if total < remaining or total <= 0:
+		world.aging.set_mix(b, world.aging.split_residents(remaining))
+		return
+	var kept: Dictionary = {}
+	var cumulative: int = 0
+	var assigned: int = 0
+	for group: String in AgingSystem.GROUPS:
+		cumulative += int(mix.get(group, 0))
+		var through: int = roundi(float(cumulative) * remaining / total)
+		kept[group] = through - assigned
+		assigned = through
+	world.aging.set_mix(b, kept)
 
 
 ## Shared, read-only site gates for both actual growth and the inspection screen.

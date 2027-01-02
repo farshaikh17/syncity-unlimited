@@ -453,8 +453,9 @@ func _find_reach(world: SimWorld, source_kind: String, conduit: GridLayer) -> Pa
 	var dist: PackedInt32Array = PackedInt32Array()
 	var sources: Array[Dictionary] = []
 	for u_v: Variant in utility_buildings.values():
-		if str((u_v as Dictionary)["kind"]) == source_kind:
-			sources.append(u_v as Dictionary)
+		var u: Dictionary = u_v as Dictionary
+		if str(u["kind"]) == source_kind and is_operational(u):
+			sources.append(u)
 	# Bought power and water arrives along the road at the map edge.
 	var gates: PackedInt32Array = PackedInt32Array()
 	if _is_unlimited(world, source_kind):

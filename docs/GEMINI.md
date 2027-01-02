@@ -18,3 +18,18 @@ The full orders are in the Drive document **SYNCITY QUEUE 11**, order 7, which w
 **Worker 5 (new, every 2 hours, order 9):** writes the code for policies, trade, crop seasons and farm income, and building life, then a speed plan. Sakshi's build chat connects and tests it.
 
 Gemini cannot push to GitHub. A Claude thread copies finished specs (with small pictures) into `docs/ui-premium-screens/` and the review into `docs/SCREEN-REVIEW.md`.
+
+**Speed has one owner:** a Claude speed chat (`docs/SPEED.md`). Worker 5's speed code is its input; Worker 4 takes model size limits from that page once it exists. Never start several background file loads at once: Godot 4.8 can freeze for good.
+
+**Worker 4:** every new far copy must show walls, windows and a roof in the building's own colours, never a plain box.
+
+## The week (to 9 January): order 13 in SYNCITY QUEUE 11 (17 to 19 named jobs each)
+| Worker | Jobs |
+|---|---|
+| 1 | W1-01 to W1-18: ten bug hunts by system, commuters, land tools, map views, tests |
+| 2 | W2-01 to W2-18: eight regions (Mumbai first), ten European sets |
+| 3 | W3-01 to W3-18: ten Indian sets, eight Chinese sets |
+| 4 | W4-01 to W4-19: weak models by kind, lighter files, mega projects in stages |
+| 5 | W5-01 to W5-17: speed code, mega rules, district styles, phones and Mac, Indian version, release text |
+
+ChatGPT connects the code from Workers 1 and 5 (speed is Sakshi's build chat's). Sakshi's build chat puts mega towers and regions in the game. Antigravity brings in models and pictures.

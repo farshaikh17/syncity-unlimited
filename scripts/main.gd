@@ -414,19 +414,31 @@ func _toggle_ui_hidden_key() -> void:
 
 ## F12 saves the current composition, without changing its lens. In photo mode it stays hidden.
 func take_photo() -> void:
-	if _taking_photo or _showcase or sim_world == null or (consequence_card != null and consequence_card.visible) or (resign_panel != null and resign_panel.is_open()):
+	if not is_inside_tree() or get_viewport() == null or _taking_photo or _showcase or sim_world == null or (consequence_card != null and consequence_card.visible) or (resign_panel != null and resign_panel.is_open()):
 		return
 	_taking_photo = true
 	var was_hidden: bool = _ui_hidden
 	var photographed_world: SimWorld = sim_world
 	set_ui_hidden(true, false)
 	# Wait for the clean frame rather than taking the previous visible HUD.
-	await get_tree().process_frame
-	await get_tree().process_frame
+	var tree: SceneTree = get_tree()
+	await tree.process_frame
+	if not is_inside_tree():
+		_cancel_detached_photo(was_hidden)
+		return
+	await tree.process_frame
+	if not is_inside_tree():
+		_cancel_detached_photo(was_hidden)
+		return
 	await RenderingServer.frame_post_draw
+	if not is_inside_tree() or get_viewport() == null:
+		_cancel_detached_photo(was_hidden)
+		return
 	var path: String = ""
 	if _ui_hidden and sim_world == photographed_world:
-		path = Photo.save(get_viewport().get_texture().get_image(), photographed_world.city_name)
+		var texture: ViewportTexture = get_viewport().get_texture()
+		if texture != null:
+			path = Photo.save(texture.get_image(), photographed_world.city_name)
 	_taking_photo = false
 	if not was_hidden:
 		set_ui_hidden(false)
@@ -435,6 +447,13 @@ func take_photo() -> void:
 		_photo_result = path
 	elif notices != null:
 		notices.show_photo_result(path)
+
+
+## A scene can leave the tree during capture; drop the request without touching a viewport.
+func _cancel_detached_photo(was_hidden: bool) -> void:
+	_taking_photo = false
+	if not was_hidden:
+		set_ui_hidden(false)
 
 
 func is_ui_hidden() -> bool:

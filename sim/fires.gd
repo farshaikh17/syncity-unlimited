@@ -86,8 +86,7 @@ func _record(world: SimWorld, f: Dictionary, outcome: String) -> void:
 	var bill: int = 0
 	if outcome == "saved" and arrive >= LATE_DAYS:
 		var sz: Vector2i = f["size"] as Vector2i
-		bill = sz.x * sz.y * arrive * LATE_BILL_PER_TILE_DAY
-		world.funds -= bill
+		bill = world.budget.record_fire_damage(world, sz.x * sz.y * arrive * LATE_BILL_PER_TILE_DAY)
 	var why: String = str(f.get("why", ""))
 	if arrive < 0 and why.is_empty():
 		why = "No engine was free or in reach."

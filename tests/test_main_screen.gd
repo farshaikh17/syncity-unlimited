@@ -4,6 +4,8 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	_test_pictures(assert_fn)
+	_test_shared_screen_texts(assert_fn)
+	_test_shortcut_translation(assert_fn)
 	_test_groups(assert_fn)
 	_test_city_header(assert_fn)
 	_test_city_map(assert_fn)
@@ -104,3 +106,41 @@ static func _test_city_header(assert_fn: Callable) -> void:
 	bar._settings_button.pressed.emit()
 	assert_fn.call(calls == ["region", "settings"] and bar._region_button.focus_mode == Control.FOCUS_ALL and bar._settings_button.focus_mode == Control.FOCUS_ALL, "Direct region and settings buttons emit real actions and are keyboard accessible")
 	bar.free()
+
+
+static func _test_shared_screen_texts(check: Callable) -> void:
+	var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string(ScreenTexts.PATH))
+	check.call(catalog is Dictionary, "Shared screen text catalog is valid JSON")
+	check.call(not FileAccess.get_file_as_string(ScreenTexts.PATH).to_lower().contains("rubbish"), "Shared player-facing explanations use garbage consistently")
+	if not catalog is Dictionary:
+		return
+	var missing: Array[String] = []
+	for path: String in ["res://data/services.json", "res://data/utilities.json", "res://data/buildings.json"]:
+		var defs: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var rows: Array = (defs as Dictionary).values() if defs is Dictionary else (defs as Array)
+		for row_v: Variant in rows:
+			var id: String = str((row_v as Dictionary).get("id", ""))
+			if str(ScreenTexts.building(id).get("tooltip", "")).strip_edges().is_empty():
+				missing.append(id)
+	check.call(missing.is_empty(), "Every stock building has an explanation: %s" % str(missing))
+	for group: String in (catalog as Dictionary)["buttons"]:
+		for id: String in (catalog as Dictionary)["buttons"][group]:
+			check.call(not ScreenTexts.tooltip("buttons", id, group).strip_edges().is_empty(), "Button explanation: " + group + "/" + id)
+	check.call(ScreenTexts.tooltip("buttons", "missing", "top_bar", "fallback") == "fallback", "Unknown control uses its caller fallback")
+	var copy: Dictionary = ScreenTexts.building("cruise_port")
+	copy["tooltip"] = "changed"
+	check.call(ScreenTexts.building("cruise_port").get("tooltip") != "changed", "Screens cannot mutate the shared explanations")
+
+
+static func _test_shortcut_translation(check: Callable) -> void:
+	var old: Dictionary = GameSettings._live_shortcuts.duplicate()
+	var settings := GameSettings.new()
+	check.call(settings.rebind_shortcut(KEY_X, KEY_I), "An unused shortcut key can be assigned")
+	check.call(not settings.rebind_shortcut(KEY_Q, KEY_I), "One key cannot bind two actions")
+	settings.apply_shortcuts()
+	var key := InputEventKey.new()
+	key.keycode = KEY_I
+	check.call(GameSettings.logical_shortcut(key) == KEY_X and GameSettings.shortcut_label(KEY_X) == OS.get_keycode_string(KEY_I), "Controls list and actual action use the same rebound key")
+	key.keycode = KEY_X
+	check.call(GameSettings.logical_shortcut(key) == KEY_NONE, "Previous key no longer invokes rebound action")
+	GameSettings._live_shortcuts = old

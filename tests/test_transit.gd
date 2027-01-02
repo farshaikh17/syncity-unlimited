@@ -5,7 +5,9 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	_test_building(assert_fn)
+	_test_partial_card_refresh(assert_fn)
 	_test_riders_and_money(assert_fn)
+	_test_historic_rail_cost(assert_fn)
 	_test_other_modes(assert_fn)
 	_test_save_and_removal(assert_fn)
 	_test_changing_lines(assert_fn)
@@ -201,3 +203,41 @@ static func _test_next_door(assert_fn: Callable) -> void:
 	assert_fn.call(float((world.transit.lines[2] as Dictionary)["daily_riders"]) < riders, "A dear ticket keeps them away")
 	world.wide.empty_sides = ["west"] as Array[String]
 	assert_fn.call(world.transit.lines_next_door(world).is_empty(), "With the neighbours switched off nobody lives there")
+
+
+static func _test_partial_card_refresh(check: Callable) -> void:
+	var world := _world()
+	_town(world)
+	world.command_bus.build_transit_line("bus", [Vector2i(8, 20), Vector2i(70, 20)], 3)
+	var panel := TransitPanel.new()
+	panel._world = world
+	panel._list = VBoxContainer.new()
+	panel._summary = Label.new()
+	panel.add_child(panel._list)
+	panel.add_child(panel._summary)
+	var card := VBoxContainer.new()
+	card.name = "Line1"
+	panel._list.add_child(card)
+	var count := Label.new()
+	count.name = "Count"
+	card.add_child(count)
+	panel._update_numbers()
+	check.call(count.text.strip_edges() == "3", "Transit refresh updates surviving controls even when Stats and Load are absent")
+	panel.free()
+
+
+static func _test_historic_rail_cost(check: Callable) -> void:
+	var world := _world()
+	var transit: TransitSystem = world.transit
+	var a := Vector2i(2, 2)
+	var b := Vector2i(3, 2)
+	var c := Vector2i(4, 2)
+	var line: Dictionary = {"mode": "train", "stops": [a, c], "path": [a, b, c], "vehicles": 1}
+	transit.lines[1] = line
+	transit.tracks["train"] = {a: 1, b: 1, c: 1}
+	var full_cost: int = transit.line_upkeep(line)
+	transit.historic_rail[a] = true
+	transit.historic_rail[b] = true
+	var reduced: int = transit.line_upkeep(line)
+	check.call(reduced < full_cost, "Historic rail does not incur per-line track upkeep")
+	check.call(reduced == transit.upkeep(), "Single train line expense agrees with actual network budget charge")

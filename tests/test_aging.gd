@@ -71,6 +71,7 @@ static func run(assert_fn: Callable) -> void:
 
 	check_real_city(assert_fn)
 	check_needs(assert_fn)
+	check_declining_tower(assert_fn)
 
 
 static func check_real_city(assert_fn: Callable) -> void:
@@ -164,3 +165,32 @@ static func check_needs(assert_fn: Callable) -> void:
 	assert_fn.call(care > 0.0 and care < 1.0, "Care coverage uses actual elderly residents and available places")
 	var hamlet: Dictionary = world.aging.needs(world, {"children": 20, "adults": 35, "elderly": 5}, 0.0)
 	assert_fn.call(hamlet["children"] == 0.0 and hamlet["adults"] == 0.0 and hamlet["elderly"] == 0.0, "Small towns incur no age-specific penalties")
+
+
+static func check_declining_tower(check: Callable) -> void:
+	var world := SimWorld.new(42, 32, 32)
+	world.terrain.heights.fill(12.0)
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(25, 10), "street")
+	world.command_bus.zone_area(Rect2i(9, 11, 2, 2), Zones.Type.RESIDENTIAL_LOW)
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(9, 11)
+	var bid: int = world.spawn_building(int(lot["id"]), world.building_registry.get_def("res_l_t1_2x2"))
+	var home: Dictionary = world.buildings[bid]
+	home["density"] = 3
+	home["tier"] = 1
+	home["resident_capacity"] = 100
+	home["has_power"] = true
+	home["has_water"] = true
+	home.erase("tower_grace")
+	world.aging.set_mix(home, {"children": 20, "adults": 60, "elderly": 20})
+	world.demand_model.force_high = true
+	world.demand_model.raw_r = 100.0
+	world.demand_model.landmark_jobs = 1000
+	world.desirability_r_layer.fill(100.0)
+	var growth_cfg: Dictionary = world.tuning["growth"]
+	growth_cfg["density_needs_transport"] = true
+	var cuts: Dictionary = world.tuning.get("desirability", {})
+	GrowthSystem._evaluate_existing_buildings(world, cuts, 12, 2, 6, [bid], 0, 1)
+	check.call(bool(home.get("declining", false)) and int(home["residents"]) == 75, "Declining tower loses residents without refilling its vacancies")
+	check.call(world.aging.total_residents() == 75 and world.aging.adults(bid) == 45, "Departures reduce the actual age cohorts proportionally")
+	GrowthSystem._evaluate_existing_buildings(world, cuts, 12, 2, 6, [bid], 0, 1)
+	check.call(int(home["residents"]) == 57 and world.aging.total_residents() == 57, "Repeated decline does not create phantom residents")

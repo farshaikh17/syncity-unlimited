@@ -100,3 +100,29 @@ static func run(assert_fn: Callable) -> void:
 	]
 	var c3: Dictionary = HospitalGrowth.compare_city_strategy(starter, 12)
 	assert_fn.call(int(c3["clinics_upfront"]) <= int(c3["hospital_upfront"]) and int(c3["clinics_build_months"]) < int(c3["hospital_build_months"]), "starter town favors clinics for speed and early cash")
+
+
+	_test_inactive_and_remote_hospitals(assert_fn)
+
+
+static func _test_inactive_and_remote_hospitals(check: Callable) -> void:
+	var world := SimWorld.new(42, 96, 96)
+	var site: Dictionary = {"id": 1, "def_id": "hospital", "origin": Vector2i(2, 2), "capacity": 999}
+	world.services.service_buildings[1] = site
+	var growth: HospitalGrowth = world.hospital_growth.register_hospital(1, Vector2i(2, 2), world)
+	check.call(bool(growth.start_upgrade(100_000, 100)["ok"]), "Hospital fixture has an upgrade pending")
+	var remaining: int = growth.months_remaining()
+	for inactive: String in ["unfinished", "broken"]:
+		site[inactive] = true
+		world.hospital_growth.step_month(world)
+		check.call(world.hospital_growth.last_total_served == 0 and growth.months_remaining() == remaining and int(site["capacity"]) == 999, "Inactive hospital neither treats patients, advances upgrades nor changes service stats: " + inactive)
+		site.erase(inactive)
+	world.buildings[1] = {"id": 1, "zone_cat": Zones.Category.RESIDENTIAL, "origin": Vector2i(80, 80), "residents": 1000, "abandoned": false}
+	world.demand_model.pop_total = 1000
+	world.civics.avg_air = 0.0
+	world.civics.dirty_water = 0.0
+	check.call(world.hospital_growth._compute_patient_demand(growth, 1, world) == 0, "Remote hospital does not inherit whole-city population as local patients")
+	world.buildings[1]["origin"] = Vector2i(3, 3)
+	check.call(world.hospital_growth._compute_patient_demand(growth, 1, world) == 50, "Nearby residents contribute their real patient demand")
+	world.hospital_growth.step_month(world)
+	check.call(growth.months_remaining() == remaining - 1 and world.hospital_growth.last_total_served > 0, "Operational hospital resumes upgrade and care")

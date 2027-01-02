@@ -189,7 +189,7 @@ func _fill_landfills(world: SimWorld, available: float, funding: float, self_hel
 	var exports: float = float(world.neighbours.units("export_garbage"))
 	var treatment: float = garbage_capacity - exports
 	for site: Dictionary in landfills:
-		treatment -= (intake + Extensions.extra(site, "garbage")) * funding
+		treatment -= (intake + Extensions.extra(site, "garbage")) * ServicesSystem.strength(site) * funding
 	treatment = maxf(0.0, treatment)
 	var remaining: float = maxf(0.0, available - exports - self_help - treatment)
 	var drawdown: float = maxf(0.0, treatment - maxf(0.0, available - exports - self_help))
@@ -197,7 +197,7 @@ func _fill_landfills(world: SimWorld, available: float, funding: float, self_hel
 	for site: Dictionary in landfills:
 		var stored: float = float(site.get("landfill_fill", 0.0))
 		var room: float = maxf(0.0, capacity - stored)
-		var limit: float = minf(room, (intake + Extensions.extra(site, "garbage")) * funding)
+		var limit: float = minf(room, (intake + Extensions.extra(site, "garbage")) * ServicesSystem.strength(site) * funding)
 		garbage_capacity += limit
 		var added: float = minf(limit, remaining)
 		remaining -= added
@@ -253,7 +253,7 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 	sewage_made = 0.0
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
-		if bool(b.get("abandoned", false)) or int(b.get("residents", 0)) <= 0:
+		if bool(b.get("abandoned", false)) or (int(b.get("residents", 0)) <= 0 and int(b.get("jobs", 0)) <= 0):
 			continue
 		sewage_made += float(int(b.get("water_use", 1)))
 	# Treatment capacity, shared like water capacity.
@@ -293,6 +293,8 @@ func _step_rating(world: SimWorld, pop: float, park_cover: float, needs_penalty:
 		opinions["Events"] = world.events.cheer
 	if needs_penalty > 0.0:
 		opinions["Age-group needs"] = -needs_penalty
+	if world.waterfront.closed_beaches > 0:
+		opinions["Closed beaches"] = -maxf(0.0, float(world.tuning.get("waterfront", {}).get("unhappiness_when_closed", 4.0))) * float(world.waterfront.closed_beaches)
 	var target: float = 52.0
 	for v: Variant in opinions.values():
 		target += float(v)

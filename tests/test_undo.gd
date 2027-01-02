@@ -81,3 +81,61 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(w2.road_graph.get_road_type(Vector2i(20, 10)) == "avenue", "A new avenue crosses the street")
 	u2.undo()
 	assert_fn.call(w2.road_graph.get_road_type(Vector2i(20, 10)) == "street" and not w2.road_graph.road_tiles.has(Vector2i(20, 6)), "Undo keeps the old street at the crossing and removes the new tiles")
+
+
+	# Waterfront undo restores the whole waterfront state, not just its tiles.
+	# Exercise the real command history signals with a deterministic placement handler.
+	var shore := SimWorld.new(21, 16, 16)
+	shore.waterfront.layer.set_value(1, 1, WaterfrontSystem.BEACH)
+	shore.waterfront.upkeep_per_month = 2
+	shore.command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
+		var tile: Vector2i = payload["tile"]
+		var kind: int = int(payload["kind"])
+		shore.waterfront.layer.set_value(tile.x, tile.y, kind)
+		shore.waterfront.upkeep_per_month += int(WaterfrontSystem.UPKEEP[kind])
+		shore.funds -= int(WaterfrontSystem.COST[kind])
+		shore.services_changed.emit()
+		return true)
+	var refreshes: Array[int] = []
+	shore.services_changed.connect(func() -> void: refreshes.append(1))
+	var shore_funds: int = shore.funds
+	assert_fn.call(shore.command_bus.place_waterfront(Vector2i(2, 2), WaterfrontSystem.PIER), "Waterfront placement enters history")
+	var before_undo_refresh: int = refreshes.size()
+	shore.undo_history.undo()
+	assert_fn.call(shore.waterfront.kind_at(Vector2i(2, 2)) == WaterfrontSystem.NONE and shore.waterfront.kind_at(Vector2i(1, 1)) == WaterfrontSystem.BEACH, "Undo restores only the new waterfront tile")
+	assert_fn.call(shore.waterfront.upkeep_per_month == 2 and shore.funds == shore_funds, "Undo restores waterfront upkeep and funds")
+	assert_fn.call(refreshes.size() > before_undo_refresh, "Undo notifies waterfront visual listeners")
+	shore.undo_history.redo()
+	assert_fn.call(shore.waterfront.upkeep_per_month == 72, "Redo restores pier upkeep once")
+
+
+	# Bulldozing a grown home and hospital must restore simulation bookkeeping.
+	var city := SimWorld.new(42, 48, 48)
+	city.terrain.heights.fill(2.0)
+	city.milestones.unlock_all()
+	city.funds = 1_000_000
+	city.command_bus.place_road(Vector2i(2, 5), Vector2i(30, 5), "street")
+	city.command_bus.zone_area(Rect2i(6, 6, 4, 2), Zones.Type.RESIDENTIAL_LOW)
+	var home_lot: Dictionary = city.lot_subdivider.get_lot_at(6, 6)
+	var home_id: int = city.spawn_building(int(home_lot["id"]), city.building_registry.get_def("res_l_t1_2x2"))
+	city.demand_model.recompute(city.buildings, city.tuning)
+	var people: int = city.demand_model.pop_total
+	assert_fn.call(people > 0 and home_id >= 0, "Bulldoze fixture has an occupied home")
+	assert_fn.call(city.command_bus.bulldoze(Rect2i(6, 6, 2, 2)) and not city.buildings.has(home_id), "Bulldoze removes the grown home")
+	city.undo_history.undo()
+	assert_fn.call(city.buildings.has(home_id) and city.demand_model.pop_total == people, "Undo restores population immediately")
+	var restored_home: Dictionary = city.buildings.get(home_id, {})
+	assert_fn.call(not restored_home.has("_lot") and not restored_home.has("_lot_tiles"), "Undo metadata stays out of the live building dictionary")
+
+	assert_fn.call(city.command_bus.place_service(Vector2i(16, 6), "hospital"), "Hospital is available to bulldoze")
+	var hospital_id: int = int(city.services.tile_to_service[6 * city.width + 16])
+	var hospital: HospitalGrowth = city.hospital_growth.get_hospital(hospital_id)
+	assert_fn.call(hospital != null, "Hospital starts with registered growth state")
+	if hospital != null:
+		var upgrading: Dictionary = hospital.start_upgrade(100_000, 100)
+		assert_fn.call(bool(upgrading["ok"]), "Hospital has an upgrade in progress")
+		var remaining: int = hospital.months_remaining()
+		assert_fn.call(city.command_bus.bulldoze(Rect2i(16, 6, 1, 1)) and not city.hospital_growth.has_hospital(hospital_id), "Bulldoze removes hospital growth state")
+		city.undo_history.undo()
+		var recovered: HospitalGrowth = city.hospital_growth.get_hospital(hospital_id)
+		assert_fn.call(recovered != null and recovered.is_upgrading() and recovered.months_remaining() == remaining, "Undo restores in-progress hospital upgrade")

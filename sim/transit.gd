@@ -1301,9 +1301,15 @@ func upkeep() -> int:
 
 
 func line_upkeep(line: Dictionary) -> int:
-	var def: Dictionary = get_def(str(line["mode"]))
+	var mode: String = str(line["mode"])
+	var def: Dictionary = get_def(mode)
+	var paid_tiles: int = (line["path"] as Array).size()
+	if mode == "train":
+		for tile: Variant in line["path"] as Array:
+			if historic_rail.has(tile):
+				paid_tiles -= 1
 	return roundi(_stop_and_vehicle_upkeep(line) \
-		+ float((line["path"] as Array).size()) * float(def.get("track_upkeep", 0)))
+		+ float(maxi(0, paid_tiles)) * float(def.get("track_upkeep", 0)))
 
 
 ## Fares for the month. Costs are charged through the budget's transit department; this returns the income and keeps each line's books.

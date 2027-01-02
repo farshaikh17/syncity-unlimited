@@ -18,6 +18,7 @@ No assets, textures, meshes, or formats were copied from EA, Maxis, Paradox, or 
 | `assets/models/ind_mid.glb` | Medium-density factory hall (silo, annex, dual smokestacks) | Syncity Unlimited | CC0 1.0 |
 | `assets/models/ind_high.glb` | High-density industrial complex (cooling towers, pipe gantry, stacks) | Syncity Unlimited | CC0 1.0 |
 | `assets/icon/icon.png`, `assets/icon/icon.ico` | Game icon, drawn in code for this game | Syncity Unlimited | CC0 1.0 |
+| `assets/icons/icon_set/` | 100 UI icons in SVG, 24px, 48px, 96px PNG and sheets for tools, menus, maps, roads, transit, and notices | Syncity Unlimited | CC0 1.0 |
 | `assets/cards/*.png` | Pictures for the build menu, drawn from the game's own models by `tools/make_card_pictures.gd`; road cards use actual road meshes via `tools/make_road_card_pictures.gd`, transit and additional utility/landmark cards via `tools/make_transit_card_pictures.gd` | Syncity Unlimited | CC0 1.0 |
 | `assets/showcase/title.city` | The city behind the main menu, built with the game itself | Syncity Unlimited | CC0 1.0 |
 | `assets/showcase/sample_*.city` | Sample cities for every map type and Mumbai, built through the game command bus by `tools/sample_city.gd` | Syncity Unlimited | CC0 1.0 |
@@ -142,3 +143,8 @@ Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allo
 ## Bakery and cafe redo (approved 29 December 2026 morning)
 
 `assets/models/owner/shops/r14_bakery_and_cafe_redo/`: Redo pack for bakery and cafe shops, supplied by the owner. CC0 1.0.
+
+## Gemini build menu pictures (Results 2 / MENU_PICTURES, approved 2 January 2027)
+
+`assets/menu_pictures/roads/` and `assets/cards/`: 38 road, bridge and traffic tool menu illustrations rendered in 3D isometric perspective by Gemini for Syncity Unlimited. CC0 1.0.
+
