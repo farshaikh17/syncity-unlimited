@@ -190,3 +190,5 @@ Exact T4 implementation `c596a170713f248b9e2d9a84f0a6f405850f5917` [CI 532816875
 - Tonight quick-fix run: Job 2 undo: record changed conduit tiles on placement/bulldoze, restore grids and network, including exact refunds and redo. Existing road/zone/building undo unchanged. (tests not run).
 
 - Tonight quick-fix run: Job 2 sound cues: construction on service placement, cash on awarded goal prize, siren on fire start (already connected in claude/final; backfilled branch); overlapping instances of these effects do not restart. Regression tests verify action/prize selection. (tests not run).
+
+- Tonight quick-fix run: Job 2 first-hour placement: reject unaffordable/blocked public buildings and utilities with the existing plain placement reason before opening the Build confirmation; test unaffordable nuclear plant refuses without spending or opening dialog. (tests not run).

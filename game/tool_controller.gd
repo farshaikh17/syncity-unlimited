@@ -322,7 +322,11 @@ func _commit_drag() -> void:
 		# Buildings land where the mouse is let go, so a slipped click can be corrected.
 		var tile: Vector2i = tool_state.hovered_tile
 		var service_id: String = tool_state.service_id
-		if not bounds.has_point(tile):
+		# A confirmation is only useful if the placement is actually permitted.
+		# Report the same reason as the command bus before asking for consent.
+		var problem: String = sim_world.get_placement_problem(service_id, tile)
+		if not problem.is_empty():
+			sim_world.action_failed.emit(problem)
 			built.emit(false)
 			return
 		var result: Dictionary = Consequences.of(sim_world, service_id, tile)
