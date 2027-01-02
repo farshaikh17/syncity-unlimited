@@ -594,9 +594,11 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				hospital_growth.step_month(self)
 				budget.collect_taxes(self)
 			elif part == 1:
-				budget.step_month(self, true)
-				utilities.dirty = true
+				budget.step_month_costs(self, true)
 			elif part == 2:
+				budget.step_month_income(self)
+				utilities.dirty = true
+			else:
 				history.record(self)
 				milestones.evaluate(demand_model.pop_total)
 				goals.step_month(self)
@@ -606,7 +608,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				wide.step_month(self)
 				_collect_burials()
 				research.step_month(self)
-			else:
 				month_passed.emit(month_count, tick_count)
 			return true
 		_:
