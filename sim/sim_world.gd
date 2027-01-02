@@ -931,6 +931,33 @@ func count_unpowered_zoned_tiles() -> int:
 	return count
 
 
+## Of the zoned tiles that have no power, how many of the first `sample` have no road within two tiles. A new player who
+## zones before building a road should hear "build a road", not "build a power plant".
+func count_unpowered_zoned_tiles_without_road(sample: int = 300) -> Vector2i:
+	var z_bytes: PackedByteArray = zone_layer.raw_bytes()
+	var p_bytes: PackedByteArray = utilities.power_layer.raw_bytes()
+	var checked: int = 0
+	var roadless: int = 0
+	for i: int in range(width * height):
+		if z_bytes[i] == 0 or p_bytes[i] != 0:
+			continue
+		checked += 1
+		var t: Vector2i = Vector2i(i % width, i / width)
+		var near: bool = false
+		for dy: int in range(-2, 3):
+			for dx: int in range(-2, 3):
+				if road_graph.has_road(t + Vector2i(dx, dy)):
+					near = true
+					break
+			if near:
+				break
+		if not near:
+			roadless += 1
+		if checked >= sample:
+			break
+	return Vector2i(checked, roadless)
+
+
 func _fail_action(reason: String) -> bool:
 	last_action_error = reason
 	action_failed.emit(reason)

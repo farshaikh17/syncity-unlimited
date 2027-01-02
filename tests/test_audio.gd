@@ -33,6 +33,7 @@ static func run(assert_fn: Callable) -> void:
 	var buses_before: int = AudioServer.bus_count
 	AudioMixer.ensure_buses()
 	assert_fn.call(AudioServer.bus_count == buses_before, "Channels are not added twice")
+	assert_fn.call(AudioServer.get_bus_effect_count(music_bus) == 2, "The music channel lifts the quiet tracks once (amplify and limiter), not once per call")
 
 	var path: String = "user://test_audio_settings.json"
 	s.master_volume = 0.35
