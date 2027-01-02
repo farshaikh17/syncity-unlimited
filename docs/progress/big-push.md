@@ -9,11 +9,11 @@ CI does NOT run on pull requests into `claude/final` (it runs only for `main`), 
 2. `godot --headless --path . --script res://tools/run_tests_wait.gd -- test_a.gd test_b.gd` runs only the named files and waits for tests that wait for frames. Never `git add -A` (thousands of `.import` files change).
 
 ## Job status
-1. Save and load and settings: **already in claude/final**, checked against the list (see below); no code change needed.
-2. Complete region: **done in code and tests**, PR `claude/push-2-region`.
-3. Big buildings rise in stages: **done in code and tests**, PR `claude/push-3-rising`.
-4. City Hall in the wheel look: not started; only if `docs/UI-PREMIUM.md` on main says "Corrected 2 January" at the top.
-5. Last check: not started.
+1. Save and load and settings: **merged** (PR 861): already in claude/final, checked against the list (see below); no code change needed.
+2. Complete region: **merged** (PR 862).
+3. Big buildings rise in stages: **merged** (PR 863).
+4. City Hall in the wheel look: **skipped**, `docs/UI-PREMIUM.md` on main does not say "Corrected 2 January" at the top.
+5. Last check: **done** (PR for `claude/push-5-check`): `tools/final_check.gd` (region, new city, build, 12 months, save and quit, load, all four sample plots) passes; full suite: parts 1 and 3 pass, part 2 only fails the two 50k-city speed benchmark lines (slow machine, known). Pictures: `tools/final_pictures.gd`.
 
 ## Job 1: what exists (read in the code, then the save/settings tests run)
 - Named saves: `SaveFiles.named_path`, menu row "Save named copy"; save cards show the city picture, date, people and money (`MainMenu._save_card`).
