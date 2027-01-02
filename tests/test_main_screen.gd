@@ -5,6 +5,7 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	_test_pictures(assert_fn)
 	_test_shared_screen_texts(assert_fn)
+	_test_shortcut_translation(assert_fn)
 	_test_groups(assert_fn)
 	_test_city_header(assert_fn)
 	_test_city_map(assert_fn)
@@ -128,3 +129,17 @@ static func _test_shared_screen_texts(check: Callable) -> void:
 	var copy: Dictionary = ScreenTexts.building("cruise_port")
 	copy["tooltip"] = "changed"
 	check.call(ScreenTexts.building("cruise_port").get("tooltip") != "changed", "Screens cannot mutate the shared explanations")
+
+
+static func _test_shortcut_translation(check: Callable) -> void:
+	var old: Dictionary = GameSettings._live_shortcuts.duplicate()
+	var settings := GameSettings.new()
+	check.call(settings.rebind_shortcut(KEY_X, KEY_I), "An unused shortcut key can be assigned")
+	check.call(not settings.rebind_shortcut(KEY_Q, KEY_I), "One key cannot bind two actions")
+	settings.apply_shortcuts()
+	var key := InputEventKey.new()
+	key.keycode = KEY_I
+	check.call(GameSettings.logical_shortcut(key) == KEY_X and GameSettings.shortcut_label(KEY_X) == OS.get_keycode_string(KEY_I), "Controls list and actual action use the same rebound key")
+	key.keycode = KEY_X
+	check.call(GameSettings.logical_shortcut(key) == KEY_NONE, "Previous key no longer invokes rebound action")
+	GameSettings._live_shortcuts = old
