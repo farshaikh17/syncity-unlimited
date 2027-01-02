@@ -74,3 +74,5 @@ Job 4 #28: undo restores clean building records, immediate population/jobs and s
 Job 4 W1-02-B: immediate late fire bills now flow through BudgetSystem, included in monthly net/running costs without paying twice; unlimited money pays zero; existing runtime object serialization handles added counters. Regression added. Next W1-03-A utility source reach. (tests not run; CI pending).
 
 Job 4 W1-03-A: flood fill now starts only from operational power and water sources (imports and cheats unchanged); isolated inactive and operational source regression. Next W1-03-B. (tests not run; CI pending).
+
+Job 4 W1-03-B: occupied shops/industry now contribute actual water-use sewage units, while empty/abandoned buildings are excluded; regression added. Next W1-03-C. (tests not run; CI pending).

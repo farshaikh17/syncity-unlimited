@@ -253,7 +253,7 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 	sewage_made = 0.0
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
-		if bool(b.get("abandoned", false)) or int(b.get("residents", 0)) <= 0:
+		if bool(b.get("abandoned", false)) or (int(b.get("residents", 0)) <= 0 and int(b.get("jobs", 0)) <= 0):
 			continue
 		sewage_made += float(int(b.get("water_use", 1)))
 	# Treatment capacity, shared like water capacity.
