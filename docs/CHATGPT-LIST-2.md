@@ -1,55 +1,35 @@
 # ChatGPT list (2 January)
 
-**Safar plays this evening. Every screen must be pushed by 2:00 PM IST on 2 January. The look first, extras later. Push each finished screen at once.**
+**One chat only: "Style B", every 2 hours.** The screens chat is retired; what it pushed is already in `gpt/style-b`. Branch `gpt/style-b`, pull request 618. **Fetch first and start from the newest `gpt/style-b`.**
 
-**Both chats: fetch first and start from the newest `gpt/style-b`.** The main menu panels and the building pop-up are **DONE** and merged into it (pull request 810), together with `gpt/screens` as it stood then.
+**The look of the game is now owned by the Claude thread "Redesign the game's menus".** Safar picks a design from mock pictures first. Until that design is on main, build what works, not how it looks.
 
-## ▶ DO THIS NOW: chat 1 (branch `gpt/style-b`, pull request 618)
-1. ~~Theme, fonts and dark/light switch.~~ **DONE** (pushed 00:44 IST). Do not redo.
-2. The playing screen, with the side menu and every build menu. **Fault to fix: in dark mode the news ticker at the bottom stays white and cannot be read.**
-3. The transport, road and lane panels, then map views and district names (taken over from chat 2).
-4. N1, N2 and the approved screens (details below).
+## ▶ DO THIS NOW, in this order
+1. Finish and push the road and bridge picture piece that is half done. **Then stop all visual work on screens** until the new design is on main.
+2. **Policies, trade, and crop seasons with farm income:** connect Gemini Worker 5's code (marked NOT RUN), make it really work, and test it. Do not rewrite it from scratch. Then **building life**, the next one from Worker 5. Code: https://drive.google.com/drive/folders/1XAzjOdL5PPTOISgrbh2vjcqkDNKMDmUn (also see order 9 in SYNCITY QUEUE 11). Sakshi's Claude no longer does these.
+3. **Fix the 18 faults** in Gemini's document BUG HUNT (https://docs.google.com/document/d/1FwOaLW0mRVW_aeS7TDMDKsymwt3hbtSZZO3HLXfudQ8/edit). Check each against the code first, and add a test for each. Skip roads and traffic.
+4. Put **SCREEN_TEXTS.json** into the game: the short explanations on buttons and buildings. https://drive.google.com/file/d/1wOYdO5rzDWzW4kxxXS5x86XR12aZw4qB/view
+5. **Make the screens work** (City Hall, trade, graphs, settings, new city): every button does something real, with a plain look for now. The Build confirm dialog still has the grey default look: list it in your progress file for the design.
+6. **Only once the new design is on main:** apply it to all remaining screens, following Claude's finished playing screen.
 
-## ▶ DO THIS NOW: chat 2 (branch `gpt/screens`, own draft pull request)
-1. ~~Theme on saves, music and the notices list.~~ **DONE** (pushed 00:51 IST). Do not redo.
-2. City Hall with budget, taxes and ordinances; settings; new city; graphs; advisers; guide; trade; loading screen.
-3. Then your other open jobs (details below).
+**If you cannot open a Drive link:** write `NEEDS DRIVE FILES:` and the names at the top of your progress file, push, and go on to the next job. Claude will copy them into the repo.
 
-Use chat 1's theme file and never make your own. Merge `gpt/style-b` into your branch for the theme.
+The warnings and notices over the map, the building pop-up and the main menu panels are not yours.
 
-## ✋ Taken: neither chat touches these
-The **main menu panels**, the **building pop-up**, and the **warnings and notices over the map** belong to the Claude thread "Build the new main menu look". (The notifications list stays with chat 2.)
-
-**CLAIMED by a Claude thread (2 January, 01:05 IST), not chat 1's:** the warnings and notices over the map. The building pop-up and main menu panels, claimed with them, are **done** (pull request 810). **Merge `gpt/style-b` before you start a run.**
-**DONE (2 January, 02:00 IST):** all three are in `gpt/style-b` (pull requests 810 and the warning-banner one after it). Merge that branch before you start a run. Seen while testing, for chat 1: the news ticker at the bottom stays white and unreadable in dark mode.
-
-## Every run, both chats
-1. **Continue where you stopped.** The two chats share one 5-hour limit and can be cut off without warning. Read your progress file (`docs/progress/style-b.md` or `docs/progress/screens.md`; start it if it is missing) and your branch's last commits. Finish the half-done piece first. If a job is marked done or taken, go to the next one. Do not redo or recheck what is pushed.
-2. Work in small pieces (one screen, one part). Push each as soon as it is complete, with the progress file in the same commit: current job, what is pushed, what is half done and in which files, the exact next step.
-3. Read `docs/NEXT-VERSION.md` (it wins over this list) and `docs/RULEBOOK.md`. Merge `claude/final` into your branch when it changes.
-4. Follow `docs/UI-PREMIUM.md`; do not invent looks. When a screen's spec is in `docs/ui-premium-screens/`, follow it. When `docs/SCREEN-REVIEW.md` exists, fix what it lists for your screens. Do not wait for either, or for Safar.
-5. Colours, fonts and sizes come from the theme, never written into a screen file. Your screens must fit at 1366x768 and 1920x1080, with a test.
+## Every run
+1. **Continue where you stopped.** A run can be cut off without warning. Read `docs/progress/style-b.md` (start it if missing) and your branch's last commits. Finish the half-done piece first. Do not redo or recheck what is pushed.
+2. **Use the whole 5-hour limit well:** take a whole numbered job in a run where you can.
+3. Push small pieces as soon as each works, with the progress file in the same commit: current job, what is pushed, what is half done and in which files, the exact next step.
+4. Read `docs/NEXT-VERSION.md` (it wins over this list) and `docs/RULEBOOK.md`. Merge `claude/final` into your branch when it changes.
+5. Colours, fonts and sizes come from the theme, never written into a screen file. Screens must fit at 1366x768 and 1920x1080, with a test.
 6. No local Godot or git is normal: work through the GitHub connector and read the "Godot Headless Tests" result. If it cannot be run, write "untested". Never force-push, weaken or delete a test, or merge your pull request. Keep old saved cities loading.
 7. No levels or unlocking anywhere.
 
 ---
 
-# Job details
+# Later, only after jobs 1 to 6
 
-## Chat 1
-N1. Build-menu icons made from the real 3D models, so each button shows what will be built.
-N2. Hide every unfinished feature and building from the player until it works.
-
-**The side menu** (`docs/mockups-approved/side-menu.jpg`): one rail and drawer for every tool, dockable left or right and remembered, replacing the bottom tool tray. Every item has a picture icon; use the approved set in `assets/icons/menu_x4b/`. Keep the Needs & Demand drop-down (`demand-dropdown.jpg`); no power and water bars on top. Every tool menu works the same way. Nothing clipped or overlapping (the `$3,000` price in Mines & Wells was cut off). Make the upgrade preview label small and readable. "Why is this not growing" and policies pop-ups over the map are taken (above).
-
-**Approved screens** (`docs/mockups-approved/`): the playing screen as in `city-screen`, without power and water bars; the tool tray as in `tool-tray-and-popup`; Small, Medium and Big sizes as in `settings-sizes` (chat 2 builds the Settings page, you make the sizes work on your screens).
-
-L7. One shared theme file for colours, fonts and spacing, so an approved design can be swapped in without touching each screen. (done)
-L21. Bus, tram, train and metro line editing: add, move and delete stops; show riders and earnings; price slider per transport type.
-L22. Traffic controls logic: signals, turning lanes and signs chosen by the game, changeable by the player at a junction.
-L23. District names the player can change. Achievements and rewards are Antigravity's job 23.
-
-**Chat 1, later (after the look is done):** 
+## Logic
 
 L8. Demand and needs data for the new drop-down: homes, shops, industry, offices, power, water, fire and police, schools, and the top three things people want.
 L10. Cost preview while dragging roads and zones, with a red state when money is short.
@@ -73,7 +53,7 @@ Checked in the code of `claude/final` and pull request 731 on 31 December (read,
 
 Done, do not redo: 3 (shaping land and planting forest is free before the city is founded) and 9 (buying land and extra road and rail exits; pull request 731 does it on the random maps).
 
-## Chat 2
+## Saving, settings and help
 L1. Save and load screen logic: named save slots with a small picture of the city, date and money, overwrite and delete with a confirmation, old saves still load.
 L2. Autosave every few game months and on quit, keeping the last three; a damaged save must never crash the game.
 L3. A real back way everywhere: Escape closes the top panel, then opens the pause menu; every panel has a close button.
@@ -91,9 +71,8 @@ From `docs/PLAYTEST-2.md`: the in-game guide looks premium (14); the player can 
 ---
 
 # Done or moved (do nothing here)
-- **Done:** the theme (chat 1); its look on saves, music and the notices list (chat 2); S3 soundtrack fix (in `claude/final`, not yet listened to); S1 speed; land jobs 3 and 9.
-- **Moved to the Claude thread "Build the new main menu look":** main menu panels, building pop-up (including L9 and faults P11 and P12), warnings and notices over the map.
+- **Done:** the theme; its look on saves, music and the notices list; S3 soundtrack fix (in `claude/final`, not yet listened to); S1 speed; land jobs 3 and 9.
+- **Moved to the Claude thread "Redesign the game's menus":** how every screen looks, including the side menu, build menus, icons and hiding unfinished items from the menus.
 - **Moved to Sakshi's Claude:** S2, S4, 9, 10, Part 2 (levels and unlock gates), T3, T5, T6, T8, T9, T10, L26.
 - **Moved to other AIs:** L17 money, achievements, speed, the model checker, living city jobs.
-- **Dropped:** the three-screen picture sample. Claude takes the game pictures.
 - The longer history of this list is in git.
