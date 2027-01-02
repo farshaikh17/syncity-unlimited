@@ -120,3 +120,6 @@ Inspected actual L27 `long-play.log` artifacts for [run 53259046252](https://git
 
 
 CI fix 1: pathless embedded textures now use the same identity key for far-colour averages as material caches, preventing unrelated GLB textures from sharing one average. Existing test_owner_buildings regression now covers distinct red/blue pathless textures. Tests: not run locally; GitHub CI will verify. Next exact fix: preserve the public commuter settlement API used by the region regression.
+
+
+CI fix 2: restored a compatibility wrapper for the former commuter settlement entry point. The region regression and older integrations can now settle through the same guarded public implementation without duplicating commuter accounting. Tests: not run locally; GitHub CI will verify. Next exact fix: correct the late-fire regression setup so unlimited-money mode does not suppress the bill it is asserting.
