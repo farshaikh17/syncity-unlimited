@@ -1,0 +1,1326 @@
+{
+  "meta": {
+    "game": "Syncity Unlimited",
+    "branch": "claude/final",
+    "author": "Worker 2 (Order #10)",
+    "style": "Short, clear hover tooltips grounded strictly in real UI scripts and data/*.json files.",
+    "counts": {
+      "button_groups": 6,
+      "buttons": 87,
+      "map_views": 19,
+      "roads": 7,
+      "transit_modes": 9,
+      "utilities": 27,
+      "services_and_landmarks": 68,
+      "zoned_buildings": 47,
+      "total_entries": 264
+    }
+  },
+  "buttons": {
+    "top_bar": {
+      "treasury": {
+        "label": "Treasury & Monthly Flow",
+        "tooltip": "Cash on hand and net monthly income or loss."
+      },
+      "population_approval": {
+        "label": "Population & Approval",
+        "tooltip": "Total residents and how they rate your leadership."
+      },
+      "demand_meter": {
+        "label": "City Demand (R/C/I)",
+        "tooltip": "Click to see what homes, shops, offices, farms, and factories are wanted."
+      },
+      "date_season": {
+        "label": "Date & Season",
+        "tooltip": "Current month, year, and season affecting crops and power use."
+      },
+      "speed_pause": {
+        "label": "Pause",
+        "shortcut": "Space",
+        "tooltip": "Pause time while you plan roads, zones, and budgets."
+      },
+      "speed_1": {
+        "label": "Normal Speed",
+        "shortcut": "1",
+        "tooltip": "Run the city at standard simulation speed."
+      },
+      "speed_2": {
+        "label": "Fast Speed",
+        "shortcut": "2",
+        "tooltip": "Run the city faster to watch zones develop."
+      },
+      "speed_3": {
+        "label": "Very Fast Speed",
+        "shortcut": "3",
+        "tooltip": "Run at top speed to skip ahead through months."
+      },
+      "city_hall": {
+        "label": "City Hall",
+        "tooltip": "Open budget, tax rates, loans, ordinances, and city options."
+      },
+      "graphs": {
+        "label": "Graphs",
+        "tooltip": "Track population, cash, happiness, traffic, and pollution over time."
+      },
+      "advisers": {
+        "label": "Advisers",
+        "tooltip": "Read advice and warnings from your seven city advisers."
+      },
+      "world": {
+        "label": "World & Trade",
+        "tooltip": "Manage neighbour trade deals, regional prices, and freight links."
+      },
+      "guide": {
+        "label": "Guide",
+        "tooltip": "Open the quick-start handbook and city-building tips."
+      },
+      "region_map": {
+        "label": "Region Map",
+        "tooltip": "Switch to the region map to visit or start neighbouring cities."
+      },
+      "menu": {
+        "label": "Menu",
+        "shortcut": "Esc",
+        "tooltip": "Save, load, change settings, pick music, or return to the title screen."
+      }
+    },
+    "toolbar_dock": {
+      "select": {
+        "label": "Inspect",
+        "shortcut": "Q",
+        "tooltip": "Click any building, road, resident, or vehicle to inspect it."
+      },
+      "roads": {
+        "label": "Roads",
+        "shortcut": "R",
+        "tooltip": "Build streets, avenues, boulevards, highways, and road bridges."
+      },
+      "homes": {
+        "label": "Homes",
+        "shortcut": "Z",
+        "tooltip": "Zone land for low, medium, or high-density housing."
+      },
+      "shops": {
+        "label": "Shops & Offices",
+        "shortcut": "X",
+        "tooltip": "Zone land for corner shops, retail rows, hotels, and office towers."
+      },
+      "industry": {
+        "label": "Industry & Farms",
+        "shortcut": "C",
+        "tooltip": "Zone land for farms, workshops, factories, or clean high-tech parks."
+      },
+      "dezone": {
+        "label": "Clear Zone",
+        "tooltip": "Remove zoning from land without bulldozing roads."
+      },
+      "power": {
+        "label": "Power",
+        "tooltip": "Build power plants and string power lines to electrify districts."
+      },
+      "water": {
+        "label": "Water",
+        "tooltip": "Place water towers, pumps, treatment plants, and underground pipes."
+      },
+      "sewage": {
+        "label": "Sewage & Waste",
+        "tooltip": "Handle sewage treatment, landfills, and recycling centres."
+      },
+      "mines": {
+        "label": "Resources & Farms",
+        "tooltip": "Extract coal, ore, oil, and crops or process raw materials."
+      },
+      "services": {
+        "label": "City Services",
+        "tooltip": "Place police, fire stations, clinics, hospitals, and care services."
+      },
+      "schools": {
+        "label": "Education",
+        "tooltip": "Build schools, libraries, colleges, and universities to lift skills."
+      },
+      "parks": {
+        "label": "Parks & Paths",
+        "tooltip": "Add parks, plazas, sports fields, footpaths, and cycle paths."
+      },
+      "transit": {
+        "label": "Transport",
+        "tooltip": "Lay bus, tram, metro, rail, monorail, and ferry lines and stops."
+      },
+      "rewards": {
+        "label": "Civic & Rewards",
+        "tooltip": "Place civic halls, markets, hotels, ports, airports, and trade hubs."
+      },
+      "special": {
+        "label": "Landmarks",
+        "tooltip": "Build signature monuments that boost land value and draw visitors."
+      },
+      "trees": {
+        "label": "Trees",
+        "tooltip": "Plant single trees, rows, or small forests to soften noise and smog."
+      },
+      "bulldoze": {
+        "label": "Bulldoze",
+        "shortcut": "B",
+        "tooltip": "Demolish buildings, roads, tracks, pipes, or power lines."
+      },
+      "close_drawer": {
+        "label": "Close Drawer",
+        "shortcut": "Esc",
+        "tooltip": "Close the open build drawer."
+      }
+    },
+    "road_and_lane_tools": {
+      "road_straight": {
+        "label": "Straight",
+        "tooltip": "Draw straight road segments between two points."
+      },
+      "road_curve": {
+        "label": "Curved",
+        "tooltip": "Draw smooth curved roads with a midpoint bend."
+      },
+      "road_freehand": {
+        "label": "Freehand",
+        "tooltip": "Sketch winding roads that follow hills and coastlines."
+      },
+      "road_grid": {
+        "label": "Grid",
+        "tooltip": "Lay an entire rectangular street block in one drag."
+      },
+      "road_snap": {
+        "label": "Snap to Grid & Angles",
+        "tooltip": "Snap roads to clean 90-degree corners and existing junctions."
+      },
+      "road_upgrade": {
+        "label": "Upgrade Road",
+        "tooltip": "Widen or change an existing road without clearing nearby zones."
+      },
+      "road_oneway": {
+        "label": "One-Way Direction",
+        "tooltip": "Switch a street between two-way and one-way traffic or flip its flow."
+      },
+      "road_signals": {
+        "label": "Junction Control",
+        "tooltip": "Toggle traffic lights or stop signs at a busy intersection."
+      },
+      "road_lanes": {
+        "label": "Lane Arrows",
+        "tooltip": "Choose which directions each lane can turn at an intersection."
+      },
+      "road_median_lanes": {
+        "label": "Lanes Back",
+        "tooltip": "Give the centre strip back to car lanes. Free to apply."
+      },
+      "road_median_trees": {
+        "label": "Trees & Park Strip",
+        "tooltip": "Add a planted green median to calm noise and boost land value."
+      },
+      "road_median_cycle": {
+        "label": "Protected Cycle Path",
+        "tooltip": "Add a separated bike lane down the centre of the road."
+      },
+      "bridge_auto": {
+        "label": "Standard Bridge",
+        "tooltip": "Span water or valleys with a clean modern concrete deck bridge."
+      },
+      "bridge_arch": {
+        "label": "Arch Bridge",
+        "tooltip": "Build a decorative stone or steel arch bridge over water."
+      },
+      "bridge_suspension": {
+        "label": "Suspension Bridge",
+        "tooltip": "Build a long-span landmark cable bridge for wide rivers."
+      }
+    },
+    "zone_rail_tree_options": {
+      "zone_auto_streets": {
+        "label": "Auto-Lay Inner Streets",
+        "tooltip": "Automatically add small local streets when dragging large zones."
+      },
+      "rail_ground": {
+        "label": "On the Ground",
+        "tooltip": "Lay surface rail tracks at ground level."
+      },
+      "rail_raised": {
+        "label": "Raised Track",
+        "tooltip": "Build elevated viaduct tracks above streets and avenues."
+      },
+      "rail_underground": {
+        "label": "Underground Track",
+        "tooltip": "Tunnel tracks beneath the city to avoid surface traffic."
+      },
+      "tree_single": {
+        "label": "Single Tree",
+        "tooltip": "Place one tree at a time for fine park and yard detail."
+      },
+      "tree_row": {
+        "label": "Tree Row",
+        "tooltip": "Plant a neat line of trees along roads or riverbanks."
+      },
+      "tree_forest": {
+        "label": "Small Forest",
+        "tooltip": "Brush a dense cluster of trees to buffer industrial noise."
+      }
+    },
+    "plan_and_undo_bars": {
+      "plan_preview": {
+        "label": "See the Effect",
+        "tooltip": "Preview how planned placements change power, water, and budget."
+      },
+      "plan_remove_last": {
+        "label": "Remove Last",
+        "tooltip": "Take off the most recent planned piece before building."
+      },
+      "plan_discard": {
+        "label": "Discard Plan",
+        "tooltip": "Clear all uncommitted blueprint placements without spending cash."
+      },
+      "plan_build": {
+        "label": "Build Plan",
+        "tooltip": "Pay the total cost and construct everything in the current plan."
+      },
+      "undo": {
+        "label": "Undo",
+        "shortcut": "Ctrl+Z",
+        "tooltip": "Reverse your last road, zone, or building action."
+      },
+      "redo": {
+        "label": "Redo",
+        "shortcut": "Ctrl+Y",
+        "tooltip": "Reapply the action you just undid."
+      }
+    },
+    "city_hall_and_panels": {
+      "tab_budget": {
+        "label": "Budget",
+        "tooltip": "Review monthly income, department spending, and net cash flow."
+      },
+      "tab_taxes": {
+        "label": "Taxes",
+        "tooltip": "Adjust tax rates for homes, shops, offices, farms, and factories."
+      },
+      "tab_ordinances": {
+        "label": "Ordinances",
+        "tooltip": "Switch city-wide policies on or off to shape growth and services."
+      },
+      "tab_loans": {
+        "label": "Loans",
+        "tooltip": "Borrow funds for major projects or repay existing city bonds."
+      },
+      "tab_options": {
+        "label": "City Options",
+        "tooltip": "Toggle parking rules, disasters, and local city gameplay settings."
+      },
+      "demand_details_toggle": {
+        "label": "Detailed Jobs, Taxes & Limits",
+        "tooltip": "Show or hide open jobs, average tax rates, and housing caps."
+      },
+      "demand_open_taxes": {
+        "label": "Open City Hall Taxes",
+        "tooltip": "Jump straight to the tax sliders in City Hall."
+      },
+      "transit_new_line": {
+        "label": "New Transit Line",
+        "tooltip": "Start plotting stops for a new bus, tram, metro, rail, or ferry route."
+      },
+      "transit_vehicles": {
+        "label": "Fleet Size",
+        "tooltip": "Add or remove vehicles on this line to match passenger demand."
+      },
+      "transit_fare": {
+        "label": "Ticket Fare",
+        "tooltip": "Raise or lower fares to balance ridership and transit revenue."
+      },
+      "inspector_follow_person": {
+        "label": "Follow Resident",
+        "tooltip": "Lock the camera onto this resident as they commute around town."
+      },
+      "inspector_go_home": {
+        "label": "Go to Home",
+        "tooltip": "Centre the camera on this resident's home building."
+      },
+      "inspector_follow_vehicle": {
+        "label": "Follow Vehicle",
+        "tooltip": "Track this vehicle live along its current route."
+      },
+      "inspector_demolish": {
+        "label": "Demolish Building",
+        "tooltip": "Clear this building and stop its monthly upkeep."
+      },
+      "notice_goto": {
+        "label": "Go to Location",
+        "tooltip": "Move the camera straight to this event or alert."
+      },
+      "notice_dismiss": {
+        "label": "Dismiss",
+        "tooltip": "Clear this notification from the screen."
+      },
+      "photo_mode_toggle": {
+        "label": "Photo Mode",
+        "shortcut": "H",
+        "tooltip": "Hide all HUD panels for a clean, unobstructed view of your city."
+      },
+      "photo_mode_capture": {
+        "label": "Save Photo",
+        "shortcut": "F12",
+        "tooltip": "Save a crisp screenshot of the current view to your photos folder."
+      },
+      "music_play_toggle": {
+        "label": "Play Music",
+        "tooltip": "Turn the city soundtrack on or off."
+      },
+      "music_next_track": {
+        "label": "Next Track",
+        "tooltip": "Skip immediately to the next music track."
+      },
+      "music_open_folder": {
+        "label": "Open My Music Folder",
+        "tooltip": "Open the folder where you can drop custom MP3, OGG, or WAV tracks."
+      },
+      "region_highlight_links": {
+        "label": "Highlight Highways & Railways",
+        "tooltip": "Show regional highway (gold) and railway (white) connections clearly."
+      },
+      "region_enter_city": {
+        "label": "Go to This City",
+        "tooltip": "Load the selected city plot or found a brand-new city here."
+      },
+      "debt_rollback": {
+        "label": "Go Back to Before the Debt",
+        "tooltip": "Reload the safety save created when your first debt warning arrived."
+      },
+      "debt_resign": {
+        "label": "Resign and Leave",
+        "tooltip": "Step down as mayor and return to the region screen."
+      }
+    }
+  },
+  "map_views": {
+    "normal": {
+      "label": "Normal",
+      "tooltip": "Standard full-colour view of your city with no overlay."
+    },
+    "zones": {
+      "label": "Zones",
+      "tooltip": "Show planned residential, commercial, industrial, and farm zones."
+    },
+    "power": {
+      "label": "Power",
+      "tooltip": "Check which buildings have electricity and where lines are needed."
+    },
+    "water": {
+      "label": "Water",
+      "tooltip": "Check pipe coverage and highlight dry areas needing water."
+    },
+    "homes": {
+      "label": "Homes",
+      "tooltip": "See housing capacity, occupancy, and where residents lack homes."
+    },
+    "land_value": {
+      "label": "Land Value",
+      "tooltip": "Brighter tiles are worth more; parks and civic services lift value."
+    },
+    "pollution": {
+      "label": "Pollution",
+      "tooltip": "Spot air and ground pollution from factories, coal plants, and traffic."
+    },
+    "noise": {
+      "label": "Noise",
+      "tooltip": "Find loud roads, airports, and factories; trees and parks soften noise."
+    },
+    "traffic": {
+      "label": "Traffic",
+      "tooltip": "Highlight congested red roads that need upgrades, transit, or bypasses."
+    },
+    "walking": {
+      "label": "Walking",
+      "tooltip": "See where residents walk to shops, schools, parks, and transit stops."
+    },
+    "crime": {
+      "label": "Crime",
+      "tooltip": "Locate high-crime pockets that need police coverage or jobs."
+    },
+    "police": {
+      "label": "Police",
+      "tooltip": "View police station reach and spot under-protected blocks."
+    },
+    "fire": {
+      "label": "Fire",
+      "tooltip": "View fire station coverage and high fire-risk buildings."
+    },
+    "health": {
+      "label": "Health",
+      "tooltip": "View clinic and hospital reach and where patients wait longest."
+    },
+    "schools": {
+      "label": "Schools",
+      "tooltip": "View school, library, and university reach across neighbourhoods."
+    },
+    "parking": {
+      "label": "Parking",
+      "tooltip": "See where shops and workplaces need more parking spaces."
+    },
+    "garbage": {
+      "label": "Garbage",
+      "tooltip": "Track rubbish build-up where collection or landfill space is short."
+    },
+    "sewage": {
+      "label": "Sewage",
+      "tooltip": "Check sewage output and warn when treatment plants reach capacity."
+    },
+    "water_pollution": {
+      "label": "Water Pollution",
+      "tooltip": "Spot contaminated rivers and groundwater from outlets or industry."
+    }
+  },
+  "roads": {
+    "street": {
+      "label": "Street",
+      "tooltip": "Quiet two-lane neighbourhood street for homes and local shops. ($10/tile, 30 km/h)."
+    },
+    "road": {
+      "label": "Road",
+      "tooltip": "Standard two-lane town road for steady cross-district traffic. ($25/tile, 50 km/h)."
+    },
+    "avenue": {
+      "label": "Avenue",
+      "tooltip": "Four-lane tree-lined avenue built for busy commercial corridors. ($50/tile, 70 km/h)."
+    },
+    "highway": {
+      "label": "Highway",
+      "tooltip": "Fast controlled-access highway linking distant districts and neighbours. ($120/tile, 100 km/h)."
+    },
+    "boulevard": {
+      "label": "Six-lane road",
+      "tooltip": "Six-lane urban boulevard for heavy city traffic and transit lanes. ($90/tile, 70 km/h)."
+    },
+    "grand_boulevard": {
+      "label": "Eight-lane road",
+      "tooltip": "Eight-lane flagship boulevard for dense downtown centres. ($130/tile, 70 km/h)."
+    },
+    "expressway": {
+      "label": "Expressway",
+      "tooltip": "Top-capacity multi-lane expressway for metropolitan regional traffic. ($180/tile, 110 km/h)."
+    }
+  },
+  "transit_modes": {
+    "bus": {
+      "label": "Bus",
+      "tooltip": "Flexible road transit with low stop costs; shares lanes with cars."
+    },
+    "tram": {
+      "label": "Tram",
+      "tooltip": "Smooth streetcar line on road tracks; carries more riders than buses."
+    },
+    "metro": {
+      "label": "Metro",
+      "tooltip": "High-capacity underground rapid transit that bypasses surface jams."
+    },
+    "train": {
+      "label": "Train",
+      "tooltip": "Fast regional and cross-city passenger rail for longer commutes."
+    },
+    "highspeed": {
+      "label": "High-speed train",
+      "tooltip": "Express intercity rail connecting distant hubs at top speed."
+    },
+    "skytrain": {
+      "label": "Sky train",
+      "tooltip": "Elevated automated rapid transit gliding cleanly above busy streets."
+    },
+    "skybridge": {
+      "label": "Sky bridge",
+      "tooltip": "High-level pedestrian link connecting dense towers above traffic."
+    },
+    "monorail": {
+      "label": "Monorail",
+      "tooltip": "Sleek elevated single-beam transit able to cross roads and water."
+    },
+    "ferry": {
+      "label": "Ferry",
+      "tooltip": "Waterborne passenger boats linking riverbanks, islands, and bays."
+    }
+  },
+  "utilities": {
+    "coal_plant": {
+      "label": "Coal Power Plant",
+      "tooltip": "Affordable 200 MW coal power plant; creates heavy air pollution."
+    },
+    "gas_plant": {
+      "label": "Gas Power Plant",
+      "tooltip": "Dependable 500 MW natural gas plant with moderate emissions."
+    },
+    "wind_turbine": {
+      "label": "Wind Turbine",
+      "tooltip": "Clean 50 MW wind power with zero pollution and tiny footprint."
+    },
+    "power_line": {
+      "label": "Power Line",
+      "tooltip": "Carries electricity across open land between plants and districts."
+    },
+    "water_tower": {
+      "label": "Water Tower",
+      "tooltip": "Compact 100-unit water tower ideal for early towns and hills."
+    },
+    "water_pump": {
+      "label": "Water Pump",
+      "tooltip": "Riverbank pump delivering 400 water units; keep away from pollution."
+    },
+    "water_pipe": {
+      "label": "Water Pipe",
+      "tooltip": "Underground pipe distributing water from pumps and towers to zones."
+    },
+    "oil_plant": {
+      "label": "Oil Power Plant",
+      "tooltip": "420 MW oil-fired power station; strong output with notable smog."
+    },
+    "solar_farm": {
+      "label": "Solar Farm",
+      "tooltip": "Clean 260 MW solar array with low upkeep and zero pollution."
+    },
+    "waste_plant": {
+      "label": "Waste-to-Energy Plant",
+      "tooltip": "Burns city rubbish to generate 300 MW while cutting landfill load."
+    },
+    "nuclear_plant": {
+      "label": "Nuclear Power Plant",
+      "tooltip": "Massive 3,200 MW zero-smog power plant for large cities."
+    },
+    "geothermal_plant": {
+      "label": "Geothermal Plant",
+      "tooltip": "Clean 900 MW deep-earth power plant with steady output."
+    },
+    "water_works": {
+      "label": "Water Works",
+      "tooltip": "High-capacity 1,600-unit municipal water pumping facility."
+    },
+    "deep_wells": {
+      "label": "Deep Wells",
+      "tooltip": "1,200-unit deep aquifer pumps that work far from rivers."
+    },
+    "water_treatment": {
+      "label": "Water Treatment Plant",
+      "tooltip": "Filters polluted water so taps stay clean and healthy."
+    },
+    "sewage_plant": {
+      "label": "Sewage Treatment Plant",
+      "tooltip": "Treats 1,600 units of city sewage cleanly with minimal river impact."
+    },
+    "sewage_outlet": {
+      "label": "Sewage Outlet",
+      "tooltip": "Cheap river sewage discharge; pollutes downstream water."
+    },
+    "coal_mine": {
+      "label": "Coal Mine",
+      "tooltip": "Extracts local coal to fuel power plants or export to neighbours."
+    },
+    "oil_well": {
+      "label": "Oil Well",
+      "tooltip": "Pumps crude oil for refineries, power generation, or trade."
+    },
+    "ore_mine": {
+      "label": "Ore Mine",
+      "tooltip": "Mines metal ore to supply steel mills and regional exports."
+    },
+    "farm_estate": {
+      "label": "Farm Estate",
+      "tooltip": "Managed agricultural estate producing steady regional food supplies."
+    },
+    "sky_well": {
+      "label": "Atmosphere Well",
+      "tooltip": "Clean futuristic 5,000-unit moisture harvester needing no river."
+    },
+    "fusion_plant": {
+      "label": "Fusion Power Plant",
+      "tooltip": "Ultra-clean 6,000 MW fusion reactor powering an entire metropolis."
+    },
+    "steel_mill": {
+      "label": "Steel Mill",
+      "tooltip": "Turns mined ore and coal into high-value steel for trade and industry."
+    },
+    "plastics_plant": {
+      "label": "Plastics Plant",
+      "tooltip": "Processes oil into plastics used by manufacturing plants."
+    },
+    "electronics_factory": {
+      "label": "Electronics Factory",
+      "tooltip": "Produces high-margin electronics with low pollution."
+    },
+    "fuel_refinery": {
+      "label": "Fuel Refinery",
+      "tooltip": "Refines crude oil into fuel for industry and export; high pollution."
+    }
+  },
+  "services_and_landmarks": {
+    "police_station": {
+      "label": "Police Station",
+      "category": "police",
+      "tooltip": "Local police post cutting crime and lifting safety in nearby blocks."
+    },
+    "police_hq": {
+      "label": "Police Headquarters",
+      "category": "police",
+      "tooltip": "City-wide police headquarters with wide reach and high capacity."
+    },
+    "fire_station": {
+      "label": "Fire Station",
+      "category": "fire",
+      "tooltip": "Local fire crew responding quickly to blazes in surrounding streets."
+    },
+    "fire_hq": {
+      "label": "Large Fire Station",
+      "category": "fire",
+      "tooltip": "Major fire headquarters protecting dense districts and towers."
+    },
+    "health_clinic": {
+      "label": "Health Clinic",
+      "category": "health",
+      "tooltip": "Neighbourhood clinic treating everyday illness and raising life span."
+    },
+    "hospital": {
+      "label": "Hospital",
+      "category": "health",
+      "tooltip": "Full medical centre serving up to 5,600 residents across wide districts."
+    },
+    "elementary_school": {
+      "label": "Elementary School",
+      "category": "education",
+      "tooltip": "Primary school teaching local children and raising home appeal."
+    },
+    "library": {
+      "label": "Library",
+      "category": "education",
+      "tooltip": "Public library boosting education for residents of every age."
+    },
+    "high_school": {
+      "label": "High School",
+      "category": "education",
+      "tooltip": "Secondary school preparing teens for skilled office and tech jobs."
+    },
+    "college": {
+      "label": "College",
+      "category": "education",
+      "tooltip": "Higher-education campus unlocking high-tech industry and offices."
+    },
+    "park": {
+      "label": "City Park",
+      "category": "park",
+      "tooltip": "Leafy neighbourhood park that boosts happiness and nearby land value."
+    },
+    "footpath": {
+      "label": "Wide Footpath",
+      "category": "park",
+      "tooltip": "Pedestrian walkway letting residents shortcut between blocks."
+    },
+    "cycle_path": {
+      "label": "Cycle Path",
+      "category": "park",
+      "tooltip": "Dedicated bike path encouraging clean, traffic-free commutes."
+    },
+    "plaza": {
+      "label": "Plaza",
+      "category": "park",
+      "tooltip": "Paved civic square brightening commercial streets and downtown blocks."
+    },
+    "sports_field": {
+      "label": "Sports Field",
+      "category": "park",
+      "tooltip": "Community pitch keeping residents active, healthy, and happy."
+    },
+    "large_park": {
+      "label": "Large Park",
+      "category": "park",
+      "tooltip": "Expansive green park softening city noise across a wide radius."
+    },
+    "landfill": {
+      "label": "Landfill",
+      "category": "garbage",
+      "tooltip": "Stores city rubbish cheaply; keep downwind of homes and water."
+    },
+    "recycling_center": {
+      "label": "Recycling Centre",
+      "category": "garbage",
+      "tooltip": "Recycles household waste cleanly to shrink landfill demand."
+    },
+    "night_shelter": {
+      "label": "Night Shelter",
+      "category": "landmark",
+      "tooltip": "Provides safe beds for unhoused residents and eases hardship."
+    },
+    "council_homes": {
+      "label": "Council Homes",
+      "category": "landmark",
+      "tooltip": "Publicly funded affordable housing for working families."
+    },
+    "sky_tether": {
+      "label": "Sky Tether",
+      "category": "landmark",
+      "tooltip": "Monumental orbital tether lifting city prestige to world-class heights."
+    },
+    "mind_campus": {
+      "label": "Mind Campus",
+      "category": "landmark",
+      "tooltip": "Flagship innovation campus accelerating high-tech demand and prestige."
+    },
+    "glass_gardens": {
+      "label": "Glass Gardens",
+      "category": "landmark",
+      "tooltip": "Iconic botanical conservatory lifting land value and drawing tourists."
+    },
+    "mayor_house": {
+      "label": "Mayor's House",
+      "category": "landmark",
+      "tooltip": "Official residence celebrating your growing town and lifting local value."
+    },
+    "city_hall": {
+      "label": "City Hall",
+      "category": "landmark",
+      "tooltip": "Civic centrepiece boosting regional standing and neighbourhood value."
+    },
+    "clock_tower": {
+      "label": "Clock Tower",
+      "category": "landmark",
+      "tooltip": "Classic town landmark adding charm and lifting nearby land value."
+    },
+    "stadium": {
+      "label": "Stadium",
+      "category": "landmark",
+      "tooltip": "Major sports arena hosting big crowds, boosting commerce and morale."
+    },
+    "museum": {
+      "label": "Museum",
+      "category": "landmark",
+      "tooltip": "Cultural museum enriching education, tourism, and surrounding blocks."
+    },
+    "observation_tower": {
+      "label": "Observation Tower",
+      "category": "landmark",
+      "tooltip": "Sky-high viewing deck attracting tourists and boosting downtown prestige."
+    },
+    "statue": {
+      "label": "City Statue",
+      "category": "landmark",
+      "tooltip": "Compact civic monument adding pride and value to plazas and parks."
+    },
+    "opera_house": {
+      "label": "Opera House",
+      "category": "landmark",
+      "tooltip": "Premier performing-arts hall drawing visitors and wealthy residents."
+    },
+    "university": {
+      "label": "University",
+      "category": "education",
+      "tooltip": "Flagship 6,000-student university powering research and high-tech growth."
+    },
+    "visitor_centre": {
+      "label": "Visitor Centre",
+      "category": "landmark",
+      "tooltip": "Welcomes arriving tourists and boosts spending in nearby shops."
+    },
+    "car_park": {
+      "label": "Car Park",
+      "category": "landmark",
+      "tooltip": "Surface parking lot easing commercial parking pressure nearby."
+    },
+    "parking_garage": {
+      "label": "Parking Garage",
+      "category": "landmark",
+      "tooltip": "Multi-storey garage serving busy downtown shops and offices."
+    },
+    "hotel": {
+      "label": "Hotel",
+      "category": "landmark",
+      "tooltip": "Welcomes visiting tourists and boosts nearby commercial spending."
+    },
+    "grand_hotel": {
+      "label": "Grand Hotel",
+      "category": "landmark",
+      "tooltip": "Luxury landmark hotel attracting high-spending visitors and prestige."
+    },
+    "theme_park": {
+      "label": "Theme Park",
+      "category": "landmark",
+      "tooltip": "Family amusement park drawing regional visitors and lifting happiness."
+    },
+    "farmers_market": {
+      "label": "Farmers' Market",
+      "category": "landmark",
+      "tooltip": "Bustling fresh-food market linking local farms with town shoppers."
+    },
+    "food_plant": {
+      "label": "Food Factory",
+      "category": "landmark",
+      "tooltip": "Processes farm harvests into packaged goods for shops and export."
+    },
+    "research_institute": {
+      "label": "Research Institute",
+      "category": "landmark",
+      "tooltip": "Advanced R&D hub driving clean high-tech jobs and innovation."
+    },
+    "chip_factory": {
+      "label": "Electronics Factory",
+      "category": "landmark",
+      "tooltip": "High-value semiconductor plant supplying electronics for export."
+    },
+    "trade_depot": {
+      "label": "Trade Depot",
+      "category": "landmark",
+      "tooltip": "Road freight terminal boosting regional import and export capacity."
+    },
+    "seaport": {
+      "label": "Seaport",
+      "category": "landmark",
+      "tooltip": "Deep-water cargo and cruise port opening maritime trade and tourism."
+    },
+    "airport": {
+      "label": "Airport",
+      "category": "landmark",
+      "tooltip": "International gateway bringing tourists, business demand, and prestige."
+    },
+    "freight_station": {
+      "label": "Freight Rail Station",
+      "category": "landmark",
+      "tooltip": "Rail cargo terminal moving industrial goods fast without highway jams."
+    },
+    "crown_tower": {
+      "label": "Crown Tower",
+      "category": "landmark",
+      "tooltip": "Signature luxury landmark tower crowning your skyline and drawing tourists."
+    },
+    "sun_pyramid": {
+      "label": "Sun Pyramid",
+      "category": "landmark",
+      "tooltip": "Monumental stepped landmark attracting visitors across a wide district."
+    },
+    "iron_spire": {
+      "label": "Iron Spire",
+      "category": "landmark",
+      "tooltip": "Iconic lattice iron tower boosting city prestige and tourism."
+    },
+    "marble_dome": {
+      "label": "Marble Dome",
+      "category": "landmark",
+      "tooltip": "Grand classical domed monument lifting culture and land value."
+    },
+    "great_arena": {
+      "label": "Great Arena",
+      "category": "landmark",
+      "tooltip": "Historic amphitheatre landmark drawing crowds and boosting commerce."
+    },
+    "great_lighthouse": {
+      "label": "Great Lighthouse",
+      "category": "landmark",
+      "tooltip": "Coastal beacon landmark elevating harbour appeal and tourism."
+    },
+    "hanging_gardens": {
+      "label": "Hanging Gardens",
+      "category": "landmark",
+      "tooltip": "Terraced botanical wonder lifting greenery, tourism, and land value."
+    },
+    "grand_pagoda": {
+      "label": "Grand Pagoda",
+      "category": "landmark",
+      "tooltip": "Tiered heritage pagoda bringing calm beauty and visitors to the city."
+    },
+    "column_temple": {
+      "label": "Column Temple",
+      "category": "landmark",
+      "tooltip": "Classical colonnaded monument enriching cultural prestige and tourism."
+    },
+    "victory_arch": {
+      "label": "Victory Arch",
+      "category": "landmark",
+      "tooltip": "Ceremonial triumphal arch framing avenues and lifting local prestige."
+    },
+    "skyspire": {
+      "label": "Skyspire Tower",
+      "category": "landmark",
+      "tooltip": "Supertall glass landmark defining your metropolis and drawing visitors."
+    },
+    "zero_waste_tower": {
+      "label": "Zero Waste Tower",
+      "category": "garbage",
+      "tooltip": "Next-generation vertical recycling hub eliminating landfill needs cleanly."
+    },
+    "med_spire": {
+      "label": "Medical Spire",
+      "category": "health",
+      "tooltip": "Ultra-high-capacity medical spire covering 22,000 residents city-wide."
+    },
+    "learning_spire": {
+      "label": "Learning Spire",
+      "category": "education",
+      "tooltip": "Vertical education tower serving 16,000 learners across the metropolis."
+    },
+    "holo_plaza": {
+      "label": "Holo Plaza",
+      "category": "park",
+      "tooltip": "Modern interactive civic plaza boosting happiness and downtown flair."
+    },
+    "casino": {
+      "label": "Casino",
+      "category": "landmark",
+      "tooltip": "Entertainment venue generating strong tax revenue; watch local crime."
+    },
+    "casino_resort": {
+      "label": "Casino Resort",
+      "category": "landmark",
+      "tooltip": "Major resort casino drawing tourists and cash; pair with strong police."
+    },
+    "care_home": {
+      "label": "Care Home",
+      "category": "health",
+      "tooltip": "Supported housing helping older residents stay healthy and comfortable."
+    },
+    "day_centre": {
+      "label": "Day Centre",
+      "category": "health",
+      "tooltip": "Community hub offering daytime care and social life for seniors."
+    },
+    "cemetery": {
+      "label": "Cemetery",
+      "category": "health",
+      "tooltip": "Peaceful landscaped grounds serving the city's long-term burial needs."
+    },
+    "crematorium": {
+      "label": "Crematorium",
+      "category": "health",
+      "tooltip": "Compact modern facility handling city needs without using large land."
+    },
+    "cruise_port": {
+      "label": "Cruise Port",
+      "category": "landmark",
+      "tooltip": "A waterfront attraction that draws visitors and supports shop demand."
+    }
+  },
+  "zoned_buildings": {
+    "res_l_t1_1x1": {
+      "label": "Cottage",
+      "zone": "residential",
+      "density": 1,
+      "tier": 1,
+      "tooltip": "Low-density home housing 3 residents on a 1×1 plot."
+    },
+    "res_l_t1_2x2": {
+      "label": "Family House",
+      "zone": "residential",
+      "density": 1,
+      "tier": 1,
+      "tooltip": "Low-density home housing 4 residents on a 2×2 plot."
+    },
+    "res_l_t2_1x1": {
+      "label": "Town Cottage",
+      "zone": "residential",
+      "density": 1,
+      "tier": 2,
+      "tooltip": "Low-density home housing 3 residents on a 1×1 plot."
+    },
+    "res_l_t2_2x2": {
+      "label": "Suburban House",
+      "zone": "residential",
+      "density": 1,
+      "tier": 2,
+      "tooltip": "Low-density home housing 4 residents on a 2×2 plot."
+    },
+    "res_l_t3_2x2": {
+      "label": "Garden Villa",
+      "zone": "residential",
+      "density": 1,
+      "tier": 3,
+      "tooltip": "Low-density home housing 5 residents on a 2×2 plot."
+    },
+    "res_m_t1_1x1": {
+      "label": "Row House",
+      "zone": "residential",
+      "density": 2,
+      "tier": 1,
+      "tooltip": "Compact townhouse housing 7 residents along medium-density streets."
+    },
+    "res_m_t2_1x1": {
+      "label": "Brick Townhouse",
+      "zone": "residential",
+      "density": 2,
+      "tier": 2,
+      "tooltip": "Compact townhouse housing 8 residents along medium-density streets."
+    },
+    "res_m_t1_2x2": {
+      "label": "Walk-up Flats",
+      "zone": "residential",
+      "density": 2,
+      "tier": 1,
+      "tooltip": "Apartment block housing 32 residents in a 2×2 footprint."
+    },
+    "res_m_t2_2x2": {
+      "label": "Courtyard Apartments",
+      "zone": "residential",
+      "density": 2,
+      "tier": 2,
+      "tooltip": "Apartment block housing 48 residents in a 2×2 footprint."
+    },
+    "res_m_t3_2x2": {
+      "label": "Garden Apartments",
+      "zone": "residential",
+      "density": 2,
+      "tier": 3,
+      "tooltip": "Apartment block housing 48 residents in a 2×2 footprint."
+    },
+    "res_m_t3_3x3": {
+      "label": "Residence Block",
+      "zone": "residential",
+      "density": 2,
+      "tier": 3,
+      "tooltip": "Apartment block housing 110 residents in a 3×3 footprint."
+    },
+    "res_h_t1_2x2": {
+      "label": "Mid-rise Flats",
+      "zone": "residential",
+      "density": 3,
+      "tier": 1,
+      "tooltip": "Apartment block housing 120 residents in a 2×2 footprint."
+    },
+    "res_h_t1_3x3": {
+      "label": "Housing Estate",
+      "zone": "residential",
+      "density": 3,
+      "tier": 1,
+      "tooltip": "Apartment block housing 200 residents in a 3×3 footprint."
+    },
+    "res_h_t2_2x2": {
+      "label": "Brick Apartment Tower",
+      "zone": "residential",
+      "density": 3,
+      "tier": 2,
+      "tooltip": "Apartment block housing 150 residents in a 2×2 footprint."
+    },
+    "res_h_t2_3x3": {
+      "label": "City Apartment Tower",
+      "zone": "residential",
+      "density": 3,
+      "tier": 2,
+      "tooltip": "High-rise residential tower housing 420 residents."
+    },
+    "res_h_t3_3x3": {
+      "label": "Glass Condominiums",
+      "zone": "residential",
+      "density": 3,
+      "tier": 3,
+      "tooltip": "High-rise residential tower housing 460 residents."
+    },
+    "res_h_t3_4x4": {
+      "label": "Skyline Residence",
+      "zone": "residential",
+      "density": 3,
+      "tier": 3,
+      "tooltip": "High-rise residential tower housing 950 residents."
+    },
+    "com_l_t1_1x1": {
+      "label": "Corner Shop",
+      "zone": "commercial",
+      "density": 1,
+      "tier": 1,
+      "tooltip": "Retail building providing 3 shop and hospitality jobs."
+    },
+    "com_l_t1_2x2": {
+      "label": "Village Shops",
+      "zone": "commercial",
+      "density": 1,
+      "tier": 1,
+      "tooltip": "Retail building providing 8 shop and hospitality jobs."
+    },
+    "com_l_t2_2x2": {
+      "label": "Main Street Store",
+      "zone": "commercial",
+      "density": 1,
+      "tier": 2,
+      "tooltip": "Retail building providing 9 shop and hospitality jobs."
+    },
+    "com_l_t3_2x2": {
+      "label": "Boutique",
+      "zone": "commercial",
+      "density": 1,
+      "tier": 3,
+      "tooltip": "Retail building providing 10 shop and hospitality jobs."
+    },
+    "com_m_t1_2x2": {
+      "label": "Shopping Row",
+      "zone": "commercial",
+      "density": 2,
+      "tier": 1,
+      "tooltip": "Retail building providing 30 shop and hospitality jobs."
+    },
+    "com_m_t2_2x2": {
+      "label": "Office House",
+      "zone": "commercial",
+      "density": 2,
+      "tier": 2,
+      "tooltip": "Commercial office building providing 50 white-collar jobs."
+    },
+    "com_m_t2_3x3": {
+      "label": "Department Store",
+      "zone": "commercial",
+      "density": 2,
+      "tier": 2,
+      "tooltip": "Retail building providing 85 shop and hospitality jobs."
+    },
+    "com_m_t3_3x3": {
+      "label": "Business Centre",
+      "zone": "commercial",
+      "density": 2,
+      "tier": 3,
+      "tooltip": "Commercial office building providing 150 white-collar jobs."
+    },
+    "com_l_hotel": {
+      "label": "Guest House",
+      "zone": "commercial",
+      "density": 1,
+      "tier": 2,
+      "tooltip": "Retail building providing 10 shop and hospitality jobs."
+    },
+    "com_m_hotel": {
+      "label": "Town Hotel",
+      "zone": "commercial",
+      "density": 2,
+      "tier": 2,
+      "tooltip": "Retail building providing 55 shop and hospitality jobs."
+    },
+    "com_h_t1_2x2": {
+      "label": "City Hotel",
+      "zone": "commercial",
+      "density": 3,
+      "tier": 1,
+      "tooltip": "Retail building providing 110 shop and hospitality jobs."
+    },
+    "com_h_t2_2x2": {
+      "label": "Office Block",
+      "zone": "commercial",
+      "density": 3,
+      "tier": 2,
+      "tooltip": "Commercial office building providing 170 white-collar jobs."
+    },
+    "com_h_t2_3x3": {
+      "label": "Office Tower",
+      "zone": "commercial",
+      "density": 3,
+      "tier": 2,
+      "tooltip": "Commercial office building providing 470 white-collar jobs."
+    },
+    "com_h_t3_3x3": {
+      "label": "Grand Hotel",
+      "zone": "commercial",
+      "density": 3,
+      "tier": 3,
+      "tooltip": "Retail building providing 300 shop and hospitality jobs."
+    },
+    "com_h_t3_4x4": {
+      "label": "Headquarters Tower",
+      "zone": "commercial",
+      "density": 3,
+      "tier": 3,
+      "tooltip": "Commercial office building providing 1150 white-collar jobs."
+    },
+    "ind_l_t1_2x2f": {
+      "label": "Orchard",
+      "zone": "industrial",
+      "density": 1,
+      "tier": 1,
+      "tooltip": "Agricultural plot providing 2 farm jobs and seasonal harvests."
+    },
+    "ind_l_t1_3x3": {
+      "label": "Vegetable Farm",
+      "zone": "industrial",
+      "density": 1,
+      "tier": 1,
+      "tooltip": "Agricultural plot providing 4 farm jobs and seasonal harvests."
+    },
+    "ind_l_t1_4x4": {
+      "label": "Grain Farm",
+      "zone": "industrial",
+      "density": 1,
+      "tier": 1,
+      "tooltip": "Agricultural plot providing 6 farm jobs and seasonal harvests."
+    },
+    "ind_l_t1_1x1": {
+      "label": "Workshop",
+      "zone": "industrial",
+      "density": 1,
+      "tier": 1,
+      "tooltip": "Light industrial workplace providing 4 manufacturing jobs."
+    },
+    "ind_l_t1_2x2": {
+      "label": "Small Factory",
+      "zone": "industrial",
+      "density": 1,
+      "tier": 1,
+      "tooltip": "Light industrial workplace providing 12 manufacturing jobs."
+    },
+    "ind_l_t2_2x2": {
+      "label": "Craft Works",
+      "zone": "industrial",
+      "density": 1,
+      "tier": 2,
+      "tooltip": "Light industrial workplace providing 12 manufacturing jobs."
+    },
+    "ind_m_t1_2x2": {
+      "label": "Metal Works",
+      "zone": "industrial",
+      "density": 2,
+      "tier": 1,
+      "tooltip": "Heavy industrial plant providing 26 jobs; keep upwind of homes."
+    },
+    "ind_m_t1_3x3": {
+      "label": "Cement Plant",
+      "zone": "industrial",
+      "density": 2,
+      "tier": 1,
+      "tooltip": "Heavy industrial plant providing 50 jobs; keep upwind of homes."
+    },
+    "ind_m_t2_2x2": {
+      "label": "Assembly Hall",
+      "zone": "industrial",
+      "density": 2,
+      "tier": 2,
+      "tooltip": "Light industrial workplace providing 26 manufacturing jobs."
+    },
+    "ind_m_t2_3x3": {
+      "label": "Goods Factory",
+      "zone": "industrial",
+      "density": 2,
+      "tier": 2,
+      "tooltip": "Light industrial workplace providing 60 manufacturing jobs."
+    },
+    "ind_m_t3_3x3": {
+      "label": "Research Labs",
+      "zone": "industrial",
+      "density": 2,
+      "tier": 3,
+      "tooltip": "Clean high-tech workplace providing 85 skilled jobs with minimal smog."
+    },
+    "ind_h_t1_3x3": {
+      "label": "Steel Mill",
+      "zone": "industrial",
+      "density": 3,
+      "tier": 1,
+      "tooltip": "Heavy industrial plant providing 90 jobs; keep upwind of homes."
+    },
+    "ind_h_t1_4x4": {
+      "label": "Refinery",
+      "zone": "industrial",
+      "density": 3,
+      "tier": 1,
+      "tooltip": "Heavy industrial plant providing 150 jobs; keep upwind of homes."
+    },
+    "ind_h_t2_3x3": {
+      "label": "Robot Factory",
+      "zone": "industrial",
+      "density": 3,
+      "tier": 2,
+      "tooltip": "Light industrial workplace providing 110 manufacturing jobs."
+    },
+    "ind_h_t3_4x4": {
+      "label": "Technology Park",
+      "zone": "industrial",
+      "density": 3,
+      "tier": 3,
+      "tooltip": "Clean high-tech workplace providing 320 skilled jobs with minimal smog."
+    }
+  }
+}
