@@ -12,6 +12,9 @@ Branch claude/hour-fixes (PR into claude/final). Import note: a fresh clone need
   (4,106 checks). A button that is connected to a handler that does nothing is not found by this.
 - Tests run and passed: test_incremental_settings, test_quit_confirmation, test_undo, test_camera_limits, test_audio, test_new_plot_starts_paused.
 
+- Sound: bulldozing had no sound of its own (the "bulldoze" sound was made but never played); now `Sfx.sound_for_build` picks build, bulldoze or error. Test `test_sfx_actions`. Sounds never played anywhere: select, construct, cash, siren (not changed).
+- Merged into claude/final: PR 898 (first group).
+
 ## Half done / not done
 - Random input: seed 5 (the one that ran out of time before) reached event 0 and then did not print again in 20 minutes on the software renderer;
   not ruled out as a freeze, not proven either (this machine draws about one frame in several seconds). Seeds 1 to 4 and 6 finished in the other thread.
