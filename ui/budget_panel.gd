@@ -613,18 +613,22 @@ func _build_ui() -> void:
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.grow_vertical = Control.GROW_DIRECTION_END
 	add_child(_panel)
+	var window: VBoxContainer = VBoxContainer.new()
+	window.add_theme_constant_override("separation", UiTheme.SPACE_12)
+	_panel.add_child(window)
+	var band: PanelContainer = WheelStyle.title_band("City Hall", close, UiTheme.FONT_TITLE_MEDIUM)
+	window.add_child(band)
+	_hall_title = band.get_meta("title") as Label
+	_close_icon = (band.get_meta("close") as Button).get_child(0) as ToolIcon
 	var halves: HBoxContainer = HBoxContainer.new()
 	halves.add_theme_constant_override("separation", UiTheme.SPACE_18)
-	_panel.add_child(halves)
+	window.add_child(halves)
 
 	# The list of pages down the left side.
 	var side: VBoxContainer = VBoxContainer.new()
 	side.custom_minimum_size = Vector2(174, 0)
 	side.add_theme_constant_override("separation", UiTheme.SPACE_4)
 	halves.add_child(side)
-	_hall_title = UiTheme.label("City Hall", UiTheme.FONT_TITLE_LARGE)
-	_hall_title.custom_minimum_size = Vector2(0, 45)
-	side.add_child(_hall_title)
 	for section: Dictionary in SECTIONS:
 		var first_page: int = int(section["pages"][0])
 		var btn: Button = UiTheme.button("", _select_tab.bind(first_page), str(section["name"]))
@@ -660,11 +664,6 @@ func _build_ui() -> void:
 	_section_pages.custom_minimum_size.y = 44
 	_section_pages.item_selected.connect(func(item: int) -> void: _select_tab(_section_pages.get_item_id(item)))
 	head.add_child(_section_pages)
-	var close_button: Button = UiTheme.close_button(close)
-	close_button.custom_minimum_size = Vector2(44, 44)
-	UiTheme.enable_keyboard(close_button)
-	head.add_child(close_button)
-	_close_icon = close_button.get_child(0) as ToolIcon
 
 	_scroll = ScrollContainer.new()
 	_resize_dock()
@@ -729,7 +728,7 @@ func _build_ui() -> void:
 ## Leave a clear city view to the left and keep both HUD bars usable.
 func _resize_dock() -> void:
 	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
-	_scroll.custom_minimum_size.y = clampf(height - UiTheme.WINDOW_TOP - UiTheme.DESK_HEIGHT - UiTheme.SCREEN_EDGE - 82.0, 260.0, 650.0)
+	_scroll.custom_minimum_size.y = clampf(height - UiTheme.WINDOW_TOP - UiTheme.DESK_HEIGHT - UiTheme.SCREEN_EDGE - 132.0, 260.0, 650.0)
 	_panel.set_deferred("size", Vector2.ZERO)
 
 
@@ -760,9 +759,7 @@ func _restyle() -> void:
 		label.add_theme_color_override("font_color", UiTheme.TEXT)
 	for label: Label in _muted_money_labels:
 		label.add_theme_color_override("font_color", UiTheme.MUTED)
-	_hall_title.add_theme_color_override("font_color", UiTheme.HEADLINE)
 	_page_title.add_theme_color_override("font_color", UiTheme.HEADLINE)
-	_close_icon.set_tint(UiTheme.TEXT)
 	_style_section_buttons()
 	if is_open():
 		_result.add_theme_color_override("font_color", UiTheme.GOOD if _sim_world.budget.last_net >= 0 else UiTheme.BAD)

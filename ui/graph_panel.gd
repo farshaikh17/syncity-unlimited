@@ -257,12 +257,10 @@ func _build_ui() -> void:
 	var root: VBoxContainer = VBoxContainer.new()
 	root.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_panel.add_child(root)
+	root.add_child(WheelStyle.title_band("City trends", toggle_visible, UiTheme.FONT_TITLE_MEDIUM))
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	root.add_child(head)
-	var title: Label = UiTheme.label("City trends", UiTheme.FONT_TITLE)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
 	for i: int in range(RANGES.size()):
 		var idx: int = i
 		var rb: Button = UiTheme.button(str(RANGES[i]["label"]), func() -> void: select_range(idx))
@@ -276,7 +274,6 @@ func _build_ui() -> void:
 	_timeline_button.name = "Timeline"
 	_timeline_button.toggle_mode = true
 	head.add_child(_timeline_button)
-	head.add_child(UiTheme.close_button(toggle_visible))
 	var body: HBoxContainer = HBoxContainer.new()
 	body.add_theme_constant_override("separation", UiTheme.SPACE_12)
 	root.add_child(body)
@@ -382,7 +379,7 @@ func _refresh_palette() -> void:
 	for row: Dictionary in _rows.values():
 		(row["value"] as Label).add_theme_color_override("font_color", UiTheme.MUTED)
 	for node: Node in _panel.find_children("*", "", true, false):
-		if node is ToolIcon:
+		if node is ToolIcon and not WheelStyle.in_band(node):
 			(node as ToolIcon).set_tint(UiTheme.TEXT)
 		elif node is Label and not node in [_title, _summary] and node.get_parent() in [_list, _panel.get_child(0).get_child(0)]:
 			(node as Label).remove_theme_color_override("font_color")

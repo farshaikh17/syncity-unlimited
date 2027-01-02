@@ -4,21 +4,21 @@ extends RefCounted
 ## See docs/UI-PREMIUM.md. Semantic map colours remain separate from the UI accent.
 ## Semantic map and accessibility colours are independent of the UI accent.
 
-const LIGHT_PANEL: Color = Color("#F7F6F2")
-const DARK_PANEL: Color = Color("#0F141A")
-const LIGHT_WINDOW: Color = Color("#FAF9F5")
-const DARK_WINDOW: Color = Color("#121820")
-const LIGHT_CARD: Color = Color("#F7F6F2")
-const DARK_CARD: Color = Color("#0F141A")
-const LIGHT_INK: Color = Color("#12161C")
-const DARK_INK: Color = Color("#F4F6F8")
-const DARK_HEADLINE: Color = Color("#F4F6F8")
-const LIGHT_QUIET: Color = Color("#525C68")
-const DARK_QUIET: Color = Color("#9EA9B5")
-const LIGHT_AMBER: Color = Color("#2563EB")
-const DARK_AMBER: Color = Color("#38BDF8")
-const LIGHT_AMBER_TEXT: Color = Color("#2563EB")
-const DARK_AMBER_TEXT: Color = Color("#38BDF8")
+const LIGHT_PANEL: Color = Color("#F6F4EF")
+const DARK_PANEL: Color = Color("#0A1220")
+const LIGHT_WINDOW: Color = Color("#F6F4EF")
+const DARK_WINDOW: Color = Color("#0A1220")
+const LIGHT_CARD: Color = Color(0.039, 0.071, 0.125, 0.06)
+const DARK_CARD: Color = Color(1, 1, 1, 0.07)
+const LIGHT_INK: Color = Color("#0A1220")
+const DARK_INK: Color = Color("#FFFFFF")
+const DARK_HEADLINE: Color = Color("#FFFFFF")
+const LIGHT_QUIET: Color = Color("#4E5B73")
+const DARK_QUIET: Color = Color("#9FB0C8")
+const LIGHT_AMBER: Color = Color("#0B7C89")
+const DARK_AMBER: Color = Color("#28C3D4")
+const LIGHT_AMBER_TEXT: Color = Color("#0B7C89")
+const DARK_AMBER_TEXT: Color = Color("#28C3D4")
 const LIGHT_HOVER: Color = Color(Color("#0F172A"), 0.07)
 const DARK_HOVER: Color = Color(1, 1, 1, 0.10)
 const DARK_HOVER_TEXT: Color = Color("#FFFFFF")
@@ -135,6 +135,7 @@ static func metrics_for_window() -> Dictionary:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	return premium_metrics(Vector2(tree.root.size) if tree != null else Vector2(1366, 768))
 
+const USE_FROST_BACKING: bool = false
 const FROST_SHADER: Shader = preload("res://ui/shaders/frosted_panel.gdshader")
 
 ## Live palette tokens updated smoothly whenever dark_blend (0 = light, 1 = dark) changes.
@@ -200,8 +201,13 @@ static func _ensure_fonts() -> void:
 		return
 	_font_dark = is_dark
 	if not _font_cache.has(is_dark):
-		var base: FontFile = INTER_FILE if is_dark else JAKARTA_FILE
-		_font_cache[is_dark] = [_weight(base, 400), _weight(base, 500), _weight(base, 600), _weight(base, 500, true)]
+		# The wheel look (docs/UI-PREMIUM.md): Barlow for words, Barlow Condensed for titles.
+		var medium: Font = load("res://assets/fonts/Barlow-Medium.woff2")
+		var bold: Font = load("res://assets/fonts/Barlow-Bold.woff2")
+		var numbers: FontVariation = FontVariation.new()
+		numbers.base_font = medium
+		numbers.opentype_features = {"tnum": 1}
+		_font_cache[is_dark] = [medium, medium, bold, numbers]
 	var faces: Array = _font_cache[is_dark]
 	FONT = faces[0]
 	FONT_MEDIUM = faces[1]
@@ -319,8 +325,8 @@ static func _apply_palette() -> void:
 	PANEL = LIGHT_PANEL.lerp(DARK_PANEL, t)
 	WINDOW_BG = LIGHT_WINDOW.lerp(DARK_WINDOW, t)
 	CARD = LIGHT_CARD.lerp(DARK_CARD, t)
-	BAR_ALPHA = lerpf(0.88, 0.82, t)
-	WINDOW_ALPHA = lerpf(0.92, 0.86, t)
+	BAR_ALPHA = 0.96
+	WINDOW_ALPHA = 0.97
 	TEXT = LIGHT_INK.lerp(DARK_INK, t)
 	HEADLINE = LIGHT_INK.lerp(DARK_HEADLINE, t)
 	MUTED = LIGHT_QUIET.lerp(DARK_QUIET, t)
@@ -331,7 +337,7 @@ static func _apply_palette() -> void:
 	TOP_EDGE = LIGHT_EDGE.lerp(DARK_TOP_EDGE, t)
 	SHADOW = LIGHT_SHADOW.lerp(DARK_SHADOW, t)
 	PICKED = LIGHT_AMBER.lerp(DARK_AMBER, t)
-	ON_PICKED = Color.WHITE.lerp(Color("#081018"), t)
+	ON_PICKED = Color.WHITE.lerp(Color("#04212A"), t)
 	DISABLED_TEXT = LIGHT_DISABLED.lerp(DARK_DISABLED, t)
 	ACCENT = LIGHT_AMBER_TEXT.lerp(DARK_AMBER_TEXT, t)
 	HOVER = LIGHT_HOVER.lerp(DARK_HOVER, t)
@@ -484,7 +490,7 @@ static func _refresh_theme_items() -> void:
 		_theme.set_stylebox("grabber", bar, box(Color(TEXT, 0.22), 3, 3))
 		_theme.set_stylebox("grabber_highlight", bar, box(Color(TEXT, 0.36), 3, 3))
 		_theme.set_stylebox("grabber_pressed", bar, box(Color(TEXT, 0.48), 3, 3))
-	_theme.set_stylebox("panel", "TooltipPanel", box(Color(PANEL, 0.96), 10, 10))
+	_theme.set_stylebox("panel", "TooltipPanel", box(Color(PANEL, BAR_ALPHA), 10, 10))
 	_theme.set_color("font_color", "TooltipLabel", TEXT)
 
 
@@ -518,15 +524,11 @@ static func premium_button_box(role: String, state: String) -> StyleBoxFlat:
 			fill = Color(light, 0.06).lerp(Color(dark, 0.06), t)
 			border = Color(light, 0.06).lerp(Color(dark, 0.05), t)
 		elif active:
-			fill = Color("#1E40AF").lerp(Color("#0EA5E9"), t)
+			fill = ACCENT.lerp(ON_PICKED, 0.22)
 		elif state == "hover":
-			fill = Color("#1D4ED8").lerp(Color("#5CC9FA"), t)
-			shadow = Color(Color("#2563EB"), 0.26).lerp(Color(Color("#38BDF8"), 0.25), t)
-			shadow_size = roundi(lerpf(10, 8, t)); shadow_y = lerpf(3, 2, t)
+			fill = ACCENT.lerp(Color.WHITE, 0.18)
 		else:
 			fill = ACCENT
-			shadow = Color(Color("#2563EB"), 0.22).lerp(Color(0, 0, 0, 0.25), t)
-			shadow_size = roundi(lerpf(3, 2, t)); shadow_y = 1
 	elif role == "rail":
 		if active:
 			fill = Color(LIGHT_AMBER, 0.12).lerp(Color(DARK_AMBER, 0.16), t)
@@ -536,17 +538,15 @@ static func premium_button_box(role: String, state: String) -> StyleBoxFlat:
 		elif state == "hover":
 			fill = Color(light, 0.06).lerp(Color(dark, 0.08), t)
 	else:
+		# Quiet buttons: a faint wash, no outline.
 		if state == "disabled":
-			border = Color(light, 0.05).lerp(Color(dark, 0.05), t)
+			fill = Color(light, 0.04).lerp(Color(dark, 0.04), t)
 		elif active:
 			fill = Color(light, 0.12).lerp(Color(dark, 0.15), t)
-			border = Color(light, 0.20).lerp(Color(dark, 0.22), t)
 		elif state == "hover":
-			fill = Color(light, 0.07).lerp(Color(dark, 0.10), t)
-			border = Color(light, 0.16).lerp(Color(dark, 0.18), t)
+			fill = Color(light, 0.10).lerp(Color(dark, 0.12), t)
 		else:
-			fill = Color(light, 0.03).lerp(Color(dark, 0.04), t)
-			border = Color(light, 0.10).lerp(Color(dark, 0.10), t)
+			fill = Color(light, 0.07).lerp(Color(dark, 0.09), t)
 	var sb: StyleBoxFlat = box(fill, RADIUS_BUTTON, BUTTON_PADDING)
 	sb.border_color = border
 	sb.set_border_width_all(1 if border.a > 0 else 0)
@@ -642,11 +642,21 @@ static func box(color: Color, radius: int, margin: int) -> StyleBoxFlat:
 	return sb
 
 
+## The two small and two big corners that mark panels in the wheel look.
+static func _leaf(sb: StyleBoxFlat) -> void:
+	sb.corner_radius_top_left = 4
+	sb.corner_radius_bottom_right = 4
+	sb.corner_radius_top_right = 24
+	sb.corner_radius_bottom_left = 24
+	sb.anti_aliasing = true
+
+
 ## A large window (City Hall, Settings, etc.): opaque enough for comfortable reading.
 static func window_box(margin: int = WINDOW_PADDING) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = box(Color(WINDOW_BG, WINDOW_ALPHA), RADIUS_PANEL, margin)
-	sb.border_color = EDGE
-	sb.set_border_width_all(1)
+	_leaf(sb)
+	sb.content_margin_top = maxf(sb.content_margin_top, 18.0)
+	sb.content_margin_bottom = maxf(sb.content_margin_bottom, 18.0)
 	sb.shadow_color = SHADOW
 	sb.shadow_size = roundi(lerpf(28.0, 24.0, dark_blend))
 	sb.shadow_offset = Vector2(0.0, lerpf(10.0, 8.0, dark_blend))
@@ -655,10 +665,9 @@ static func window_box(margin: int = WINDOW_PADDING) -> StyleBoxFlat:
 
 ## Floating panel backing with shadow and padding (frost shader is attached separately via apply_frost).
 static func dock_box(radius: int = RADIUS_PANEL, margin: float = DOCK_PADDING) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = box(Color(PANEL, BAR_ALPHA), radius, 0)
+	var sb: StyleBoxFlat = box(Color(PANEL, 0.96), radius, 0)
+	_leaf(sb)
 	sb.set_content_margin_all(margin)
-	sb.border_color = EDGE
-	sb.set_border_width_all(1)
 	sb.shadow_color = SHADOW
 	sb.shadow_size = roundi(lerpf(28.0, 24.0, dark_blend))
 	sb.shadow_offset = Vector2(0.0, lerpf(10.0, 8.0, dark_blend))
@@ -669,6 +678,10 @@ static func dock_box(radius: int = RADIUS_PANEL, margin: float = DOCK_PADDING) -
 ## For flush alignment, pass a StyleBoxFlat with 0 content margins on `panel` and put padding
 ## on a MarginContainer inside (see `frosted_card()`).
 static func apply_frost(panel: PanelContainer, radius: int = RADIUS_PANEL, is_window: bool = false) -> void:
+	# The wheel look (docs/UI-PREMIUM.md) uses plain leaf-cornered surfaces with no outline, so the
+	# blurred glass backing is not drawn; panels keep the solid box they were given.
+	if not USE_FROST_BACKING:
+		return
 	var existing: Node = panel.get_node_or_null("FrostBacking")
 	if existing != null:
 		return
@@ -913,7 +926,19 @@ static func label(text: String, font_size: int = FONT_BODY, color: Color = Color
 			l.theme_type_variation = &"PremiumHeading"
 		if color.r >= 0.0 and not color.is_equal_approx(TEXT) and not color.is_equal_approx(HEADLINE):
 			l.add_theme_color_override("font_color", color)
+	# Window and page titles are capitals in Barlow Condensed (docs/UI-PREMIUM.md).
+	if font_size >= FONT_TITLE_SMALL and font_size <= FONT_DISPLAY and not _has_digit(text) and text.length() <= 40:
+		l.add_theme_font_override("font", WheelStyle.title_font())
+		l.uppercase = true
 	return l
+
+
+static func _has_digit(text: String) -> bool:
+	for i: int in range(text.length()):
+		var c: int = text.unicode_at(i)
+		if (c >= 48 and c <= 57) or c == 36 or c == 8377:
+			return true
+	return false
 
 
 static func button(text: String, action: Callable, tip: String = "") -> Button:
