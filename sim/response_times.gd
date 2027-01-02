@@ -31,12 +31,13 @@ static func factor(minutes: float) -> float:
 ## Brings the road map and the driving times up to date. Cheap when nothing has changed.
 func prepare(world: SimWorld) -> void:
 	var rg: RoadGraph = world.road_graph
-	var roads: Array = [rg.road_tiles.size(), rg.edges.size(), rg.revision]
+	var roads: Array = [world.get_instance_id(), rg.road_tiles.size(), rg.edges.size(), rg.revision]
 	if roads != _roads_key:
 		_roads_key = roads
 		_map_roads(world)
 		_minutes_key = []
-	var now: Array = [roads, world.traffic.counted, rg.capacity_mult]
+	# Empty roads take the same time however much traffic there is, so those times are only redone when the roads change.
+	var now: Array = [roads] if free_flow else [roads, world.traffic.counted, rg.capacity_mult]
 	if now != _minutes_key:
 		_minutes_key = now
 		_time_roads(world)
@@ -150,6 +151,56 @@ func from_station(world: SimWorld, road_tile: Vector2i) -> Array:
 	var out: Array = [starts, ends, home, along]
 	_calls[road_tile] = out
 	return out
+
+
+## The quickest of many stations to one tile, found in a single search: {"index" into doors (-1: none), "minutes"}.
+## Asking from_station() about every station instead costs a whole search each, which stalled big cities.
+func nearest_station(world: SimWorld, doors: Array[Vector2i], i: int) -> Dictionary:
+	var best: Dictionary = {"index": -1, "minutes": INF}
+	var eid: int = tile_edge[i]
+	if eid < 0:
+		return best
+	var node_minutes: PackedFloat64Array = PackedFloat64Array()
+	node_minutes.resize(_ways.size())
+	node_minutes.fill(INF)
+	var source: PackedInt32Array = PackedInt32Array()
+	source.resize(_ways.size())
+	source.fill(-1)
+	var open: MinHeap = MinHeap.new()
+	var run: float = _edge_minutes[eid]
+	for d: int in range(doors.size()):
+		var j: int = doors[d].y * world.width + doors[d].x
+		var home: int = tile_edge[j]
+		if home < 0:
+			continue
+		var along: float = tile_along[j]
+		# A station on the same road drives straight along it.
+		if home == eid and run * absf(tile_along[i] - along) < float(best["minutes"]):
+			best = {"index": d, "minutes": run * absf(tile_along[i] - along)}
+		for start: Array in [[_from[home], _edge_minutes[home] * along], [_to[home], _edge_minutes[home] * (1.0 - along)]]:
+			var node: int = int(start[0])
+			if float(start[1]) < node_minutes[node]:
+				node_minutes[node] = float(start[1])
+				source[node] = d
+				open.push(float(start[1]), node)
+	while not open.is_empty():
+		var at: float = open.peek_key()
+		var node: int = int(open.pop())
+		if at > node_minutes[node] or at >= TOO_LONG:
+			continue
+		var ways: PackedInt32Array = _ways[node]
+		for k: int in range(0, ways.size(), 2):
+			var reached: float = at + _edge_minutes[ways[k]]
+			var other: int = ways[k + 1]
+			if reached < node_minutes[other]:
+				node_minutes[other] = reached
+				source[other] = source[node]
+				open.push(reached, other)
+	for end: Array in [[_from[eid], run * tile_along[i]], [_to[eid], run * (1.0 - tile_along[i])]]:
+		var m: float = node_minutes[int(end[0])] + float(end[1])
+		if m < float(best["minutes"]):
+			best = {"index": source[int(end[0])], "minutes": m}
+	return best
 
 
 ## Minutes to the tile with this index from a station, given what from_station() returned. 0 where no road is near.
