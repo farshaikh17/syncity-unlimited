@@ -46,7 +46,9 @@ static func run(check: Callable) -> void:
 		station.erase("unfinished")
 		check.call(ResponseReport.stations_of(w2, category).any(func(row: Dictionary) -> bool: return int(row["id"]) == int(near["station"])), "Operational %s station is counted as a responder" % category)
 	station["category"] = original_category
-	# A late engine still saves the building, but the city pays.
+	# A late engine still saves the building, but the city pays. The test town starts with unlimited money on, and unlimited
+	# money pays no fire bill (tests/test_budget.gd), so turn it off to see the real bill.
+	w2.cheats.unlimited_money = false
 	w2.fires.ignite(w2, home2)
 	var size: Vector2i = (w2.buildings[home2] as Dictionary)["size"] as Vector2i
 	(w2.fires.burning[home2] as Dictionary)["arrive"] = 5
