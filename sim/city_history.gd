@@ -54,6 +54,10 @@ signal warning_recorded()
 ## Warning episodes and their real map locations are saved with this city.
 var warnings: Array[Dictionary] = []
 var active_warning_ids: Dictionary = {}
+const MAX_MONTHLY_REPORTS: int = 24
+signal monthly_report_ready(report: Dictionary)
+## Screen-ready monthly reports (newest last), saved automatically with CityHistory.
+var monthly_reports: Array[Dictionary] = []
 
 
 func record_warning(month: int, id: String, title: String, text: String, tile: Vector2i = NO_WARNING_TILE, deduplicate: bool = true) -> bool:
@@ -139,6 +143,28 @@ func record(world: SimWorld) -> void:
 			arr.remove_at(0)
 		series[key_v] = arr
 	first_month = world.month_count - size() + 1
+	var report: Dictionary = MonthlyReport.build(world, self)
+	monthly_reports.append(report)
+	if monthly_reports.size() > MAX_MONTHLY_REPORTS:
+		monthly_reports.pop_front()
+	monthly_report_ready.emit(report)
+
+
+func latest_monthly_report() -> Dictionary:
+	return monthly_reports.back() if not monthly_reports.is_empty() else {}
+
+
+func get_monthly_report(month: int) -> Dictionary:
+	for row: Dictionary in monthly_reports:
+		if int(row.get("month", -1)) == month:
+			return row
+	return {}
+
+
+func get_monthly_reports(limit: int = 0) -> Array[Dictionary]:
+	if limit <= 0 or limit >= monthly_reports.size():
+		return monthly_reports.duplicate()
+	return monthly_reports.slice(monthly_reports.size() - limit, monthly_reports.size())
 
 
 ## Use the same score as City Hall's age-group happiness, weighted by the

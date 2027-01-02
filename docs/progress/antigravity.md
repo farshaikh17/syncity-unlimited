@@ -46,3 +46,18 @@ Job 23: City achievements and rewards that unlock nothing but are recorded and s
 - What is pushed: this run's commit.
 - Half done: none (Job 23 fully connected, checked, and ready).
 - Exact next step: Push branch `ag2/achievements` and open draft pull request to `claude/final`.
+
+# Antigravity progress note
+
+## Current Job
+Job 24: A short report each game month — what changed, why, and what to do, as data the screens can show.
+
+## Status
+- Files connected:
+  - `sim/monthly_report.gd`: added `MonthlyReport` pure deterministic simulation builder returning screen-ready Dictionaries (`changes`, `budget_breakdown`, `reasons`, `actions`, `highlights`, `mood`, `headline`).
+  - `sim/city_history.gd`: extended `CityHistory` with `MAX_MONTHLY_REPORTS = 24`, `monthly_report_ready(report)` signal, `monthly_reports` storage, `latest_monthly_report()`, `get_monthly_report(month)`, and `get_monthly_reports(limit)`.
+  - `sim/sim_world.gd`: moved `history.record(self)` after `wide.step_month(self)` in `_step_monthly_sliced` and `_close_month` so current month achievements and goals are included in monthly report highlights.
+  - `tests/test_monthly_report.gd`: added test suite covering first/second month deltas, causal explanations, actionable recommendations, 24-month cap, and save/load persistence and legacy save compatibility.
+- What is pushed: this run's commit.
+- Half done: none (Job 24 fully connected, checked, and ready).
+- Exact next step: Push branch `ag2/monthly-report` and open draft pull request to `claude/final`.

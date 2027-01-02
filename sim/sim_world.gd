@@ -596,13 +596,13 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				budget.step_month(self, true)
 				utilities.dirty = true
 			elif part == 2:
-				history.record(self)
 				milestones.evaluate(demand_model.pop_total)
 				goals.step_month(self)
 				if goals.last_title != "":
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
 				wide.step_month(self)
+				history.record(self)
 				_collect_burials()
 				research.step_month(self)
 			else:
@@ -752,12 +752,12 @@ func _collect_burials() -> void:
 func _close_month() -> void:
 	budget.step_month(self)
 	milestones.evaluate(demand_model.pop_total)
-	history.record(self)
 	goals.step_month(self)
 	if goals.last_title != "":
 		goal_reached.emit(goals.last_title, goals.last_prize)
 	_step_mission()
 	wide.step_month(self)
+	history.record(self)
 	advisors.evaluate(self, month_count)
 	research.step_month(self)
 
