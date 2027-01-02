@@ -53,5 +53,12 @@ Dark is the default, as in the approved picture; Settings still offers light and
 - `BottomToolbar` still holds the tools, prices, locks and drawing options. The old look comes back if the game is started with `-- --old-menu`.
 - `tests/test_wheel_menu.gd` checks that every tool and group can be reached.
 
+## Spacing (one rule for every screen)
+The numbers live once, in `ui/wheel_style.gd`. Use them; do not type your own.
+- **Round shapes** (the middle of the wheel, round bubbles): a text keeps `WheelStyle.CIRCLE_CLEAR` (12 percent of the circle's width) clear on each side, measured along the text's own line. The circle is narrower near its top and bottom, so a line there gets less width. `WheelStyle.circle_room(diameter, y)` gives the width allowed at a height, and `WheelStyle.circle_stack(items, diameter)` lays out a whole stack of lines: long names go onto two or more lines, then a little smaller (never below `MIN_TEXT_SIZE`); words are never cut, nothing is shortened with "...".
+- **Boxes** (panels, cards, buttons, pop-ups, tabs): a text keeps at least `WheelStyle.EDGE_PAD` (6 px) from the edge of its box and from the window's edge, at 1366x768 and 1920x1080.
+- Nothing is cut off, nothing touches or overlaps another text. Write the longest name and the biggest number a screen can show, not the usual one.
+- `ui/ui_spacing_audit.gd` (class `UiSpacingAudit`) checks a screen that is open against these rules, and `tests/test_ui_spacing.gd` opens the screens at both sizes with the longest names and the biggest numbers. A new screen is added to the list in that test.
+
 ## Still to restyle
 Settings, graphs, budget, advisers, guide, trade, new city, load and save, main menu, and the other windows. City Hall and the map views are being designed in the wheel's style separately.
