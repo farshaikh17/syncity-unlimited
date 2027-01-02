@@ -9,6 +9,7 @@ const TRACKS: Array[String] = ["tourism", "food", "high_tech", "trade", "learnin
 const MAX_LEVEL: int = 3
 
 static var _cfg: Dictionary = {}
+static var _cfg_read: bool = false
 
 ## track -> what it made last month, its level 0..3 and what it earned.
 var amounts: Dictionary = {}
@@ -28,19 +29,53 @@ var _beds_month: int = -1
 var _beds: float = 0.0
 
 
+const CFG_SHAPE: Dictionary = {"promote_cost": TYPE_FLOAT, "promote_boost": TYPE_FLOAT,
+	"prices": TYPE_DICTIONARY, "crops_per_job": TYPE_FLOAT, "goods_per_job": TYPE_FLOAT,
+	"goods_kept": TYPE_FLOAT, "chips_per_job": TYPE_FLOAT, "food_per_person": TYPE_FLOAT,
+	"visitors_per_attraction": TYPE_FLOAT, "tracks": TYPE_ARRAY}
+const TRACK_SHAPE: Dictionary = {"id": TYPE_STRING, "name": TYPE_STRING, "unit": TYPE_STRING,
+	"levels": TYPE_ARRAY, "pull": TYPE_DICTIONARY, "buildings": TYPE_ARRAY, "text": TYPE_STRING}
+
+
+static func read_config(path: String) -> Dictionary:
+	var raw: Variant = DefinitionJson.read(path)
+	if not DefinitionJson.fields(raw, CFG_SHAPE):
+		return {}
+	var prices: Dictionary = raw["prices"]
+	if not DefinitionJson.numeric_values(prices):
+		return {}
+	if raw.has("tourism_gateways") and (not raw["tourism_gateways"] is Dictionary or not DefinitionJson.numeric_values(raw["tourism_gateways"])):
+		return {}
+	if raw.has("commerce_per_visitor") and not (raw["commerce_per_visitor"] is int or raw["commerce_per_visitor"] is float):
+		return {}
+	for key: String in ["visitor", "food", "crops", "chips", "goods", "student", "guest"]:
+		if not prices.has(key) or not (prices[key] is float or prices[key] is int):
+			return {}
+	var valid: Dictionary = {}
+	for t: Dictionary in DefinitionJson.rows(raw["tracks"], TRACK_SHAPE):
+		if (t["levels"] as Array).size() >= MAX_LEVEL and (t["levels"] as Array).all(func(v: Variant) -> bool: return v is int or v is float) and DefinitionJson.numeric_values(t["pull"]):
+			valid[str(t["id"])] = t
+	for id: String in TRACKS:
+		if not valid.has(id):
+			return {}
+	raw["tracks"] = valid.values()
+	return raw as Dictionary
+
+
 static func cfg() -> Dictionary:
-	if _cfg.is_empty():
-		var file: FileAccess = FileAccess.open(DEFAULT_PATH, FileAccess.READ)
-		if file != null:
-			_cfg = JSON.parse_string(file.get_as_text()) as Dictionary
+	if not _cfg_read:
+		_cfg = read_config(DEFAULT_PATH)
+		_cfg_read = true
 	return _cfg
 
 
 static func track(id: String) -> Dictionary:
-	for t_v: Variant in cfg()["tracks"] as Array:
+	for t_v: Variant in cfg().get("tracks", []) as Array:
 		if str((t_v as Dictionary)["id"]) == id:
 			return t_v as Dictionary
-	return {}
+	# Existing callers can render this unavailable row without dereferencing
+	# missing keys. No simulation rewards or thresholds are applied.
+	return {"id": id, "name": id.capitalize(), "unit": "— data unavailable", "levels": [0, 0, 0], "pull": {}, "buildings": [], "text": "Speciality data unavailable"}
 
 
 func level(id: String) -> int:
@@ -48,7 +83,7 @@ func level(id: String) -> int:
 
 
 func promote(id: String) -> bool:
-	if not id.is_empty() and not TRACKS.has(id):
+	if not id.is_empty() and (not TRACKS.has(id) or cfg().is_empty()):
 		return false
 	promoted = id
 	return true
@@ -56,7 +91,7 @@ func promote(id: String) -> bool:
 
 ## What promoting one track costs each month: more in a bigger city.
 static func promote_cost(population: int) -> int:
-	return int(cfg()["promote_cost"]) + roundi(float(population) * 0.15)
+	return 0 if cfg().is_empty() else int(cfg()["promote_cost"]) + roundi(float(population) * 0.15)
 
 
 ## How strongly each kind of work is drawn to the city because of what it is known for (1 = normal).
@@ -79,6 +114,16 @@ func supply_chains() -> Dictionary:
 ## Runs the chains for one month and returns the money earned, after paying for promotion.
 func step_month(world: SimWorld) -> int:
 	var c: Dictionary = cfg()
+	if c.is_empty():
+		# Stop only this optional system; do not charge money or retain stale production.
+		amounts.clear()
+		levels.clear()
+		incomes.clear()
+		chain.clear()
+		tourism_breakdown.clear()
+		last_income = 0
+		last_promote_cost = 0
+		return 0
 	var prices: Dictionary = c["prices"] as Dictionary
 	var sv: ServicesSystem = world.services
 	var jobs: Dictionary = world.demand_model.jobs_by_kind
@@ -243,10 +288,12 @@ func tourist_commerce() -> float:
 
 
 func _boost(id: String) -> float:
-	return float(cfg()["promote_boost"]) if promoted == id else 1.0
+	return float(cfg().get("promote_boost", 1.0)) if promoted == id else 1.0
 
 
 static func _level_for(id: String, amount: float) -> int:
+	if cfg().is_empty():
+		return 0
 	var steps: Array = track(id)["levels"] as Array
 	var out: int = 0
 	for s_v: Variant in steps:
@@ -341,6 +388,8 @@ func sv_food_capacity(world: SimWorld) -> float:
 
 ## The most useful next step for a track, in plain words.
 func advice(world: SimWorld, id: String) -> String:
+	if cfg().is_empty():
+		return "Speciality data is unavailable."
 	var sv: ServicesSystem = world.services
 	var jobs: Dictionary = world.demand_model.jobs_by_kind
 	var linked: bool = world.neighbours.roads_out > 0

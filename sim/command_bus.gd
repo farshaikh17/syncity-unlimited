@@ -88,8 +88,8 @@ func set_tax_rate(zone_cat: int, tier: int, pct: float) -> bool:
 	return dispatch(CommandType.SET_TAX, {"zone_cat": zone_cat, "tier": tier, "pct": pct})
 
 
-func set_policy(policy_id: String, on: bool) -> bool:
-	return dispatch(CommandType.SET_POLICY, {"id": policy_id, "on": on})
+func set_policy(policy_id: String, on: bool, replace_conflicts: bool = false) -> bool:
+	return dispatch(CommandType.SET_POLICY, {"id": policy_id, "on": on, "replace_conflicts": replace_conflicts})
 
 
 func set_stamp_duty(rate: int) -> bool:

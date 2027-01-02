@@ -8,7 +8,7 @@ const FILE_MAGIC: String = "SYNCITY2"
 ## A damaged size field must not request a multi-gigabyte allocation.
 const MAX_SAVE_BYTES: int = 1024 * 1024 * 1024
 ## Caches that are rebuilt from scratch, and settings read from data files.
-const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
+const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "_active_clashes", "_last_conflict_error", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
 	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp", "response",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates",
@@ -400,6 +400,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"policies": _dump_object(world.policies),
 		"neighbours": _dump_object(world.neighbours),
 		"deposits": world.deposits.to_dict(),
+		"farm_storage": world.farm_storage.duplicate(true),
 		"civics": _dump_object(world.civics),
 		"housing": _dump_object(world.housing),
 		"slums": _dump_object(world.slums),
@@ -443,6 +444,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	world.policies.after_load()
 	_restore_object(world.neighbours, runtime.get("neighbours", {}) as Dictionary)
 	world.deposits.from_dict(runtime.get("deposits", {}) as Dictionary)
+	world.farm_storage = LivingFarms.restore_storage_state(runtime.get("farm_storage"))
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
 	_restore_object(world.housing, runtime.get("housing", {}) as Dictionary)
 	_restore_object(world.slums, runtime.get("slums", {}) as Dictionary)

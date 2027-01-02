@@ -17,9 +17,10 @@
 12. **A new city opens paused.** (Today it does so only for "own land"; on a region plot it starts running.)
 
 ## Owners
-- The four sample cities and the paused start: Sakshi's Claude.
+- The four sample cities and the paused start: Sakshi's Claude, 3-hourly build chat.
 - Small streets inside zones: the road building thread.
-- The complete region with its sample cities: Sakshi's Claude, with the first-hour work. The Mumbai map and further regions come later.
+- The complete region with its sample cities: Sakshi's Claude, 3-hourly build chat (`docs/SAKSHI-BUILD-LIST.md`, job 0). The Mumbai map and further regions come later.
 - Roads: the Claude thread "Make road building look and feel great", which claims its own work.
-- Menus and screens: the two ChatGPT chats.
+- The look of menus and screens: the Claude thread "Redesign the game's menus". **Safar chose the wheel menu (direction C) on 2 January:** `docs/mockups-approved/menu-wheel.jpg`.
+- Making the screens work, policies, trade, crops and building life: the one ChatGPT chat, Style B (`docs/CHATGPT-LIST-2.md`).
 - Moving people, cars, smoke and farm animals: the Claude thread for animated models. Building work in the game (connecting Gemini's construction kit): the Claude thread "Make new models connect by themselves".

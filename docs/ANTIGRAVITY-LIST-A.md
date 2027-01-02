@@ -2,6 +2,8 @@
 
 **Read `docs/NEXT-VERSION.md` first. Where this list differs from it, that page wins.** Then the top of `docs/RULEBOOK.md`.
 
+**Job numbers in titles:** when a job is finished and merged, or finished on its branch, put "Job <number> done" in the pull request title, so the dashboard can be updated from it.
+
 ## Light work only (2 January)
 **When a Gemini folder for job 21, 22, 23 or 24 is waiting in Drive, Syncity queue / Results 2 / GAME_CODE / JOB <number>: connect that one job, run its own test, and push it on its own branch. With no folder waiting, end the run at once.**
 - No full test runs, no merging (a Claude thread does those), no play-testing, no re-checking.
