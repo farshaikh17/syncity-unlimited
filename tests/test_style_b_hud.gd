@@ -29,7 +29,10 @@ static func run(check: Callable) -> void:
 		toolbar._build_ui()
 		toolbar.open_category("select")
 		var selected: Button = toolbar._category_buttons[BottomToolbar.group_of_category("select")] as Button
-		check.call(selected.button_pressed and (selected.get_theme_stylebox("pressed") as StyleBoxFlat).border_color == UiTheme.PICKED, "Selected toolbar group uses the accent even while pressed")
+		var selected_style: StyleBoxFlat = selected.get_theme_stylebox("pressed") as StyleBoxFlat
+		var expected: StyleBoxFlat = UiTheme.premium_button_box("rail", "pressed")
+		check.call(selected.button_pressed and selected_style.bg_color == expected.bg_color and selected_style.border_color == expected.border_color, "Selected toolbar uses the approved active rail surface")
+		check.call((selected.get_node("ActiveMarker") as ColorRect).visible == UiTheme.is_dark, "Dark selection uses its left accent marker")
 		for btn: Button in toolbar._category_buttons.values():
 			check.call(not (btn.get_child(0).get_child(1) as Label).text.is_empty(), "Each toolbar group retains a text label")
 		toolbar.free()

@@ -22,7 +22,7 @@ static func run(assert_fn: Callable) -> void:
 		var price: Label = content.get_child(1).get_child(1) as Label
 		assert_fn.call(price.text == toolbar._price_text(item) and not price.clip_text and price.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "%s price remains complete and wraps" % item["label"])
 		assert_fn.call(mine.custom_minimum_size.y >= content.get_combined_minimum_size().y + 2 * BottomToolbar.CARD_PADDING, "%s card contains the whole picture, title, price and padding" % item["label"])
-		assert_fn.call(price.custom_minimum_size.y >= UiTheme.FONT.get_height(12) * 2.0, "Price keeps two lines at a readable font size")
+		assert_fn.call(price.custom_minimum_size.y >= UiTheme.FONT_MEDIUM.get_height(UiTheme.FONT_TINY) * 2.0, "Price keeps two lines at a readable font size")
 		mine.free()
 	var ticker: NewsTicker = NewsTicker.new()
 	ticker.setup(world, null)

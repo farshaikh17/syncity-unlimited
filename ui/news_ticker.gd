@@ -99,6 +99,9 @@ func _build_ui() -> void:
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clip.add_child(_label)
 	_clip.resized.connect(_center_line)
+	UiTheme.add_listener(_restyle)
+	tree_exiting.connect(func() -> void: UiTheme.remove_listener(_restyle))
+	_restyle()
 
 
 func _center_line() -> void:
@@ -106,9 +109,21 @@ func _center_line() -> void:
 		_label.position.y = maxf(0.0, floorf((_clip.size.y - _label.size.y) * 0.5))
 
 
-## Dark glass behind the words, so that they can be read over grass, snow and roofs.
+## The backing is a per-control override, so refresh it as well as the shared font
+## and foreground whenever the player changes the palette.
+func _restyle() -> void:
+	_strip.add_theme_stylebox_override("panel", _backing())
+	_label.theme_type_variation = &"PremiumMedium"
+	_label.add_theme_font_size_override("font_size", UiTheme.FONT_TINY)
+	_label.reset_size()
+	_center_line()
+
+
+## The same premium surface as the other floating HUD panels.
 func _backing() -> StyleBoxFlat:
-	var glass: StyleBoxFlat = UiTheme.box(Color(UiTheme.PANEL, 0.88), 4, 8)
+	var glass: StyleBoxFlat = UiTheme.bar_box()
+	glass.content_margin_left = UiTheme.ICON_LABEL_GAP
+	glass.content_margin_right = UiTheme.ICON_LABEL_GAP
 	glass.corner_radius_bottom_left = 0
 	glass.corner_radius_bottom_right = 0
 	glass.content_margin_top = 2
