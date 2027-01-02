@@ -25,7 +25,7 @@ static func run(assert_fn: Callable) -> void:
 				for pl: Dictionary in natural.plots:
 					if Geometry2D.is_point_in_polygon(p, pl["poly"] as PackedVector2Array):
 						crossed += 1
-		assert_fn.call(crossed <= 8, "%s: lines stay off the city lands (%d points inside)" % [label, crossed])
+		assert_fn.call(crossed == 0, "%s: lines stay off the city lands (%d points inside)" % [label, crossed])
 		# Lands are dry enough to found a city on.
 		var land: RegionLand = RegionLand.new(seed_value, RegionLand.NATURAL_VERSION)
 		var worst: float = 1.0

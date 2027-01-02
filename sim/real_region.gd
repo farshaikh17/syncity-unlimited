@@ -117,7 +117,7 @@ func routes(max_roads: int = 10, max_rails: int = 6) -> Array[Dictionary]:
 	var list: Array = meta.get("routes", []) as Array
 	var file_routes: Array = list
 	if file_routes.is_empty():
-		var extra: FileAccess = FileAccess.open("res://data/regions/%s_routes_landmarks.json" % id, FileAccess.READ)
+		var extra: FileAccess = FileAccess.open("res://data/regions/%s_routes_landmarks.json" % id.trim_suffix("_coast_hills"), FileAccess.READ)
 		if extra != null:
 			var parsed: Variant = JSON.parse_string(extra.get_as_text())
 			if parsed is Dictionary:
@@ -150,6 +150,8 @@ func routes(max_roads: int = 10, max_rails: int = 6) -> Array[Dictionary]:
 		if length < 120.0:
 			continue
 		var subtype: String = str(r.get("subtype", ""))
+		if subtype == "subway" or subtype == "monorail" or bool(r.get("tunnel", false)) and length < 400.0:
+			continue
 		var weight: float = length
 		if kind == "road" and not (subtype in ["motorway", "trunk", ""]):
 			weight *= 0.5
@@ -197,7 +199,7 @@ func landmarks() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var list: Array = meta.get("landmarks", []) as Array
 	if list.is_empty():
-		var extra: FileAccess = FileAccess.open("res://data/regions/%s_routes_landmarks.json" % id, FileAccess.READ)
+		var extra: FileAccess = FileAccess.open("res://data/regions/%s_routes_landmarks.json" % id.trim_suffix("_coast_hills"), FileAccess.READ)
 		if extra != null:
 			var parsed: Variant = JSON.parse_string(extra.get_as_text())
 			if parsed is Dictionary:

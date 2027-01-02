@@ -842,6 +842,7 @@ func _init_real(rng: RandomNumberGenerator) -> void:
 	coast = WEST
 	routes = _real.routes(int(_real_profile.get("max_roads", 10)), int(_real_profile.get("max_rails", 6)))
 	_place_real_plots(rng)
+	_keep_routes_off_plots()
 	_real_water_distance()
 	_plot_bases.clear()
 	for i: int in range(plots.size()):
@@ -1018,3 +1019,33 @@ func _real_rect_score(grid: PackedFloat32Array, n: int, step: int, r: Rect2i, li
 		return -INF
 	var reach: float = 1.0 - clampf((near - 40.0) / 240.0, 0.0, 1.0)
 	return 100.0 * float(dry) / float(total) - 3.0 * slope / float(maxi(dry, 1)) + 25.0 * reach
+
+
+## Highways and railways run between the city lands, never over them: a line that crosses a land is cut where it enters and
+## where it leaves, and only the stretches outside every land (and a little beside it) are kept.
+func _keep_routes_off_plots() -> void:
+	var kept: Array[Dictionary] = []
+	for r: Dictionary in routes:
+		var run: PackedVector2Array = PackedVector2Array()
+		var runs: Array[PackedVector2Array] = []
+		for p: Vector2 in r["pts"] as PackedVector2Array:
+			var inside: bool = false
+			for i: int in range(plots.size()):
+				var rect: Rect2 = _rects[i]
+				if rect.grow(6.0).has_point(p) and Geometry2D.is_point_in_polygon(p, plots[i]["poly"] as PackedVector2Array):
+					inside = true
+					break
+			if inside:
+				if run.size() > 0:
+					runs.append(run)
+				run = PackedVector2Array()
+			else:
+				run.append(p)
+		if run.size() > 0:
+			runs.append(run)
+		for piece: PackedVector2Array in runs:
+			if piece.size() >= 20:
+				var copy: Dictionary = r.duplicate()
+				copy["pts"] = piece
+				kept.append(copy)
+	routes = kept
