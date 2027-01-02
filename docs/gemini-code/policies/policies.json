@@ -1,0 +1,1001 @@
+[
+ {
+  "id": "neighbourhood_watch",
+  "name": "Neighbourhood Watch",
+  "group": "Safety",
+  "cost_per_1000": 30,
+  "population": 0,
+  "text": "Neighbours keep an eye on each other. Less crime.",
+  "effects": {
+   "crime": -0.12
+  },
+  "starter": true
+ },
+ {
+  "id": "youth_clubs",
+  "name": "Youth Clubs",
+  "group": "Safety",
+  "cost_per_1000": 45,
+  "population": 150,
+  "text": "A place to go in the evening. Less crime, a little more schooling.",
+  "effects": {
+   "crime": -0.1,
+   "education": 2
+  }
+ },
+ {
+  "id": "speed_cameras",
+  "name": "Speed Cameras",
+  "group": "Safety",
+  "cost_per_1000": -25,
+  "population": 150,
+  "text": "Brings in fines, but drivers grumble.",
+  "effects": {
+   "traffic_capacity": -0.05,
+   "rating": -2,
+   "health": 1
+  },
+  "clashes_with": [
+   {
+    "id": "tourism_ads",
+    "cost_per_1000": 4,
+    "effects": {
+     "rating": -1.0,
+     "demand_c": -0.02
+    },
+    "reason": "Strict speed-camera fines sour the welcome for visiting drivers."
+   }
+  ]
+ },
+ {
+  "id": "smoke_alarms",
+  "name": "Free Smoke Alarms",
+  "group": "Safety",
+  "cost_per_1000": 22,
+  "population": 0,
+  "text": "Fewer fires start.",
+  "effects": {
+   "fire": -0.35
+  },
+  "starter": true
+ },
+ {
+  "id": "fire_inspections",
+  "name": "Fire Inspections",
+  "group": "Safety",
+  "cost_per_1000": 35,
+  "population": 150,
+  "text": "Factories are checked every year. Far fewer fires, slightly slower industry.",
+  "effects": {
+   "fire": -0.35,
+   "demand_i": -0.04
+  }
+ },
+ {
+  "id": "curfew",
+  "name": "Night Curfew",
+  "group": "Safety",
+  "cost_per_1000": 15,
+  "population": 350,
+  "text": "Quiet streets at night. Shops lose trade.",
+  "effects": {
+   "crime": -0.15,
+   "demand_c": -0.08,
+   "rating": -3
+  },
+  "conflicts_with": [
+   "tourism_ads"
+  ],
+  "clashes_with": [
+   {
+    "id": "artisan_market_charter",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.5
+    },
+    "reason": "An evening curfew cuts short the weekend plaza markets."
+   }
+  ]
+ },
+ {
+  "id": "fireproof_roofing_code",
+  "name": "Fireproof Roofing Code",
+  "group": "Safety",
+  "cost_per_1000": 34,
+  "population": 150,
+  "text": "Mandates flame-resistant tiles and sprinkler valves in dense blocks and warehouses.",
+  "effects": {
+   "fire": -0.26,
+   "water": 0.06,
+   "demand_i": -0.04
+  }
+ },
+ {
+  "id": "street_lighting_upgrade",
+  "name": "Bright Street Lighting",
+  "group": "Safety",
+  "cost_per_1000": 28,
+  "population": 0,
+  "text": "Installs warm, full-coverage lamps along alleys, bus stops, and pedestrian crossings.",
+  "effects": {
+   "crime": -0.18,
+   "rating": 1.0,
+   "power": 0.14
+  },
+  "starter": true,
+  "conflicts_with": [
+   "night_sign_dimming"
+  ]
+ },
+ {
+  "id": "youth_mentorship_corps",
+  "name": "Youth Mentorship Corps",
+  "group": "Safety",
+  "cost_per_1000": 38,
+  "population": 350,
+  "text": "Pairs young adults with tradespeople and civic mentors for paid apprenticeships.",
+  "effects": {
+   "crime": -0.16,
+   "education": 1.5,
+   "power": 0.04,
+   "water": 0.04
+  }
+ },
+ {
+  "id": "industrial_safety_board",
+  "name": "Industrial Safety Board",
+  "group": "Safety",
+  "cost_per_1000": 24,
+  "population": 0,
+  "text": "Enforces strict storage rules for fuels, chemicals, and heavy machinery in factory zones.",
+  "effects": {
+   "fire": -0.18,
+   "pollution": -0.1,
+   "demand_i": -0.06
+  },
+  "starter": true
+ },
+ {
+  "id": "clean_air",
+  "name": "Clean Air Rules",
+  "group": "Environment",
+  "cost_per_1000": 55,
+  "population": 150,
+  "text": "Filters on every chimney. Much less smoke, industry finds it expensive.",
+  "effects": {
+   "pollution": -0.3,
+   "demand_i": -0.1
+  },
+  "clashes_with": [
+   {
+    "id": "industrial_export_rebates",
+    "cost_per_1000": 12,
+    "effects": {
+     "demand_i": -0.05,
+     "rating": -1.0
+    },
+    "reason": "Strict chimney scrubbers pull against heavy export subsidies, raising compliance friction."
+   }
+  ]
+ },
+ {
+  "id": "recycling",
+  "name": "Home Recycling",
+  "group": "Environment",
+  "cost_per_1000": 35,
+  "population": 0,
+  "text": "Less waste for the landfill.",
+  "effects": {
+   "garbage": -0.25
+  },
+  "starter": true
+ },
+ {
+  "id": "water_meters",
+  "name": "Water Meters",
+  "group": "Environment",
+  "cost_per_1000": 20,
+  "population": 0,
+  "text": "People waste less water.",
+  "effects": {
+   "water": -0.15
+  },
+  "starter": true
+ },
+ {
+  "id": "energy_saving",
+  "name": "Energy Saving Homes",
+  "group": "Environment",
+  "cost_per_1000": 40,
+  "population": 0,
+  "text": "Insulation and good lamps. Less power needed.",
+  "effects": {
+   "power": -0.12
+  },
+  "starter": true
+ },
+ {
+  "id": "solar_roofs",
+  "name": "Solar Roof Grants",
+  "group": "Environment",
+  "cost_per_1000": 75,
+  "population": 900,
+  "text": "Homes make some of their own power.",
+  "effects": {
+   "power": -0.15,
+   "demand_r": 0.02
+  }
+ },
+ {
+  "id": "clean_rivers",
+  "name": "Clean Rivers",
+  "group": "Environment",
+  "cost_per_1000": 40,
+  "population": 150,
+  "text": "Factories must clean their waste water.",
+  "effects": {
+   "water_pollution": -0.4,
+   "demand_i": -0.05
+  }
+ },
+ {
+  "id": "electric_buses",
+  "name": "Clean Vehicle Grants",
+  "group": "Environment",
+  "cost_per_1000": 60,
+  "population": 350,
+  "text": "Quieter cars with less smoke.",
+  "effects": {
+   "traffic_pollution": -0.4
+  }
+ },
+ {
+  "id": "plant_trees",
+  "name": "Plant a Tree Day",
+  "group": "Environment",
+  "cost_per_1000": 18,
+  "population": 0,
+  "text": "A little less smoke and nicer streets.",
+  "effects": {
+   "pollution": -0.05,
+   "rating": 1
+  },
+  "starter": true
+ },
+ {
+  "id": "roof_gardens",
+  "name": "Roof Gardens",
+  "group": "Environment",
+  "cost_per_1000": 28,
+  "population": 0,
+  "text": "Requires new medium and high buildings to plant green roofs that cool streets and filter urban smog.",
+  "effects": {
+   "pollution": -0.14,
+   "health": 1.5,
+   "water": 0.08,
+   "demand_c": -0.02
+  }
+ },
+ {
+  "id": "green_belt_ring",
+  "name": "Green Belt Ring",
+  "group": "Environment",
+  "cost_per_1000": 40,
+  "population": 350,
+  "text": "Preserves a wide strip of woods and meadows around developed districts to keep air fresh.",
+  "effects": {
+   "pollution": -0.18,
+   "rating": 2.0,
+   "demand_r": -0.04,
+   "demand_i": -0.05
+  },
+  "clashes_with": [
+   {
+    "id": "move_here",
+    "cost_per_1000": 10,
+    "effects": {
+     "demand_r": -0.05,
+     "rating": -1.5
+    },
+    "reason": "Capping outward building land while recruiting new families squeezes housing."
+   }
+  ]
+ },
+ {
+  "id": "clean_smokestack_filters",
+  "name": "Clean Smokestack Filters",
+  "group": "Environment",
+  "cost_per_1000": 34,
+  "population": 150,
+  "text": "Mandates modern scrubbers on factory chimneys and power plants across the city.",
+  "effects": {
+   "pollution": -0.24,
+   "health": 1.0,
+   "demand_i": -0.08,
+   "power": 0.06
+  },
+  "clashes_with": [
+   {
+    "id": "industrial_export_rebates",
+    "cost_per_1000": 10,
+    "effects": {
+     "demand_i": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Mandatory stack scrubbers add red tape to export-focused factories."
+   }
+  ]
+ },
+ {
+  "id": "compost_mandate",
+  "name": "Citywide Compost Mandate",
+  "group": "Environment",
+  "cost_per_1000": 35,
+  "population": 150,
+  "text": "Separates food scraps and yard trimmings from regular garbage for municipal composting.",
+  "effects": {
+   "garbage": -0.22,
+   "pollution": -0.08,
+   "traffic": 0.06,
+   "rating": -0.5
+  }
+ },
+ {
+  "id": "district_solar_mandate",
+  "name": "District Solar Mandate",
+  "group": "Environment",
+  "cost_per_1000": 31,
+  "population": 150,
+  "text": "Co-funds rooftop solar panels and efficient heat pumps to cut peak seasonal power demand.",
+  "effects": {
+   "power": -0.22,
+   "pollution": -0.08,
+   "demand_r": -0.03,
+   "demand_c": -0.02
+  }
+ },
+ {
+  "id": "greywater_recycling",
+  "name": "Greywater Recycling",
+  "group": "Environment",
+  "cost_per_1000": 21,
+  "population": 0,
+  "text": "Installs building-level filters that reuse sink and shower water for toilets and lawns.",
+  "effects": {
+   "water": -0.22,
+   "power": 0.08,
+   "demand_r": -0.02
+  }
+ },
+ {
+  "id": "free_clinics",
+  "name": "Free Health Checks",
+  "group": "People",
+  "cost_per_1000": 50,
+  "population": 0,
+  "text": "Illness is found early.",
+  "effects": {
+   "health": 7
+  },
+  "starter": true
+ },
+ {
+  "id": "smoking_ban",
+  "name": "Smoking Ban",
+  "group": "People",
+  "cost_per_1000": 10,
+  "population": 0,
+  "text": "Healthier people. Some shops complain.",
+  "effects": {
+   "health": 4,
+   "demand_c": -0.02
+  },
+  "starter": true
+ },
+ {
+  "id": "school_meals",
+  "name": "Free School Meals",
+  "group": "People",
+  "cost_per_1000": 45,
+  "population": 0,
+  "text": "Children learn better on a full stomach.",
+  "effects": {
+   "education": 5,
+   "health": 2
+  },
+  "starter": true
+ },
+ {
+  "id": "adult_lessons",
+  "name": "Evening Classes",
+  "group": "People",
+  "cost_per_1000": 40,
+  "population": 150,
+  "text": "Adults learn new skills.",
+  "effects": {
+   "education": 6
+  }
+ },
+ {
+  "id": "junior_sports",
+  "name": "Junior Sports",
+  "group": "People",
+  "cost_per_1000": 30,
+  "population": 0,
+  "text": "Active children, healthier city.",
+  "effects": {
+   "health": 4,
+   "crime": -0.04
+  }
+ },
+ {
+  "id": "night_quiet",
+  "name": "Night Quiet",
+  "group": "People",
+  "cost_per_1000": 35,
+  "population": 0,
+  "text": "Bans loud deliveries, late construction, and amplified street noise between 10 PM and 6 AM.",
+  "effects": {
+   "health": 2.0,
+   "rating": 2.0,
+   "demand_c": -0.05,
+   "demand_i": -0.04
+  },
+  "starter": true,
+  "conflicts_with": [
+   "off_peak_freight"
+  ]
+ },
+ {
+  "id": "heritage_protection",
+  "name": "Heritage Protection",
+  "group": "People",
+  "cost_per_1000": 42,
+  "population": 350,
+  "text": "Preserves historic facades, old town squares, and classic stonework from rapid demolition.",
+  "effects": {
+   "rating": 2.5,
+   "education": 1.5,
+   "demand_r": -0.04,
+   "demand_c": -0.04
+  },
+  "clashes_with": [
+   {
+    "id": "first_home_welcome_grant",
+    "cost_per_1000": 8,
+    "effects": {
+     "demand_r": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Restricting redevelopment slows down the housing boom funded by welcome grants."
+   }
+  ]
+ },
+ {
+  "id": "free_public_libraries",
+  "name": "Free Public Libraries",
+  "group": "People",
+  "cost_per_1000": 46,
+  "population": 350,
+  "text": "Keeps branch libraries open seven days a week with free books, workshops, and quiet study rooms.",
+  "effects": {
+   "education": 2.5,
+   "rating": 1.0,
+   "power": 0.06
+  }
+ },
+ {
+  "id": "preventive_health_campaign",
+  "name": "Preventive Health Campaign",
+  "group": "People",
+  "cost_per_1000": 30,
+  "population": 150,
+  "text": "Funds seasonal checkups, vaccination drives, and nutrition classes at neighborhood halls.",
+  "effects": {
+   "health": 2.5,
+   "garbage": 0.06,
+   "water": 0.04
+  }
+ },
+ {
+  "id": "after_school_tutoring",
+  "name": "After-School Tutoring",
+  "group": "People",
+  "cost_per_1000": 34,
+  "population": 150,
+  "text": "Keeps classrooms open until early evening for mentored homework, music, and sports clubs.",
+  "effects": {
+   "education": 2.0,
+   "crime": -0.1,
+   "power": 0.08
+  }
+ },
+ {
+  "id": "first_home_welcome_grant",
+  "name": "First-Home Welcome Grant",
+  "group": "People",
+  "cost_per_1000": 37,
+  "population": 150,
+  "text": "Helps young families settle into newly zoned neighborhoods with modest moving credits.",
+  "effects": {
+   "demand_r": 0.08,
+   "rating": 1.0,
+   "water": 0.06,
+   "garbage": 0.06
+  },
+  "clashes_with": [
+   {
+    "id": "heritage_protection",
+    "cost_per_1000": 8,
+    "effects": {
+     "demand_r": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Restricting redevelopment slows down the housing boom funded by welcome grants."
+   }
+  ]
+ },
+ {
+  "id": "coordinated_lights",
+  "name": "Coordinated Traffic Lights",
+  "group": "Money",
+  "cost_per_1000": 10,
+  "population": 10000,
+  "text": "Lights turn green in turn along a road, so busy junctions pass far more cars.",
+  "effects": {
+   "junction_capacity": 0.4
+  }
+ },
+ {
+  "id": "paid_parking",
+  "name": "Paid Parking",
+  "group": "Money",
+  "cost_per_1000": -55,
+  "population": 150,
+  "text": "Brings in money. Shops lose a few customers.",
+  "effects": {
+   "demand_c": -0.05,
+   "rating": -1
+  },
+  "clashes_with": [
+   {
+    "id": "small_business_grants",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Charging shoppers to park undercuts grants meant to bring footfall to local shops."
+   }
+  ]
+ },
+ {
+  "id": "tourism_ads",
+  "name": "Tourism Campaign",
+  "group": "Money",
+  "cost_per_1000": 65,
+  "population": 350,
+  "text": "Visitors fill the shops.",
+  "effects": {
+   "demand_c": 0.1
+  },
+  "conflicts_with": [
+   "curfew"
+  ],
+  "clashes_with": [
+   {
+    "id": "tourist_tax",
+    "cost_per_1000": 8,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.5
+    },
+    "reason": "Taxing visitors while paying to attract them blunts commercial gains and annoys travellers."
+   },
+   {
+    "id": "speed_cameras",
+    "cost_per_1000": 4,
+    "effects": {
+     "rating": -1.0,
+     "demand_c": -0.02
+    },
+    "reason": "Strict speed-camera fines sour the welcome for visiting drivers."
+   }
+  ]
+ },
+ {
+  "id": "business_grants",
+  "name": "New Business Grants",
+  "group": "Money",
+  "cost_per_1000": 70,
+  "population": 0,
+  "text": "Helps small companies start.",
+  "effects": {
+   "demand_c": 0.06,
+   "demand_i": 0.06
+  },
+  "starter": true,
+  "clashes_with": [
+   {
+    "id": "fair_pay",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.02,
+     "demand_i": -0.02
+    },
+    "reason": "Higher minimum wages raise payroll costs for the startups you are subsidizing."
+   }
+  ]
+ },
+ {
+  "id": "tech_park",
+  "name": "High-Tech Tax Breaks",
+  "group": "Money",
+  "cost_per_1000": 80,
+  "population": 900,
+  "text": "Clean modern factories move in. They want educated people.",
+  "effects": {
+   "high_tech": 0.35
+  }
+ },
+ {
+  "id": "move_here",
+  "name": "Move Here Campaign",
+  "group": "Money",
+  "cost_per_1000": 60,
+  "population": 0,
+  "text": "Advertises your city to families elsewhere.",
+  "effects": {
+   "demand_r": 0.12
+  },
+  "starter": true,
+  "clashes_with": [
+   {
+    "id": "green_belt_ring",
+    "cost_per_1000": 10,
+    "effects": {
+     "demand_r": -0.05,
+     "rating": -1.5
+    },
+    "reason": "Capping outward building land while recruiting new families squeezes housing."
+   },
+   {
+    "id": "luxury_property_levy",
+    "cost_per_1000": 5,
+    "effects": {
+     "demand_r": -0.03,
+     "rating": -1.0
+    },
+    "reason": "Surtaxing upscale homes dampens the city-wide relocation campaign."
+   }
+  ]
+ },
+ {
+  "id": "rent_help",
+  "name": "Rent Help",
+  "group": "Money",
+  "cost_per_1000": 65,
+  "population": 350,
+  "text": "Poorer families can stay in good areas.",
+  "effects": {
+   "demand_r": 0.06,
+   "rating": 3,
+   "rent_help": 0.2
+  }
+ },
+ {
+  "id": "job_training",
+  "name": "Job Training",
+  "group": "Money",
+  "cost_per_1000": 40,
+  "population": 300,
+  "text": "Courses for people out of work. Half as many lose their home for want of a job.",
+  "effects": {
+   "jobless_homes": -0.5
+  }
+ },
+ {
+  "id": "fair_pay",
+  "name": "Fair Pay",
+  "group": "Money",
+  "cost_per_1000": 10,
+  "population": 300,
+  "text": "A higher lowest wage. Fewer priced out of their homes; shops and factories grow a little slower.",
+  "effects": {
+   "pay": 0.12,
+   "demand_c": -0.03,
+   "demand_i": -0.04
+  },
+  "clashes_with": [
+   {
+    "id": "business_grants",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.02,
+     "demand_i": -0.02
+    },
+    "reason": "Higher minimum wages raise payroll costs for the startups you are subsidizing."
+   }
+  ]
+ },
+ {
+  "id": "tourist_tax",
+  "name": "Tourist Tax",
+  "group": "Money",
+  "cost_per_1000": 15,
+  "population": 0,
+  "text": "Collects a modest nightly visitor levy and funds dedicated street-cleaning and heritage stewards.",
+  "effects": {
+   "garbage": -0.1,
+   "rating": 1.5,
+   "demand_c": -0.05
+  },
+  "clashes_with": [
+   {
+    "id": "tourism_ads",
+    "cost_per_1000": 8,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.5
+    },
+    "reason": "Taxing visitors while paying to attract them blunts commercial gains and annoys travellers."
+   }
+  ]
+ },
+ {
+  "id": "small_business_grants",
+  "name": "Small Business Grants",
+  "group": "Money",
+  "cost_per_1000": 41,
+  "population": 350,
+  "text": "Offers low-paperwork startup stipends to neighborhood cafes, tailors, and independent shops.",
+  "effects": {
+   "demand_c": 0.09,
+   "rating": 1.0,
+   "traffic": 0.08,
+   "garbage": 0.06
+  },
+  "clashes_with": [
+   {
+    "id": "paid_parking",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Charging shoppers to park undercuts grants meant to bring footfall to local shops."
+   }
+  ]
+ },
+ {
+  "id": "industrial_export_rebates",
+  "name": "Industrial Export Rebates",
+  "group": "Money",
+  "cost_per_1000": 29,
+  "population": 0,
+  "text": "Rewards local workshops and factories that ship finished goods to neighbouring cities.",
+  "effects": {
+   "demand_i": 0.11,
+   "pollution": 0.12,
+   "traffic": 0.08,
+   "power": 0.08
+  },
+  "starter": true,
+  "conflicts_with": [
+   "car_free_streets"
+  ],
+  "clashes_with": [
+   {
+    "id": "clean_air",
+    "cost_per_1000": 12,
+    "effects": {
+     "demand_i": -0.05,
+     "rating": -1.0
+    },
+    "reason": "Strict chimney scrubbers pull against heavy export subsidies, raising compliance friction."
+   },
+   {
+    "id": "clean_smokestack_filters",
+    "cost_per_1000": 10,
+    "effects": {
+     "demand_i": -0.04,
+     "rating": -1.0
+    },
+    "reason": "Mandatory stack scrubbers add red tape to export-focused factories."
+   }
+  ]
+ },
+ {
+  "id": "luxury_property_levy",
+  "name": "Luxury Property Levy",
+  "group": "Money",
+  "cost_per_1000": 16,
+  "population": 0,
+  "text": "Channels a surtax on grand villas and penthouses into neighborhood schools and clinics.",
+  "effects": {
+   "education": 1.5,
+   "health": 1.0,
+   "demand_r": -0.04
+  },
+  "clashes_with": [
+   {
+    "id": "move_here",
+    "cost_per_1000": 5,
+    "effects": {
+     "demand_r": -0.03,
+     "rating": -1.0
+    },
+    "reason": "Surtaxing upscale homes dampens the city-wide relocation campaign."
+   }
+  ]
+ },
+ {
+  "id": "artisan_market_charter",
+  "name": "Artisan Market Charter",
+  "group": "Money",
+  "cost_per_1000": 22,
+  "population": 0,
+  "text": "Opens weekend plazas for local bakers, crafters, and growers with low stall fees.",
+  "effects": {
+   "demand_c": 0.06,
+   "demand_r": 0.04,
+   "garbage": 0.08,
+   "traffic": 0.06
+  },
+  "starter": true,
+  "clashes_with": [
+   {
+    "id": "curfew",
+    "cost_per_1000": 6,
+    "effects": {
+     "demand_c": -0.04,
+     "rating": -1.5
+    },
+    "reason": "An evening curfew cuts short the weekend plaza markets."
+   }
+  ]
+ },
+ {
+  "id": "night_sign_dimming",
+  "name": "Late-Night Sign Dimming",
+  "group": "Money",
+  "cost_per_1000": 4,
+  "population": 0,
+  "text": "Turns off empty billboard and shopfront floodlights after midnight to trim municipal energy bills.",
+  "effects": {
+   "power": -0.12,
+   "demand_c": -0.02,
+   "crime": 0.04
+  },
+  "starter": true,
+  "conflicts_with": [
+   "street_lighting_upgrade"
+  ]
+ },
+ {
+  "id": "car_sharing",
+  "name": "Car Sharing",
+  "group": "Traffic",
+  "cost_per_1000": 30,
+  "population": 0,
+  "text": "Fewer cars at rush hour.",
+  "effects": {
+   "traffic": -0.1
+  },
+  "starter": true
+ },
+ {
+  "id": "staggered_hours",
+  "name": "Different Start Times",
+  "group": "Traffic",
+  "cost_per_1000": 20,
+  "population": 150,
+  "text": "Spreads out the rush hour.",
+  "effects": {
+   "traffic": -0.08,
+   "demand_c": -0.02
+  }
+ },
+ {
+  "id": "cycle_lanes",
+  "name": "Cycle Lanes",
+  "group": "Traffic",
+  "cost_per_1000": 45,
+  "population": 0,
+  "text": "More bicycles, fewer cars, healthier people.",
+  "effects": {
+   "traffic": -0.08,
+   "health": 2
+  },
+  "starter": true
+ },
+ {
+  "id": "car_free_streets",
+  "name": "Car-Free Streets",
+  "group": "Traffic",
+  "cost_per_1000": 64,
+  "population": 900,
+  "text": "Turns busy shopping avenues and historic lanes into calm pedestrian-only promenades.",
+  "effects": {
+   "traffic": -0.2,
+   "pollution": -0.12,
+   "rating": 1.5,
+   "demand_i": -0.05
+  },
+  "conflicts_with": [
+   "industrial_export_rebates"
+  ]
+ },
+ {
+  "id": "free_buses",
+  "name": "Free Buses",
+  "group": "Traffic",
+  "cost_per_1000": 101,
+  "population": 900,
+  "text": "Removes fares on all municipal buses so commuters leave private cars at home.",
+  "effects": {
+   "traffic": -0.26,
+   "pollution": -0.1,
+   "rating": 2.0,
+   "power": 0.08
+  }
+ },
+ {
+  "id": "congestion_pricing",
+  "name": "Downtown Congestion Pricing",
+  "group": "Traffic",
+  "cost_per_1000": 42,
+  "population": 350,
+  "text": "Charges peak-hour drivers entering the central district to keep avenues moving smoothly.",
+  "effects": {
+   "traffic": -0.26,
+   "pollution": -0.1,
+   "rating": -1.5,
+   "demand_c": -0.04
+  }
+ },
+ {
+  "id": "protected_bike_lanes",
+  "name": "Protected Bike Network",
+  "group": "Traffic",
+  "cost_per_1000": 30,
+  "population": 150,
+  "text": "Builds curb-separated cycling lanes linking homes, schools, and downtown offices.",
+  "effects": {
+   "traffic": -0.14,
+   "health": 1.5,
+   "demand_i": -0.03
+  }
+ },
+ {
+  "id": "off_peak_freight",
+  "name": "Off-Peak Freight Delivery",
+  "group": "Traffic",
+  "cost_per_1000": 5,
+  "population": 0,
+  "text": "Schedules heavy delivery lorries outside morning and evening commuter rush hours.",
+  "effects": {
+   "traffic": -0.12,
+   "demand_i": -0.03,
+   "rating": -0.5
+  },
+  "starter": true,
+  "conflicts_with": [
+   "night_quiet"
+  ]
+ },
+ {
+  "id": "commuter_shuttle_pass",
+  "name": "Commuter Shuttle Pass",
+  "group": "Traffic",
+  "cost_per_1000": 37,
+  "population": 150,
+  "text": "Subsidizes employer transit passes connecting residential neighborhoods to job hubs.",
+  "effects": {
+   "traffic": -0.16,
+   "demand_r": 0.05,
+   "power": 0.06
+  }
+ }
+]
