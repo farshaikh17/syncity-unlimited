@@ -539,6 +539,10 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			_run_shared(h3_2, h, part, _land_value_rows)
 			return true
 		10:
+			# Counting the beach visitors is a scan of the whole map; it is done here, on a light day, for next month's season,
+			# so that the month-end day stays short.
+			if part == 1:
+				waterfront.step_month(self, 1)
 			if part == 0:
 				_lv_coarse = land_value_layer.new_coarse(4)
 			if part < DAY_PARTS - 1:
@@ -550,11 +554,17 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			_run_shared(0, h2, part, _spread_land_value)
 			return true
 		8:
+			# The month's tax sum only reads the buildings, so it is worked out here on a light day, not on the month-end day.
+			if part == 1:
+				budget.collect_taxes(self)
 			_run_shared(h2, h, part, _spread_land_value)
 			if part == DAY_PARTS - 1:
 				_lv_coarse = null
 			return true
 		7:
+			# The achievement and season checks only read the city, so they run on this light day instead of the month-end day.
+			if part == 1:
+				wide.step_month_checks(self)
 			_run_shared(0, h2, part, _crime_rows)
 			return true
 		6:
@@ -590,9 +600,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 		0:
 			if part == 0:
 				month_count += 1
-				waterfront.step_month(self)
 				hospital_growth.step_month(self)
-				budget.collect_taxes(self)
 			elif part == 1:
 				budget.step_month_costs(self, true)
 			elif part == 2:

@@ -152,13 +152,13 @@ func _is_shore(world: SimWorld, x: int, y: int) -> bool:
 
 
 ## One month of running: count visitors, add tourism, close polluted beaches. BudgetSystem charges upkeep.
-func step_month(world: SimWorld) -> void:
+func step_month(world: SimWorld, months_ahead: int = 0) -> void:
 	visitors = 0
 	tourism_points = 0.0
 	closed_beaches = 0
 	last_warning = ""
 	var season: float = 1.0
-	if _is_summer(world):
+	if _is_summer(world, months_ahead):
 		season = float(world.tuning.get("waterfront", {}).get("season_summer", 1.5))
 	var width: int = world.width
 	var height: int = world.height
@@ -179,8 +179,8 @@ func step_month(world: SimWorld) -> void:
 
 
 ## True when the date is in summer (roughly June to August).
-func _is_summer(world: SimWorld) -> bool:
-	var month: int = world.month_count % 12
+func _is_summer(world: SimWorld, months_ahead: int = 0) -> bool:
+	var month: int = (world.month_count + months_ahead) % 12
 	return month == 5 or month == 6 or month == 7
 
 
