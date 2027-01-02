@@ -4,6 +4,11 @@ extends RefCounted
 static var _icons: Dictionary = {}
 
 static func fill(choice: OptionButton, rg: RoadGraph, road_type: String, selected: String, tile: Vector2i = Vector2i(-1, -1)) -> void:
+	# Theme changes redraw the existing preview without rebuilding the
+	# list or changing the selected bridge and its actual cost.
+	if not choice.has_meta("bridge_palette_listener"):
+		choice.set_meta("bridge_palette_listener", true)
+		choice.theme_changed.connect(func() -> void: _refresh_icons(choice))
 	choice.clear()
 	for id: String in BridgeTypes.TYPES:
 		var price: int = BridgeTypes.retrofit_cost(rg, tile, id) if tile.x >= 0 else BridgeTypes.unit_extra(rg, road_type, id)
@@ -14,12 +19,22 @@ static func fill(choice: OptionButton, rg: RoadGraph, road_type: String, selecte
 			choice.select(i)
 
 
+static func _refresh_icons(choice: OptionButton) -> void:
+	for i: int in range(choice.item_count):
+		var id: String = str(choice.get_item_metadata(i))
+		if id in BridgeTypes.TYPES:
+			var texture: ImageTexture = _icon(id)
+			if choice.get_item_icon(i) != texture:
+				choice.set_item_icon(i, texture)
+
+
 static func _icon(id: String) -> ImageTexture:
-	if _icons.has(id):
-		return _icons[id] as ImageTexture
+	var c: Color = UiTheme.TEXT
+	var key: String = id + ":" + c.to_html()
+	if _icons.has(key):
+		return _icons[key] as ImageTexture
 	var img: Image = Image.create(48, 24, false, Image.FORMAT_RGBA8)
-	img.fill(Color("#263238"))
-	var c: Color = Color("#e3bd74")
+	img.fill(Color.TRANSPARENT)
 	_line(img, Vector2i(1, 15), Vector2i(46, 15), c)
 	_line(img, Vector2i(1, 16), Vector2i(46, 16), c)
 	match id:
@@ -42,7 +57,7 @@ static func _icon(id: String) -> ImageTexture:
 			for x: int in [8, 24, 40]:
 				_line(img, Vector2i(x, 16), Vector2i(x, 22), c)
 	var tex: ImageTexture = ImageTexture.create_from_image(img)
-	_icons[id] = tex
+	_icons[key] = tex
 	return tex
 
 
