@@ -10,15 +10,17 @@ Read this file from `main` at the start of every run. Do the jobs in order, as m
 
 ## Jobs
 
-**Order (2 January): 4, 5, 0, 8, 9, then the rest of 6, then 7.** Job numbers are unchanged. **Jobs 4, 5 and 0 are wanted in today's Windows version: aim to have them in `claude/final` by 2:30 PM IST.**
+**Jobs 4, 5, 0 and 8 belong to the one-off "big push" chat** (branches `claude/push-*`, progress in `docs/progress/big-push.md`), together with save and load, autosave, remembered settings and City Hall in the wheel look. **This schedule chat must not touch them.**
+
+**This chat's order: the rest of 6, then 7, then 9** (9 once the guide says "Corrected 2 January"). Job numbers are unchanged. Only if `docs/progress/big-push.md` shows the one-off chat stopped, with no commit for 3 hours, continue its next unfinished job.
 
 **Jobs 1 to 3 (money, utilities, responders) are DONE and in `claude/final`.** Do not build or merge them again. Start your next branch from the newest `claude/final`.
 
-**0. The complete region.** One region with empty plots and four kinds of sample city: small town, farming town, industrial city and big city. Reuse the existing sample cities that fit (there are seven; pull request 815 did not add a farming town or an industrial city, so make those two). All four open from the region map and are playable from the start. A new city opens paused. The Mumbai map and further regions are later.
+**0. The complete region.** **(Big push chat's, not yours.)** One region with empty plots and four kinds of sample city: small town, farming town, industrial city and big city. Reuse the existing sample cities that fit (there are seven; pull request 815 did not add a farming town or an industrial city, so make those two). All four open from the region map and are playable from the start. A new city opens paused. The Mumbai map and further regions are later.
 
-4. (20) Education and its effect on jobs, wealth and industry type. Finish `claude/build-education`, test it and bring it into `claude/final`.
-5. A farming town that works: a player who builds farms and no towers gets a town that grows, pays its way and has things to do. Finish `claude/build-farming`, test it and bring it into `claude/final`.
+4. **(Big push chat's, not yours.)** (20) Education and its effect on jobs, wealth and industry type. Finish `claude/build-education`, test it and bring it into `claude/final`.
+5. **(Big push chat's, not yours.)** A farming town that works: a player who builds farms and no towers gets a town that grows, pays its way and has things to do. Finish `claude/build-farming`, test it and bring it into `claude/final`.
 6. Hidden and half-built items in `docs/HIDDEN-AND-LATER.md` (`claude/build-deadbuttons` is started). **Leave out trade, policies, farming seasons and building ageing: they are ChatGPT's.** Add nothing more to `claude/build-trade` (Neighbours page prices and deals); it overlaps ChatGPT's trade job.
 7. **First-hour leftovers** (the first-hour chat was a one-off; `docs/FIRST-HOUR.md` on `claude/final` says these were not really checked): T5 random input, T9 keyboard, mouse and camera, T10 sound, T3 stalls, the PLAYTEST-1 faults, and telling the player how to join the highway (drag the road onto its edge; the placing preview counts the highway as a road for power and water, `game/tool_controller.gd` `_touches_network`). Build and fix, with one test each. No general test rounds.
-8. **Big buildings rise in stages while being built.** Today only small homes do; big ones appear at full size under the scaffolding.
+8. **(Big push chat's, not yours.)** **Big buildings rise in stages while being built.** Today only small homes do; big ones appear at full size under the scaffolding.
 9. **The map views in the wheel look** (`docs/UI-PREMIUM.md`). **Only once that page on `main` says "Corrected 2 January";** until then skip this job. City Hall is not yours: the Claude thread "Redesign the game's menus" does it.
