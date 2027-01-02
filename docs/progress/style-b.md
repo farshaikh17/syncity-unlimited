@@ -68,3 +68,5 @@ Job 7 Later: L10 zoning preview already shows actual cost and red-state affordab
 Job 7 L27: added dedicated GitHub workflow (not part of ordinary CI) to advance the three shipped residential/medium/large sample snapshots for 600 months each, record annual population/funds/buildings and any bankruptcy/empty city, fail on missing sample, incorrect month advancement or SCRIPT ERROR. No local import, no result yet. Next check this workflow result in a later run; continue later assigned logic while running. (tests not run; CI pending).
 
 Job 4 #27: waterfront undo restores previous upkeep and emits refresh; deterministic command history test covers undo/redo. Next #28 bulldoze restoration. (tests not run; CI pending).
+
+Job 4 #28: undo restores clean building records, immediate population/jobs and saved hospital growth including in-progress upgrade; regression added. #29/W1-01-A and W1-01-B are save/load-owned, deferred; W1-02-A already fixed by #14/#15 (waterfront budget/approval/clamp). Next W1-02-B. (tests not run; CI pending).
