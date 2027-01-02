@@ -5,12 +5,11 @@
 **Merge `claude/final` into your branch before you do anything else.** The old left rail and drawer are gone: drop any half-done work on them, including the road and bridge picture piece.
 
 ## ▶ DO THIS NOW: one long run
-Do these in order. Go straight on to the next job without stopping, and push after each. **One run should finish at least jobs 1 to 3.** After a limit, continue with the exact next step in your progress file.
+Do these in order. Go straight on to the next job without stopping, and push after each. After a limit, continue with the exact next step in your progress file.
 
-1. **Policies:** connect Gemini Worker 5's code (marked NOT RUN), make it work, and test it. Do not rewrite it from scratch.
-2. **Trade**, the same way.
-3. **Farming seasons and farm income**, the same way.
-4. **All faults in BUG HUNT** (about 20), each checked against the code first, with a test. Skip roads and traffic.
+Jobs 1 to 3 (policies, trade, farming seasons) are **DONE** and pushed on `gpt/style-b`.
+
+4. **The rest of BUG HUNT.** Already fixed: 2, 5, 7, 17, 19, 20, 23, 24. Check `docs/progress/style-b.md` for any fixed since. Do the others, each checked against the code first, with a test. Skip roads and traffic. The Drive document may now hold more faults than the copy in `docs/gemini-code/`.
 5. **SCREEN_TEXTS.json:** explanations for every button and building, kept as data that any screen can read.
 6. **Working logic, plain look,** for: the trade page; a controls list and own keys; history for graphs; a clickable list of warnings.
 7. Then the rest of **Later** below, from the top.
