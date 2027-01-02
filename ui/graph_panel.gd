@@ -299,7 +299,11 @@ func _build_ui() -> void:
 		var info: Array = CityHistory.STATS[stat] as Array
 		if str(info[1]) != group:
 			group = str(info[1])
-			_list.add_child(UiTheme.label(group, UiTheme.FONT_BODY))
+			var group_margin: MarginContainer = MarginContainer.new()
+			group_margin.add_theme_constant_override("margin_left", 8)
+			group_margin.add_theme_constant_override("margin_top", 6)
+			group_margin.add_child(UiTheme.label(group, UiTheme.FONT_BODY))
+			_list.add_child(group_margin)
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", UiTheme.SPACE_6)
 		var btn: Button = UiTheme.button(str(info[0]), func() -> void: select_stat(stat))
@@ -315,7 +319,7 @@ func _build_ui() -> void:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
 		btn.add_theme_font_size_override("font_size", UiTheme.FONT_SMALL)
-		UiTheme.flat(btn, 7)
+		UiTheme.flat(btn, 10)
 		row.add_child(btn)
 		var value: Label = UiTheme.label("", UiTheme.FONT_CAPTION, UiTheme.MUTED)
 		value.custom_minimum_size = Vector2(54, 0)

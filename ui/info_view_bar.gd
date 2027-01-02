@@ -31,6 +31,7 @@ var _list: PanelContainer
 var _legend: Label
 var _legend_box: PanelContainer
 var _legend_key: HFlowContainer
+var _legend_band: PanelContainer
 var map_toggle: Callable
 
 
@@ -79,7 +80,11 @@ func _build_ui() -> void:
 	column.columns = 2
 	column.add_theme_constant_override("h_separation", 6)
 	column.add_theme_constant_override("v_separation", 6)
-	_list.add_child(column)
+	var list_box: VBoxContainer = VBoxContainer.new()
+	list_box.add_theme_constant_override("separation", UiTheme.SPACE_8)
+	_list.add_child(list_box)
+	list_box.add_child(WheelStyle.title_band("Map views", func() -> void: _list.visible = false, UiTheme.FONT_SECTION))
+	list_box.add_child(column)
 	for view: Dictionary in VIEWS:
 		var btn: Button = UiTheme.button(str(view["label"]), func() -> void:
 			_list.visible = false
@@ -97,7 +102,10 @@ func _build_ui() -> void:
 	UiTheme.apply_frost(_legend_box, UiTheme.RADIUS_PANEL, false)
 	box.add_child(_legend_box)
 	var legend_column: VBoxContainer = VBoxContainer.new()
+	legend_column.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_legend_box.add_child(legend_column)
+	_legend_band = WheelStyle.title_band("Map view", func() -> void: _select(VIEWS[0]), UiTheme.FONT_SECTION)
+	legend_column.add_child(_legend_band)
 	_legend = UiTheme.label("", UiTheme.FONT_SMALL)
 	_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_legend.custom_minimum_size = Vector2(230, 0)
@@ -123,6 +131,8 @@ func _select(view: Dictionary) -> void:
 	_toggle.set_pressed_no_signal(mode != InfoViewOverlay.ViewMode.NONE)
 	_toggle.text = "Map views" if mode == InfoViewOverlay.ViewMode.NONE else str(view["label"])
 	_legend.text = str(view["text"])
+	if _legend_band != null:
+		(_legend_band.get_meta("title") as Label).text = str(view["label"])
 	for child: Node in _legend_key.get_children():
 		_legend_key.remove_child(child)
 		child.queue_free()
