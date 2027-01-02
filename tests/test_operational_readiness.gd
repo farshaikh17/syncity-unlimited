@@ -1,0 +1,32 @@
+extends RefCounted
+## BUG HUNT 5, 7, 17, 24: operate only after construction and while undamaged.
+
+static func run(check: Callable) -> void:
+	var tile := Vector2i(12, 12)
+	for state: String in ["unfinished", "broken", "finished"]:
+		var w := SimWorld.new(42, 32, 32)
+		w.terrain.heights.fill(2.0)
+		var ready: bool = state == "finished"
+		CrimeSystem.step_month(w)
+		var base: float = w.crime_layer.get_value(tile.x, tile.y)
+		for id: String in ["fire_station", "fire_hq", "casino", "council_homes", "landfill", "crown_tower"]:
+			var s: Dictionary = {"def_id": id, "origin": tile, "size": Vector2i(2, 2), "category": "fire" if id.begins_with("fire_") else "landmark"}
+			if not ready:
+				s[state] = true
+			w.services.service_buildings[w.services.service_buildings.size() + 1] = s
+		check.call(w.fires.engines(w) == (7 if ready else 0), state + ": only healthy finished stations supply fire engines")
+		CrimeSystem.step_month(w)
+		var crime: float = w.crime_layer.get_value(tile.x, tile.y)
+		check.call(crime > base if ready else is_equal_approx(crime, base), state + ": only operational casino raises crime")
+		check.call(HousingSystem.council_near(w, tile) == ready, state + ": only operational council housing prevents displacement")
+		w.civics._step_dirty_water(w, 0.0)
+		check.call((w.civics.water_pollution_at(tile.x, tile.y) > 0.0) == ready, state + ": only operational landfill emits dirty water")
+		check.call(MegaProjects.wonders(w).size() == (1 if ready else 0), state + ": only operational wonders increase visitor capacity")
+		var farm: Dictionary = {"id": 1, "def_id": "farm_estate", "kind": "resource", "origin": tile, "size": Vector2i(3, 3)}
+		if not ready:
+			farm[state] = true
+		w.utilities.utility_buildings[1] = farm
+		w.month_count = 7
+		check.call((LivingFarms.monthly_income(w) > 0) == ready, state + ": only operational farm earns monthly income")
+		check.call((LivingFarms.shop_bonus_at(w, tile.x, tile.y) > 0.0) == ready, state + ": only operational farm boosts nearby shops")
+		check.call((LivingFarms.collect_farms(w).size() == 1) == ready, state + ": only operational farm participates in crop seasons")

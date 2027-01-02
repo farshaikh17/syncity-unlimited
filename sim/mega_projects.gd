@@ -178,6 +178,6 @@ static func wonders(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if bool(world.services.get_def(str(s["def_id"])).get("wonder", false)) and not s.has("broken"):
+		if bool(world.services.get_def(str(s["def_id"])).get("wonder", false)) and not s.has("broken") and not s.has("unfinished"):
 			out.append(s)
 	return out

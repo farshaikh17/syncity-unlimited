@@ -214,7 +214,7 @@ static func collect_farms(world: SimWorld) -> Array[Dictionary]:
 	if world.utilities != null:
 		for u_v: Variant in world.utilities.utility_buildings.values():
 			var site: Dictionary = u_v as Dictionary
-			if str(site.get("def_id", "")) != "farm_estate":
+			if str(site.get("def_id", "")) != "farm_estate" or bool(site.get("broken", false)) or site.has("unfinished"):
 				continue
 			var crop: String = crop_for_farm(site, world)
 			var st_idx: int = stage_for_crop(crop, m, cl)

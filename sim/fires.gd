@@ -35,7 +35,7 @@ func engines(world: SimWorld) -> int:
 	var n: int = 0
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if str(s["category"]) == "fire" and not s.has("broken"):
+		if str(s["category"]) == "fire" and not s.has("broken") and not s.has("unfinished"):
 			n += 5 if str(s["def_id"]) == "fire_hq" else 2
 	return n
 

@@ -226,7 +226,7 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 		f[(o.y / COARSE) * cw + o.x / COARSE] += float(c.get("industry_medium" if int(b["density"]) == 2 else "industry_high", 7.0)) * policy
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if str(s["def_id"]) == "landfill":
+		if str(s["def_id"]) == "landfill" and not s.has("broken") and not s.has("unfinished"):
 			var o: Vector2i = s["origin"] as Vector2i
 			f[(o.y / COARSE) * cw + o.x / COARSE] += float(c.get("landfill", 10.0))
 	# A sewage outlet pollutes the water around it.
