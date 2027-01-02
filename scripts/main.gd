@@ -643,9 +643,10 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 		world_host.save_and_record_current()
 	else:
 		save_city()
-	if own_land:
-		# Paused, so the land stays free to shape until the player starts building.
+	if own_land or on_plot:
+		# A new city opens paused, so the player can look and plan before time starts.
 		top_bar.select_speed(0)
+	if own_land:
 		world_host.panel.show_page("Land")
 	_finish_loading()
 

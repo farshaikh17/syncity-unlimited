@@ -145,7 +145,7 @@
     "text": "Connect to a neighbouring city",
     "stat": "neighbours",
     "op": ">=",
-    "value": 1,
+    "value": 1, "all": [["neighbours", ">=", 1], ["population", ">=", 1]],
     "category": "region",
     "reward": {
       "type": "grant",
