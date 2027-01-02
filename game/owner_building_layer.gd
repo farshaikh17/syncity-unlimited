@@ -245,6 +245,8 @@ func _fill_generic() -> void:
 		_gfar = _make_mmi("OwnerFarPlain", OwnerBuildingBake.generic_far_box(), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 		_gshadow = _make_mmi("OwnerShadowPlain", OwnerBuildingBake.generic_far_box(), GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		_gshadow.visibility_range_end = SHADOW_RANGE_END
+		# Each far building also carries its roof colour (the box's colour is its walls).
+		_gfar.multimesh.use_custom_data = true
 	var total: int = 0
 	for slot: Dictionary in _slot_list:
 		if bool(slot["generic"]):
@@ -268,6 +270,9 @@ func _fill_generic() -> void:
 			var col: Color = (p["col"] as Color) * base_col
 			far_mm.set_instance_transform(off + i, xf)
 			far_mm.set_instance_color(off + i, col)
+			var roof: Color = pack["roof_colour"] as Color
+			var shade: float = (p["col"] as Color).v
+			far_mm.set_instance_custom_data(off + i, Color(roof.r * shade, roof.g * shade, roof.b * shade, 1.0))
 			sh_mm.set_instance_transform(off + i, xf.scaled_local(Vector3(SHADOW_SHRINK_XZ, SHADOW_SHRINK_Y, SHADOW_SHRINK_XZ)))
 			sh_mm.set_instance_color(off + i, col)
 
