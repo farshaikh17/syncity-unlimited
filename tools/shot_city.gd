@@ -45,8 +45,23 @@ func _go() -> void:
 		await _wait(8)
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s_zoom%s.png" % [args[1], args[2], z])
-		print("shot ", args[2], " zoom ", z, " buildings ", world.buildings.size())
+		var layer: Variant = (_main.get("building_view") as BuildingView).get("_owner_layer")
+		print("shot ", args[2], " zoom ", z, " buildings ", world.buildings.size(), " layer ", (layer.stats if layer != null else "none"), " detail models ", (layer.detail_count() if layer != null else 0))
 		RenderingServer.render_loop_enabled = false
+		# BUDGET_AFTER: raise the middle triangle budget and shoot the same view again (to show what the budget holds back).
+		if OS.get_environment("BUDGET_AFTER") != "" and args[2] != "raised":
+			OwnerBuildingTable.lod()["mid_tri_budget"] = float(OS.get_environment("BUDGET_AFTER"))
+			layer.call("refresh", layer.get("_last_cam"), layer.get("_last_fwd"))
+			var end2: int = Time.get_ticks_msec() + 90000
+			while Time.get_ticks_msec() < end2:
+				await process_frame
+				OS.delay_msec(8)
+			RenderingServer.render_loop_enabled = true
+			await _wait(8)
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("%s/raised_zoom%s.png" % [args[1], z])
+			print("raised ", layer.stats, " detail models ", layer.detail_count())
+			RenderingServer.render_loop_enabled = false
 	quit(0)
 
 
