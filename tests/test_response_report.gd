@@ -27,6 +27,8 @@ static func run(check: Callable) -> void:
 	# With a station beside the road, help is found and timed.
 	var w2: SimWorld = TestMapGrowth._town()
 	w2.options.fires = true
+	# The town helper enables unlimited money for placement; disable it so this billing assertion tests real cash.
+	w2.cheats.set_flag(w2, "unlimited_money", false)
 	w2.milestones.enforce_unlocks = false
 	check.call(w2.command_bus.place_service(Vector2i(70, 58), "fire_station"), "Response: the station can be placed")
 	var home2: int = _a_home(w2)

@@ -243,6 +243,11 @@ func settle_commuters(world: SimWorld) -> int:
 	return last_commute_net
 
 
+## Backwards-compatible commuter settlement entry point for older integrations and saved-city test harnesses.
+func _settle_commuters(world: SimWorld) -> int:
+	return settle_commuters(world)
+
+
 ## Plain sentences about who trades with whom this month, for the Region tab: what comes in, what goes out, and with which cities.
 func trade_lines(world: SimWorld) -> Array[String]:
 	var out: Array[String] = []
