@@ -184,3 +184,5 @@ Exact T4 implementation `c596a170713f248b9e2d9a84f0a6f405850f5917` [CI 532816875
 - Tonight quick-fix run: W1-09-B: detached toolbar no longer dereferences viewport; regression in existing wheel-menu test (no wheel UI changed). W1-09-A remains real but top-line edit explicitly excluded during Claude's work. (tests not run).
 
 - Tonight quick-fix run: W1-10-A: request/status/null guards clear single-slot queue and retain far fallback; invalid pending request regression. No speed tuning. (tests not run).
+
+- Tonight quick-fix run: W1-10-C: guard singular normal transform; packed flattened mesh regression. No road/bridge asset or appearance change. (tests not run).
