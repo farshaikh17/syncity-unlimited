@@ -81,6 +81,7 @@ var _stamp_receipts: Label
 var _stamp_dragging: bool = false
 var _policy_group: String = ""
 var _specialities: SpecialityPage
+var _farm_box: VBoxContainer
 var _sights: SightsPage
 
 
@@ -160,6 +161,7 @@ func refresh() -> void:
 	_refresh_events()
 	_refresh_areas()
 	_specialities.refresh(_sim_world)
+	_refresh_farm()
 	_sights.refresh(_sim_world)
 
 
@@ -603,6 +605,8 @@ func _build_ui() -> void:
 	_deals_box = _pages[4]
 	_specialities = SpecialityPage.new()
 	_specialities.add_theme_constant_override("separation", UiTheme.SPACE_6)
+	_farm_box = VBoxContainer.new()
+	_pages[5].add_child(_farm_box)
 	_pages[5].add_child(_specialities)
 	_sights = SightsPage.new()
 	_sights.add_theme_constant_override("separation", UiTheme.SPACE_4)
@@ -1268,3 +1272,34 @@ class ForecastChart extends Control:
 		draw_polyline(pts, UiTheme.GOOD if up else UiTheme.BAD, 2.0, true)
 		draw_string(font, Vector2(pad, 14), UiTheme.money(hi), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.MUTED)
 		draw_string(font, Vector2(pad, size.y - 3), UiTheme.money(lo), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.MUTED)
+
+
+## Plain farming summary under the Specialities list. Data: FarmReport.describe().
+func _refresh_farm() -> void:
+	if _farm_box == null or _sim_world == null:
+		return
+	for c: Node in _farm_box.get_children():
+		_farm_box.remove_child(c)
+		c.queue_free()
+	var r: Dictionary = FarmReport.describe(_sim_world)
+	_farm_box.add_child(UiTheme.label("Farming town", UiTheme.FONT_SECTION, UiTheme.TEXT))
+	var inc: Dictionary = r["income"] as Dictionary
+	var lines: Array[String] = [
+		"%d farms on %d tiles, %d farm jobs" % [r["farms"], r["farm_tiles"], r["jobs"]],
+		"Crops grown %d, packed %d, eaten here %d, sold out of town %d (crates a month)" % [roundi(r["crops"]), roundi(r["packed"]), roundi(r["eaten_here"]), roundi(r["sold_out"])],
+		"Townsfolk fed from local food: %d%% (need %d crates)" % [roundi(float(r["fed_share"]) * 100.0), roundi(r["need"])],
+		"Farm money: %s from farmland, %s from food sales (%d%% of income)" % [UiTheme.money(float(inc["farm_land"])), UiTheme.money(float(inc["food_sales"])), roundi(float(r["income_share"]) * 100.0)],
+	]
+	for l: String in lines:
+		var lab: Label = UiTheme.label(l, UiTheme.FONT_BODY, UiTheme.TEXT)
+		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_farm_box.add_child(lab)
+	var p: String = str(r["problem"])
+	if p != "":
+		var pl: Label = UiTheme.label("Problem: " + p, UiTheme.FONT_BODY, UiTheme.BAD)
+		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_farm_box.add_child(pl)
+	var n: Label = UiTheme.label("Next: " + str(r["next_step"]), UiTheme.FONT_BODY, UiTheme.MUTED)
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_farm_box.add_child(n)
+	_farm_box.add_child(HSeparator.new())
