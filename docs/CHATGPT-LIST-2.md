@@ -24,6 +24,7 @@ The warnings and notices over the map, the building pop-up and the main menu pan
 5. Colours, fonts and sizes come from the theme, never written into a screen file. Screens must fit at 1366x768 and 1920x1080, with a test.
 6. No local Godot or git is normal: work through the GitHub connector and read the "Godot Headless Tests" result. If it cannot be run, write "untested". Never force-push, weaken or delete a test, or merge your pull request. Keep old saved cities loading.
 7. No levels or unlocking anywhere.
+8. **Job numbers in titles:** when a job is finished and merged, or finished on its branch, put "Job <number> done" in the pull request title, so the dashboard can be updated from it.
 
 ---
 
