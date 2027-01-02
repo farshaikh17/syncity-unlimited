@@ -26,7 +26,7 @@ static func stations_of(world: SimWorld, kind: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id_v: Variant in world.services.service_buildings.keys():
 		var s: Dictionary = world.services.service_buildings[id_v] as Dictionary
-		if str(s["category"]) != kind or s.has("broken"):
+		if str(s["category"]) != kind or s.has("broken") or s.has("unfinished"):
 			continue
 		var door: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
 		if door.x >= 0:

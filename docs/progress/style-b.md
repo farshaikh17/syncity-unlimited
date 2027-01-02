@@ -80,3 +80,5 @@ Job 4 W1-03-B: occupied shops/industry now contribute actual water-use sewage un
 Job 4 W1-03-C: both landfill share subtraction and actual intake use staffing strength; separate treatment capacity no longer disappears. Added deterministic landfill/other-treatment regression. Next W1-04-A. (tests not run; CI pending).
 
 Job 4 W1-04-A: inactive or missing hospital services no longer advance upgrades or treat patients; remote hospitals do not inherit citywide residential population when occupied homes exist elsewhere. Regression covers all states. Next W1-04-B. (tests not run; CI pending).
+
+Job 4 W1-04-B: unfinished police, fire and health stations excluded from response reports; regression checks each category at an existing station door. Next W1-05-A growth/aging. (tests not run; CI pending).
