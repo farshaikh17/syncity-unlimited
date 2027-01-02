@@ -31,6 +31,7 @@ var _force: bool = true
 ## Near and middle meshes are loaded when a building first comes close, and at most max_detail_models models hold them at once:
 ## video memory stays bounded however many different models the city uses. The rest wait as far boxes.
 var _refresh_no: int = 0
+var _held: Dictionary = {}
 var _pending: Dictionary = {} # model id -> the two files being read in the background
 var stats: Dictionary = {"near": 0, "mid": 0, "far": 0, "near_tris": 0, "mid_tris": 0}
 
@@ -171,7 +172,9 @@ func _want_detail(slot: Dictionary) -> void:
 	if not is_inside_tree():
 		_load_detail(slot)
 		return
-	if _pending.size() >= 4:
+	# One file at a time: Godot 4.8 can freeze for good when several threaded loads run at once
+	# (godotengine/godot#125989, #126500), so the next file is asked for only when the last one is in.
+	if not _pending.is_empty():
 		return
 	var files: Dictionary = OwnerModels.building_files(id)
 	if files.is_empty():
@@ -180,27 +183,29 @@ func _want_detail(slot: Dictionary) -> void:
 	var paths: Array[String] = [str(files["near"])]
 	if files["mid"] != files["near"]:
 		paths.append(str(files["mid"]))
-	for path: String in paths:
-		ResourceLoader.load_threaded_request(path)
+	ResourceLoader.load_threaded_request(paths[0])
 	_pending[id] = paths
 
 
 func _finish_one_load() -> void:
 	for id_v: Variant in _pending.keys():
 		var paths: Array[String] = _pending[id_v] as Array[String]
-		var waiting: bool = false
+		# The files are asked for in order; the first one not asked for yet goes next.
 		for path: String in paths:
-			waiting = waiting or ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
-		if waiting:
-			continue
+			var status: int = ResourceLoader.load_threaded_get_status(path)
+			if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				return
+			if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE and not _held.has(path):
+				ResourceLoader.load_threaded_request(path)
+				return
+			if not _held.has(path):
+				_held[path] = ResourceLoader.load_threaded_get(path)
 		# Held until the meshes are made, so the files are not read a second time.
-		var held: Array[Resource] = []
-		for path: String in paths:
-			held.append(ResourceLoader.load_threaded_get(path))
 		_pending.erase(id_v)
 		if _slots.has(id_v):
 			_load_detail(_slots[id_v] as Dictionary)
 			_force = true
+		_held.clear()
 		return
 
 
