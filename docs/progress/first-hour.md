@@ -16,7 +16,6 @@ Branch claude/hour-fixes (PR into claude/final). Import note: a fresh clone need
 - Merged into claude/final: PR 898 (first group).
 
 ## Half done / not done
-- Random input: seed 5 (the one that ran out of time before) reached event 0 and then did not print again in 20 minutes on the software renderer;
-  not ruled out as a freeze, not proven either (this machine draws about one frame in several seconds). Seeds 1 to 4 and 6 finished in the other thread.
+- Random input: seed 5 ran 700 events (about 10 minutes on the software renderer) with no script error and no freeze; 1,500 events not run (too slow here). Seeds 1 to 4 and 6 finished in the other thread.
 - Not played by hand this session: the whole first hour by mouse (`tools/new_player.gd`), sound by ear, edge scrolling by hand.
-- Next exact step: run `tools/random_input.gd -- 5 300` on a machine with a GPU and look at the frame time around the first stall.
+- Next exact step: play the first hour by hand on a real machine (`tools/new_player.gd` is too slow on the software renderer); run random input with 1,500 events on a GPU machine.
