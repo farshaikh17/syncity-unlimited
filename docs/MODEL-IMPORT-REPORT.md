@@ -2,25 +2,146 @@
 
 Written by `tools/model_import/import_models.py`. Nothing here was judged by looks: Safar decides that.
 
-## Added and connected (7)
-- `w16_ind_cold_storage_anim`: industry, density 2, wealth 2
-- `w16_ind_electronics_plant_anim`: industry, density 2, wealth 2
-- `sc86_data_center_campus_anim`: service on the "rewards" menu, 5 x 4 tiles, cost 15000, upkeep 480 (like the Visitor Centre)
-- `x2_coal_power_station_redo_anim`: utility building on the "power" menu, 5 x 4 tiles, cost 12000, upkeep 360 (like the Coal Power Plant)
-- `x2_gas_power_station_redo_anim`: utility building on the "power" menu, 5 x 4 tiles, cost 24000, upkeep 660 (like the Gas Power Plant)
-- `x2_nuclear_power_station_redo_anim`: utility building on the "power" menu, 5 x 5 tiles, cost 36000, upkeep 900 (like the Nuclear Power Plant)
-- `x2_oil_power_station_redo_anim`: utility building on the "power" menu, 5 x 4 tiles, cost 21000, upkeep 900 (like the Oil Power Plant)
+## Added and connected (12)
+- `in_shop_bengaluru_highstreet`: shops, density 1, wealth 2
+- `in_shop_chai_dhaba`: shops, density 1, wealth 2
+- `in_shop_chandni_shophouse`: shops, density 1, wealth 2
+- `in_shop_jaipur_bazaar`: shops, density 1, wealth 2
+- `in_shop_kirana_corner`: shops, density 1, wealth 2
+- `in_shop_kolkata_arcade`: shops, density 1, wealth 2
+- `in_shop_metro_mall`: shops, density 1, wealth 2
+- `in_shop_mumbai_irani_corner`: shops, density 1, wealth 2
+- `in_shop_sabzi_mandi`: shops, density 1, wealth 2
+- `in_shop_saree_emporium`: shops, density 1, wealth 2
+- `in_shop_shopping_complex`: shops, density 1, wealth 2
+- `in_shop_sweet_mithai`: shops, density 1, wealth 2
 
 ## Added as files only (0)
 - nothing
 
-## Left out (195)
-- `cem_01_classic_lawn`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `cem_02_victorian_garden`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `cem_03_memorial_park`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `cem_04_columbarium_wall`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `cem_05_forest_burial`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `cem_06_modern_chapel`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
+## Repaired or redone, old file replaced (0)
+- nothing
+
+## Moving versions connected (117)
+- `brick_kilns_v2_tunnel_anim`: the moving version of `brick_kilns_v2_tunnel`
+- `cold_storage_v2_cryovault_anim`: the moving version of `cold_storage_v2_cryovault`
+- `food_processing_v2_oilmill_anim`: the moving version of `food_processing_v2_oilmill`
+- `furniture_workshops_v2_joinery_anim`: the moving version of `furniture_workshops_v2_joinery`
+- `g_i11_001_anim`: the moving version of `g_i11_001`
+- `g_i11_002_anim`: the moving version of `g_i11_002`
+- `g_i11_003_anim`: the moving version of `g_i11_003`
+- `g_i11_004_anim`: the moving version of `g_i11_004`
+- `g_i11_005_anim`: the moving version of `g_i11_005`
+- `g_i22_001_anim`: the moving version of `g_i22_001`
+- `g_i22_002_anim`: the moving version of `g_i22_002`
+- `g_i22_003_anim`: the moving version of `g_i22_003`
+- `g_i22_004_anim`: the moving version of `g_i22_004`
+- `g_i22_005_anim`: the moving version of `g_i22_005`
+- `g_i22_006_anim`: the moving version of `g_i22_006`
+- `g_i22_007_anim`: the moving version of `g_i22_007`
+- `g_i22_008_anim`: the moving version of `g_i22_008`
+- `g_i22_009_anim`: the moving version of `g_i22_009`
+- `g_i22_010_anim`: the moving version of `g_i22_010`
+- `g_i23_001_anim`: the moving version of `g_i23_001`
+- `g_i23_002_anim`: the moving version of `g_i23_002`
+- `g_i23_003_anim`: the moving version of `g_i23_003`
+- `g_i23_004_anim`: the moving version of `g_i23_004`
+- `g_i23_005_anim`: the moving version of `g_i23_005`
+- `g_i23_006_anim`: the moving version of `g_i23_006`
+- `g_i23_007_anim`: the moving version of `g_i23_007`
+- `g_i23_008_anim`: the moving version of `g_i23_008`
+- `g_i23_009_anim`: the moving version of `g_i23_009`
+- `g_i23_010_anim`: the moving version of `g_i23_010`
+- `g_i23_011_anim`: the moving version of `g_i23_011`
+- `g_i23_012_anim`: the moving version of `g_i23_012`
+- `g_i23_013_anim`: the moving version of `g_i23_013`
+- `g_i23_014_anim`: the moving version of `g_i23_014`
+- `g_i23_015_anim`: the moving version of `g_i23_015`
+- `sc52_hydroponic_glasshouse_farm_anim`: the moving version of `sc52_hydroponic_glasshouse_farm`
+- `textile_mills_v2_weaving_anim`: the moving version of `textile_mills_v2_weaving`
+- `warehouse_v3_anim`: the moving version of `warehouse_v3`
+- `winery_v3_anim`: the moving version of `winery_v3`
+- `l4_18b_civic_police_headquarters_v2_anim`: the moving version of `l4_18b_civic_police_headquarters_v2`
+- `l4_19b_civic_fire_headquarters_v2_anim`: the moving version of `l4_19b_civic_fire_headquarters_v2`
+- `l4_48_wonder_grand_railway_terminus_anim`: the moving version of `l4_48_wonder_grand_railway_terminus`
+- `l5_14_bus_depot_ev_charging_anim`: the moving version of `l5_14_bus_depot_ev_charging`
+- `l5_14_bus_depot_heritage_garage_anim`: the moving version of `l5_14_bus_depot_heritage_garage`
+- `l5_14_bus_depot_vaulted_hub_anim`: the moving version of `l5_14_bus_depot_vaulted_hub`
+- `l5_15_tram_depot_heritage_shed_anim`: the moving version of `l5_15_tram_depot_heritage_shed`
+- `l5_15_tram_depot_modern_glass_anim`: the moving version of `l5_15_tram_depot_modern_glass`
+- `l5_15_tram_depot_vaulted_barn_anim`: the moving version of `l5_15_tram_depot_vaulted_barn`
+- `m1_6_future_sky_tether_anim`: the moving version of `m1_6_future_sky_tether`
+- `r15_station_step1_halt_redo_anim`: the moving version of `r15_station_step1_halt_redo`
+- `r15_station_step2_commuter_redo_anim`: the moving version of `r15_station_step2_commuter_redo`
+- `r15_station_step3_central_redo_anim`: the moving version of `r15_station_step3_central_redo`
+- `r15_station_step4_grand_redo_anim`: the moving version of `r15_station_step4_grand_redo`
+- `sc102_offshore_data_vault_anim`: the moving version of `sc102_offshore_data_vault`
+- `sc103_geothermal_experimental_rig_anim`: the moving version of `sc103_geothermal_experimental_rig`
+- `sc33_elevated_metro_station_anim`: the moving version of `sc33_elevated_metro_station`
+- `sc41_grid_battery_storage_yard_anim`: the moving version of `sc41_grid_battery_storage_yard`
+- `sc42_geothermal_steam_plant_anim`: the moving version of `sc42_geothermal_steam_plant`
+- `sc45_secure_research_facility_anim`: the moving version of `sc45_secure_research_facility`
+- `sc48_intercity_coach_terminal_anim`: the moving version of `sc48_intercity_coach_terminal`
+- `sc51_hazardous_waste_depot_anim`: the moving version of `sc51_hazardous_waste_depot`
+- `sc53_desalination_plant_anim`: the moving version of `sc53_desalination_plant`
+- `sc5_passenger_ferry_terminal_anim`: the moving version of `sc5_passenger_ferry_terminal`
+- `sc60_gondola_terminal_anim`: the moving version of `sc60_gondola_terminal`
+- `sc6_waste_to_energy_recycling_anim`: the moving version of `sc6_waste_to_energy_recycling`
+- `sc70_cable_car_gondola_terminal_anim`: the moving version of `sc70_cable_car_gondola_terminal`
+- `sc73_robotics_assembly_hall_anim`: the moving version of `sc73_robotics_assembly_hall`
+- `sc77_emergency_operations_center_anim`: the moving version of `sc77_emergency_operations_center`
+- `sc80_ev_supercharging_hub_anim`: the moving version of `sc80_ev_supercharging_hub`
+- `sc82_drone_parcel_hub_anim`: the moving version of `sc82_drone_parcel_hub`
+- `sc84_pharmaceutical_biotech_lab_anim`: the moving version of `sc84_pharmaceutical_biotech_lab`
+- `sc8_regional_airport_terminal_anim`: the moving version of `sc8_regional_airport_terminal`
+- `sc92_starlight_radio_tower_anim`: the moving version of `sc92_starlight_radio_tower`
+- `sc98_carbon_capture_plant_anim`: the moving version of `sc98_carbon_capture_plant`
+- `science_lab_anim`: the moving version of `science_lab`
+- `sw_03_sewage_works_anim`: the moving version of `sw_03_sewage_works`
+- `sw_05_stormwater_station_anim`: the moving version of `sw_05_stormwater_station`
+- `sw_06_underground_reservoir_anim`: the moving version of `sw_06_underground_reservoir`
+- `utility_coal_mine_anim`: the moving version of `utility_coal_mine`
+- `utility_desalination_plant_anim`: the moving version of `utility_desalination_plant`
+- `utility_desalination_plant_v2_anim`: the moving version of `utility_desalination_plant_v2`
+- `utility_garbage_dump_v2_anim`: the moving version of `utility_garbage_dump_v2`
+- `utility_garbage_incinerator_anim`: the moving version of `utility_garbage_incinerator`
+- `utility_garbage_incinerator_v2_anim`: the moving version of `utility_garbage_incinerator_v2`
+- `utility_geothermal_plant_anim`: the moving version of `utility_geothermal_plant`
+- `utility_geothermal_plant_v2_anim`: the moving version of `utility_geothermal_plant_v2`
+- `utility_iron_mine_v2_anim`: the moving version of `utility_iron_mine_v2`
+- `utility_nuclear_station_anim`: the moving version of `utility_nuclear_station`
+- `utility_nuclear_station_v2_anim`: the moving version of `utility_nuclear_station_v2`
+- `utility_oil_well_v2_anim`: the moving version of `utility_oil_well_v2`
+- `utility_quarry_v2_anim`: the moving version of `utility_quarry_v2`
+- `utility_recycling_centre_anim`: the moving version of `utility_recycling_centre`
+- `utility_recycling_centre_v2_anim`: the moving version of `utility_recycling_centre_v2`
+- `utility_refinery_v2_anim`: the moving version of `utility_refinery_v2`
+- `utility_solar_park_anim`: the moving version of `utility_solar_park`
+- `utility_solar_park_v2_anim`: the moving version of `utility_solar_park_v2`
+- `utility_substation_anim`: the moving version of `utility_substation`
+- `utility_substation_v2_anim`: the moving version of `utility_substation_v2`
+- `utility_tidal_power_anim`: the moving version of `utility_tidal_power`
+- `utility_tidal_power_v2_anim`: the moving version of `utility_tidal_power_v2`
+- `utility_water_pumping_station_v2_anim`: the moving version of `utility_water_pumping_station_v2`
+- `utility_water_tower_anim`: the moving version of `utility_water_tower`
+- `utility_water_tower_v2_anim`: the moving version of `utility_water_tower_v2`
+- `utility_water_treatment_plant_anim`: the moving version of `utility_water_treatment_plant`
+- `utility_water_treatment_plant_v2_anim`: the moving version of `utility_water_treatment_plant_v2`
+- `x14_police_cell_block_patrol_garage_anim`: the moving version of `x14_police_cell_block_patrol_garage`
+- `x25_l5_18_station_v1_heritage_anim`: the moving version of `x25_l5_18_station_v1_heritage`
+- `x25_l5_18_station_v2_curved_anim`: the moving version of `x25_l5_18_station_v2_curved`
+- `x6_hydro_dam_anim`: the moving version of `x6_hydro_dam`
+- `x6_solar_power_station_anim`: the moving version of `x6_solar_power_station`
+- `l5_16_metro_cantilever_anim`: the moving version of `l5_16_metro_cantilever`
+- `l5_16_metro_glass_arch_anim`: the moving version of `l5_16_metro_glass_arch`
+- `l5_16_metro_rotunda_anim`: the moving version of `l5_16_metro_rotunda`
+- `l5_17_elevated_arch_station_anim`: the moving version of `l5_17_elevated_arch_station`
+- `l5_17_elevated_tube_station_anim`: the moving version of `l5_17_elevated_tube_station`
+- `l5_17_elevated_wing_station_anim`: the moving version of `l5_17_elevated_wing_station`
+- `l5_56_rooftop_v1_hvac_unit_anim`: the moving version of `l5_56_rooftop_v1_hvac_unit`
+- `l5_56_rooftop_v2_water_tank_anim`: the moving version of `l5_56_rooftop_v2_water_tank`
+
+## Left out (143)
 - `cn_civic_001`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `cn_civic_002`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `cn_civic_003`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
@@ -76,31 +197,12 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `junc_02_four_way_cross`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
 - `junc_03_y_fork`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
 - `junc_05_five_way_plaza`: it is 24.0 x 0.4 x 24.0 m, which is the wrong size: it has to be exported in metres
-- `l4_16_civic_disaster_shelter`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `l4_16b_civic_disaster_shelter_v2`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `l4_17_civic_ambulance_depot`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `l4_17b_civic_ambulance_depot_v2`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `l4_21_civic_medical_college`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `l4_22_civic_science_centre`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `l4_23_civic_planetarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `l4_48_wonder_grand_railway_terminus`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `l5_14_bus_depot_ev_charging`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `l5_14_bus_depot_ev_charging_anim`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `l5_14_bus_depot_heritage_garage`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `l5_14_bus_depot_vaulted_hub`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `l5_15_tram_depot_heritage_shed`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `l5_15_tram_depot_modern_glass`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `l5_15_tram_depot_modern_glass_anim`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `l5_15_tram_depot_vaulted_barn`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
 - `l5_1b_street_v1_straight`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
 - `l5_1b_street_v2_curve_90`: it is 16.0 x 0.2 x 16.0 m, which is the wrong size: it has to be exported in metres
 - `l5_1b_street_v3_crossing_bulb`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
-- `l5_28_airport_terminal_wing`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `l5_29_runway_arch_hangar`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
 - `l5_2b_avenue_v1_straight_median`: it is 20.0 x 0.4 x 20.0 m, which is the wrong size: it has to be exported in metres
 - `l5_2b_avenue_v2_curve_90_median`: it is 20.0 x 0.4 x 20.0 m, which is the wrong size: it has to be exported in metres
 - `l5_2b_avenue_v3_median_plaza`: it is 20.0 x 0.4 x 20.0 m, which is the wrong size: it has to be exported in metres
-- `l5_30_helipad_curved_pad`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
 - `l5_3b_oneway_v1_straight_arrows`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
 - `l5_3b_oneway_v2_curve_90`: it is 16.0 x 0.2 x 16.0 m, which is the wrong size: it has to be exported in metres
 - `l5_3b_oneway_v3_calmed_bulb`: it is 16.0 x 0.3 x 16.0 m, which is the wrong size: it has to be exported in metres
@@ -135,12 +237,6 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `l5_9_ped_curve90`: it is 14.0 x 0.3 x 14.0 m, which is the wrong size: it has to be exported in metres
 - `l5_9_ped_straight_promenade`: it is 12.0 x 0.2 x 12.0 m, which is the wrong size: it has to be exported in metres
 - `l5_9_ped_tree_mall`: it is 12.0 x 0.6 x 12.0 m, which is the wrong size: it has to be exported in metres
-- `m1_1_civic_night_shelter`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `m1_2_civic_mayor_house`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `m1_3_civic_crematorium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `m1_4_civic_visitor_centre`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `m1_6_future_sky_tether`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `m1_7_future_mind_campus`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `m2_5_highspeed_v1_straight_viaduct`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `m2_5_highspeed_v2_curved_viaduct`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `m2_5_highspeed_v3_station_canopy`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
@@ -153,42 +249,7 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `m2_8_monorail_v1_straight_beam`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `m2_8_monorail_v2_curved_beam`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `m2_8_monorail_v3_curved_station`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `r15_station_step1_halt_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `r15_station_step2_commuter_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `r15_station_step3_central_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `r15_station_step4_grand_redo`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc10_precision_parts_factory`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc1_harbor_lighthouse`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc33_elevated_metro_station`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc36_mayors_residence`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc39_university_campus_hall`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc40_orbital_spaceport_center`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc41_grid_battery_storage_yard`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc44_correctional_facility`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc45_secure_research_facility`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc46_defence_airbase_radar`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc47_skyview_residential_tower`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc48_intercity_coach_terminal`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc49_emerald_dome_capitol`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc51_hazardous_waste_depot`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `sc52_hydroponic_glasshouse_farm`: the game has no hydro-power building yet (dams are a separate feature), so there is nothing to connect it to
-- `sc53_planetarium_observatory`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc54_grand_civic_aquarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc55_grand_civic_aquarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc56_science_planetarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc5_passenger_ferry_terminal`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc60_gondola_terminal`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `sc70_cable_car_gondola_terminal`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `sc7_multi_story_parking_garage`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sc8_regional_airport_terminal`: it is a transport building: it needs the transport code (stops, lines), which a data entry cannot give it
-- `sc9_ironworks_foundry_plant`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `science_lab`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sw_03_sewage_works`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sw_05_stormwater_station`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `sw_06_underground_reservoir`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `utility_garbage_dump`: not approved yet: being redone (30 Dec evening)
-- `utility_substation`: the game has no substation building, so there is nothing to connect it to
-- `utility_substation_v2`: the game has no substation building, so there is nothing to connect it to
 - `utility_water_pumping_station`: not approved yet: being redone (30 Dec evening)
 - `v11_avenue_junction_4way`: it is 30.0 x 0.5 x 30.0 m, which is the wrong size: it has to be exported in metres
 - `v11_cross_junction_4way`: it is 26.0 x 0.3 x 26.0 m, which is the wrong size: it has to be exported in metres
@@ -196,9 +257,6 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `v11_star_junction_5way`: it is 30.0 x 0.6 x 30.0 m, which is the wrong size: it has to be exported in metres
 - `v11_t_junction_3way`: it is 26.0 x 0.3 x 26.0 m, which is the wrong size: it has to be exported in metres
 - `v11_y_fork_3way`: it is 28.5 x 0.6 x 28.0 m, which is the wrong size: it has to be exported in metres
-- `v15_cemetery_coastal_chapel`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `v15_cemetery_garden_meadow`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `v15_cemetery_memorial_columbarium`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
 - `x10_mansion_heritage_chateau`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
 - `x10_mansion_rotunda_palazzo`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
 - `x10_mansion_rotunda_palazzo_fix`: not approved yet: high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
@@ -207,6 +265,23 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `x11_tower_curved_sail_redo`: not approved yet: slim high-wealth towers: textures not enough (rejected 29 Dec evening)
 - `x11_tower_oval_ribbon_redo`: not approved yet: slim high-wealth towers: textures not enough (rejected 29 Dec evening)
 - `x21_suspension_bridge_redo`: not approved yet: suspension bridges look childish (L5-23, rejected 29 Dec evening)
-- `x25_l5_18_station_v2_curved`: no building in the game it could stand for (it is not a home, shop, factory, park, service or power or water building)
-- `x6_hydro_dam`: the game has no hydro-power building yet (dams are a separate feature), so there is nothing to connect it to
 - `x9_lotus_observatory`: not approved yet: does not look like a lotus observatory (SC-85, rejected 29 Dec evening)
+- `factory_brick_01_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `factory_food_01_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `factory_hightech_01_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `factory_modern_02_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `storage_tanks_01_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `w12_farm_barn_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `w12_farm_sheds_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `w12_farm_silo_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `w13_dairy_farm_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `warehouse_01_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `warehouse_02_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `wood_yard_01_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `workshop_small_01_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `workshop_small_02_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `Fire_Large_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `Fire_Small_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `Police_Large_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `Police_Small_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
+- `Water_Tower_anim`: not on the list of approved models (docs/APPROVED-MODELS.md)
