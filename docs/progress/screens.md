@@ -14,3 +14,10 @@ Not done / next steps:
 - Map views bar has no title band (it is a list, not a window).
 - Policies cards (light mode) keep a soft shadow under each card.
 - Hard-coded old colours remain in a few places: `UiTheme.AMBER` (notices, region map, toolbar lock), `WARN` orange.
+
+## Spacing scan (tools/spacing_scan.gd), after the City Hall left margin fix
+Clean (0 to 1 problems): City Hall Money, Neighbours (trade), Land, Homes, Projects, Goals, Areas; main menu, New city, Help; Load 1.
+Still open, next step = fix these pages one at a time and add each to tests/test_ui_spacing.gd:
+- City Hall Policies (about 65), Sights (about 500, one row style repeated), Specialities (14 to 21), Departments (14 at 1366), Loans (12 at 1366), Events (10 at 1366)
+- Graphs (35 to 42), top bar (16), Settings pages (6)
+tests/test_ui_spacing.gd has not been extended yet.
