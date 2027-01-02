@@ -5,6 +5,7 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	_test_building(assert_fn)
+	_test_partial_card_refresh(assert_fn)
 	_test_riders_and_money(assert_fn)
 	_test_other_modes(assert_fn)
 	_test_save_and_removal(assert_fn)
@@ -201,3 +202,24 @@ static func _test_next_door(assert_fn: Callable) -> void:
 	assert_fn.call(float((world.transit.lines[2] as Dictionary)["daily_riders"]) < riders, "A dear ticket keeps them away")
 	world.wide.empty_sides = ["west"] as Array[String]
 	assert_fn.call(world.transit.lines_next_door(world).is_empty(), "With the neighbours switched off nobody lives there")
+
+
+static func _test_partial_card_refresh(check: Callable) -> void:
+	var world := _world()
+	_town(world)
+	world.command_bus.build_transit_line("bus", [Vector2i(8, 20), Vector2i(70, 20)], 3)
+	var panel := TransitPanel.new()
+	panel._world = world
+	panel._list = VBoxContainer.new()
+	panel._summary = Label.new()
+	panel.add_child(panel._list)
+	panel.add_child(panel._summary)
+	var card := VBoxContainer.new()
+	card.name = "Line1"
+	panel._list.add_child(card)
+	var count := Label.new()
+	count.name = "Count"
+	card.add_child(count)
+	panel._update_numbers()
+	check.call(count.text.strip_edges() == "3", "Transit refresh updates surviving controls even when Stats and Load are absent")
+	panel.free()
