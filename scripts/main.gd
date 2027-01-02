@@ -675,7 +675,8 @@ func _finish_leave_city() -> void:
 	main_menu.show_message("You left %s. Start a new city, or load an earlier save." % sim_world.city_name)
 
 
-func _load_city(path: String) -> void:
+## target_plot: a sample city opened from a plot of the region map; it takes that plot and starts paused.
+func _load_city(path: String, target_plot: int = -1) -> void:
 	if _loading_in_progress:
 		return
 	await _show_wait("Opening your city...")
@@ -689,6 +690,12 @@ func _load_city(path: String) -> void:
 	await _loading_step(1, "Preserving your saved cities...")
 	var played_path: String = path
 	var make_sample_copy: bool = SaveFiles.SAMPLE_CITIES.values().has(path)
+	var on_region_plot: bool = target_plot >= 0 and world_host != null and world_host.region != null and target_plot < world_host.region.plots.size()
+	if on_region_plot:
+		# The sample is a city of its own: it takes the plot it was opened from, with its own land.
+		world.wide.land_from_region = false
+		world.wide.region_seed = world_host.region.seed_value
+		world.wide.plot_id = target_plot
 	if path == SaveFiles.RESIDENTIAL_SAMPLE and world.wide.land_from_region:
 		await _warm_loading_region(world, world.wide.region_seed)
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
@@ -731,6 +738,9 @@ func _load_city(path: String) -> void:
 	SaveFiles.remember_played(world, played_path, _last_played_marker, source)
 	if make_sample_copy:
 		world_host.record_now()
+	if on_region_plot:
+		# Like every new city, a sample from the region map opens paused so the player can look first.
+		top_bar.select_speed(0)
 	if went_back:
 		# Going back within one city has to stick, even when the player leaves it again at once.
 		_unsaved_seconds = 0.001

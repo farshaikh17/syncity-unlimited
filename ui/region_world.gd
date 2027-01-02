@@ -7,6 +7,8 @@ extends CanvasLayer
 
 signal travel_requested(plot_id: int)
 signal found_requested(plot_id: int, plot_name: String)
+## A plot that holds one of the ready-made sample cities: open a copy of it on that plot.
+signal sample_requested(plot_id: int)
 signal towns_toggled(on: bool)
 signal fund_requested(amount: int)
 signal exit_requested(plot_id: int, kind: String)
@@ -1429,7 +1431,9 @@ func _set_mode(mode: String) -> void:
 func _on_primary() -> void:
 	if _selected < 0:
 		return
-	if _title_mode and str(_region.plots[_selected]["status"]) != "player":
+	if str(_region.plots[_selected]["status"]) != "player" and not RegionSamples.kind_of(_region.plots[_selected]).is_empty():
+		sample_requested.emit(_selected)
+	elif _title_mode and str(_region.plots[_selected]["status"]) != "player":
 		found_requested.emit(_selected, str(_region.plots[_selected]["name"]))
 	elif _selected != _region.current_plot or _title_mode:
 		travel_requested.emit(_selected)
@@ -1471,7 +1475,11 @@ func _refresh_panel() -> void:
 			"player":
 				lines.append("Your city · %s people" % UiTheme.number(_display_population(p)))
 			"town":
-				lines.append("A town of %s people. You can found your own city on this land." % UiTheme.number(int(p["pop"])))
+				var sample: Dictionary = RegionSamples.kind_of(p)
+				if sample.is_empty():
+					lines.append("A town of %s people. You can found your own city on this land." % UiTheme.number(int(p["pop"])))
+				else:
+					lines.append("Sample %s · %s people. %s Opening it gives you your own copy, paused." % [str(sample["label"]).to_lower(), UiTheme.number(int(p["pop"])), str(sample["blurb"])])
 			_:
 				lines.append("Empty. Free for a new city.")
 		var pr: Dictionary = _profiles.get(id, {})
@@ -1494,7 +1502,7 @@ func _refresh_panel() -> void:
 	if _primary.visible:
 		var sp: String = str(_region.plots[s]["status"])
 		var here: bool = _world != null and s == _region.current_plot
-		_primary.text = "Back to this city" if here and not _title_mode else ("Open " + str(_region.plots[s]["name"]) if sp == "player" else "Found a city here")
+		_primary.text = "Back to this city" if here and not _title_mode else ("Open " + str(_region.plots[s]["name"]) if sp == "player" else ("Open this sample city" if not RegionSamples.kind_of(_region.plots[s]).is_empty() else "Found a city here"))
 		_primary.disabled = here and _title_mode and false
 
 
