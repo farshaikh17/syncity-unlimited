@@ -37,6 +37,28 @@ static func run(check: Callable) -> void:
 			await tree.process_frame
 			check.call(bounds.grow(1).encloses(ticker._strip.get_global_rect()), "Ticker fits window " + context)
 			check.call(ticker._strip.get_global_rect().grow(1).encloses(ticker._clip.get_global_rect()), "Ticker viewport fits panel " + context)
+			var controller: ToolController = ToolController.new()
+			controller.sim_world = world
+			world.milestones.unlock_all()
+			var toolbar: BottomToolbar = BottomToolbar.new()
+			window.add_child(toolbar)
+			toolbar.setup(controller)
+			for category: String in BottomToolbar.ITEMS.keys():
+				toolbar.open_category(category)
+				await tree.process_frame
+				await tree.process_frame
+				var where: String = context + " " + category
+				check.call(is_equal_approx(toolbar._dock_panel.size.x, float(metrics["rail_width"])), "Rail width " + where + " actual=" + str(toolbar._dock_panel.size.x))
+				check.call(bounds.grow(1).encloses(toolbar._dock_panel.get_global_rect()), "Rail fits viewport " + where)
+				check.call(_children_fit(toolbar._dock_panel), "Rail icons and labels fit " + where)
+				check.call(not toolbar._dock_panel.get_global_rect().intersects(bar._header.get_global_rect()), "Rail clears header " + where)
+				if toolbar._tray.visible:
+					check.call(is_equal_approx(toolbar._tray.size.x, float(metrics["drawer_width"])), "Drawer width " + where + " actual=" + str(toolbar._tray.size.x))
+					check.call(bounds.grow(1).encloses(toolbar._tray.get_global_rect()), "Drawer fits viewport " + where)
+					check.call(not toolbar._tray.get_global_rect().intersects(toolbar._dock_panel.get_global_rect()), "Drawer clears rail " + where)
+					check.call(_children_fit(toolbar._tray), "Drawer controls fit " + where)
+			toolbar.free()
+			controller.free()
 			ticker.free()
 			bar.free()
 	window.size = old_size
@@ -48,7 +70,13 @@ static func _children_fit(parent: Control) -> bool:
 	for child: Node in parent.get_children():
 		if child is Control and child.visible:
 			var control: Control = child as Control
-			if not parent.get_global_rect().grow(2).encloses(control.get_global_rect()):
+			var allowed: Rect2 = parent.get_global_rect().grow(2)
+			if parent is ScrollContainer:
+				# Scroll content may be taller than its visible aperture, but
+				# must fit horizontally and every individual row must fit itself.
+				allowed.position.y = minf(allowed.position.y, control.get_global_rect().position.y)
+				allowed.end.y = maxf(allowed.end.y, control.get_global_rect().end.y)
+			if not allowed.encloses(control.get_global_rect()):
 				print("Out of panel: ", child.name, " ", control.get_global_rect(), " in ", parent.get_global_rect())
 				return false
 			if not _children_fit(control):

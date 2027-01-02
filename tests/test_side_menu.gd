@@ -32,7 +32,7 @@ static func run(check: Callable) -> void:
 		keys = keys and btn.focus_mode == Control.FOCUS_ALL
 	check.call(keys, "Rail and drawer tools are reachable by keyboard")
 	toolbar.fold_tray()
-	check.call(not toolbar._tray.visible and toolbar._root_box.offset_right - toolbar._root_box.offset_left == BottomToolbar.RAIL_WIDTH,
+	check.call(not toolbar._tray.visible and toolbar._root_box.offset_right - toolbar._root_box.offset_left == float(UiTheme.metrics_for_window()["rail_width"]),
 		"Closing the drawer leaves only the side rail")
 	toolbar.press_category("roads")
 	check.call(toolbar._tray.visible and state.road_type == selected, "The rail restores the drawer without replacing the active tool")
