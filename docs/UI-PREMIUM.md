@@ -1,3 +1,5 @@
+Corrected 2 January
+
 # Menus: the wheel look (approved 2 January)
 
 Safar picked the wheel and asked for it "simple and friendly". This page replaces the 31 December look ("Obsidian Glass" / "Alabaster Daylight"). Where `docs/ui-premium-screens/` or older notes differ, this page wins: take from them **what a screen must contain**, not how it looks. No left rail or drawer.
