@@ -866,20 +866,18 @@ func _refresh_projects() -> void:
 		var def: Dictionary = w.services.get_def(id)
 		var list: Array = MegaProjects.stages(w, id)
 		_projects_box.add_child(UiTheme.label(str(def["name"]), UiTheme.FONT_TITLE_SMALL))
-		_projects_box.add_child(_wrapped(str(def["text"]), UiTheme.MUTED))
-		_projects_box.add_child(_wrapped(MegaProjects.facts(w, id), UiTheme.MUTED))
 		var site: Dictionary = MegaProjects.site(w, id)
+		var intro: String = "%s %s" % [str(def["text"]), MegaProjects.facts(w, id)]
 		if site.is_empty():
 			var why: String = MegaProjects.site_problem(w, id)
-			var total: int = 0
-			for stage: Dictionary in list:
-				total += int(stage["cost"])
-			_projects_box.add_child(_wrapped(why if why != "" else "Place its site from the %s menu (%s), then pay for %d stages, %s in all." % ["Future" if CityOptions.FUTURE_KEYS.has(id) else "Rewards", UiTheme.money(int(def["cost"])), list.size(), UiTheme.money(total)]))
+			_projects_box.add_child(_wrapped("%s %s" % [intro, why if why != "" else "Place its site from the %s menu (%s)." % ["Future" if CityOptions.FUTURE_KEYS.has(id) else "Rewards", UiTheme.money(int(def["cost"]))]], UiTheme.MUTED))
 		elif not site.has("unfinished"):
+			_projects_box.add_child(_wrapped(intro, UiTheme.MUTED))
 			_projects_box.add_child(_wrapped("Finished. It works at %d%% of its full effect." % roundi(MegaEffects.fit(site) * 100.0), UiTheme.GOOD))
 			for line: String in MegaEffects.problems(w, site):
 				_projects_box.add_child(_wrapped(line, UiTheme.BAD))
 		else:
+			_projects_box.add_child(_wrapped(intro, UiTheme.MUTED))
 			var done: int = int(site["stage"])
 			var stage: Dictionary = list[done] as Dictionary
 			if int(site["months_left"]) > 0:
@@ -908,7 +906,7 @@ func _refresh_projects() -> void:
 				_projects_box.add_child(btn)
 			for line: String in MegaEffects.problems(w, site):
 				_projects_box.add_child(_wrapped(line, UiTheme.BAD))
-		_projects_box.add_child(_gap(8))
+		_projects_box.add_child(_gap(0))
 
 
 ## The three goals open now, what each pays and how far it is.

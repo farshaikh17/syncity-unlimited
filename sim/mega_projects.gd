@@ -81,16 +81,15 @@ static func facts(world: SimWorld, id: String) -> String:
 		total += int((stage_v as Dictionary)["cost"])
 		months += int((stage_v as Dictionary)["months"])
 	var parts: PackedStringArray = PackedStringArray()
-	parts.append("Size %d x %d tiles (%d m square)" % [int(sz[0]), int(sz[1]), int(sz[0]) * int(world.terrain.tile_size)])
-	parts.append("%d stages, %s and %.1f years in all" % [stages(world, id).size(), UiTheme.money(total), float(months) / 12.0])
+	parts.append("%d x %d tiles, %d stages, %s and %.1f years in all" % [int(sz[0]), int(sz[1]), stages(world, id).size(), UiTheme.money(total), float(months) / 12.0])
 	var needs: PackedStringArray = PackedStringArray()
 	if int(def.get("needs_people", 0)) > 0:
-		needs.append("a city of about %s people" % UiTheme.number(int(def["needs_people"])))
+		needs.append("about %s people" % UiTheme.number(int(def["needs_people"])))
 	if float(def.get("needs_power", 0.0)) > 0.0:
 		needs.append("%d power" % int(def["needs_power"]))
 	if float(def.get("needs_water", 0.0)) > 0.0:
 		needs.append("%d water" % int(def["needs_water"]))
-	needs.append("a road beside it")
+	needs.append("a road")
 	parts.append("Needs " + ", ".join(needs))
 	var gives: PackedStringArray = PackedStringArray()
 	if int(def.get("landmark_jobs", 0)) > 0:
@@ -102,7 +101,7 @@ static func facts(world: SimWorld, id: String) -> String:
 	if int(def.get("income", 0)) > 0:
 		gives.append("%s a month" % UiTheme.money(int(def["income"])))
 	if gives.size() > 0:
-		parts.append("Gives " + ", ".join(gives) + " once it is finished")
+		parts.append("Gives " + ", ".join(gives) + " when finished")
 	return ". ".join(parts) + "."
 
 

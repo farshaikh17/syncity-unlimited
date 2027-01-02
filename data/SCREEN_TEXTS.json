@@ -761,6 +761,11 @@
       "category": "landmark",
       "tooltip": "Flagship innovation campus accelerating high-tech demand and prestige."
     },
+    "skyspire_mega": {
+      "label": "Skyspire Mega Tower",
+      "category": "landmark",
+      "tooltip": "A 445 m city in the sky, built in four stages: homes, offices, visitors and jobs for thousands."
+    },
     "glass_gardens": {
       "label": "Glass Gardens",
       "category": "landmark",

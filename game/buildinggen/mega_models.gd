@@ -19,6 +19,7 @@ const STEEL: Color = Color(0.48, 0.52, 0.58)
 const YELLOW: Color = Color(0.95, 0.72, 0.12)
 const CYAN: Color = Color(0.35, 0.88, 1.0)
 const AMBER: Color = Color(1.0, 0.72, 0.30)
+const GLASS_TINT: Color = Color(0.35, 0.62, 0.85)
 const WATER: Color = Color(0.24, 0.52, 0.66)
 
 
@@ -30,6 +31,8 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float, stage: in
 			_mind_campus(st, w, d, stage)
 		"glass_gardens":
 			_glass_gardens(st, w, d, stage)
+		"skyspire_mega":
+			_skyspire_mega(st, w, d, stage)
 		_:
 			return false
 	return true
@@ -98,6 +101,27 @@ static func _building_site(st: SurfaceTool, w: float, d: float) -> void:
 		_box(st, Vector3(-w * 0.20, 0.5 + 0.55 * float(i), d * 0.43), Vector3(w * 0.22 - float(i), 0.4, d * 0.05), Color(0.62, 0.30, 0.20))
 	for spot: Vector2 in [Vector2(-0.38, 0.38), Vector2(0.40, -0.38)]:
 		LB.add_frustum(st, Vector3(spot.x * w, 0.0, spot.y * d), 3.4, 0.3, 2.4, 9, Color(0.55, 0.42, 0.28), STONE)
+
+
+## The building site of the Skyspire Mega Tower and a plain stand-in tower for each stage (170, 250, 330, 445 m). The game draws
+## Gemini's stage models from the first finished stage on; this is the site before that, and the fallback if a file is missing.
+static func _skyspire_mega(st: SurfaceTool, w: float, d: float, stage: int) -> void:
+	LB._slab(st, w, d, Color(0.56, 0.58, 0.61), STONE)
+	if stage < 4:
+		_building_site(st, w, d)
+	LB.add_frustum(st, Vector3.ZERO, w * 0.42, w * 0.40, 2.0, 8, CONCRETE, STONE)
+	if stage < 1:
+		for k: int in range(4):
+			var a: float = TAU * (float(k) + 0.5) / 4.0
+			_box(st, Vector3(cos(a) * w * 0.22, 3.0, sin(a) * d * 0.22), Vector3(4.0, 2.0, 4.0), CONCRETE, STONE)
+		_crane(st, Vector3(w * 0.3, 2.0, d * 0.3), 30.0, 16.0)
+		return
+	var heights: Array[float] = [170.0, 250.0, 330.0, 445.0]
+	var top: float = heights[mini(stage, 4) - 1]
+	LB.add_frustum(st, Vector3(0.0, 2.0, 0.0), w * 0.34, w * 0.22, top * 0.6, 4, WHITE, STONE)
+	LB.add_frustum(st, Vector3(0.0, 2.0 + top * 0.6, 0.0), w * 0.22, w * 0.12, top * 0.4, 4, GLASS_TINT, GLASS)
+	if stage < 4:
+		_crane(st, Vector3(w * 0.1, top, d * 0.1), 14.0, 12.0)
 
 
 ## Stage 1 the anchor, 2 the tether, 3 the lift cars and their terminal, 4 the dock in space.
