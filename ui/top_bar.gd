@@ -174,7 +174,7 @@ func _update_funds(amount: int) -> void:
 func _refresh_power_warning() -> void:
 	_power_dirty = false
 	var unpowered: int = _sim_world.count_unpowered_zoned_tiles()
-	_power_warning_panel.visible = unpowered > 0 and _wheel_line == null
+	_power_warning_panel.visible = unpowered > 0
 	if unpowered > 0:
 		var roads: Vector2i = _sim_world.count_unpowered_zoned_tiles_without_road()
 		if roads.x > 0 and roads.y * 2 > roads.x:
