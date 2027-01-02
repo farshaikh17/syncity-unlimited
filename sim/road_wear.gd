@@ -16,6 +16,14 @@ const ACCIDENT_MINUTES: float = 3.0
 var worn: Dictionary = {} # Vector2i, a tile in the middle of the stretch -> months it has waited
 var accidents: Dictionary = {} # Vector2i tile -> days left
 var last_repair_cost: int = 0
+## The last road accidents with how help went: {"month", "tile", "days", "extra_days", "police_minutes", "health_minutes",
+## "injuries", "bill", "why"}. Police that come late or not at all leave the road blocked longer; an accident bad enough to need
+## an ambulance that doesn't come in time leaves people hurt, and the city pays their care.
+var incidents: Array[Dictionary] = []
+signal incident_recorded(incident: Dictionary)
+const BAD_DAYS: int = 6
+const MAX_INCIDENTS: int = 20
+const INJURY_COST: int = 400
 
 
 ## Returns what the month's repairs cost.
@@ -56,6 +64,7 @@ func step_month(world: SimWorld) -> int:
 				changed = true
 			if new_accidents < MAX_NEW_ACCIDENTS and _roll(world, tile, 2) < ACCIDENT_CHANCE * full:
 				accidents[tile] = 3 + int(_roll(world, tile, 3) * 5.0)
+				_respond(world, tile)
 				new_accidents += 1
 				changed = true
 	if changed:
@@ -76,6 +85,42 @@ func step_day(world: SimWorld) -> void:
 			cleared = true
 	if cleared:
 		apply(world.road_graph)
+
+
+## How police and ambulances do at a new accident. Adds to the days the road is held up and may cost the city.
+func _respond(world: SimWorld, tile: Vector2i) -> void:
+	var base: int = int(accidents[tile])
+	var police: Dictionary = ResponseReport.nearest(world, "police", tile)
+	var extra: int = 0
+	var why: PackedStringArray = []
+	if int(police["station"]) < 0:
+		extra = 3
+		why.append("No police car could reach it, so the road stayed blocked longer.")
+	elif float(police["minutes"]) > ResponseReport.SLOW_MINUTES:
+		extra = 2
+		why.append("The police were %.1f minutes away, so the road stayed blocked longer." % float(police["minutes"]))
+	elif float(police["minutes"]) > ResponseTimes.TARGET:
+		extra = 1
+	var injuries: int = 0
+	var bill: int = 0
+	var health_minutes: float = -1.0
+	if base >= BAD_DAYS:
+		var health: Dictionary = ResponseReport.nearest(world, "health", tile)
+		if float(health["minutes"]) < 1000.0:
+			health_minutes = float(health["minutes"])
+		if int(health["station"]) < 0 or float(health["minutes"]) > ResponseReport.SLOW_MINUTES:
+			injuries = 2 + base - BAD_DAYS
+			bill = injuries * INJURY_COST
+			world.funds -= bill
+			why.append("No ambulance came in time; %d people were hurt and their care cost %d." % [injuries, bill])
+	accidents[tile] = base + extra
+	var incident: Dictionary = {"month": world.month_count, "tile": tile, "days": base + extra, "extra_days": extra,
+		"police_minutes": float(police["minutes"]) if float(police["minutes"]) < 1000.0 else -1.0, "health_minutes": health_minutes,
+		"injuries": injuries, "bill": bill, "why": " ".join(why)}
+	incidents.append(incident)
+	while incidents.size() > MAX_INCIDENTS:
+		incidents.remove_at(0)
+	incident_recorded.emit(incident)
 
 
 func clear(world: SimWorld) -> void:
