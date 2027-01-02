@@ -29,6 +29,8 @@ static func run(assert_fn: Callable) -> void:
 		loaded.tick(30)
 		assert_fn.call(loaded.state_hash() == world.state_hash(), "Loaded city remains deterministic and matches after further ticks")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_test_remember_played_temp_cleanup(assert_fn, world)
+
 	_test_every_day_of_the_month(assert_fn)
 	_test_headers_and_old_saves(assert_fn)
 	_test_old_half_done_traffic(assert_fn)
@@ -323,3 +325,15 @@ static func _test_waterfront_and_new_features_roundtrip(assert_fn: Callable) -> 
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
+
+
+static func _test_remember_played_temp_cleanup(assert_fn: Callable, world: SimWorld) -> void:
+	var city_path: String = "user://test_remember_played.city"
+	var marker: String = "user://test_remember_played_marker"
+	assert_fn.call(SaveLoad.save_to_file(world, city_path), "remember_played setup writes a city")
+	DirAccess.make_dir_absolute(ProjectSettings.globalize_path(marker))
+	var ok: bool = SaveFiles.remember_played(world, city_path, marker)
+	assert_fn.call(not ok, "remember_played refuses an occupied marker path")
+	assert_fn.call(not FileAccess.file_exists(marker + ".tmp"), "remember_played removes the temporary marker after rename failure")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(marker))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(city_path))

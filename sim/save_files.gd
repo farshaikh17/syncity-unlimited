@@ -73,7 +73,11 @@ static func remember_played(world: SimWorld, path: String, marker: String = LAST
 	var temp: String = marker + ".tmp"
 	if cfg.save(temp) != OK:
 		return false
-	return DirAccess.rename_absolute(temp, marker) == OK
+	var ok: bool = DirAccess.rename_absolute(temp, marker) == OK
+	if not ok:
+		# A locked marker must not leave a misleading recovery file behind.
+		DirAccess.remove_absolute(temp)
+	return ok
 
 
 ## Prefer the selected save, except a newer normal/automatic save of that same
