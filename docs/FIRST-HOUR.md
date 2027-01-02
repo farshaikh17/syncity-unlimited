@@ -82,6 +82,11 @@ changes and every control re-themed after each one. It now changes everything wi
 - Farm kinds (10): in code and UI; farm 3D models are not in the repo (model work is another thread's).
 - PLAYTEST-1: not walked through one by one; the same applies.
 
+### Reload of a city with people (tried twice more)
+Run at the normal size (1920x1080) the reload was still drawing after 15 minutes; run at 1280x720 the two simulated game years had not
+finished after 15 minutes either (stopped). NOT CONFIRMED by mouse. What is confirmed: the save and the region map entry ("Quick
+Town 4 · 56"), headless load of all 7 sample cities, and the save/load tests.
+
 ### Part D: is 56 people slow because of the game or the zoning?
 It is the zoning. `tools/first_hour.gd big 24` (street twice as long, twice the zoned land): 33 people after month 1, 87 after month 6,
 105 after month 12, then it stops because every zoned lot is built (2 to 4 lots stay empty, too small). The short street (`services`)
