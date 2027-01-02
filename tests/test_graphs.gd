@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	_test_cost_history(assert_fn)
 	var w: SimWorld = SimWorld.new(5, 64, 64)
 	w.tick(w.ticks_per_month * 30)
 	assert_fn.call(w.history.size() >= 24, "The city has kept at least 24 months of history (%d)" % w.history.size())
@@ -38,3 +39,15 @@ static func run(assert_fn: Callable) -> void:
 	panel.show_timeline(false)
 	assert_fn.call(panel._graphs.visible and not panel._timeline.visible, "Returning to graphs retains the graph screen")
 	panel.free()
+
+
+static func _test_cost_history(check: Callable) -> void:
+	var w := SimWorld.new(42, 16, 16)
+	w.budget.last_tax_income = 10
+	w.budget.last_farm_income = 100
+	w.budget.last_road_upkeep = 5
+	w.budget.last_service_upkeep = 20
+	w.budget.last_net = 85
+	w.history.record(w)
+	check.call(w.history.get_last("costs")[-1] == 25.0, "History records real booked expenses, not taxes minus net")
+	check.call(w.history.get_last("net")[-1] == 85.0, "History retains net separately from running costs")

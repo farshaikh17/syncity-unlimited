@@ -127,7 +127,7 @@ func record(world: SimWorld) -> void:
 		"jobs": d.jobs_c + d.jobs_i + d.landmark_jobs,
 		"jobs_c": d.jobs_c, "jobs_i": d.jobs_i, "demand_r": d.bar_r * 100.0, "demand_c": d.bar_c * 100.0, "demand_i": d.bar_i * 100.0,
 		"funds": world.funds, "net": world.budget.last_net, "taxes": world.budget.last_tax_income,
-		"costs": world.budget.last_tax_income - world.budget.last_net,
+		"costs": world.budget.running_costs(),
 		"land_value": c.avg_land_value, "crime": c.avg_crime, "air": c.avg_air, "garbage": c.garbage_made, "commute": c.avg_commute,
 		"traffic": road_load(world),
 		"power_use": power, "water_use": water, "buildings": world.buildings.size(), "abandoned": abandoned,

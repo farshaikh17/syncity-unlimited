@@ -207,7 +207,7 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 		world.event_news.emit("An old building", "A building %d years old could be protected. Open the adviser to decide." % (int(offer["age_months"]) / 12))
 	last_heritage_cost = int(world.heritage.get_city_totals()["total_monthly_cost"])
 	last_stamp_duty = world.policies.settle_stamp_duty()
-	last_net = last_stamp_duty + last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income + last_farm_income + last_freight_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_heritage_cost + last_loan_cost + last_staff_cost + last_repair_cost)
+	last_net = last_stamp_duty + last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income + last_farm_income + last_freight_income - running_costs()
 	world.funds += last_net
 
 	_step_trouble(world, limit, max_months)
@@ -221,6 +221,11 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 		"service_upkeep": last_service_upkeep,
 		"net": last_net,
 	}
+
+
+## Recorded expense categories; net resource and neighbour accounts remain net income lines.
+func running_costs() -> int:
+	return last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_heritage_cost + last_loan_cost + last_staff_cost + last_repair_cost
 
 
 func collect_taxes(world: SimWorld) -> void:
