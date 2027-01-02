@@ -471,7 +471,7 @@ static func _atlas_colour(tex: Texture2D, arrays: Array) -> Color:
 
 
 static func _average_colour(tex: Texture2D) -> Color:
-	var key: String = tex.resource_path
+	var key: String = _texture_key(tex)
 	if _average.has(key):
 		return _average[key] as Color
 	var avg: Color = Color(0.6, 0.55, 0.5)
